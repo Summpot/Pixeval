@@ -80,6 +80,12 @@ public partial class ImageDownloadTask : ViewModelBase, ISingleDownloadTaskBase,
     public partial double ProgressPercentage { get; protected set; }
 
     [ObservableProperty]
+    public partial ulong DownloadedBytes { get; protected set; }
+
+    [ObservableProperty]
+    public partial ulong TotalBytes { get; protected set; }
+
+    [ObservableProperty]
     public partial string? ErrorMessage { get; protected set; }
 
     [ObservableProperty]
@@ -162,6 +168,32 @@ public partial class ImageDownloadTask : ViewModelBase, ISingleDownloadTaskBase,
         ErrorMessage = ex.ToString();
         CurrentState = DownloadState.Error;
         await DownloadErrorAsync.Invoke(this);
+    }
+
+    internal void UpdateProgress(double percentage, ulong downloadedBytes = 0, ulong totalBytes = 0)
+    {
+        ProgressPercentage = percentage;
+        DownloadedBytes = downloadedBytes;
+        TotalBytes = totalBytes;
+    }
+
+    internal void SetNativeState(DownloadState state)
+    {
+        CurrentState = state;
+    }
+
+    internal void SetNativeError(string message)
+    {
+        ErrorMessage = message;
+        CurrentState = DownloadState.Error;
+        _ = DownloadErrorAsync?.Invoke(this);
+    }
+
+    internal async Task OnNativeCompletedAsync(string destination)
+    {
+        _hasCommittedDestination = true;
+        WasDownloadSkipped = false;
+        await PendingCompleteAsync();
     }
 
     public virtual async Task StartAsync(HttpClient httpClient)

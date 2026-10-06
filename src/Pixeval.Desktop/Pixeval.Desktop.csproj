@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 	<Sdk Name="PublishWithSatoriGC" />
 
 	<PropertyGroup>
@@ -11,6 +11,7 @@
         <PublishAot Condition="'$(Configuration)' != 'Debug'">true</PublishAot>
 		<!-- Satori replaces the bundled runtime; framework-dependent apps need an app-relative Satori installation. -->
 		<SelfContained Condition="'$(UseSatoriGC)' == 'true' and '$(RuntimeIdentifier)' != '' and '$(AppHostRelativeDotNet)' == ''">true</SelfContained>
+		<UseAppHost Condition="'$(Configuration)' == 'Debug'">false</UseAppHost>
 	</PropertyGroup>
 
 	<PropertyGroup>

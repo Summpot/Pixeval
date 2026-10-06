@@ -10,8 +10,7 @@ using Avalonia;
 using Avalonia.Collections;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Mako.Global.Enum;
-using Mako.Model;
+using Pixeval.Models.Pixiv;
 using Pixeval.Utilities;
 
 namespace Pixeval.Views.Work;
@@ -104,7 +103,7 @@ public partial class TagSelector : UserControl
             {
                 var bookmarkDetail = await App.AppViewModel.MakoClient.GetWorkBookmarkDetailAsync(WorkType, WorkId, token);
                 token.ThrowIfCancellationRequested();
-                IsPrivate = bookmarkDetail.Restrict is PrivacyPolicy.Private;
+                IsPrivate = bookmarkDetail.Restrict.Equals("private", StringComparison.OrdinalIgnoreCase);
                 var tags = bookmarkDetail.Tags.Select(BookmarkDetailBookmarkTag.Create).ToArray();
                 TagsSource = [.. tags, GetAddTag()];
                 SelectedTags.AddRange(tags.Where(t => t.IsRegistered));
@@ -117,7 +116,10 @@ public partial class TagSelector : UserControl
 
         return;
 
-        async Task<AvaloniaList<BookmarkTag>> GetTagsAsync(PrivacyPolicy policy) => [.. await App.AppViewModel.MakoClient.WorkBookmarkTags(WorkType, PixevalSettings.MyId, policy).ToListAsync(token)];
+        async Task<AvaloniaList<BookmarkTag>> GetTagsAsync(PrivacyPolicy policy) =>
+            PixevalSettings.MyId > 0
+                ? [.. await App.AppViewModel.MakoClient.WorkBookmarkTags(WorkType, PixevalSettings.MyId, policy).ToListAsync(token)]
+                : [];
     }
 
     private AddNewBookmarkTag GetAddTag()
@@ -136,11 +138,7 @@ public partial class TagSelector : UserControl
             if (tagsSource.Any(t => t.Name == name))
                 return;
 
-            var newTag = new BookmarkTag
-            {
-                Name = name,
-                Count = 0
-            };
+            var newTag = new BookmarkTag(name, 0, false);
             tagsSource.Insert(tagsSource.Count - 1, newTag);
             selectedTags.Add(newTag);
         }

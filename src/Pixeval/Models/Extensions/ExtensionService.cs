@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
@@ -17,6 +18,7 @@ using Pixeval.Extensions.Common.Commands.Transformers;
 using Pixeval.Extensions.Common.Downloaders;
 using Pixeval.Extensions.Common.FormatProviders;
 using Pixeval.Extensions.Common.Settings;
+using Pixeval.Native.Plugin;
 using Pixeval.Utilities;
 
 namespace Pixeval.Models.Extensions;
@@ -41,7 +43,7 @@ public sealed class ExtensionService : IDisposable
 
     public static string CurrentVersion { get; } = ExtensionsHostStatics.CurrentSdkVersion.ToString();
 
-    internal string ExpectedSdkVersion { get; set; } = CurrentVersion;
+    public PluginHostEngine PluginEngine { get; } = new(CurrentVersion);
 
     public static string? NativeLibraryExtension
     {
@@ -137,12 +139,16 @@ public sealed class ExtensionService : IDisposable
         ProcessPendingUninstalls(pendingExtensionUninstallTargets, logger);
 
         foreach (var host in EnumerateLocalExtensionHosts(AppInfo.ExtensionsFolder))
-            _ = TryLoadHostWithResult(
+        {
+            var result = TryLoadHostWithResult(
                 host.LibraryPath,
                 logger,
                 out _,
                 out _,
                 host.UninstallTargetRelativePath);
+            if (result is ExtensionHostLoadResult.OutdatedSdk)
+                _ = _outdatedExtensionHostUninstallTargets.Add(host.UninstallTargetRelativePath);
+        }
 
         HostModels.CollectionChanged += (s, _) =>
         {
@@ -154,16 +160,13 @@ public sealed class ExtensionService : IDisposable
 
     public static IEnumerable<LocalExtensionHost> EnumerateLocalExtensionHosts(string directory)
     {
-        if (!Directory.Exists(directory) || NativeLibraryExtension is not { } extension)
+        if (!Directory.Exists(directory))
             yield break;
 
-        var pattern = "*" + extension;
-
-        var rootLibraries = FileHelper.EnumerateFiles(directory, pattern);
-        var childLibraries = FileHelper.EnumerateDirectories(directory)
-            .SelectMany(t => FileHelper.EnumerateFiles(t, pattern));
-
-        var libraries = rootLibraries.Concat(childLibraries)
+        var engine = new PluginHostEngine(CurrentVersion);
+        var plugins = engine.EnumeratePlugins(directory);
+        var libraries = plugins
+            .Select(p => p.LibraryPath)
             .Where(IsExtensionHostNativeLibrary)
             .Order(StringComparer.OrdinalIgnoreCase);
 
@@ -240,13 +243,8 @@ public sealed class ExtensionService : IDisposable
         var libraryHandleTransferredToModel = false;
         try
         {
-            // NativeLibrary.TryLoad with UseDllDirectoryForDependencies calls LoadLibraryExW with
-            // LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR. When a full path is slightly below MAX_PATH (260),
-            // .NET omits the \\?\ prefix, so combining the long directory with dependency DLL names
-            // exceeds MAX_PATH and fails with ERROR_MOD_NOT_FOUND unless \\?\ is applied upfront.
-            var fullPath = Path.GetFullPath(path);
             if (!NativeLibrary.TryLoad(
-                    GetNativeLibraryLoadPath(fullPath),
+                    path,
                     typeof(ExtensionService).Assembly,
                     DllImportSearchPath.UseDllDirectoryForDependencies | DllImportSearchPath.SafeDirectories,
                     out libraryHandle))
@@ -276,85 +274,9 @@ public sealed class ExtensionService : IDisposable
             }
             var rcw = (IExtensionsHost) instance;
 
-            return TryLoadHostCore(
-                rcw,
-                fullPath,
-                logger,
-                safeHandle,
-                uninstallTargetRelativePath,
-                out model,
-                out outdatedVersion,
-                out libraryHandleTransferredToModel);
-        }
-        catch
-        {
-            return libraryHandle == IntPtr.Zero
-                ? ExtensionHostLoadResult.NativeLibraryLoadFailed
-                : ExtensionHostLoadResult.InitializationFailed;
-        }
-        finally
-        {
-            if (!libraryHandleTransferredToModel && !libraryReferencedByWrapper)
-                safeHandle?.Dispose();
-        }
-    }
-
-    private static string GetNativeLibraryLoadPath(string fullPath)
-    {
-        if (!OperatingSystem.IsWindows())
-            return fullPath;
-
-        if (fullPath.StartsWith(@"\\?\", StringComparison.Ordinal)
-            || fullPath.StartsWith(@"\\.\", StringComparison.Ordinal))
-            return fullPath;
-
-        return fullPath.StartsWith(@"\\", StringComparison.Ordinal)
-            ? $@"\\?\UNC\{fullPath[2..]}"
-            : $@"\\?\{fullPath}";
-    }
-
-    internal ExtensionHostLoadResult TryLoadHostInstanceWithResult(
-        IExtensionsHost host,
-        string path,
-        ILogger logger,
-        out ExtensionsHostModel? model,
-        out string? outdatedVersion,
-        string? uninstallTargetRelativePath = null)
-    {
-        uninstallTargetRelativePath ??=
-            TryGetUninstallTargetRelativePath(path, out var target) ? target : "";
-        return TryLoadHostCore(
-            host,
-            path,
-            logger,
-            safeHandle: null,
-            uninstallTargetRelativePath,
-            out model,
-            out outdatedVersion,
-            out _);
-    }
-
-    private ExtensionHostLoadResult TryLoadHostCore(
-        IExtensionsHost rcw,
-        string path,
-        ILogger logger,
-        NativeLibrarySafeHandle? safeHandle,
-        string uninstallTargetRelativePath,
-        out ExtensionsHostModel? model,
-        out string? outdatedVersion,
-        out bool libraryHandleTransferredToModel)
-    {
-        model = null;
-        outdatedVersion = null;
-        libraryHandleTransferredToModel = false;
-
-        try
-        {
-            if (rcw.SdkVersion != ExpectedSdkVersion)
+            if (rcw.SdkVersion != CurrentVersion)
             {
                 outdatedVersion = rcw.SdkVersion;
-                if (uninstallTargetRelativePath.Length is not 0)
-                    _ = _outdatedExtensionHostUninstallTargets.Add(uninstallTargetRelativePath);
                 return ExtensionHostLoadResult.OutdatedSdk;
             }
 
@@ -370,16 +292,24 @@ public sealed class ExtensionService : IDisposable
         }
         catch
         {
-            return ExtensionHostLoadResult.InitializationFailed;
+            return libraryHandle == IntPtr.Zero
+                ? ExtensionHostLoadResult.NativeLibraryLoadFailed
+                : ExtensionHostLoadResult.InitializationFailed;
+        }
+        finally
+        {
+            if (!libraryHandleTransferredToModel && !libraryReferencedByWrapper)
+                safeHandle?.Dispose();
         }
 
-        var loadedModel = model;
+        var loadedModel = model!;
         try
         {
             LoadExtensions(loadedModel);
             loadedModel.IsPendingUninstall =
                 _pendingExtensionUninstallTargets.Contains(loadedModel.UninstallTargetRelativePath);
             InsertHost(loadedModel);
+            RegisterHostWithPluginEngine(loadedModel, path, logger);
             return ExtensionHostLoadResult.Loaded;
         }
         catch
@@ -403,11 +333,20 @@ public sealed class ExtensionService : IDisposable
     {
         try
         {
+            model.PropertyChanged -= OnHostModelPropertyChanged;
             _ = HostModels.Remove(model);
             if (_settingsGroups.FirstOrDefault(t => t.Model == model) is { } group)
                 _ = _settingsGroups.Remove(group);
             foreach (var extension in model.Extensions)
                 extension.OnExtensionUnloaded();
+            try
+            {
+                _ = PluginEngine.UnloadPlugin(model.Name);
+            }
+            catch
+            {
+                // ignored
+            }
             model.Dispose();
         }
         catch
@@ -636,6 +575,7 @@ public sealed class ExtensionService : IDisposable
 
     private void InsertHost(ExtensionsHostModel model)
     {
+        model.PropertyChanged += OnHostModelPropertyChanged;
         var inserted = false;
         for (var i = 0; i < HostModels.Count; ++i)
             if (HostModels[i].Priority >= model.Priority)
@@ -757,5 +697,91 @@ public sealed class ExtensionService : IDisposable
         _disposed = true;
         while (HostModels is [var model, ..])
             UnloadHost(model);
+        PluginEngine.Dispose();
+    }
+
+    private void RegisterHostWithPluginEngine(ExtensionsHostModel loadedModel, string path, ILogger logger)
+    {
+        try
+        {
+            var host = loadedModel.Host;
+            var extDescriptors = new List<PluginExtensionDescriptor>();
+            foreach (var ext in loadedModel.Extensions)
+            {
+                var kind = ext switch
+                {
+                    IImageTransformerCommandExtension => "image_transformer",
+                    ITextTransformerCommandExtension => "text_transformer",
+                    IDownloaderExtension => "downloader",
+                    IStaticImageFormatProviderExtension => "static_image_format_provider",
+                    IAnimatedImageFormatProviderExtension => "animated_image_format_provider",
+                    INovelFormatProviderExtension => "novel_format_provider",
+                    ISettingsExtension => "settings",
+                    _ => "extension"
+                };
+
+                var label = ext switch
+                {
+                    IEntryExtension entry => entry.Label,
+                    IFormatProviderExtension fp => fp.FormatExtension,
+                    _ => ext.GetType().Name
+                };
+
+                var desc = ext switch
+                {
+                    IEntryExtension entry => entry.Description,
+                    IFormatProviderExtension fp => fp.FormatDescription,
+                    _ => ""
+                };
+
+                var identifier = ext.GetType().FullName ?? $"{host.ExtensionName}.{label}";
+                extDescriptors.Add(new PluginExtensionDescriptor(kind, label ?? "", desc ?? "", identifier));
+            }
+
+            var pluginMeta = new PluginMetadata(
+                host.ExtensionName,
+                host.ExtensionName,
+                host.AuthorName ?? "",
+                host.Version ?? "",
+                host.Description ?? "",
+                host.SdkVersion ?? CurrentVersion,
+                path,
+                extDescriptors,
+                loadedModel.IsActive
+            );
+
+            PluginEngine.RegisterMetadata(pluginMeta);
+
+            try
+            {
+                _ = PluginEngine.LoadPlugin(path);
+            }
+            catch
+            {
+                // Native host library might already be opened by host or rely on C-ABI GetExtensionsHost
+            }
+        }
+        catch (Exception ex)
+        {
+            if (logger is FileLogger fileLogger)
+                fileLogger.LogWarning($"Failed to register plugin metadata with native engine for {path}", ex);
+            else
+                logger.Log(LogLevel.Warning, $"Failed to register plugin metadata with native engine for {path}", null, "", "", 0);
+        }
+    }
+
+    private void OnHostModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (sender is ExtensionsHostModel model && e.PropertyName == nameof(ExtensionsHostModel.IsActive))
+        {
+            try
+            {
+                _ = PluginEngine.SetPluginActive(model.Name, model.IsActive);
+            }
+            catch
+            {
+                // ignored
+            }
+        }
     }
 }

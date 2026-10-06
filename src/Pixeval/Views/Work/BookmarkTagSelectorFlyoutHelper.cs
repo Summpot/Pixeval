@@ -11,7 +11,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Mako.Global.Enum;
+using Pixeval.Models.Pixiv;
 
 namespace Pixeval.Views.Work;
 

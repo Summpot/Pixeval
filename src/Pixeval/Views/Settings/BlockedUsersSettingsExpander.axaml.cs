@@ -13,12 +13,10 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using CommunityToolkit.Avalonia.Controls;
-using Mako;
-using Mako.Model;
 using Microsoft.Extensions.DependencyInjection;
 using Pixeval.I18N;
-using Pixeval.Models.Database.Managers;
 using Pixeval.Models.Settings.Entries;
+using Pixeval.Native.Mako;
 using Pixeval.Utilities;
 using Pixeval.ViewModels.Settings;
 
@@ -60,9 +58,6 @@ public partial class BlockedUsersSettingsExpander : SettingsExpander, IEntryCont
     }
 
     public BlockedUsersSettingsExpander() => InitializeComponent();
-
-    private static BlockedUserPersistentManager UserManager =>
-        App.AppViewModel.AppServiceProvider.GetRequiredService<BlockedUserPersistentManager>();
 
     protected override void OnLoaded(RoutedEventArgs e)
     {
@@ -151,7 +146,7 @@ public partial class BlockedUsersSettingsExpander : SettingsExpander, IEntryCont
 
         void OnTokenRefreshed(MakoClient senderClient, TokenResponse? response)
         {
-            if (response?.User.Id != expectedAccountId)
+            if (response?.User?.Id != expectedAccountId)
             {
                 context.InvalidateAccount();
                 Dispatcher.UIThread.Post(() => CancelOperationIfMatch(source, generation));
@@ -183,7 +178,7 @@ public partial class BlockedUsersSettingsExpander : SettingsExpander, IEntryCont
         var items = new List<BlockedUserItemViewModel>();
         try
         {
-            await foreach (var entry in UserManager.StreamEntriesAsync(token: token))
+            foreach (var entry in App.AppViewModel.StorageEngine.GetAllBlockedUsers())
             {
                 token.ThrowIfCancellationRequested();
                 if (!ReferenceEquals(_reloadCancellationTokenSource, reloadSource))
@@ -234,7 +229,7 @@ public partial class BlockedUsersSettingsExpander : SettingsExpander, IEntryCont
         {
             try
             {
-                var user = (await context.Client.GetUserFromIdAsync(userId, context.Token)).UserEntity;
+                var user = (await context.Client.GetUserFromIdAsync(userId, context.Token)).User;
                 if (!context.IsCurrent)
                     return;
 
@@ -244,7 +239,7 @@ public partial class BlockedUsersSettingsExpander : SettingsExpander, IEntryCont
                     return;
                 }
 
-                _ = UserManager.Upsert(BlockedContentModelHelper.CreateBlockedUserEntry(user));
+                _ = App.AppViewModel.StorageEngine.AddOrUpdateBlockedUser(BlockedContentModelHelper.CreateBlockedUserRecord(user));
                 if (TargetIdTextBox.Text == inputText)
                     TargetIdTextBox.Text = "";
                 await ReloadAsync(context.Token);
@@ -293,11 +288,11 @@ public partial class BlockedUsersSettingsExpander : SettingsExpander, IEntryCont
     {
         try
         {
-            var user = (await context.Client.GetUserFromIdAsync(item.Entry.Id, context.Token)).UserEntity;
+            var user = (await context.Client.GetUserFromIdAsync(item.Entry.Id, context.Token)).User;
             if (!context.IsCurrent || user.Id <= 0)
                 return;
 
-            var entry = UserManager.Upsert(BlockedContentModelHelper.CreateBlockedUserEntry(user));
+            var entry = App.AppViewModel.StorageEngine.AddOrUpdateBlockedUser(BlockedContentModelHelper.CreateBlockedUserRecord(user));
             item.UpdateUser(entry);
         }
         catch (OperationCanceledException) when (context.Token.IsCancellationRequested)
@@ -317,7 +312,7 @@ public partial class BlockedUsersSettingsExpander : SettingsExpander, IEntryCont
 
         await RunOperationAsync(async context =>
         {
-            _ = UserManager.TryDeleteByUserId(item.Entry.Id);
+            _ = App.AppViewModel.StorageEngine.TryDeleteBlockedUser(item.Entry.Id);
             if (context.IsCurrent)
                 await ReloadAsync(context.Token);
         });
@@ -334,7 +329,7 @@ public partial class BlockedUsersSettingsExpander : SettingsExpander, IEntryCont
     private sealed class OperationContext(
         BlockedUsersSettingsExpander owner,
         MakoClient client,
-        long? expectedAccountId,
+        string? expectedAccountId,
         int generation,
         CancellationTokenSource source,
         CancellationToken token)

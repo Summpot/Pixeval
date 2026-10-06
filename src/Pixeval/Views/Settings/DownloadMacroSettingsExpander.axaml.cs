@@ -6,8 +6,8 @@ using AutoSettingsPage.Avalonia;
 using CommunityToolkit.Avalonia.Controls;
 using Misaki;
 using Pixeval.Controls.Settings;
-using Pixeval.Download.MacroParser;
 using Pixeval.I18N;
+using Pixeval.Native.Download;
 using Pixeval.Models.Download;
 using Pixeval.Models.Settings.Entries;
 using Pixeval.Utilities;
@@ -71,13 +71,6 @@ public partial class DownloadMacroSettingsExpander : SettingsExpander, IEntryCon
         if (analysis.Diagnostics.Count > 0)
         {
             DownloadMacroInvalidInfoBar.Text = FormatDiagnostic(analysis.Diagnostics[0]);
-            DownloadMacroInvalidInfoBar.IsVisible = true;
-            return;
-        }
-
-        if (analysis.Root is null)
-        {
-            DownloadMacroInvalidInfoBar.Text = I18NManager.GetResource(SettingsMainViewResources.DownloadMacroInvalidInfoBarInputCannotBeBlank);
             DownloadMacroInvalidInfoBar.IsVisible = true;
             return;
         }

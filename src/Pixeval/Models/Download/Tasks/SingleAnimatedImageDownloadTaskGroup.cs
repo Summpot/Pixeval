@@ -11,9 +11,10 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Misaki;
 using Pixeval.Extensions.Common.FormatProviders;
-using Pixeval.Models.Database;
 using Pixeval.Models.Extensions;
 using Pixeval.Models.Options;
+using Pixeval.Native.Media;
+using Pixeval.Native.Storage;
 using Pixeval.Utilities;
 using Pixeval.Utilities.IO;
 
@@ -21,7 +22,7 @@ namespace Pixeval.Models.Download.Tasks;
 
 public class SingleAnimatedImageDownloadTaskGroup : SingleImageDownloadTaskGroupBase
 {
-    public ISingleAnimatedImage Entry => (ISingleAnimatedImage) DatabaseEntry.Entry;
+    public ISingleAnimatedImage Entry => (ISingleAnimatedImage) DatabaseEntry.Entry!;
 
     private UgoiraDownloadFormatToken DestinationUgoiraFormat { get; }
 
@@ -36,7 +37,7 @@ public class SingleAnimatedImageDownloadTaskGroup : SingleImageDownloadTaskGroup
         DatabaseEntry.FormatToken = DestinationUgoiraFormat.Value;
     }
 
-    public SingleAnimatedImageDownloadTaskGroup(DownloadHistoryEntryBase entry) : base(entry)
+    public SingleAnimatedImageDownloadTaskGroup(IDownloadHistoryEntry entry) : base(entry)
     {
         DestinationUgoiraFormat = GetFormatToken(entry);
     }
@@ -45,9 +46,10 @@ public class SingleAnimatedImageDownloadTaskGroup : SingleImageDownloadTaskGroup
 
     protected override async Task ProcessDownloadedFileAsync(string source, string destination, CancellationToken token)
     {
-        if (DestinationUgoiraFormat.ExtensionFormatExtension is { } extension)
+        var ext = DestinationUgoiraFormat.ExtensionFormatExtension ?? IoHelper.GetUgoiraExtension(DestinationUgoiraFormat);
+        if (ext is not null)
         {
-            await FormatByExtensionAsync(source, destination, extension, token);
+            await FormatNativeOrExtensionAsync(source, destination, ext, token);
             return;
         }
 
@@ -58,10 +60,39 @@ public class SingleAnimatedImageDownloadTaskGroup : SingleImageDownloadTaskGroup
         throw new NotSupportedException(builtInFormat.ToString());
     }
 
-    private async Task FormatByExtensionAsync(string source, string destination, string extension, CancellationToken token)
+    private async Task FormatNativeOrExtensionAsync(string source, string destination, string extension, CancellationToken token)
     {
-        var provider = GetExtensionService().GetAnimatedImageFormatProvider(extension)
-                       ?? throw new NotSupportedException(extension);
+        var nativeFormat = extension.ToLowerInvariant() switch
+        {
+            "gif" => UgoiraFormat.Gif,
+            "png" or "apng" => UgoiraFormat.Apng,
+            "webp" => UgoiraFormat.Webp,
+            "mp4" => UgoiraFormat.Mp4,
+            _ => (UgoiraFormat?)null
+        };
+
+        if (nativeFormat is { } targetFormat && Entry.PreferredAnimatedImageType == SingleAnimatedImageType.SingleZipFile)
+        {
+            var delaySource = Entry.ZipImageDelays
+                ?? throw new InvalidDataException("The animation archive has no frame delays.");
+            await delaySource.TryPreloadListAsync(Entry, token);
+            token.ThrowIfCancellationRequested();
+            var uDelays = delaySource.Select(d => (uint)Math.Max(1, d)).ToList();
+            await MediaEngine.Shared.SynthesizeUgoiraAsync(source, destination, targetFormat, uDelays);
+            return;
+        }
+
+        if (GetExtensionService().GetAnimatedImageFormatProvider(extension) is { } provider)
+        {
+            await FormatByExtensionAsync(provider, source, destination, token);
+            return;
+        }
+
+        throw new NotSupportedException(extension);
+    }
+
+    private async Task FormatByExtensionAsync(IAnimatedImageFormatProviderExtension provider, string source, string destination, CancellationToken token)
+    {
         IReadOnlyDictionary<Stream, int>? streams = null;
         List<Stream> ownedStreams = [];
         try
@@ -114,7 +145,7 @@ public class SingleAnimatedImageDownloadTaskGroup : SingleImageDownloadTaskGroup
         }
     }
 
-    private static UgoiraDownloadFormatToken GetFormatToken(DownloadHistoryEntryBase entry)
+    private static UgoiraDownloadFormatToken GetFormatToken(IDownloadHistoryEntry entry)
     {
         if (!string.IsNullOrWhiteSpace(entry.FormatToken))
             return IoHelper.GetAvailableUgoiraDownloadFormatToken(entry.FormatToken);
