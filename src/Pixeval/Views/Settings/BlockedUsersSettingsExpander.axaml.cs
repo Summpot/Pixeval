@@ -13,12 +13,12 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using CommunityToolkit.Avalonia.Controls;
-using Microsoft.Extensions.DependencyInjection;
+using Pixeval.Config;
 using Pixeval.I18N;
-using Pixeval.Models.Settings.Entries;
-using Pixeval.Native.Mako;
+using Pixeval.Mako;
+using Pixeval.Services.Core;
+using Pixeval.Storage;
 using Pixeval.Utilities;
-using Pixeval.ViewModels.Settings;
 
 namespace Pixeval.Views.Settings;
 
@@ -40,7 +40,7 @@ public partial class BlockedUsersSettingsExpander : SettingsExpander, IEntryCont
         private set => SetAndRaise(IsBusyProperty, ref _isBusy, value);
     }
 
-    public ObservableCollection<BlockedUserItemViewModel> Users { get; } = [];
+    public ObservableCollection<BlockedUserRecord> Users { get; } = [];
 
     public BlockedUsersSettingsEntry Entry
     {
@@ -49,10 +49,14 @@ public partial class BlockedUsersSettingsExpander : SettingsExpander, IEntryCont
             CancelOperations();
             HideError();
             DataContext = value;
-            if (App.AppViewModel is not null)
+            if (_isLoaded && this.GetUiService<StorageEngine>() is not null)
             {
                 _needsReload = false;
                 _ = ReloadAsync();
+            }
+            else
+            {
+                _needsReload = true;
             }
         }
     }
@@ -63,7 +67,7 @@ public partial class BlockedUsersSettingsExpander : SettingsExpander, IEntryCont
     {
         base.OnLoaded(e);
         _isLoaded = true;
-        if (_needsReload && DataContext is BlockedUsersSettingsEntry && App.AppViewModel is not null)
+        if (_needsReload && DataContext is BlockedUsersSettingsEntry && this.GetUiService<StorageEngine>() is not null)
         {
             _needsReload = false;
             _ = ReloadAsync();
@@ -134,36 +138,43 @@ public partial class BlockedUsersSettingsExpander : SettingsExpander, IEntryCont
 
     private async Task RunOperationAsync(Func<OperationContext, Task> action)
     {
-        if (!_isLoaded || _isBusy || App.AppViewModel is null)
+        if (!_isLoaded || _isBusy || this.GetUiService<MakoClient>() is not { } client)
             return;
 
         HideError();
-        var client = App.AppViewModel.MakoClient;
-        var expectedAccountId = client.Me?.Id;
+        var session = this.GetUiService<IUserSessionService>();
+        var storage = this.GetRequiredUiService<StorageEngine>();
+        var expectedAccountId = ResolveAccountId(session, client);
         var generation = _lifetimeGeneration;
         var source = BeginOperation();
-        var context = new OperationContext(this, client, expectedAccountId, generation, source, source.Token);
+        var context = new OperationContext(this, client, storage, session, expectedAccountId, generation, source, source.Token);
 
-        void OnTokenRefreshed(MakoClient senderClient, TokenResponse? response)
+        void OnUserRefreshed(TokenUser? user)
         {
-            if (response?.User?.Id != expectedAccountId)
+            var refreshedId = long.TryParse(user?.Id, out var id) ? id : 0;
+            if (refreshedId != expectedAccountId)
             {
                 context.InvalidateAccount();
                 Dispatcher.UIThread.Post(() => CancelOperationIfMatch(source, generation));
             }
         }
 
-        client.TokenRefreshed += OnTokenRefreshed;
+        if (session is not null)
+            session.UserRefreshed += OnUserRefreshed;
         try
         {
             await action(context);
         }
         finally
         {
-            client.TokenRefreshed -= OnTokenRefreshed;
+            if (session is not null)
+                session.UserRefreshed -= OnUserRefreshed;
             EndOperation(source);
         }
     }
+
+    private static long ResolveAccountId(IUserSessionService? session, MakoClient client) =>
+        session?.CurrentUserId ?? (long.TryParse(client.GetUser()?.Id, out var id) ? id : 0);
 
     private async Task ReloadAsync(CancellationToken operationToken = default)
     {
@@ -175,16 +186,16 @@ public partial class BlockedUsersSettingsExpander : SettingsExpander, IEntryCont
             : null;
         var token = (linkedSource ?? reloadSource).Token;
 
-        var items = new List<BlockedUserItemViewModel>();
+        var items = new List<BlockedUserRecord>();
         try
         {
-            foreach (var entry in App.AppViewModel.StorageEngine.GetAllBlockedUsers())
+            foreach (var entry in this.GetRequiredUiService<StorageEngine>().GetAllBlockedUsers())
             {
                 token.ThrowIfCancellationRequested();
                 if (!ReferenceEquals(_reloadCancellationTokenSource, reloadSource))
                     return;
 
-                items.Add(new(entry));
+                items.Add(entry);
             }
 
             if (token.IsCancellationRequested || !ReferenceEquals(_reloadCancellationTokenSource, reloadSource))
@@ -199,8 +210,8 @@ public partial class BlockedUsersSettingsExpander : SettingsExpander, IEntryCont
         }
         catch (Exception e)
         {
-            App.AppViewModel?.AppServiceProvider.GetRequiredService<FileLogger>()
-                .LogError(nameof(ReloadAsync), e);
+            this.GetUiService<FileLogger>()
+                ?.LogError(nameof(ReloadAsync), e);
         }
         finally
         {
@@ -212,9 +223,12 @@ public partial class BlockedUsersSettingsExpander : SettingsExpander, IEntryCont
         }
     }
 
-    private async void AddButton_OnClicked(object? sender, RoutedEventArgs e)
+    private void AddButton_OnClicked(object? sender, RoutedEventArgs e) =>
+        this.RunInteraction(() => AddButton_OnClickedAsync(sender, e));
+
+    private async Task AddButton_OnClickedAsync(object? sender, RoutedEventArgs e)
     {
-        if (!_isLoaded || _isBusy || App.AppViewModel is null)
+        if (!_isLoaded || _isBusy || this.GetUiService<MakoClient>() is null)
             return;
 
         HideError();
@@ -239,7 +253,7 @@ public partial class BlockedUsersSettingsExpander : SettingsExpander, IEntryCont
                     return;
                 }
 
-                _ = App.AppViewModel.StorageEngine.AddOrUpdateBlockedUser(BlockedContentModelHelper.CreateBlockedUserRecord(user));
+                _ = context.Storage.AddOrUpdateBlockedUser(BlockedContentModelHelper.CreateBlockedUserRecord(user));
                 if (TargetIdTextBox.Text == inputText)
                     TargetIdTextBox.Text = "";
                 await ReloadAsync(context.Token);
@@ -255,15 +269,21 @@ public partial class BlockedUsersSettingsExpander : SettingsExpander, IEntryCont
         });
     }
 
-    private async void RefreshButton_OnClicked(object? sender, RoutedEventArgs e)
+    private void RefreshButton_OnClicked(object? sender, RoutedEventArgs e) =>
+        this.RunInteraction(() => RefreshButton_OnClickedAsync(sender, e));
+
+    private async Task RefreshButton_OnClickedAsync(object? sender, RoutedEventArgs e)
     {
-        if (sender is Button { Tag: BlockedUserItemViewModel item })
+        if (sender is Button { Tag: BlockedUserRecord item })
             await RunOperationAsync(context => RefreshUserAsync(item, context));
     }
 
-    private async void RefreshAllButton_OnClicked(object? sender, RoutedEventArgs e)
+    private void RefreshAllButton_OnClicked(object? sender, RoutedEventArgs e) =>
+        this.RunInteraction(() => RefreshAllButton_OnClickedAsync(sender, e));
+
+    private async Task RefreshAllButton_OnClickedAsync(object? sender, RoutedEventArgs e)
     {
-        if (!_isLoaded || _isBusy || App.AppViewModel is null)
+        if (!_isLoaded || _isBusy || this.GetUiService<MakoClient>() is null)
             return;
 
         if (Users.Count is 0)
@@ -284,16 +304,16 @@ public partial class BlockedUsersSettingsExpander : SettingsExpander, IEntryCont
         });
     }
 
-    private async Task RefreshUserAsync(BlockedUserItemViewModel item, OperationContext context)
+    private async Task RefreshUserAsync(BlockedUserRecord item, OperationContext context)
     {
         try
         {
-            var user = (await context.Client.GetUserFromIdAsync(item.Entry.Id, context.Token)).User;
+            var user = (await context.Client.GetUserFromIdAsync(item.Id, context.Token)).User;
             if (!context.IsCurrent || user.Id <= 0)
                 return;
 
-            var entry = App.AppViewModel.StorageEngine.AddOrUpdateBlockedUser(BlockedContentModelHelper.CreateBlockedUserRecord(user));
-            item.UpdateUser(entry);
+            var entry = context.Storage.AddOrUpdateBlockedUser(BlockedContentModelHelper.CreateBlockedUserRecord(user));
+            ReplaceUser(entry);
         }
         catch (OperationCanceledException) when (context.Token.IsCancellationRequested)
         {
@@ -305,14 +325,29 @@ public partial class BlockedUsersSettingsExpander : SettingsExpander, IEntryCont
         }
     }
 
-    private async void DeleteButton_OnClicked(object? sender, RoutedEventArgs e)
+    private void ReplaceUser(BlockedUserRecord entry)
     {
-        if (sender is not Button { Tag: BlockedUserItemViewModel item })
+        for (var i = 0; i < Users.Count; i++)
+        {
+            if (Users[i].Id != entry.Id)
+                continue;
+
+            Users[i] = entry;
+            return;
+        }
+    }
+
+    private void DeleteButton_OnClicked(object? sender, RoutedEventArgs e) =>
+        this.RunInteraction(() => DeleteButton_OnClickedAsync(sender, e));
+
+    private async Task DeleteButton_OnClickedAsync(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: BlockedUserRecord item })
             return;
 
         await RunOperationAsync(async context =>
         {
-            _ = App.AppViewModel.StorageEngine.TryDeleteBlockedUser(item.Entry.Id);
+            _ = context.Storage.TryDeleteBlockedUser(item.Id);
             if (context.IsCurrent)
                 await ReloadAsync(context.Token);
         });
@@ -329,7 +364,9 @@ public partial class BlockedUsersSettingsExpander : SettingsExpander, IEntryCont
     private sealed class OperationContext(
         BlockedUsersSettingsExpander owner,
         MakoClient client,
-        string? expectedAccountId,
+        StorageEngine storage,
+        IUserSessionService? session,
+        long expectedAccountId,
         int generation,
         CancellationTokenSource source,
         CancellationToken token)
@@ -337,6 +374,8 @@ public partial class BlockedUsersSettingsExpander : SettingsExpander, IEntryCont
         private int _accountInvalidated;
 
         public MakoClient Client { get; } = client;
+
+        public StorageEngine Storage { get; } = storage;
 
         public CancellationToken Token { get; } = token;
 
@@ -346,8 +385,8 @@ public partial class BlockedUsersSettingsExpander : SettingsExpander, IEntryCont
             && ReferenceEquals(owner._operationCancellationTokenSource, source)
             && !Token.IsCancellationRequested
             && Volatile.Read(ref _accountInvalidated) is 0
-            && ReferenceEquals(App.AppViewModel?.MakoClient, Client)
-            && Client.Me?.Id == expectedAccountId;
+            && ReferenceEquals(owner.GetUiService<MakoClient>(), Client)
+            && ResolveAccountId(session, Client) == expectedAccountId;
 
         public void InvalidateAccount() => _ = Interlocked.Exchange(ref _accountInvalidated, 1);
     }

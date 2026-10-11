@@ -2,8 +2,9 @@
 // Licensed under the GPL-3.0 License.
 
 using System;
-using System.ComponentModel;
+using System.Collections.Generic;
 using System.Threading;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Metadata;
@@ -11,19 +12,20 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Pixeval.Controls;
 using Pixeval.I18N;
-using Pixeval.Models.Pixiv;
+using Pixeval.Pixiv;
+using Pixeval.Mako;
 using Pixeval.Utilities;
 using Pixeval.ViewModels;
 using Pixeval.ViewModels.Viewers;
-using Pixeval.Views.Work;
+using Pixeval.Views.Works;
 
 namespace Pixeval.Views.Viewers;
 
 [PseudoClasses(":docked", ":locked")]
 public partial class IllustrationViewerInfoPane : UserControl
 {
-    private IllustrationViewerPageViewModel? _observedModel;
-    private IllustrationItemViewModel? _bookmarkTarget;
+    private IllustrationViewerPageViewModel? ViewModel => DataContext as IllustrationViewerPageViewModel;
+    private Illustration? _bookmarkTarget;
     private CancellationTokenSource? _bookmarkLifetime;
 
     public static readonly StyledProperty<bool> IsDockedProperty = AvaloniaProperty.Register<IllustrationViewerInfoPane, bool>(
@@ -58,12 +60,13 @@ public partial class IllustrationViewerInfoPane : UserControl
             PseudoClasses.Set(":locked", IsLocked);
     }
 
-    private async void AddToBookmarkButton_OnRightClick(object? sender, ContextRequestedEventArgs e)
+    private void AddToBookmarkButton_OnRightClick(object? sender, ContextRequestedEventArgs e) =>
+        this.RunInteraction(() => AddToBookmarkButton_OnRightClickAsync(sender, e));
+
+    private async Task AddToBookmarkButton_OnRightClickAsync(object? sender, ContextRequestedEventArgs e)
     {
         if (!IsLoaded || sender is not Control anchor
-            || _observedModel?.CurrentIllustration is not { IsBookmarkSupported: true } target
-            || (target.IsBookmarkedDisplay & HeartButtonState.Pending) != 0
-            || !target.AddToBookmarkCommand.CanExecute((null, false, this)) || !long.TryParse(target.Id, out var id))
+            || ViewModel?.CurrentIllustration is not Illustration target)
             return;
 
         e.Handled = true;
@@ -72,65 +75,47 @@ public partial class IllustrationViewerInfoPane : UserControl
         _bookmarkLifetime = new();
         var token = _bookmarkLifetime.Token;
         await BookmarkTagSelectorFlyoutHelper.ShowAsync(
-            anchor, SimpleWorkType.Illustration, id,
+            anchor,
+            SimpleWorkType.Illustration,
+            target.Id,
             async selection =>
             {
                 if (token.IsCancellationRequested)
                     return;
-                await target.AddToBookmarkCommand.ExecuteAsync((selection.Tags, selection.IsPrivate, this));
-                if (!token.IsCancellationRequested && target.LastBookmarkSucceeded)
-                    TopLevel.GetTopLevel(this)?.ViewContainer?.ShowSuccess(I18NManager.GetResource(MiscResources.AddedToBookmark));
+                await AddToBookmarkAsync(selection);
             },
-            PlacementMode.TopEdgeAlignedRight, token);
+            PlacementMode.TopEdgeAlignedRight,
+            token);
     }
 
-    protected override void OnLoaded(RoutedEventArgs e)
+    private async Task AddToBookmarkAsync((bool IsPrivate, IReadOnlyList<string>? Tags) e)
     {
-        base.OnLoaded(e);
-        ObserveModel();
-    }
+        if (ViewModel?.CurrentIllustration is not IWorkEntry current)
+            return;
 
-    protected override void OnUnloaded(RoutedEventArgs e)
-    {
-        StopObservingModel();
-        base.OnUnloaded(e);
-    }
-
-    protected override void OnDataContextChanged(EventArgs e)
-    {
-        StopObservingModel();
-        base.OnDataContextChanged(e);
-        if (IsLoaded)
-            ObserveModel();
-    }
-
-    private void ObserveModel()
-    {
-        StopObservingModel();
-        _observedModel = DataContext as IllustrationViewerPageViewModel;
-        _observedModel?.PropertyChanged += OnModelChanged;
-    }
-
-    private void StopObservingModel()
-    {
-        _observedModel?.PropertyChanged -= OnModelChanged;
-        _observedModel = null;
-        CancelBookmark();
-    }
-
-    private void OnModelChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(IllustrationViewerPageViewModel.CurrentIllustration)
-            && !ReferenceEquals(_bookmarkTarget, _observedModel?.CurrentIllustration))
-            CancelBookmark();
+        await WorkCommands.AddToBookmarkCommand.ExecuteAsync(new BookmarkRequest(current, e.IsPrivate, e.Tags));
+        this.Notifications.ShowSuccess(
+            I18NManager.GetResource(MiscResources.AddedToBookmark));
     }
 
     private void CancelBookmark()
     {
+        _bookmarkTarget = null;
         _bookmarkLifetime?.Cancel();
         _bookmarkLifetime?.Dispose();
         _bookmarkLifetime = null;
-        _bookmarkTarget = null;
+    }
+
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        CancelBookmark();
+        base.OnDataContextChanged(e);
+    }
+
+    protected override void OnUnloaded(RoutedEventArgs e)
+    {
+        CancelBookmark();
+        base.OnUnloaded(e);
     }
 
     private void ChevronButtonClicked(object? sender, RoutedEventArgs e)

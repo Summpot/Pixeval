@@ -3,61 +3,29 @@
 
 using System;
 using System.Collections.Generic;
-using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Threading;
+using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Threading;
-using Microsoft.Extensions.DependencyInjection;
 using Pixeval.Controls;
 using Pixeval.I18N;
-using Pixeval.Models.Pixiv;
-using Pixeval.Models.Extensions;
+using Pixeval.Pixiv;
+using Pixeval.Mako;
 using Pixeval.Utilities;
 using Pixeval.ViewModels;
 using Pixeval.ViewModels.Viewers;
-using Pixeval.Views.Work;
+using Pixeval.Views.Works;
 
 namespace Pixeval.Views.Viewers;
 
 public partial class NovelViewerPage : IconContentPage
 {
     private NovelViewerPageViewModel ViewModel => (NovelViewerPageViewModel) DataContext!;
-
-    private readonly List<ExtensionsHostModel> _observedExtensionHosts = [];
-    private NovelViewerPageViewModel? _observedReader;
-    private (long Novel, int Page)? _readingPosition;
     private NovelViewerPageViewModel? _bookmarkReader;
-    private NovelItemViewModel? _bookmarkTarget;
+    private Novel? _bookmarkTarget;
     private CancellationTokenSource? _bookmarkLifetime;
-
-    private void ReaderOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName is nameof(NovelViewerPageViewModel.NovelId) or nameof(NovelViewerPageViewModel.CurrentPageIndex))
-            UpdateReadingPosition();
-    }
-
-    private void UpdateReadingPosition()
-    {
-        if (_observedReader is not { } model)
-            return;
-        var position = (model.NovelId, model.CurrentPageIndex);
-        if (_readingPosition == position)
-            return;
-        _readingPosition = position;
-        // Run after the Markdown binding has rebuilt the document. Theme changes,
-        // translation toggles and a temporary tab switch retain their scroll position.
-        Dispatcher.UIThread.Post(() =>
-        {
-            if (ReferenceEquals(_observedReader, model) && _readingPosition == position)
-                ReaderMarkdown.ScrollValue = default;
-        });
-    }
-
-    private static ExtensionService ExtensionService =>
-        App.AppViewModel.AppServiceProvider.GetRequiredService<ExtensionService>();
 
     public NovelViewerPage() : this(null)
     {
@@ -67,12 +35,6 @@ public partial class NovelViewerPage : IconContentPage
     {
         DataContext = viewModel;
         InitializeComponent();
-    }
-
-    private void ReaderLayout_OnSizeChanged(object? sender, SizeChangedEventArgs e)
-    {
-        InfoSplitView.DisplayMode = e.NewSize.Width < 720 ? SplitViewDisplayMode.Overlay : SplitViewDisplayMode.Inline;
-        InfoSplitView.OpenPaneLength = Math.Min(360, Math.Max(0, e.NewSize.Width));
     }
 
     protected override void OnKeyDown(KeyEventArgs e)
@@ -85,23 +47,9 @@ public partial class NovelViewerPage : IconContentPage
             || KeyboardShortcut.TryExecute(e, Key.Down, ViewModel.NextWorkCommand);
     }
 
-    private void PrevButton_OnRightClick(object? sender, ContextRequestedEventArgs e)
-    {
-        if (ViewModel.PrevWorkCommand.CanExecute(null))
-        {
-            ViewModel.PrevWorkCommand.Execute(null);
-            e.Handled = true;
-        }
-    }
+    private void PrevButton_OnRightClick(object? sender, ContextRequestedEventArgs e) => ViewModel.PrevWorkCommand.Execute(null);
 
-    private void NextButton_OnRightClick(object? sender, ContextRequestedEventArgs e)
-    {
-        if (ViewModel.NextWorkCommand.CanExecute(null))
-        {
-            ViewModel.NextWorkCommand.Execute(null);
-            e.Handled = true;
-        }
-    }
+    private void NextButton_OnRightClick(object? sender, ContextRequestedEventArgs e) => ViewModel.NextWorkCommand.Execute(null);
 
     private void MarkdownBox_OnHyperlinkClicked(object? sender, MarkdownHyperlinkClickedEventArgs e)
     {
@@ -114,12 +62,12 @@ public partial class NovelViewerPage : IconContentPage
             ViewModel.CurrentPageIndex = pageIndex;
     }
 
-    private async void AddToBookmarkButton_OnClick(object? sender, ContextRequestedEventArgs e)
+    private void AddToBookmarkButton_OnClick(object? sender, ContextRequestedEventArgs e) =>
+        this.RunInteraction(() => AddToBookmarkButton_OnClickAsync(sender, e));
+
+    private async Task AddToBookmarkButton_OnClickAsync(object? sender, ContextRequestedEventArgs e)
     {
-        if (!IsLoaded || sender is not Control anchor
-            || ViewModel.CurrentNovel is not { IsBookmarkSupported: true } target
-            || (target.IsBookmarkedDisplay & HeartButtonState.Pending) != 0
-            || !target.AddToBookmarkCommand.CanExecute((null, false, this)))
+        if (!IsLoaded || sender is not Control c || ViewModel.CurrentNovel is not { Id: var id } target)
             return;
 
         e.Handled = true;
@@ -130,28 +78,40 @@ public partial class NovelViewerPage : IconContentPage
         _bookmarkLifetime = new();
         var token = _bookmarkLifetime.Token;
         await BookmarkTagSelectorFlyoutHelper.ShowAsync(
-            anchor, SimpleWorkType.Novel, target.Entry.Id,
+            c,
+            SimpleWorkType.Novel,
+            id,
             async selection =>
             {
                 if (token.IsCancellationRequested)
                     return;
-                await target.AddToBookmarkCommand.ExecuteAsync((selection.Tags, selection.IsPrivate, this));
-                if (!token.IsCancellationRequested && target.LastBookmarkSucceeded)
-                    TopLevel.GetTopLevel(this)?.ViewContainer?.ShowSuccess(I18NManager.GetResource(MiscResources.AddedToBookmark));
+                await AddToBookmarkAsync(selection);
             },
-            PlacementMode.Bottom, token);
+            PlacementMode.Bottom,
+            token);
+    }
+
+    private async Task AddToBookmarkAsync((bool IsPrivate, IReadOnlyList<string>? Tags) e)
+    {
+        if (ViewModel.CurrentNovel is { } current)
+        {
+            await WorkCommands.AddToBookmarkCommand.ExecuteAsync(new BookmarkRequest(current, e.IsPrivate, e.Tags));
+            this.Notifications.ShowSuccess(
+                I18NManager.GetResource(MiscResources.AddedToBookmark));
+        }
     }
 
     private void BookmarkReaderOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(NovelViewerPageViewModel.CurrentNovel)
-            && !ReferenceEquals(_bookmarkTarget, _bookmarkReader?.CurrentNovel))
+            && !Equals(_bookmarkTarget, _bookmarkReader?.CurrentNovel))
             CancelBookmark();
     }
 
     private void CancelBookmark()
     {
-        _bookmarkReader?.PropertyChanged -= BookmarkReaderOnPropertyChanged;
+        if (_bookmarkReader is { } reader)
+            reader.PropertyChanged -= BookmarkReaderOnPropertyChanged;
         _bookmarkReader = null;
         _bookmarkTarget = null;
         _bookmarkLifetime?.Cancel();
@@ -183,44 +143,13 @@ public partial class NovelViewerPage : IconContentPage
     {
         base.OnLoaded(e);
 
-        _observedReader = ViewModel;
-        _observedReader.PropertyChanged += ReaderOnPropertyChanged;
-        UpdateReadingPosition();
-        ExtensionService.HostModels.CollectionChanged += ExtensionHostsOnCollectionChanged;
-        ObserveExtensionHosts();
         RaiseEvent(new ViewModelDisposalEventArgs(ViewModelDisposal.ViewModelDisposalEvent, ViewModel));
     }
 
     protected override void OnUnloaded(RoutedEventArgs e)
     {
         CancelBookmark();
-        if (_observedReader is { } model)
-            model.PropertyChanged -= ReaderOnPropertyChanged;
-        _observedReader = null;
-        ExtensionService.HostModels.CollectionChanged -= ExtensionHostsOnCollectionChanged;
-        foreach (var host in _observedExtensionHosts)
-            host.PropertyChanged -= ExtensionHostOnPropertyChanged;
-        _observedExtensionHosts.Clear();
         base.OnUnloaded(e);
-    }
-
-    private void ExtensionHostsOnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) => ObserveExtensionHosts();
-
-    private void ObserveExtensionHosts()
-    {
-        foreach (var host in _observedExtensionHosts)
-            host.PropertyChanged -= ExtensionHostOnPropertyChanged;
-        _observedExtensionHosts.Clear();
-        _observedExtensionHosts.AddRange(ExtensionService.HostModels);
-        foreach (var host in _observedExtensionHosts)
-            host.PropertyChanged += ExtensionHostOnPropertyChanged;
-        ViewModel.RefreshTranslationAvailability();
-    }
-
-    private void ExtensionHostOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName is nameof(ExtensionsHostModel.IsActive))
-            ViewModel.RefreshTranslationAvailability();
     }
 
     #endregion
