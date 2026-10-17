@@ -11,7 +11,7 @@ using Avalonia.Controls.Metadata;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Pixeval.Controls;
-using Pixeval.I18N;
+using Pixeval.Localization;
 using Pixeval.Pixiv;
 using Pixeval.Mako;
 using Pixeval.Utilities;
@@ -76,7 +76,7 @@ public partial class IllustrationViewerInfoPane : UserControl
         var token = _bookmarkLifetime.Token;
         await BookmarkTagSelectorFlyoutHelper.ShowAsync(
             anchor,
-            SimpleWorkType.Illustration,
+            SimpleWorkKind.Illustration,
             target.Id,
             async selection =>
             {
@@ -93,9 +93,9 @@ public partial class IllustrationViewerInfoPane : UserControl
         if (ViewModel?.CurrentIllustration is not IWorkEntry current)
             return;
 
-        await WorkCommands.AddToBookmarkCommand.ExecuteAsync(new BookmarkRequest(current, e.IsPrivate, e.Tags));
+        await this.GetRequiredUiService<WorkCommands>().AddToBookmarkCommand.ExecuteAsync(new BookmarkRequest(current, e.IsPrivate, e.Tags));
         this.Notifications.ShowSuccess(
-            I18NManager.GetResource(MiscResources.AddedToBookmark));
+            Strings.MiscAddedToBookmark());
     }
 
     private void CancelBookmark()

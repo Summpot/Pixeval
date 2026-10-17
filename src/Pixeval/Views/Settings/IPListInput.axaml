@@ -2,6 +2,8 @@
     x:Class="Pixeval.Views.Settings.IPListInput"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:loc="using:Pixeval.Localization"
+    xmlns:avalonia="using:FluentIcons.Avalonia"
     xmlns:controls="using:Pixeval.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="using:Pixeval.Views.Settings"
@@ -22,28 +24,40 @@
         <m3:IconButton
             x:Name="AddButton"
             VerticalAlignment="Center"
-            AutomationProperties.Name="{Binding Placeholder, Converter={x:Static local:IPListInput.AddLabelConverter}, FallbackValue={I18N {x:Static pixeval:ContentDialogResources.OkButtonContent}}, TargetNullValue={I18N {x:Static pixeval:ContentDialogResources.OkButtonContent}}}"
             Click="AddButton_OnClick"
             DockPanel.Dock="Right"
             Symbol="Add"
             Theme="{StaticResource MaterialTonalIconButtonTheme}"
-            ToolTip.Tip="{I18N {x:Static pixeval:ContentDialogResources.OkButtonContent}}" />
+            ToolTip.Tip="{CompiledBinding [ContentDialog-OkButtonContent], Source={x:Static loc:LocalizationManager.Instance}}">
+            <AutomationProperties.Name>
+                <MultiBinding Converter="{x:Static local:IPListInput.AddLabelMultiConverter}">
+                    <Binding Path="Placeholder" FallbackValue="{x:Null}" />
+                    <Binding Path="(ToolTip.Tip)" RelativeSource="{RelativeSource Self}" />
+                </MultiBinding>
+            </AutomationProperties.Name>
+        </m3:IconButton>
         <controls:IPBox
             x:Name="IPBox"
             MinWidth="0"
-            HorizontalAlignment="Stretch"
-            AutomationProperties.Name="{Binding Placeholder, FallbackValue={I18N {x:Static pixeval:AppSettingsResources+PixivNameResolverEntry.Header}}, TargetNullValue={I18N {x:Static pixeval:AppSettingsResources+PixivNameResolverEntry.Header}}}" />
+            HorizontalAlignment="Stretch">
+            <AutomationProperties.Name>
+                <MultiBinding Converter="{x:Static local:IPListInput.FallbackLabelMultiConverter}">
+                    <Binding Path="Placeholder" FallbackValue="{x:Null}" />
+                    <Binding Path="[AppSettings-PixivNameResolverEntry-Header]" DataType="{x:Type loc:LocalizationManager}" Source="{x:Static loc:LocalizationManager.Instance}" />
+                </MultiBinding>
+            </AutomationProperties.Name>
+        </controls:IPBox>
     </DockPanel>
     <controls:InfoBar
         x:Name="InvalidFormatInfoBar"
         IsVisible="{Binding #IPBox.IsValid, Converter={x:Static BoolConverters.Not}}"
         Mode="Error"
-        Text="{I18N {x:Static pixeval:IPListInputResources.InvalidIPFormat}}" />
+        Text="{CompiledBinding [IPListInput-InvalidIPFormat], Source={x:Static loc:LocalizationManager.Instance}}" />
     <controls:InfoBar
         x:Name="DuplicatesInfoBar"
         IsVisible="False"
         Mode="Error"
-        Text="{I18N {x:Static pixeval:IPListInputResources.DuplicatesWithExistingIP}}" />
+        Text="{CompiledBinding [IPListInput-DuplicatesWithExistingIP], Source={x:Static loc:LocalizationManager.Instance}}" />
     <ItemsControl ItemsSource="{Binding Value, Mode=OneWay}">
         <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
@@ -64,7 +78,7 @@
                             Click="RemoveButton_OnClick"
                             DockPanel.Dock="Right"
                             Symbol="Close"
-                            ToolTip.Tip="{I18N {x:Static pixeval:DownloadPageResources+DeleteButton.Label}}" />
+                            ToolTip.Tip="{CompiledBinding [DownloadPage-DeleteButton-Label], Source={x:Static loc:LocalizationManager.Instance}}" />
                         <TextBlock
                             VerticalAlignment="Center"
                             m3:MaterialText.Style="{m3:Typography BodyMedium}"

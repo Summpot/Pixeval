@@ -14,7 +14,7 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using CommunityToolkit.Avalonia.Controls;
 using Pixeval.Config;
-using Pixeval.I18N;
+using Pixeval.Localization;
 using Pixeval.Mako;
 using Pixeval.Services.Core;
 using Pixeval.Storage;
@@ -234,7 +234,7 @@ public partial class BlockedUsersSettingsExpander : SettingsExpander, IEntryCont
         HideError();
         if (!long.TryParse(TargetIdTextBox.Text, out var userId) || userId <= 0)
         {
-            ShowError(I18NManager.GetResource(BlockedUsersSettingsExpanderResources.InvalidUserId));
+            ShowError(Strings.BlockedUsersSettingsExpanderInvalidUserId());
             return;
         }
 
@@ -243,13 +243,13 @@ public partial class BlockedUsersSettingsExpander : SettingsExpander, IEntryCont
         {
             try
             {
-                var user = (await context.Client.GetUserFromIdAsync(userId, context.Token)).User;
+                var user = (await context.Client.GetUserDetailAsync(userId, context.Token)).User;
                 if (!context.IsCurrent)
                     return;
 
                 if (user.Id <= 0)
                 {
-                    ShowError(I18NManager.GetResource(BlockedUsersSettingsExpanderResources.InvalidUserId));
+                    ShowError(Strings.BlockedUsersSettingsExpanderInvalidUserId());
                     return;
                 }
 
@@ -308,7 +308,7 @@ public partial class BlockedUsersSettingsExpander : SettingsExpander, IEntryCont
     {
         try
         {
-            var user = (await context.Client.GetUserFromIdAsync(item.Id, context.Token)).User;
+            var user = (await context.Client.GetUserDetailAsync(item.Id, context.Token)).User;
             if (!context.IsCurrent || user.Id <= 0)
                 return;
 

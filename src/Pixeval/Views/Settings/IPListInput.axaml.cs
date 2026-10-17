@@ -2,6 +2,7 @@
 // Licensed under the GPL-3.0 License.
 
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using AutoSettingsPage.Avalonia;
@@ -11,7 +12,7 @@ using Avalonia.Controls;
 using Avalonia.Data.Converters;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
-using Pixeval.I18N;
+using Pixeval.Localization;
 
 namespace Pixeval.Views.Settings;
 
@@ -24,8 +25,33 @@ public partial class IPListInput : StackPanel, IEntryControl<ISingleValueSetting
     /// </summary>
     public static FuncValueConverter<string?, string> AddLabelConverter { get; } = new(static placeholder =>
     {
-        var action = I18NManager.GetResource(ContentDialogResources.OkButtonContent);
+        var action = Strings.ContentDialogOkButtonContent();
         return string.IsNullOrWhiteSpace(placeholder) ? action : $"{action} {placeholder}";
+    });
+
+    /// <summary>
+    /// Formats a localized accessible label for the add-IP action with a live fallback label.
+    /// </summary>
+    public static FuncMultiValueConverter<object?, string> AddLabelMultiConverter { get; } = new(static values =>
+    {
+        var list = values as IList<object?> ?? [.. values];
+        var placeholder = list.Count > 0 ? list[0] as string : null;
+        var fallback = list.Count > 1 ? list[1] as string : null;
+        var action = string.IsNullOrWhiteSpace(fallback) ? Strings.ContentDialogOkButtonContent() : fallback;
+        return string.IsNullOrWhiteSpace(placeholder) ? action : $"{action} {placeholder}";
+    });
+
+    /// <summary>
+    /// Resolves a localized accessible label falling back to a default name when no placeholder is bound.
+    /// </summary>
+    public static FuncMultiValueConverter<object?, string> FallbackLabelMultiConverter { get; } = new(static values =>
+    {
+        var list = values as IList<object?> ?? [.. values];
+        var placeholder = list.Count > 0 ? list[0] as string : null;
+        var fallback = list.Count > 1 ? list[1] as string : null;
+        return string.IsNullOrWhiteSpace(placeholder)
+            ? (string.IsNullOrWhiteSpace(fallback) ? Strings.AppSettingsPixivNameResolverEntryHeader() : fallback)
+            : placeholder;
     });
 
     /// <summary>
@@ -33,7 +59,7 @@ public partial class IPListInput : StackPanel, IEntryControl<ISingleValueSetting
     /// </summary>
     public static FuncValueConverter<string?, string> RemoveLabelConverter { get; } = new(static ip =>
     {
-        var action = I18NManager.GetResource(DownloadPageResources.DeleteButton.Label);
+        var action = Strings.DownloadPageDeleteButtonLabel();
         return string.IsNullOrWhiteSpace(ip) ? action : $"{action} {ip}";
     });
 

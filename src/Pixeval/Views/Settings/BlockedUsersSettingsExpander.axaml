@@ -2,6 +2,7 @@
     x:Class="Pixeval.Views.Settings.BlockedUsersSettingsExpander"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:loc="using:Pixeval.Localization"
     xmlns:avalonia="using:AutoSettingsPage.Avalonia"
     xmlns:controls="using:CommunityToolkit.Avalonia.Controls"
     xmlns:controls1="using:Pixeval.Controls"
@@ -15,7 +16,7 @@
     xmlns:storage="using:Pixeval.Storage"
     x:DataType="{x:Type entries:BlockedUsersSettingsEntry}"
     x:Name="Root"
-    Description="{Binding Converter={x:Static avalonia:SettingsEntryHelper.DescriptionConverter}}"
+    Description="{avalonia:SettingsDescription}"
     Header="{Binding Header}"
     Tag="{Binding Token}"
     mc:Ignorable="d"
@@ -31,7 +32,7 @@
             Click="RefreshAllButton_OnClicked"
             IsEnabled="{Binding !#Root.IsBusy}"
             Symbol="Sync"
-            ToolTip.Tip="{I18N {x:Static pixeval:BlockedUsersSettingsExpanderResources+RefreshAllButton.Label}}" />
+            ToolTip.Tip="{CompiledBinding [BlockedUsersSettingsExpander-RefreshAllButton-Label], Source={x:Static loc:LocalizationManager.Instance}}" />
     </controls:SettingsExpander.Content>
     <controls:SettingsExpander.Items>
         <controls:SettingsCard HorizontalContentAlignment="Stretch" ContentAlignment="Left">
@@ -45,8 +46,8 @@
                 <TextBox
                     x:Name="TargetIdTextBox"
                     MinWidth="0"
-                    AutomationProperties.Name="{I18N {x:Static pixeval:BlockedUsersSettingsExpanderResources+TargetIdTextBox.PlaceholderText}}"
-                    PlaceholderText="{I18N {x:Static pixeval:BlockedUsersSettingsExpanderResources+TargetIdTextBox.PlaceholderText}}" />
+                    AutomationProperties.Name="{CompiledBinding [BlockedUsersSettingsExpander-TargetIdTextBox-PlaceholderText], Source={x:Static loc:LocalizationManager.Instance}}"
+                    PlaceholderText="{CompiledBinding [BlockedUsersSettingsExpander-TargetIdTextBox-PlaceholderText], Source={x:Static loc:LocalizationManager.Instance}}" />
                 <m3:IconButton
                     x:Name="AddUserButton"
                     Grid.Column="1"
@@ -55,7 +56,7 @@
                     IsEnabled="{Binding !#Root.IsBusy}"
                     Symbol="Add"
                     Theme="{StaticResource MaterialTonalIconButtonTheme}"
-                    ToolTip.Tip="{I18N {x:Static pixeval:BlockedUsersSettingsExpanderResources+AddUserButton.Label}}" />
+                    ToolTip.Tip="{CompiledBinding [BlockedUsersSettingsExpander-AddUserButton-Label], Source={x:Static loc:LocalizationManager.Instance}}" />
                 <controls1:InfoBar
                     x:Name="ErrorTextBlock"
                     Grid.Row="1"
@@ -96,7 +97,7 @@
                                 IsEnabled="{Binding !$parent[local:BlockedUsersSettingsExpander].IsBusy}"
                                 Symbol="Sync"
                                 Tag="{Binding}"
-                                ToolTip.Tip="{I18N {x:Static pixeval:BlockedUsersSettingsExpanderResources+RefreshUserButton.Label}}" />
+                                ToolTip.Tip="{CompiledBinding [BlockedUsersSettingsExpander-RefreshUserButton-Label], Source={x:Static loc:LocalizationManager.Instance}}" />
                             <m3:IconButton
                                 x:Name="DeleteUserButton"
                                 Grid.Column="3"
@@ -106,7 +107,7 @@
                                 IsEnabled="{Binding !$parent[local:BlockedUsersSettingsExpander].IsBusy}"
                                 Symbol="Delete"
                                 Tag="{Binding}"
-                                ToolTip.Tip="{I18N {x:Static pixeval:BlockedUsersSettingsExpanderResources+DeleteUserButton.Label}}" />
+                                ToolTip.Tip="{CompiledBinding [BlockedUsersSettingsExpander-DeleteUserButton-Label], Source={x:Static loc:LocalizationManager.Instance}}" />
                         </Grid>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
