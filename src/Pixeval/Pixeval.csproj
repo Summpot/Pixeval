@@ -61,7 +61,7 @@
         <PackageReference Include="SkiaSharp" Version="$(SkiaSharpVersion)" />
 		<PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="$(SkiaSharpVersion)" />
 		<PackageReference Include="SkiaSharp.NativeAssets.WebAssembly" Version="$(SkiaSharpVersion)" />
-		<PackageReference Include="UniFFISharp" Version="0.3.7" />
+		<PackageReference Include="UniFFISharp" Version="0.3.9" />
 	</ItemGroup>
 
 
