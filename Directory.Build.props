@@ -9,7 +9,7 @@
 	<PropertyGroup>
 		<AvaloniaVersion>12.1.6</AvaloniaVersion>
 		<SkiaSharpVersion>4.154.0</SkiaSharpVersion>
-		<FluentIconsVersion>2.1.341</FluentIconsVersion>
+		<FluentIconsVersion>2.1.344</FluentIconsVersion>
 		<UniFFICargoTargetDir Condition="'$(UniFFICargoTargetDir)' == ''">$(MSBuildThisFileDirectory)target</UniFFICargoTargetDir>
 		<UniFFICargoProfile Condition="'$(UniFFICargoProfile)' == ''">release</UniFFICargoProfile>
 	</PropertyGroup>
