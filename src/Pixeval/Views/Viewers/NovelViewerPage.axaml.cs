@@ -3,8 +3,10 @@
 
 using System;
 using System.Collections.Generic;
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Threading;
+using Microsoft.Extensions.DependencyInjection;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -26,6 +28,10 @@ public partial class NovelViewerPage : IconContentPage
     private NovelViewerPageViewModel? _bookmarkReader;
     private Novel? _bookmarkTarget;
     private CancellationTokenSource? _bookmarkLifetime;
+
+    private readonly List<ExtensionsHostModel> _observedExtensionHosts = [];
+
+    private ExtensionService ExtensionService => this.GetRequiredUiService<ExtensionService>();
 
     public NovelViewerPage() : this(null)
     {
@@ -143,13 +149,38 @@ public partial class NovelViewerPage : IconContentPage
     {
         base.OnLoaded(e);
 
+        ExtensionService.HostModels.CollectionChanged += ExtensionHostsOnCollectionChanged;
+        ObserveExtensionHosts();
         RaiseEvent(new ViewModelDisposalEventArgs(ViewModelDisposal.ViewModelDisposalEvent, ViewModel));
     }
 
     protected override void OnUnloaded(RoutedEventArgs e)
     {
         CancelBookmark();
+        ExtensionService.HostModels.CollectionChanged -= ExtensionHostsOnCollectionChanged;
+        foreach (var host in _observedExtensionHosts)
+            host.PropertyChanged -= ExtensionHostOnPropertyChanged;
+        _observedExtensionHosts.Clear();
         base.OnUnloaded(e);
+    }
+
+    private void ExtensionHostsOnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) => ObserveExtensionHosts();
+
+    private void ObserveExtensionHosts()
+    {
+        foreach (var host in _observedExtensionHosts)
+            host.PropertyChanged -= ExtensionHostOnPropertyChanged;
+        _observedExtensionHosts.Clear();
+        _observedExtensionHosts.AddRange(ExtensionService.HostModels);
+        foreach (var host in _observedExtensionHosts)
+            host.PropertyChanged += ExtensionHostOnPropertyChanged;
+        ViewModel.RefreshTranslationAvailability();
+    }
+
+    private void ExtensionHostOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(ExtensionsHostModel.IsActive))
+            ViewModel.RefreshTranslationAvailability();
     }
 
     #endregion
