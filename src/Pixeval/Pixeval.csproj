@@ -49,9 +49,9 @@
 		<PackageReference Include="TabView.Avalonia" Version="1.0.0" />
 		<PackageReference Include="Velopack" Version="1.2.158" />
         
-        <PackageReference Include="SkiaSharp" Version="4.152.1" />
-		<PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="4.152.1" />
-		<PackageReference Include="SkiaSharp.NativeAssets.WebAssembly" Version="4.152.1" />
+        <PackageReference Include="SkiaSharp" Version="$(SkiaSharpVersion)" />
+		<PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="$(SkiaSharpVersion)" />
+		<PackageReference Include="SkiaSharp.NativeAssets.WebAssembly" Version="$(SkiaSharpVersion)" />
 	</ItemGroup>
 
 	<ItemGroup>
