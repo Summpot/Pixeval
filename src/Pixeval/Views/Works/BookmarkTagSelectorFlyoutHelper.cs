@@ -28,6 +28,14 @@ public static class BookmarkTagSelectorFlyoutHelper
         if (cancellationToken.IsCancellationRequested)
             return;
 
+        var provider = UiServices.GetProvider(placementTarget);
+        if (placementTarget.FindAncestorOfType<ContextMenu>() is { } menu)
+        {
+            placementTarget = menu.PlacementTarget ?? menu.Parent as Control ?? placementTarget;
+            menu.Close();
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+        }
+
         var loading = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var loadingToken = loading.Token;
         CancellationTokenRegistration cancellation = default;
@@ -41,6 +49,7 @@ public static class BookmarkTagSelectorFlyoutHelper
             WorkKind = workType,
             WorkId = workId
         };
+        UiServices.SetProvider(tagSelector, provider);
         var content = new Border
         {
             Width = 340,

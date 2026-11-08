@@ -286,6 +286,13 @@ public partial class TabViewContainerViewModel : ViewModelBase, IDisposable
             if (IsCurrentAccount(generation))
                 AiShowCache = aiShow.ShowAi;
         }
+        catch (OperationCanceledException) when (generation.IsCancellationRequested)
+        {
+        }
+        catch (MakoError)
+        {
+            // Keep the last setting when the optional account preference cannot be read.
+        }
         finally
         {
             if (IsCurrentAccount(generation))

@@ -27,6 +27,7 @@
     <RestoreAdditionalProjectSources>$(RestoreAdditionalProjectSources);$(MSBuildThisFileDirectory)../StaticAvalonia/out/package</RestoreAdditionalProjectSources>
   </PropertyGroup>
 
+
   <!-- Build centrally managed submodules against Pixeval's rendering stack. -->
   <ItemGroup Condition="'$(ManagePackageVersionsCentrally)' == 'true'">
     <PackageVersion Update="Shirasagi0012.SmoothScroll.Avalonia" Version="12.0.0.1" />
