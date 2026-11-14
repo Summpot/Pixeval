@@ -27,7 +27,7 @@
 | 兼容资源 | 当前四条规则处理回退行高、标签文字和颜色选择器布局；已核验 M3E `859a69e5` / Avalonia 12.1.5 | 对照和颜色回归证明仍需保留；具体证据见 P00.05v/w/z，不因版本更新直接删除 |
 | UI 清单 | 75 个 Views XAML、22 个 Controls XAML、7 个 Themes XAML，共 104 个 | 附录逐项分配阶段；同时覆盖动态生成页面和无 XAML 控件 |
 | 先前验证 | 桌面/测试项目构建成功；Material、Markdown 滚动、图像几何/渲染/手势相关筛选共 43 项通过 | 是依赖更新的局部证据，不是本计划的全功能基线 |
-| SDK | `global.json` 以 .NET SDK `10.0.401` 为版本基准，按 `rollForward: latestMajor` 解析已安装 SDK | 使用系统 `dotnet`，记录实际 SDK/runtime；不再要求独立安装 10.0.401。历史 Windows/WSL 结果仅对应当时记录的环境 |
+| SDK | `global.json` 以 .NET SDK `11.0.100` 为版本基准，按 `rollForward: latestMajor` 解析已安装 SDK | 使用系统 `dotnet`，记录实际 SDK/runtime。历史 Windows/WSL 结果仅对应当时记录的环境 |
 | CI | 当前工作流递归检出子模块，在 Windows/Ubuntu 执行构建、完整测试、固定原生扩展与离线页面契约 | 本地同等验证已通过；远程 CI 未运行，原生输入和其他平台仍需补齐 |
 
 主要入口：[主题入口](../src/Pixeval/Themes/PixevalTheme.axaml)、[兼容资源](../src/Pixeval/Themes/MaterialCompatibility.axaml)、[公共控件资源](../src/Pixeval/Themes/Controls.axaml)、[导航注册](../src/Pixeval/Utilities/NavigationPageRegistry.cs)、[动态页面辅助代码](../src/Pixeval/Utilities/AvaloniaHelper.cs)、[现有测试](../src/Pixeval.Tests)。
@@ -566,9 +566,9 @@ P00 先建立可重复的样本和基线；以下维度根据每个步骤的影�
 dotnet --version
 dotnet build src/Pixeval.Desktop/Pixeval.Desktop.csproj --configuration Debug
 dotnet build src/Pixeval.Tests/Pixeval.Tests.csproj --configuration Debug
-dotnet src/Pixeval.Tests/bin/Debug/net10.0/Pixeval.Tests.dll --filter 'FullyQualifiedName~Material' --no-ansi --progress off
+dotnet src/Pixeval.Tests/bin/Debug/net11.0/Pixeval.Tests.dll --filter 'FullyQualifiedName~Material' --no-ansi --progress off
 dotnet build src/Pixeval.Tests/Pixeval.Tests.csproj --configuration Release
-dotnet src/Pixeval.Tests/bin/Release/net10.0/Pixeval.Tests.dll --no-ansi --progress off
+dotnet src/Pixeval.Tests/bin/Release/net11.0/Pixeval.Tests.dll --no-ansi --progress off
 git diff --check
 ```
 

@@ -6,7 +6,7 @@
 
 ```powershell
 dotnet build tools/Pixeval.MigrationValidation/Pixeval.MigrationValidation.csproj -c Release
-dotnet tools/Pixeval.MigrationValidation/bin/Release/net10.0/Pixeval.MigrationValidation.dll inventory artifacts/m3e/inventory-new
+dotnet tools/Pixeval.MigrationValidation/bin/Release/net11.0/Pixeval.MigrationValidation.dll inventory artifacts/m3e/inventory-new
 ```
 
 输出目录必须尚不存在。初始化前隔离设置、账户、扩展、数据库、缓存和下载位置。`ui` 会打开原生窗口并保留正式更新检查，不能当成离线测试；禁止登录真实账号或复制个人配置。工具不进入发布包。

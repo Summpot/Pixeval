@@ -1,4 +1,10 @@
 <Project>
+    <!-- Submodule Directory.Build.props can hide the host properties; keep restore pins defined here. -->
+    <PropertyGroup>
+        <AvaloniaVersion Condition="'$(AvaloniaVersion)' == ''">12.1.6</AvaloniaVersion>
+        <SkiaSharpVersion Condition="'$(SkiaSharpVersion)' == ''">4.154.0</SkiaSharpVersion>
+    </PropertyGroup>
+
     <!-- Runtime Async requires .NET 11 and a CoreCLR or NativeAOT host. -->
     <PropertyGroup Condition="'$(TargetFramework)' != '' and $([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0')) and '$(EnableRuntimeAsync)' != 'false'">
         <Features>$(Features);runtime-async=on</Features>

@@ -73,7 +73,7 @@ try {
     # Direct MTP execution avoids dotnet-test named-pipe orchestration, which is unavailable
     # in some Windows automation hosts. The same assembly and tests run on both platforms.
     Invoke-ValidationCommand 'tests-release' @(
-        'src/Pixeval.Tests/bin/Release/net10.0/Pixeval.Tests.dll',
+        'src/Pixeval.Tests/bin/Release/net11.0/Pixeval.Tests.dll',
         '--no-ansi', '--progress', 'off', '--report-trx', '--results-directory', $OutputDirectory
     )
     Write-Host "Validation finished. Inspect TRX skipped tests and platform/UI gaps before marking a migration step accepted."

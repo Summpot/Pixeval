@@ -13,7 +13,7 @@
 ```powershell
 dotnet build src/Pixeval.Tests/Pixeval.Tests.csproj -c Release
 # 全部 UI 场景；也可用 FullyQualifiedName~RankingPage 精确筛选。
-dotnet src/Pixeval.Tests/bin/Release/net10.0/Pixeval.Tests.dll --filter "TestCategory=UI" --report-trx --results-directory artifacts/ui-tests
+dotnet src/Pixeval.Tests/bin/Release/net11.0/Pixeval.Tests.dll --filter "TestCategory=UI" --report-trx --results-directory artifacts/ui-tests
 # 与 CI 相同的构建与完整测试（含 UI）；原生扩展样本必须由用户/仓库明确提供。
 ./scripts/verify-m3e.ps1 -OutputDirectory artifacts/m3e/my-run -ExtensionFixture <固定样本库绝对路径>
 ```
@@ -26,10 +26,10 @@ dotnet src/Pixeval.Tests/bin/Release/net10.0/Pixeval.Tests.dll --filter "TestCat
 
 ```powershell
 dotnet build tools/Pixeval.MigrationValidation/Pixeval.MigrationValidation.csproj -c Release
-dotnet tools/Pixeval.MigrationValidation/bin/Release/net10.0/Pixeval.MigrationValidation.dll inventory artifacts/m3e/inventory-new
-dotnet tools/Pixeval.MigrationValidation/bin/Release/net10.0/Pixeval.MigrationValidation.dll capture artifacts/m3e/capture-new
-dotnet tools/Pixeval.MigrationValidation/bin/Release/net10.0/Pixeval.MigrationValidation.dll benchmark artifacts/m3e/benchmark-new
-dotnet tools/Pixeval.MigrationValidation/bin/Release/net10.0/Pixeval.MigrationValidation.dll ui artifacts/m3e/ui-new
+dotnet tools/Pixeval.MigrationValidation/bin/Release/net11.0/Pixeval.MigrationValidation.dll inventory artifacts/m3e/inventory-new
+dotnet tools/Pixeval.MigrationValidation/bin/Release/net11.0/Pixeval.MigrationValidation.dll capture artifacts/m3e/capture-new
+dotnet tools/Pixeval.MigrationValidation/bin/Release/net11.0/Pixeval.MigrationValidation.dll benchmark artifacts/m3e/benchmark-new
+dotnet tools/Pixeval.MigrationValidation/bin/Release/net11.0/Pixeval.MigrationValidation.dll ui artifacts/m3e/ui-new
 ```
 
 输出目录必须不存在。`ui` 使用正式桌面生命周期，会执行更新检查，不是离线测试；仅用于明确需要原生交互的人工验收。Headless 不能证明原生 IME、系统剪贴板、浏览器、GPU、DPI 或跨平台行为。
@@ -126,7 +126,7 @@ dotnet tools/Pixeval.MigrationValidation/bin/Release/net10.0/Pixeval.MigrationVa
 
 ```powershell
 $fixture = Get-Content artifacts/m3e/my-fixture/fixture.json -Raw | ConvertFrom-Json
-dotnet tools/Pixeval.MigrationValidation/bin/Release/net10.0/Pixeval.MigrationValidation.dll ui artifacts/m3e/my-native-extensions $fixture.library
+dotnet tools/Pixeval.MigrationValidation/bin/Release/net11.0/Pixeval.MigrationValidation.dll ui artifacts/m3e/my-native-extensions $fixture.library
 ```
 
 通过真实设置页中注册的扩展设置组验证八类编辑器；关闭后检查该次 `data/Settings/settings.yaml`。记录每种输入、主题与未覆盖矩阵，不因官方 demo 的界面可操作就宣称全部第三方扩展或导出已验收。
@@ -281,7 +281,7 @@ $fixture = Get-Content artifacts/m3e/my-fixture/fixture.json -Raw | ConvertFrom-
 ./scripts/verify-m3e.ps1 -OutputDirectory artifacts/m3e/my-tests -ExtensionFixture $fixture.library
 # 仅执行原生扩展 UI 契约时：
 $env:PIXEVAL_TEST_EXTENSION_FIXTURE = $fixture.library
-dotnet src/Pixeval.Tests/bin/Release/net10.0/Pixeval.Tests.dll --filter "FullyQualifiedName=Pixeval.Tests.Ui.PageContractTests.NativeExtension" --report-trx --results-directory artifacts/m3e/my-extensions
+dotnet src/Pixeval.Tests/bin/Release/net11.0/Pixeval.Tests.dll --filter "FullyQualifiedName=Pixeval.Tests.Ui.PageContractTests.NativeExtension" --report-trx --results-directory artifacts/m3e/my-extensions
 ```
 
 Linux 可省略 Generator/Architecture，由 CMake 选择本机工具链。脚本只在新目录克隆精确提交、生成并构建官方 demo，记录日志和 DLL/SO 的 SHA256；IDL 生成器 net8.0 通过临时 DOTNET_ROLL_FORWARD=Major 使用已固定的 .NET 10 runtime，脚本 finally 恢复环境变量。
