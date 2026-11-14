@@ -28,6 +28,15 @@ public partial class WorkContainer : UserControl
 {
     private WorkContainerFilterCoordinator? _filterCoordinator;
 
+    public static readonly DirectProperty<WorkContainer, bool> IsBookmarkBatchPendingProperty =
+        AvaloniaProperty.RegisterDirect<WorkContainer, bool>(nameof(IsBookmarkBatchPending), o => o.IsBookmarkBatchPending);
+
+    public bool IsBookmarkBatchPending
+    {
+        get;
+        internal set => SetAndRaise(IsBookmarkBatchPendingProperty, ref field, value);
+    }
+
     public static readonly DirectProperty<WorkContainer, bool> IsRefreshEnabledProperty = AvaloniaProperty.RegisterDirect<WorkContainer, bool>(
         nameof(IsRefreshEnabled),
         o => o.IsRefreshEnabled,

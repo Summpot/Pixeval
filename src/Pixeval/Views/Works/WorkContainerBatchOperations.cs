@@ -72,20 +72,34 @@ public static class WorkContainerBatchOperations
         if (viewModel is null)
             return;
 
-        if (viewModel.SelectedEntries.Count >= 20
-            && await dialogs.CreateOkCancelAsync(
-                Strings.WorkContainerSelectedTooManyItemsForBookmarkTitle(),
-                Strings.WorkContainerSelectedTooManyItemsContent()) is not ContentDialogResult.Primary)
+        var container = sourceControl as WorkContainer;
+        if (container is { IsBookmarkBatchPending: true })
             return;
+        if (container is not null)
+            container.IsBookmarkBatchPending = true;
 
-        foreach (var i in viewModel.SelectedEntries)
+        try
         {
-            if (i is IWorkEntry work)
-                await sourceControl.GetRequiredUiService<WorkCommands>().AddToBookmarkCommand.ExecuteAsync(new BookmarkRequest(work, options.IsPrivate, options.Tags));
-        }
+            if (viewModel.SelectedEntries.Count >= 20
+                && await dialogs.CreateOkCancelAsync(
+                    Strings.WorkContainerSelectedTooManyItemsForBookmarkTitle(),
+                    Strings.WorkContainerSelectedTooManyItemsContent()) is not ContentDialogResult.Primary)
+                return;
 
-        if (viewModel.SelectedEntries.Count is var c and > 0)
-            notifications.ShowSuccess(Strings.WorkContainerAddedAllToBookmarkContentFormatted(count: c));
+            foreach (var i in viewModel.SelectedEntries)
+            {
+                if (i is IWorkEntry work)
+                    await sourceControl.GetRequiredUiService<WorkCommands>().AddToBookmarkCommand.ExecuteAsync(new BookmarkRequest(work, options.IsPrivate, options.Tags));
+            }
+
+            if (viewModel.SelectedEntries.Count is var c and > 0)
+                notifications.ShowSuccess(Strings.WorkContainerAddedAllToBookmarkContentFormatted(count: c));
+        }
+        finally
+        {
+            if (container is not null)
+                container.IsBookmarkBatchPending = false;
+        }
     }
 
     public static async Task SaveAllAsync(Control sourceControl, IOperableViewViewModel? viewModel)

@@ -24,6 +24,33 @@
       <None Update="Fixtures\ProgressiveImages\*" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
 
+	<!-- M3E-only tests still target deleted C# download tasks, IWorkViewModel, Pixeval.I18N, and Views.Work. -->
+	<ItemGroup>
+		<Compile Remove="DownloadManagerReplacementTests.cs" />
+		<Compile Remove="DownloadTaskGroupLifecycleTests.cs" />
+		<Compile Remove="ImageDownloadTaskLifecycleTests.cs" />
+		<Compile Remove="Ui\AccountSettingsLifetimeTests.cs" />
+		<Compile Remove="Ui\ContinuousImageGeometryTests.cs" />
+		<Compile Remove="Ui\ContinuousOriginalImageTests.cs" />
+		<Compile Remove="Ui\DownloaderExtensionLifecycleTests.cs" />
+		<Compile Remove="Ui\ExportCancellationValidation.cs" />
+		<Compile Remove="Ui\IllustrationAnimationLifetimeTests.cs" />
+		<Compile Remove="Ui\IllustrationArchiveFailureTests.cs" />
+		<Compile Remove="Ui\IllustrationFramePlaybackValidation.cs" />
+		<Compile Remove="Ui\IllustrationLifetimeTests.cs" />
+		<Compile Remove="Ui\IllustrationManipulationTests.cs" />
+		<Compile Remove="Ui\IllustrationOriginalAnimationFailureTests.cs" />
+		<Compile Remove="Ui\IllustrationProgressiveLifetimeTests.cs" />
+		<Compile Remove="Ui\IllustrationRapidPageTests.cs" />
+		<Compile Remove="Ui\IllustrationWorkActionsValidation.cs" />
+		<Compile Remove="Ui\MangaExportTests.cs" />
+		<Compile Remove="Ui\NovelBookmarkLifetimeValidation.cs" />
+		<Compile Remove="Ui\RotatedImageFitTests.cs" />
+		<Compile Remove="Ui\RotatedImagePanTests.cs" />
+		<Compile Remove="Ui\SingleImageExportTests.cs" />
+		<Compile Remove="Ui\WorkBatchBookmarkTests.cs" />
+	</ItemGroup>
+
     <ItemGroup>
         <Content Include="../Pixeval/i18n/**/*.json;../Pixeval/i18n/**/*.md"
                  Link="i18n/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

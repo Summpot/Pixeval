@@ -27,7 +27,7 @@ public partial class NovelViewerPage : IconContentPage
 {
     private NovelViewerPageViewModel ViewModel => (NovelViewerPageViewModel) DataContext!;
     private NovelViewerPageViewModel? _bookmarkReader;
-    private Novel? _bookmarkTarget;
+    private Mako.Novel? _bookmarkTarget;
     private CancellationTokenSource? _bookmarkLifetime;
 
     private readonly List<ExtensionsHostModel> _observedExtensionHosts = [];

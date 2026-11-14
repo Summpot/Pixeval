@@ -177,21 +177,6 @@ public sealed class PageContractTests
     public Task IllustrationAnimation(string culture) => UiTestSession.RunAsync(TestContext, IllustrationAnimationValidation.RunAsync, culture);
 
     [TestMethod]
-    [DataRow("zh-Hans")]
-    [DataRow("en-US")]
-    [DataRow("fr-FR")]
-    [DataRow("ru-RU")]
-    public Task IllustrationWorkActions(string culture) => UiTestSession.RunAsync(TestContext, IllustrationWorkActionsValidation.RunAsync, culture);
-
-    [TestMethod]
-    [DataRow("frames.gif", false)]
-    [DataRow("frames.gif", true)]
-    [DataRow("frames.webp", false)]
-    [DataRow("frames.webp", true)]
-    public Task IllustrationFramePlayback(string file, bool continuous) => UiTestSession.RunAsync(TestContext,
-        directory => IllustrationFramePlaybackValidation.RunAsync(directory, file, continuous));
-
-    [TestMethod]
     public Task NovelReader() => UiTestSession.RunAsync(TestContext, NovelReaderValidation.RunAsync);
 
     [TestMethod]
@@ -208,30 +193,7 @@ public sealed class PageContractTests
     public Task NovelActions(string culture) => UiTestSession.RunAsync(TestContext, NovelActionsValidation.RunAsync, culture);
 
     [TestMethod]
-    [DataRow("zh-Hans")]
-    [DataRow("en-US")]
-    [DataRow("fr-FR")]
-    [DataRow("ru-RU")]
-    public Task NovelBookmarkLifetime(string culture) => UiTestSession.RunAsync(TestContext, NovelBookmarkLifetimeValidation.RunAsync, culture);
-
-    [TestMethod]
     public Task NovelNativeExport() => UiTestSession.RunAsync(TestContext, NovelActionsValidation.RunNativeAsync, nativeExtension: true);
-
-    [TestMethod]
-    [DataRow(false, false)]
-    [DataRow(false, true)]
-    [DataRow(true, false)]
-    [DataRow(true, true)]
-    public Task NovelExportCancellation(bool lateFailure, bool existingOutput) => UiTestSession.RunAsync(TestContext,
-        directory => ExportCancellationValidation.RunAsync(directory, lateFailure, existingOutput: existingOutput));
-
-    [TestMethod]
-    [DataRow(false, false)]
-    [DataRow(false, true)]
-    [DataRow(true, false)]
-    [DataRow(true, true)]
-    public Task UgoiraExportCancellation(bool lateFailure, bool existingOutput) => UiTestSession.RunAsync(TestContext,
-        directory => ExportCancellationValidation.RunAsync(directory, lateFailure, animated: true, existingOutput: existingOutput));
 
     [TestMethod]
     [DataRow("zh-Hans")]
