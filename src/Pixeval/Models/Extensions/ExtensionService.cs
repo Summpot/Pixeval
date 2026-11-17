@@ -240,8 +240,13 @@ public sealed class ExtensionService : IDisposable
         var libraryHandleTransferredToModel = false;
         try
         {
+            // NativeLibrary.TryLoad with UseDllDirectoryForDependencies calls LoadLibraryExW with
+            // LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR. When a full path is slightly below MAX_PATH (260),
+            // .NET omits the \\?\ prefix, so combining the long directory with dependency DLL names
+            // exceeds MAX_PATH and fails with ERROR_MOD_NOT_FOUND unless \\?\ is applied upfront.
+            var fullPath = Path.GetFullPath(path);
             if (!NativeLibrary.TryLoad(
-                    path,
+                    GetNativeLibraryLoadPath(fullPath),
                     typeof(ExtensionService).Assembly,
                     DllImportSearchPath.UseDllDirectoryForDependencies | DllImportSearchPath.SafeDirectories,
                     out libraryHandle))
@@ -273,7 +278,7 @@ public sealed class ExtensionService : IDisposable
 
             return TryLoadHostCore(
                 rcw,
-                path,
+                fullPath,
                 logger,
                 safeHandle,
                 uninstallTargetRelativePath,
@@ -292,6 +297,20 @@ public sealed class ExtensionService : IDisposable
             if (!libraryHandleTransferredToModel && !libraryReferencedByWrapper)
                 safeHandle?.Dispose();
         }
+    }
+
+    private static string GetNativeLibraryLoadPath(string fullPath)
+    {
+        if (!OperatingSystem.IsWindows())
+            return fullPath;
+
+        if (fullPath.StartsWith(@"\\?\", StringComparison.Ordinal)
+            || fullPath.StartsWith(@"\\.\", StringComparison.Ordinal))
+            return fullPath;
+
+        return fullPath.StartsWith(@"\\", StringComparison.Ordinal)
+            ? $@"\\?\UNC\{fullPath[2..]}"
+            : $@"\\?\{fullPath}";
     }
 
     internal ExtensionHostLoadResult TryLoadHostInstanceWithResult(

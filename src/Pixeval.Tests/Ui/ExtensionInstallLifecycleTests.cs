@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading.Tasks;
 using AutoSettingsPage;
@@ -841,10 +842,12 @@ public sealed class ExtensionInstallLifecycleTests
                 await RenderAsync(window);
 
                 var notifications = host.Notifications.ToArray();
-                Assert.HasCount(2, notifications);
-                Assert.IsTrue(notifications.All(n =>
-                    n.Type == NotificationType.Error
-                    && n.Title == I18NManager.GetResource(ExtensionsPageResources.ExtensionOutdatedFormatted, ExtensionService.CurrentVersion)));
+                var expectedOutdatedTitle = I18NManager.GetResource(ExtensionsPageResources.ExtensionOutdatedFormatted, ExtensionService.CurrentVersion);
+                var notificationSummary = FormatNotifications(notifications);
+                Assert.HasCount(2, notifications, $"Actual notifications: [{notificationSummary}]");
+                Assert.IsTrue(
+                    notifications.All(n => n.Type == NotificationType.Error && n.Title == expectedOutdatedTitle),
+                    $"Expected Error notifications titled '{expectedOutdatedTitle}', got [{notificationSummary}]");
                 Assert.AreEqual(2, service.OutDateExtensionHostsCount);
                 Assert.IsEmpty(service.HostModels);
                 await DismissNotificationsAsync(window);
@@ -853,7 +856,7 @@ public sealed class ExtensionInstallLifecycleTests
                 host.Content = secondPage;
                 await RenderAsync(window);
                 notifications = host.Notifications.ToArray();
-                Assert.HasCount(1, notifications);
+                Assert.HasCount(1, notifications, $"Actual notifications: [{FormatNotifications(notifications)}]");
                 Assert.AreEqual(NotificationType.Warning, notifications[0].Type);
                 Assert.AreEqual(
                     I18NManager.GetResource(ExtensionsPageResources.SomeExtensionsOutdatedFormatted, 2),
@@ -865,7 +868,7 @@ public sealed class ExtensionInstallLifecycleTests
                     I18NManager.GetResource(ExtensionsPageResources.UninstallOutdatedExtensionsButton.Label));
                 await ActivateCommandBarButtonAsync(window, management, uninstallOutdatedButton);
                 notifications = host.Notifications.ToArray();
-                Assert.HasCount(1, notifications);
+                Assert.HasCount(1, notifications, $"Actual notifications: [{FormatNotifications(notifications)}]");
                 Assert.AreEqual(
                     I18NManager.GetResource(ExtensionsPageResources.MarkedOutdatedExtensionsPendingUninstallFormatted, 2),
                     notifications[0].Title);
@@ -891,6 +894,184 @@ public sealed class ExtensionInstallLifecycleTests
             }
         });
     }
+
+    [TestMethod]
+    public Task NearMaxPathWindowsDirectoryLoadsPinnedNativeFixtureViaZipAndDirectLoad()
+    {
+        var fixture = Environment.GetEnvironmentVariable("PIXEVAL_TEST_EXTENSION_FIXTURE");
+        if (string.IsNullOrEmpty(fixture))
+            Assert.Inconclusive("Set PIXEVAL_TEST_EXTENSION_FIXTURE to the pinned native fixture library.");
+        Assert.IsTrue(File.Exists(fixture), $"Pinned native fixture library was not found: {fixture}");
+
+        return UiTestSession.RunAsync(TestContext, async directory =>
+        {
+            var fixtureFileName = Path.GetFileName(fixture);
+            var fixtureBytes = await File.ReadAllBytesAsync(fixture);
+            var storage = new ExtensionStorageProvider();
+            using var scope = AvaloniaLocator.EnterScope();
+            AvaloniaLocator.CurrentMutable.Bind<IStorageProviderFactory>().ToConstant(storage);
+
+            var service = App.AppViewModel.AppServiceProvider.GetRequiredService<ExtensionService>();
+            var logger = App.AppViewModel.AppServiceProvider.GetRequiredService<FileLogger>();
+
+            var zipFolderBudget = 254 - (AppInfo.ExtensionsFolder.Length + 1 + fixtureFileName.Length + 1);
+            var zipTopFolder = zipFolderBudget is >= 4 and <= 240
+                ? zipFolderBudget >= 14
+                    ? $"near-max-{new string('z', zipFolderBudget - 9)}"
+                    : new string('z', zipFolderBudget)
+                : "near-max-zip";
+            var sourceDir = Path.Combine(directory, "sources");
+            Directory.CreateDirectory(sourceDir);
+            var zipSource = Path.Combine(sourceDir, "near-max-native.zip");
+            CreateZip(zipSource, [($"{zipTopFolder}/{fixtureFileName}", fixtureBytes)]);
+
+            var page = new ExtensionsPage();
+            var host = new PageTestHost { Content = page };
+            var window = new Window { Width = 1000, Height = 800, Content = host.Shell };
+            string? nearMaxTempRoot = null;
+            try
+            {
+                window.Show();
+                await RenderAsync(window);
+
+                var management = page.FindControl<CommandBar>("ManagementCommandBar")!;
+                var addButton = page.FindControl<CommandBarButton>("AddExtensionsButton")!;
+                await ActivateCommandBarButtonAsync(window, management, addButton);
+                storage.Complete([new LocalStorageFile(zipSource)]);
+                await UntilAsync(() => !page.IsInstallingExtensions);
+                await RenderAsync(window);
+
+                var notifications = host.Notifications.ToArray();
+                var notificationSummary = FormatNotifications(notifications);
+                Assert.HasCount(1, notifications, $"Actual notifications: [{notificationSummary}]");
+                Assert.AreEqual(NotificationType.Success, notifications[0].Type, $"Unexpected notification: [{notificationSummary}]");
+                Assert.AreEqual(I18NManager.GetResource(ExtensionsPageResources.ExtensionLoadedSuccessfully), notifications[0].Title);
+                Assert.AreEqual("near-max-native.zip", notifications[0].Message);
+
+                Assert.HasCount(1, service.HostModels);
+                var zipHostModel = service.HostModels[0];
+                Assert.AreEqual(zipTopFolder, zipHostModel.UninstallTargetRelativePath);
+                Assert.IsFalse(
+                    zipHostModel.HostLibraryPath.StartsWith(@"\\?\", StringComparison.Ordinal),
+                    $"Persisted HostLibraryPath must remain unprefixed: {zipHostModel.HostLibraryPath}");
+                if (OperatingSystem.IsWindows() && zipFolderBudget is >= 4 and <= 240)
+                {
+                    Assert.IsTrue(
+                        zipHostModel.HostLibraryPath.Length is >= 250 and < 260,
+                        $"Expected near-MAX_PATH zip target (< 260), actual {zipHostModel.HostLibraryPath.Length}: {zipHostModel.HostLibraryPath}");
+                }
+
+                nearMaxTempRoot = Path.Combine(Path.GetTempPath(), $"px-maxpath-{Guid.NewGuid():N}");
+                var nearMaxDllPath = CreatePaddedExtensionCopy(
+                    Path.Combine(nearMaxTempRoot, "near"),
+                    targetDllPathLength: 254,
+                    fixtureFileName,
+                    fixtureBytes,
+                    padChar: 'n');
+                if (OperatingSystem.IsWindows() && Path.GetTempPath().Length + fixtureFileName.Length < 200)
+                {
+                    Assert.IsTrue(
+                        nearMaxDllPath.Length is >= 250 and < 260,
+                        $"Expected near-MAX_PATH direct path (< 260), actual {nearMaxDllPath.Length}: {nearMaxDllPath}");
+                }
+
+                VerifyDirectLoadAtPath(service, logger, nearMaxDllPath, ExtensionHostLoadResult.Loaded);
+
+                service.ExpectedSdkVersion = "99.0.0";
+                VerifyDirectLoadAtPath(service, logger, nearMaxDllPath, ExtensionHostLoadResult.OutdatedSdk);
+                service.ExpectedSdkVersion = ExtensionService.CurrentVersion;
+
+                var overMaxDllPath = CreatePaddedExtensionCopy(
+                    Path.Combine(nearMaxTempRoot, "over"),
+                    targetDllPathLength: 276,
+                    fixtureFileName,
+                    fixtureBytes,
+                    padChar: 'o');
+                Assert.IsTrue(overMaxDllPath.Length > 260, $"Expected > 260 chars, got {overMaxDllPath.Length}: {overMaxDllPath}");
+                VerifyDirectLoadAtPath(service, logger, overMaxDllPath, ExtensionHostLoadResult.Loaded);
+            }
+            finally
+            {
+                service.ExpectedSdkVersion = ExtensionService.CurrentVersion;
+                host.Content = null;
+                host.Shell.CloseAllPages();
+                window.Close();
+                Dispatcher.UIThread.RunJobs();
+
+                if (nearMaxTempRoot is not null && Directory.Exists(nearMaxTempRoot))
+                {
+                    for (var attempt = 0; attempt < 5; attempt++)
+                    {
+                        GC.Collect();
+                        GC.WaitForPendingFinalizers();
+                        GC.Collect();
+                        try
+                        {
+                            Directory.Delete(nearMaxTempRoot, recursive: true);
+                            break;
+                        }
+                        catch (Exception) when (attempt < 4)
+                        {
+                            await Task.Delay(50);
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    private static string CreatePaddedExtensionCopy(
+        string baseDirectory,
+        int targetDllPathLength,
+        string fileName,
+        byte[] content,
+        char padChar)
+    {
+        var currentDir = baseDirectory;
+        var remaining = targetDllPathLength - (currentDir.Length + 1 + fileName.Length);
+        while (remaining > 0)
+        {
+            var segmentLength = remaining switch
+            {
+                >= 64 => 60,
+                >= 2 => remaining - 1,
+                _ => 1
+            };
+            currentDir = Path.Combine(currentDir, new string(padChar, segmentLength));
+            remaining = targetDllPathLength - (currentDir.Length + 1 + fileName.Length);
+        }
+
+        Directory.CreateDirectory(currentDir);
+        var dllPath = Path.Combine(currentDir, fileName);
+        File.WriteAllBytes(dllPath, content);
+        return dllPath;
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void VerifyDirectLoadAtPath(
+        ExtensionService service,
+        FileLogger logger,
+        string dllPath,
+        ExtensionHostLoadResult expectedResult)
+    {
+        var result = service.TryLoadHostWithResult(dllPath, logger, out var model, out var outdatedVersion);
+        Assert.AreEqual(expectedResult, result, $"Path ({dllPath.Length} chars): {dllPath}");
+        if (expectedResult is ExtensionHostLoadResult.Loaded)
+        {
+            Assert.IsNotNull(model);
+            Assert.AreEqual(Path.GetFullPath(dllPath), model.HostLibraryPath);
+            Assert.IsFalse(model.HostLibraryPath.StartsWith(@"\\?\", StringComparison.Ordinal));
+            service.UnloadHost(model);
+        }
+        else if (expectedResult is ExtensionHostLoadResult.OutdatedSdk)
+        {
+            Assert.IsNull(model);
+            Assert.IsNotNull(outdatedVersion);
+        }
+    }
+
+    private static string FormatNotifications(IEnumerable<INotification> notifications) =>
+        string.Join("; ", notifications.Select(n => $"{n.Type}: {n.Title} | {n.Message}"));
 
     private static CommandBarButton FindCommandBarButton(CommandBar bar, string label) =>
         bar.PrimaryCommands.OfType<CommandBarButton>()
