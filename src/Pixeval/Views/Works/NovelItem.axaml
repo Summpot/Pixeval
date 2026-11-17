@@ -173,7 +173,7 @@
                     <TextBlock
                         Grid.Column="1"
                         VerticalAlignment="Bottom"
-                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
                         Text="{Binding CreateDate, Converter={x:Static converters:PixevalConverters.DateTimeShortDate}}"
                         TextTrimming="CharacterEllipsis"
                         Theme="{StaticResource BodyTextBlockStyle}" />
@@ -188,7 +188,7 @@
                         ToolTip.Tip="{Binding User.Name}">
                         <TextBlock
                             x:Name="AuthorTextBlock"
-                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
                             MaxLines="1"
                             Text="{Binding User.Name}"
                             TextTrimming="CharacterEllipsis"
@@ -244,7 +244,7 @@
                                     Theme="{StaticResource TransparentButtonStyle}"
                                     ToolTip.Tip="{Binding ToolTip}">
                                     <TextBlock
-                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                        Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
                                         MaxLines="2"
                                         Text="{Binding ToolTip, Mode=OneTime}"
                                         TextTrimming="CharacterEllipsis"

@@ -26,12 +26,12 @@ using Avalonia.VisualTree;
 using CommunityToolkit.Avalonia.Controls;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Pixeval.AppManagement;
 using Pixeval.Extensions.Common;
-using Pixeval.I18N;
-using Pixeval.Models.Extensions;
+using Pixeval.Localization;
+using Pixeval.Services.Background;
+using Pixeval.Services.Core;
 using Pixeval.Utilities;
-using Pixeval.Views;
+using Pixeval.Views.Settings;
 using static Pixeval.Tests.Ui.NovelReaderValidation;
 
 namespace Pixeval.Tests.Ui;
@@ -267,7 +267,7 @@ public sealed class ExtensionInstallLifecycleTests
             var addButton = page.FindControl<CommandBarButton>("AddExtensionsButton")!;
 
             await PickAndWaitAsync([virtualFile, missingFile]);
-            var loadFailedTitle = I18NManager.GetResource(ExtensionsPageResources.ExtensionLoadFailed);
+            var loadFailedTitle = Strings.ExtensionsPageExtensionLoadFailed();
             var notifications = host.Notifications.ToArray();
             Assert.HasCount(2, notifications);
             Assert.IsTrue(notifications.All(n => n.Type == NotificationType.Error && n.Title == loadFailedTitle));
@@ -288,7 +288,7 @@ public sealed class ExtensionInstallLifecycleTests
             notifications = host.Notifications.ToArray();
             Assert.HasCount(1, notifications);
             Assert.AreEqual(NotificationType.Error, notifications[0].Type);
-            Assert.AreEqual(I18NManager.GetResource(ExtensionsPageResources.ExtensionFileExistedError), notifications[0].Title);
+            Assert.AreEqual(Strings.ExtensionsPageExtensionFileExistedError(), notifications[0].Title);
             Assert.AreEqual($"duplicate{ext}", notifications[0].Message);
             Assert.AreEqual("original-sentinel-bytes", File.ReadAllText(existingTargetPath),
                 "Duplicate native library install must not overwrite an existing file.");
@@ -398,9 +398,9 @@ public sealed class ExtensionInstallLifecycleTests
             await RenderAsync(window);
             var bar = page.FindControl<CommandBar>("ManagementCommandBar")!;
             var addButton = page.FindControl<CommandBarButton>("AddExtensionsButton")!;
-            var noExtWarning = I18NManager.GetResource(ExtensionsPageResources.ZipContainsNoExtension);
-            var loadFailedTitle = I18NManager.GetResource(ExtensionsPageResources.ExtensionLoadFailed);
-            var existedError = I18NManager.GetResource(ExtensionsPageResources.ExtensionFileExistedError);
+            var noExtWarning = Strings.ExtensionsPageZipContainsNoExtension();
+            var loadFailedTitle = Strings.ExtensionsPageExtensionLoadFailed();
+            var existedError = Strings.ExtensionsPageExtensionFileExistedError();
 
             await PickAndWaitAsync([new LocalStorageFile(emptyZipPath), new LocalStorageFile(noHostZipPath)]);
             var notifications = host.Notifications.ToArray();
@@ -517,7 +517,7 @@ public sealed class ExtensionInstallLifecycleTests
                 var notifications = host.Notifications.ToArray();
                 Assert.HasCount(1, notifications);
                 Assert.AreEqual(NotificationType.Success, notifications[0].Type);
-                Assert.AreEqual(I18NManager.GetResource(ExtensionsPageResources.ExtensionLoadedSuccessfully), notifications[0].Title);
+                Assert.AreEqual(Strings.ExtensionsPageExtensionLoadedSuccessfully(), notifications[0].Title);
                 Assert.AreEqual("cpp-demo-package.zip", notifications[0].Message);
 
                 Assert.HasCount(1, service.HostModels);
@@ -544,8 +544,8 @@ public sealed class ExtensionInstallLifecycleTests
                 var logger = App.AppViewModel.AppServiceProvider.GetRequiredService<FileLogger>();
                 AppInfo.SaveAppSettings(App.AppViewModel.AppSettings);
                 var reloaded = AppInfo.LoadAppSettings(logger)!;
-                Assert.AreEqual(false, reloaded.ExtensionSettings[model.Name][nameof(ExtensionsHostModel.IsActive)]);
-                Assert.AreEqual("zip-persisted-setting", reloaded.ExtensionSettings[model.Name][stringEntry.Token]);
+                Assert.IsFalse(((System.Text.Json.JsonElement) reloaded.ExtensionSettings[model.Name][nameof(ExtensionsHostModel.IsActive)]!).GetBoolean());
+                Assert.AreEqual("zip-persisted-setting", reloaded.ExtensionSettings[model.Name][stringEntry.Token]?.ToString());
 
                 await ActivateCommandBarButtonAsync(window, bar, addButton);
                 storage.Complete([new LocalStorageFile(zipPath)]);
@@ -554,7 +554,7 @@ public sealed class ExtensionInstallLifecycleTests
                 notifications = host.Notifications.ToArray();
                 Assert.HasCount(1, notifications);
                 Assert.AreEqual(NotificationType.Error, notifications[0].Type);
-                Assert.AreEqual(I18NManager.GetResource(ExtensionsPageResources.ExtensionFileExistedError), notifications[0].Title);
+                Assert.AreEqual(Strings.ExtensionsPageExtensionFileExistedError(), notifications[0].Title);
                 Assert.HasCount(1, service.HostModels);
             }
             finally
@@ -589,7 +589,7 @@ public sealed class ExtensionInstallLifecycleTests
             await RenderLauncherWindowAsync(window);
 
             var management = page.FindControl<CommandBar>("ManagementCommandBar")!;
-            var openButton = FindCommandBarButton(management, I18NManager.GetResource(ExtensionsPageResources.OpenExtensionsButton.Label));
+            var openButton = FindCommandBarButton(management, Strings.ExtensionsPageOpenExtensionsButtonLabel());
             await ActivateViaInputAsync(window, windowImpl, management, openButton);
 
             Assert.HasCount(1, launcher.LaunchedFiles);
@@ -602,7 +602,7 @@ public sealed class ExtensionInstallLifecycleTests
             var card = page.GetVisualDescendants().OfType<SettingsCard>()
                 .Single(c => ReferenceEquals(c.DataContext, model));
             var cardBar = card.GetVisualDescendants().OfType<CommandBar>().Single();
-            var helpButton = FindCommandBarButton(cardBar, I18NManager.GetResource(ExtensionsPageResources.ExtensionsHelpButton.Label));
+            var helpButton = FindCommandBarButton(cardBar, Strings.ExtensionsPageExtensionsHelpButtonLabel());
             Assert.IsTrue(helpButton.IsVisible);
             await ActivateViaInputAsync(window, windowImpl, cardBar, helpButton);
 
@@ -633,13 +633,13 @@ public sealed class ExtensionInstallLifecycleTests
 
             var management = page.FindControl<CommandBar>("ManagementCommandBar")!;
             var uninstallAllButton = FindCommandBarButton(management,
-                I18NManager.GetResource(ExtensionsPageResources.UninstallAllExtensionsButton.Label));
+                Strings.ExtensionsPageUninstallAllExtensionsButtonLabel());
 
             await ActivateCommandBarButtonAsync(window, management, uninstallAllButton);
             var notifications = host.Notifications.ToArray();
             Assert.HasCount(1, notifications);
             Assert.AreEqual(NotificationType.Information, notifications[0].Type);
-            Assert.AreEqual(I18NManager.GetResource(ExtensionsPageResources.NoExtensionsToUninstall), notifications[0].Title);
+            Assert.AreEqual(Strings.ExtensionsPageNoExtensionsToUninstall(), notifications[0].Title);
             await DismissNotificationsAsync(window);
 
             var currentDir = Path.Combine(AppInfo.ExtensionsFolder, "current-ext");
@@ -662,7 +662,7 @@ public sealed class ExtensionInstallLifecycleTests
             Assert.HasCount(1, notifications);
             Assert.AreEqual(NotificationType.Information, notifications[0].Type);
             Assert.AreEqual(
-                I18NManager.GetResource(ExtensionsPageResources.MarkedExtensionsPendingUninstallFormatted, 1),
+                Strings.ExtensionsPageMarkedExtensionsPendingUninstallFormatted(count: 1),
                 notifications[0].Title);
             Assert.IsTrue(model.IsPendingUninstall);
             CollectionAssert.Contains(
@@ -702,12 +702,12 @@ public sealed class ExtensionInstallLifecycleTests
 
             var management = emptyPage.FindControl<CommandBar>("ManagementCommandBar")!;
             var uninstallOutdatedButton = FindCommandBarButton(management,
-                I18NManager.GetResource(ExtensionsPageResources.UninstallOutdatedExtensionsButton.Label));
+                Strings.ExtensionsPageUninstallOutdatedExtensionsButtonLabel());
             await ActivateCommandBarButtonAsync(window, management, uninstallOutdatedButton);
             var notifications = host.Notifications.ToArray();
             Assert.HasCount(1, notifications);
             Assert.AreEqual(NotificationType.Information, notifications[0].Type);
-            Assert.AreEqual(I18NManager.GetResource(ExtensionsPageResources.NoOutdatedExtensionsToUninstall), notifications[0].Title);
+            Assert.AreEqual(Strings.ExtensionsPageNoOutdatedExtensionsToUninstall(), notifications[0].Title);
             await DismissNotificationsAsync(window);
 
             var rootOutdatedPath = Path.Combine(AppInfo.ExtensionsFolder, $"outdated-single{ext}");
@@ -759,7 +759,7 @@ public sealed class ExtensionInstallLifecycleTests
             Assert.HasCount(1, notifications);
             Assert.AreEqual(NotificationType.Warning, notifications[0].Type);
             Assert.AreEqual(
-                I18NManager.GetResource(ExtensionsPageResources.SomeExtensionsOutdatedFormatted, 2),
+                Strings.ExtensionsPageSomeExtensionsOutdatedFormatted(count: 2),
                 notifications[0].Title);
             await DismissNotificationsAsync(window);
 
@@ -771,14 +771,14 @@ public sealed class ExtensionInstallLifecycleTests
 
             management = outdatedPage.FindControl<CommandBar>("ManagementCommandBar")!;
             uninstallOutdatedButton = FindCommandBarButton(management,
-                I18NManager.GetResource(ExtensionsPageResources.UninstallOutdatedExtensionsButton.Label));
+                Strings.ExtensionsPageUninstallOutdatedExtensionsButtonLabel());
             await ActivateCommandBarButtonAsync(window, management, uninstallOutdatedButton);
 
             notifications = host.Notifications.ToArray();
             Assert.HasCount(1, notifications);
             Assert.AreEqual(NotificationType.Information, notifications[0].Type);
             Assert.AreEqual(
-                I18NManager.GetResource(ExtensionsPageResources.MarkedOutdatedExtensionsPendingUninstallFormatted, 2),
+                Strings.ExtensionsPageMarkedOutdatedExtensionsPendingUninstallFormatted(count: 2),
                 notifications[0].Title);
             Assert.IsFalse(currentModel.IsPendingUninstall);
 
@@ -842,7 +842,7 @@ public sealed class ExtensionInstallLifecycleTests
                 await RenderAsync(window);
 
                 var notifications = host.Notifications.ToArray();
-                var expectedOutdatedTitle = I18NManager.GetResource(ExtensionsPageResources.ExtensionOutdatedFormatted, ExtensionService.CurrentVersion);
+                var expectedOutdatedTitle = Strings.ExtensionsPageExtensionOutdatedFormatted(version: ExtensionService.CurrentVersion);
                 var notificationSummary = FormatNotifications(notifications);
                 Assert.HasCount(2, notifications, $"Actual notifications: [{notificationSummary}]");
                 Assert.IsTrue(
@@ -859,18 +859,18 @@ public sealed class ExtensionInstallLifecycleTests
                 Assert.HasCount(1, notifications, $"Actual notifications: [{FormatNotifications(notifications)}]");
                 Assert.AreEqual(NotificationType.Warning, notifications[0].Type);
                 Assert.AreEqual(
-                    I18NManager.GetResource(ExtensionsPageResources.SomeExtensionsOutdatedFormatted, 2),
+                    Strings.ExtensionsPageSomeExtensionsOutdatedFormatted(count: 2),
                     notifications[0].Title);
                 await DismissNotificationsAsync(window);
 
                 management = secondPage.FindControl<CommandBar>("ManagementCommandBar")!;
                 var uninstallOutdatedButton = FindCommandBarButton(management,
-                    I18NManager.GetResource(ExtensionsPageResources.UninstallOutdatedExtensionsButton.Label));
+                    Strings.ExtensionsPageUninstallOutdatedExtensionsButtonLabel());
                 await ActivateCommandBarButtonAsync(window, management, uninstallOutdatedButton);
                 notifications = host.Notifications.ToArray();
                 Assert.HasCount(1, notifications, $"Actual notifications: [{FormatNotifications(notifications)}]");
                 Assert.AreEqual(
-                    I18NManager.GetResource(ExtensionsPageResources.MarkedOutdatedExtensionsPendingUninstallFormatted, 2),
+                    Strings.ExtensionsPageMarkedOutdatedExtensionsPendingUninstallFormatted(count: 2),
                     notifications[0].Title);
 
                 // Release COM wrapper finalizers before testing in-process startup deletion on Windows.
@@ -945,7 +945,7 @@ public sealed class ExtensionInstallLifecycleTests
                 var notificationSummary = FormatNotifications(notifications);
                 Assert.HasCount(1, notifications, $"Actual notifications: [{notificationSummary}]");
                 Assert.AreEqual(NotificationType.Success, notifications[0].Type, $"Unexpected notification: [{notificationSummary}]");
-                Assert.AreEqual(I18NManager.GetResource(ExtensionsPageResources.ExtensionLoadedSuccessfully), notifications[0].Title);
+                Assert.AreEqual(Strings.ExtensionsPageExtensionLoadedSuccessfully(), notifications[0].Title);
                 Assert.AreEqual("near-max-native.zip", notifications[0].Message);
 
                 Assert.HasCount(1, service.HostModels);
@@ -1154,8 +1154,51 @@ public sealed class ExtensionInstallLifecycleTests
         }
     }
 
-    private static byte[] CreateHostMarkerBytes(string label) =>
-        Encoding.UTF8.GetBytes($"not-a-native-binary:{label}:GetExtensionsHost");
+    private static byte[] CreateHostMarkerBytes(string label)
+    {
+        var pe = new byte[1024];
+        pe[0] = (byte) 'M';
+        pe[1] = (byte) 'Z';
+        BitConverter.GetBytes(0x40u).CopyTo(pe, 0x3C);
+
+        pe[0x40] = (byte) 'P';
+        pe[0x41] = (byte) 'E';
+        BitConverter.GetBytes((ushort) 0x014C).CopyTo(pe, 0x44);
+        BitConverter.GetBytes((ushort) 1).CopyTo(pe, 0x46);
+        BitConverter.GetBytes((ushort) 0x00E0).CopyTo(pe, 0x54);
+        BitConverter.GetBytes((ushort) 0x2000).CopyTo(pe, 0x56);
+
+        BitConverter.GetBytes((ushort) 0x010B).CopyTo(pe, 0x58);
+        BitConverter.GetBytes(0x1000u).CopyTo(pe, 0x78);
+        BitConverter.GetBytes(0x0200u).CopyTo(pe, 0x7C);
+        BitConverter.GetBytes(0x2000u).CopyTo(pe, 0x90);
+        BitConverter.GetBytes(0x0200u).CopyTo(pe, 0x94);
+        BitConverter.GetBytes(16u).CopyTo(pe, 0xB4);
+        BitConverter.GetBytes(0x1000u).CopyTo(pe, 0xB8);
+        BitConverter.GetBytes(0x0100u).CopyTo(pe, 0xBC);
+
+        Encoding.ASCII.GetBytes(".edata\0\0").CopyTo(pe, 0x138);
+        BitConverter.GetBytes(0x0100u).CopyTo(pe, 0x140);
+        BitConverter.GetBytes(0x1000u).CopyTo(pe, 0x144);
+        BitConverter.GetBytes(0x0200u).CopyTo(pe, 0x148);
+        BitConverter.GetBytes(0x0200u).CopyTo(pe, 0x14C);
+        BitConverter.GetBytes(0x40000040u).CopyTo(pe, 0x15C);
+
+        BitConverter.GetBytes(1u).CopyTo(pe, 0x210);
+        BitConverter.GetBytes(1u).CopyTo(pe, 0x214);
+        BitConverter.GetBytes(1u).CopyTo(pe, 0x218);
+        BitConverter.GetBytes(0x1028u).CopyTo(pe, 0x21C);
+        BitConverter.GetBytes(0x102Cu).CopyTo(pe, 0x220);
+        BitConverter.GetBytes(0x1030u).CopyTo(pe, 0x224);
+        BitConverter.GetBytes(0x1100u).CopyTo(pe, 0x228);
+        BitConverter.GetBytes(0x1034u).CopyTo(pe, 0x22C);
+        BitConverter.GetBytes((ushort) 0).CopyTo(pe, 0x230);
+        Encoding.ASCII.GetBytes("GetExtensionsHost\0").CopyTo(pe, 0x234);
+
+        var labelBytes = Encoding.UTF8.GetBytes(label);
+        labelBytes.AsSpan(0, Math.Min(labelBytes.Length, pe.Length - 0x260)).CopyTo(pe.AsSpan(0x260));
+        return pe;
+    }
 
     private static void CreateZip(string path, IReadOnlyList<(string EntryName, byte[] Content)> entries)
     {

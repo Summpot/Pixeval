@@ -3,21 +3,23 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using AutoSettingsPage;
 using AutoSettingsPage.Models;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
+using Pixeval.Config;
 using Pixeval.Controls;
 using Pixeval.Localization;
-using Pixeval.Config;
 using Pixeval.Services.Background;
 using Pixeval.Utilities;
 
@@ -34,6 +36,23 @@ public partial class SettingsPageViewModel : ViewModelBase
     private readonly IDialogService _dialogs;
     private readonly IStoragePickerService _storagePicker;
     private readonly INavigationService _navigation;
+    private CancellationTokenSource? _lifetimeCts;
+    private bool _viewAttached;
+    private object? _activeResetOperation;
+    private object? _activeExportOperation;
+    private object? _activeImportOperation;
+    private object? _activePurgeCacheOperation;
+    private object? _activeReleaseNotesOperation;
+    private object? _activeUpdateOperation;
+    private Action? _onRestoreResetFocus;
+
+    [ObservableProperty]
+    public partial bool IsUpdateCheckPending { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsPurgeCachePending { get; set; }
+
+    internal Func<Task>? PurgeCacheAsyncHook { get; set; }
 
     /// <summary>
     /// Mode of the update status <see cref="InfoBar"/>.
@@ -234,6 +253,54 @@ public partial class SettingsPageViewModel : ViewModelBase
             .Build();
     }
 
+    internal void AttachViewLifetime(Action? onRestoreResetFocus)
+    {
+        CancelAndDisposeLifetime();
+        _lifetimeCts = new CancellationTokenSource();
+        _viewAttached = true;
+        _onRestoreResetFocus = onRestoreResetFocus;
+        IsUpdateCheckPending = false;
+        IsPurgeCachePending = false;
+        RefreshUpdateStatus();
+    }
+
+    internal void DetachViewLifetime()
+    {
+        _viewAttached = false;
+        _onRestoreResetFocus = null;
+        CancelAndDisposeLifetime();
+        _activeResetOperation = null;
+        _activeExportOperation = null;
+        _activeImportOperation = null;
+        _activePurgeCacheOperation = null;
+        _activeReleaseNotesOperation = null;
+        _activeUpdateOperation = null;
+        IsUpdateCheckPending = false;
+        IsPurgeCachePending = false;
+    }
+
+    private ViewLifetime? CaptureLifetime() =>
+        _viewAttached
+            ? _lifetimeCts is { IsCancellationRequested: false } cts
+                ? new ViewLifetime(cts, cts.Token)
+                : null
+            : new ViewLifetime(null, CancellationToken.None);
+
+    private bool IsCurrentLifetime(ViewLifetime lifetime) =>
+        lifetime.Source is null
+            ? !_viewAttached && !lifetime.Token.IsCancellationRequested
+            : _viewAttached && ReferenceEquals(_lifetimeCts, lifetime.Source) && !lifetime.Token.IsCancellationRequested;
+
+    private void CancelAndDisposeLifetime()
+    {
+        if (_lifetimeCts is not { } cts)
+            return;
+
+        _lifetimeCts = null;
+        cts.Cancel();
+        cts.Dispose();
+    }
+
     public void RefreshUpdateStatus()
     {
         RefreshLastCheckedUpdate();
@@ -253,83 +320,238 @@ public partial class SettingsPageViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void SwitchAccount() => _navigation.NavigateToLogin();
+    private void SwitchAccount()
+    {
+        if (_viewAttached && _lifetimeCts is not { IsCancellationRequested: false })
+            return;
+        _navigation.NavigateToLogin();
+    }
 
     [RelayCommand]
     private async Task ResetDefaultSettingsAsync()
     {
-        if (await _dialogs.CreateOkCancelAsync(
-                Strings.SettingsMainViewResetSettingConfirmationDialogTitle(),
-                Strings.SettingsMainViewResetSettingConfirmationDialogContent())
-            is not ContentDialogResult.Primary)
+        if (_activeResetOperation is not null || CaptureLifetime() is not { } lifetime)
             return;
 
-        var settings = new AppSettings();
-        _serviceProvider.GetRequiredService<NavigationMenuDocument>().Text = NavigationMenuYaml.DefaultYaml;
-        _serviceProvider.GetRequiredService<HomePageCardSession>().Reset();
-        foreach (var localGroup in LocalGroups)
-            foreach (var settingsEntry in localGroup)
-                settingsEntry.LocalValueReset(settings);
-        foreach (var extensionGroup in ExtensionGroups)
-            foreach (var settingsEntry in extensionGroup)
-                settingsEntry.ValueReset();
+        var operation = new object();
+        _activeResetOperation = operation;
+        var restoreFocus = false;
+        try
+        {
+            var result = await _dialogs.CreateOkCancelAsync(
+                Strings.SettingsMainViewResetSettingConfirmationDialogTitle(),
+                Strings.SettingsMainViewResetSettingConfirmationDialogContent(),
+                lifetime.Token);
+            if (!IsCurrentLifetime(lifetime) || !ReferenceEquals(_activeResetOperation, operation))
+                return;
 
-        _navigation.ReloadNavigation();
+            if (result is not ContentDialogResult.Primary)
+            {
+                restoreFocus = true;
+                return;
+            }
+
+            var settings = new AppSettings();
+            _serviceProvider.GetRequiredService<NavigationMenuDocument>().Text = NavigationMenuYaml.DefaultYaml;
+            _serviceProvider.GetRequiredService<HomePageCardSession>().Reset();
+            foreach (var localGroup in LocalGroups)
+                foreach (var settingsEntry in localGroup)
+                    settingsEntry.LocalValueReset(settings);
+            foreach (var extensionGroup in ExtensionGroups)
+                foreach (var settingsEntry in extensionGroup)
+                    settingsEntry.ValueReset();
+
+            _navigation.ReloadNavigation();
+        }
+        catch (OperationCanceledException) when (lifetime.Token.IsCancellationRequested)
+        {
+        }
+        finally
+        {
+            if (ReferenceEquals(_activeResetOperation, operation))
+            {
+                _activeResetOperation = null;
+                if (restoreFocus && IsCurrentLifetime(lifetime))
+                    _onRestoreResetFocus?.Invoke();
+            }
+        }
     }
 
     [RelayCommand]
-    private async Task ShowReleaseNotesAsync() =>
-        _ = await _dialogs.CreateAcknowledgementTaskAsync(
-            Strings.SettingsMainViewReleaseNoteDialogTitle(),
-            async contentDialog =>
+    private async Task ShowReleaseNotesAsync()
+    {
+        if (_activeReleaseNotesOperation is not null || CaptureLifetime() is not { } lifetime)
+            return;
+
+        var operation = new object();
+        _activeReleaseNotesOperation = operation;
+        using var dialogCts = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
+        var dialog = new ContentDialog
+        {
+            Title = Strings.SettingsMainViewReleaseNoteDialogTitle(),
+            Content = new ProgressBar
             {
-                var control = await Views.Settings.SettingsPage.GetReleaseNotesAsync();
-                RefreshUpdateStatus();
-                contentDialog.Title = Views.Settings.SettingsPage.ReleaseTitle;
-                contentDialog.Content = control;
-            });
+                IsIndeterminate = true
+            },
+            PrimaryButtonText = Strings.ContentDialogOkButtonContent(),
+            DefaultButton = ContentDialogButton.Primary
+        };
+
+        try
+        {
+            _ = PopulateReleaseNotesAsync(dialog, lifetime, operation, dialogCts.Token);
+            _ = await _dialogs.ShowContentDialogAsync(dialog, lifetime.Token);
+        }
+        catch (OperationCanceledException) when (lifetime.Token.IsCancellationRequested)
+        {
+        }
+        finally
+        {
+            dialogCts.Cancel();
+            if (ReferenceEquals(_activeReleaseNotesOperation, operation))
+                _activeReleaseNotesOperation = null;
+        }
+    }
+
+    private async Task PopulateReleaseNotesAsync(
+        ContentDialog dialog,
+        ViewLifetime lifetime,
+        object operation,
+        CancellationToken dialogToken)
+    {
+        try
+        {
+            var control = await Views.Settings.SettingsPage.GetReleaseNotesAsync(dialogToken);
+            if (dialogToken.IsCancellationRequested
+                || !IsCurrentLifetime(lifetime)
+                || !ReferenceEquals(_activeReleaseNotesOperation, operation))
+                return;
+
+            RefreshUpdateStatus();
+            dialog.Title = Views.Settings.SettingsPage.ReleaseTitle;
+            dialog.Content = control;
+        }
+        catch (OperationCanceledException) when (dialogToken.IsCancellationRequested)
+        {
+        }
+        catch
+        {
+            if (!dialogToken.IsCancellationRequested
+                && IsCurrentLifetime(lifetime)
+                && ReferenceEquals(_activeReleaseNotesOperation, operation))
+            {
+                dialog.Title = Views.Settings.SettingsPage.ReleaseTitle;
+                dialog.Content = Views.Settings.SettingsPage.CreateReleaseNotes(null);
+            }
+        }
+    }
 
     [RelayCommand]
     private async Task CheckForUpdateAsync()
     {
+        if (_activeUpdateOperation is not null || CaptureLifetime() is not { } lifetime)
+            return;
+
+        var operation = new object();
+        _activeUpdateOperation = operation;
+        IsUpdateCheckPending = true;
         UpdateStatusMode = InfoBarMode.Info;
         SetUpdateStatus(() => Strings.SettingsMainViewCheckingForUpdate());
-        await AppInfo.AppVersion.CheckForUpdateAsync();
-        RefreshUpdateStatus();
-
-        if (AppInfo.AppVersion is not { UpdateAvailable: true, NewestAppReleaseModel: { } release })
-            return;
-
-        if (!AppInfo.AppVersion.UsesVelopack)
-        {
-            _ = await _dialogs.CreateAcknowledgementAsync(
-                Views.Settings.SettingsPage.GetReleaseTitle(release.Version),
-                Views.Settings.SettingsPage.CreateReleaseNotes(release));
-            return;
-        }
-
-        ReportUpdateProgress(0);
+        var downloadCompleted = false;
         try
         {
-            IProgress<int> progress = new Progress<int>(value => Dispatcher.UIThread.Post(() => ReportUpdateProgress(value)));
-            if (!await AppInfo.AppVersion.DownloadUpdateAsync(progress.Report))
+            await AppInfo.AppVersion.CheckForUpdateAsync(lifetime.Token);
+            if (!IsCurrentLifetime(lifetime) || !ReferenceEquals(_activeUpdateOperation, operation))
                 return;
-        }
-        catch (Exception exception)
-        {
-            UpdateStatusMode = InfoBarMode.Error;
-            SetUpdateStatus(() => Strings.SettingsMainViewUpdateDownloadFailed());
-            _notifications.ShowError(
-                Strings.SettingsMainViewUpdateDownloadFailed(),
-                exception.Message);
-            return;
-        }
 
-        var readyVersion = AppInfo.AppVersion.PendingUpdateVersion?.ToString() ?? release.Version;
-        var readyMessage = Strings.SettingsMainViewUpdateDownloadReadyFormatted(version: readyVersion);
-        UpdateStatusMode = InfoBarMode.Success;
-        SetUpdateStatus(() => Strings.SettingsMainViewUpdateDownloadReadyFormatted(version: readyVersion));
-        _notifications.ShowSuccess(readyMessage);
+            RefreshUpdateStatus();
+
+            if (AppInfo.AppVersion is not { UpdateAvailable: true, NewestAppReleaseModel: { } release })
+                return;
+
+            if (!AppInfo.AppVersion.UsesVelopack)
+            {
+                _ = await _dialogs.ShowContentDialogAsync(new()
+                {
+                    Title = Views.Settings.SettingsPage.GetReleaseTitle(release.Version),
+                    Content = Views.Settings.SettingsPage.CreateReleaseNotes(release),
+                    PrimaryButtonText = Strings.ContentDialogOkButtonContent(),
+                    DefaultButton = ContentDialogButton.Primary
+                }, lifetime.Token);
+                return;
+            }
+
+            ReportUpdateProgress(0);
+            try
+            {
+                IProgress<int> progress = new Progress<int>(value =>
+                {
+                    if (Volatile.Read(ref downloadCompleted)
+                        || lifetime.Token.IsCancellationRequested
+                        || !ReferenceEquals(Volatile.Read(ref _activeUpdateOperation), operation))
+                        return;
+
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        if (Volatile.Read(ref downloadCompleted)
+                            || !IsCurrentLifetime(lifetime)
+                            || !ReferenceEquals(_activeUpdateOperation, operation))
+                            return;
+
+                        ReportUpdateProgress(value);
+                    });
+                });
+                var downloaded = await AppInfo.AppVersion.DownloadUpdateAsync(progress.Report, lifetime.Token);
+                Volatile.Write(ref downloadCompleted, true);
+                if (!IsCurrentLifetime(lifetime) || !ReferenceEquals(_activeUpdateOperation, operation))
+                    return;
+
+                if (!downloaded)
+                {
+                    RefreshUpdateStatus();
+                    return;
+                }
+            }
+            catch (OperationCanceledException) when (lifetime.Token.IsCancellationRequested)
+            {
+                Volatile.Write(ref downloadCompleted, true);
+                return;
+            }
+            catch (Exception exception)
+            {
+                Volatile.Write(ref downloadCompleted, true);
+                if (!IsCurrentLifetime(lifetime) || !ReferenceEquals(_activeUpdateOperation, operation))
+                    return;
+
+                UpdateStatusMode = InfoBarMode.Error;
+                SetUpdateStatus(() => Strings.SettingsMainViewUpdateDownloadFailed());
+                _notifications.ShowError(
+                    Strings.SettingsMainViewUpdateDownloadFailed(),
+                    exception.Message);
+                return;
+            }
+
+            if (!IsCurrentLifetime(lifetime) || !ReferenceEquals(_activeUpdateOperation, operation))
+                return;
+
+            var readyVersion = AppInfo.AppVersion.PendingUpdateVersion?.ToString() ?? release.Version;
+            var readyMessage = Strings.SettingsMainViewUpdateDownloadReadyFormatted(version: readyVersion);
+            UpdateStatusMode = InfoBarMode.Success;
+            SetUpdateStatus(() => Strings.SettingsMainViewUpdateDownloadReadyFormatted(version: readyVersion));
+            _notifications.ShowSuccess(readyMessage);
+        }
+        catch (OperationCanceledException) when (lifetime.Token.IsCancellationRequested)
+        {
+        }
+        finally
+        {
+            Volatile.Write(ref downloadCompleted, true);
+            if (ReferenceEquals(_activeUpdateOperation, operation))
+            {
+                _activeUpdateOperation = null;
+                IsUpdateCheckPending = false;
+            }
+        }
     }
 
     private void ReportUpdateProgress(int value)
@@ -341,9 +563,14 @@ public partial class SettingsPageViewModel : ViewModelBase
     [RelayCommand]
     private async Task ExportSettingsAsync()
     {
+        if (_activeExportOperation is not null || CaptureLifetime() is not { } lifetime)
+            return;
+
+        var operation = new object();
+        _activeExportOperation = operation;
         try
         {
-            if (await _storagePicker.SaveFileAsync(new()
+            using var file = await _storagePicker.SaveFileAsync(new()
             {
                 FileTypeChoices =
                 [
@@ -355,61 +582,154 @@ public partial class SettingsPageViewModel : ViewModelBase
                 ],
                 DefaultExtension = "yaml",
                 SuggestedFileName = "settings"
-            }) is not { } file)
+            });
+            if (file is null || !IsCurrentLifetime(lifetime) || !ReferenceEquals(_activeExportOperation, operation))
                 return;
-            await using var stream = await file.OpenWriteAsync();
-            var json = JsonSerializer.Serialize(_appSettings, SettingsSerializerContext.Default.AppSettings);
-            var yaml = PixevalConfigMethods.JsonToYaml(json);
-            await using var writer = new StreamWriter(stream);
-            await writer.WriteAsync(yaml);
 
-            _notifications.ShowSuccess(Strings.SettingsMainViewExportSettingsSuccess());
+            await using (var stream = await file.OpenWriteAsync())
+            {
+                if (!IsCurrentLifetime(lifetime) || !ReferenceEquals(_activeExportOperation, operation))
+                    return;
+
+                if (stream.CanSeek)
+                {
+                    stream.Position = 0;
+                    stream.SetLength(0);
+                }
+
+                var json = JsonSerializer.Serialize(_appSettings, SettingsSerializerContext.Default.AppSettings);
+                var yaml = PixevalConfigMethods.JsonToYaml(json);
+                await using var writer = new StreamWriter(stream);
+                await writer.WriteAsync(yaml.AsMemory(), lifetime.Token);
+                await writer.FlushAsync(lifetime.Token);
+            }
+
+            if (IsCurrentLifetime(lifetime) && ReferenceEquals(_activeExportOperation, operation))
+                _notifications.ShowSuccess(Strings.SettingsMainViewExportSettingsSuccess());
+        }
+        catch (OperationCanceledException) when (lifetime.Token.IsCancellationRequested)
+        {
         }
         catch (Exception exception)
         {
-            _notifications.ShowError(exception.Message, exception.StackTrace);
+            if (IsCurrentLifetime(lifetime) && ReferenceEquals(_activeExportOperation, operation))
+                _notifications.ShowError(exception.Message, exception.StackTrace);
+        }
+        finally
+        {
+            if (ReferenceEquals(_activeExportOperation, operation))
+                _activeExportOperation = null;
         }
     }
 
     [RelayCommand]
     private async Task ImportSettingsAsync()
     {
+        if (_activeImportOperation is not null || CaptureLifetime() is not { } lifetime)
+            return;
+
+        var operation = new object();
+        _activeImportOperation = operation;
         try
         {
-            if (await _storagePicker.OpenFilesAsync(new()
+            var files = await _storagePicker.OpenFilesAsync(new()
             {
                 FileTypeFilter = [new("YAML") { Patterns = ["*.yaml"] }],
                 AllowMultiple = false
-            }) is not [{ } file])
+            });
+            if (files is not [{ } pickedFile])
+            {
+                foreach (var extra in files)
+                    extra.Dispose();
+                return;
+            }
+
+            using var file = pickedFile;
+            if (!IsCurrentLifetime(lifetime) || !ReferenceEquals(_activeImportOperation, operation))
                 return;
 
-            await using var stream = await file.OpenReadAsync();
-            using var reader = new StreamReader(stream);
-            var rawYaml = await reader.ReadToEndAsync();
-            var json = PixevalConfigMethods.YamlToJson(rawYaml);
-
-            if (JsonSerializer.Deserialize(json, SettingsSerializerContext.Default.AppSettings) is { } appSettings)
+            AppSettings? appSettings;
+            await using (var stream = await file.OpenReadAsync())
             {
-                foreach (var localGroup in LocalGroups)
-                    foreach (var settingsEntry in localGroup)
-                        settingsEntry.LocalValueReset(appSettings);
-                _notifications.ShowSuccess(Strings.SettingsMainViewImportSettingsSuccess(), file.Name);
+                if (!IsCurrentLifetime(lifetime) || !ReferenceEquals(_activeImportOperation, operation))
+                    return;
+
+                using var reader = new StreamReader(stream);
+                var rawYaml = await reader.ReadToEndAsync(lifetime.Token);
+                if (!IsCurrentLifetime(lifetime) || !ReferenceEquals(_activeImportOperation, operation))
+                    return;
+
+                var json = PixevalConfigMethods.YamlToJson(rawYaml);
+                appSettings = JsonSerializer.Deserialize(json, SettingsSerializerContext.Default.AppSettings);
             }
+
+            if (!IsCurrentLifetime(lifetime) || !ReferenceEquals(_activeImportOperation, operation))
+                return;
+
+            if (appSettings is null)
+            {
+                _notifications.ShowError(Strings.MiscExceptionEncountered(), file.Name);
+                return;
+            }
+
+            foreach (var localGroup in LocalGroups)
+                foreach (var settingsEntry in localGroup)
+                    settingsEntry.LocalValueReset(appSettings);
+            _notifications.ShowSuccess(Strings.SettingsMainViewImportSettingsSuccess(), file.Name);
+        }
+        catch (OperationCanceledException) when (lifetime.Token.IsCancellationRequested)
+        {
         }
         catch (Exception exception)
         {
-            _notifications.ShowError(exception.Message, exception.StackTrace);
+            if (IsCurrentLifetime(lifetime) && ReferenceEquals(_activeImportOperation, operation))
+                _notifications.ShowError(exception.Message, exception.StackTrace);
+        }
+        finally
+        {
+            if (ReferenceEquals(_activeImportOperation, operation))
+                _activeImportOperation = null;
         }
     }
 
     [RelayCommand]
     private async Task ClearDataAsync(ClearDataKind kind)
     {
+        if (kind is ClearDataKind.FileCache)
+        {
+            if (_activePurgeCacheOperation is not null || CaptureLifetime() is not { } lifetime)
+                return;
+
+            var operation = new object();
+            _activePurgeCacheOperation = operation;
+            IsPurgeCachePending = true;
+            try
+            {
+                await (PurgeCacheAsyncHook is { } hook
+                    ? hook()
+                    : _serviceProvider.GetRequiredService<IImageProviderService>().PurgeCacheAsync());
+                if (IsCurrentLifetime(lifetime) && ReferenceEquals(_activePurgeCacheOperation, operation))
+                    _notifications.ShowSuccess(Strings.EnumClearDataKindFileCache());
+            }
+            catch (OperationCanceledException) when (lifetime.Token.IsCancellationRequested)
+            {
+            }
+            finally
+            {
+                if (ReferenceEquals(_activePurgeCacheOperation, operation))
+                {
+                    _activePurgeCacheOperation = null;
+                    IsPurgeCachePending = false;
+                }
+            }
+            return;
+        }
+
+        if (_viewAttached && CaptureLifetime() is null)
+            return;
+
         switch (kind)
         {
-            case ClearDataKind.FileCache:
-                await _serviceProvider.GetRequiredService<IImageProviderService>().PurgeCacheAsync();
-                break;
             case ClearDataKind.SearchHistory:
                 _serviceProvider.GetRequiredService<SearchHistorySession>().Clear();
                 break;
@@ -428,7 +748,6 @@ public partial class SettingsPageViewModel : ViewModelBase
 
         _notifications.ShowSuccess(Strings.GetString(kind switch
         {
-            ClearDataKind.FileCache => nameof(Strings.EnumClearDataKindFileCache),
             ClearDataKind.BrowseHistory => nameof(Strings.EnumClearDataKindBrowseHistory),
             ClearDataKind.SearchHistory => nameof(Strings.EnumClearDataKindSearchHistory),
             _ => nameof(Strings.EnumClearDataKindDownloadHistory)
@@ -469,4 +788,6 @@ public partial class SettingsPageViewModel : ViewModelBase
         }
     }
 #endif
+
+    private sealed record ViewLifetime(CancellationTokenSource? Source, CancellationToken Token);
 }

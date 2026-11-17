@@ -20,39 +20,35 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CommunityToolkit.Avalonia.Controls;
-using Mako.Global.Enum;
-using Mako.Model;
 using Material3Expressive.Components;
 using Material3Expressive.Tokens;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Pixeval.AppManagement;
-using Pixeval.AppManagement.Settings;
+using Pixeval.Cache;
+using Pixeval.Config;
 using Pixeval.Controls;
-using Pixeval.Download;
 using Pixeval.Extensions.Common;
 using Pixeval.Extensions.Common.Settings;
-using Pixeval.I18N;
-using Pixeval.Models.Database;
-using Pixeval.Models.Database.Managers;
-using Pixeval.Models.Download;
-using Pixeval.Models.Download.Tasks;
-using Pixeval.Models.Extensions;
-using Pixeval.Models.Home;
-using Pixeval.Models.Navigation;
-using Pixeval.Models.Options;
+using Pixeval.Localization;
+using Pixeval.Mako;
+using Pixeval.Services.Background;
+using Pixeval.Services.Core;
+using Pixeval.Services.Media;
+using Pixeval.Services.Update;
+using Pixeval.Storage;
+using Pixeval.Update;
 using Pixeval.Utilities;
-using Pixeval.Utilities.IO.Caching;
 using Pixeval.ViewModels;
+using Pixeval.ViewModels.Settings;
+using Pixeval.ViewModels.Shell;
 using Pixeval.Views.Login;
 using Pixeval.Views.Settings;
-using SharpYaml;
+using Pixeval.Views.Shell;
 using static Pixeval.Tests.Ui.NovelReaderValidation;
 using ContentDialog = Pixeval.Controls.ContentDialog;
 using ContentDialogResult = Pixeval.Controls.ContentDialogResult;
 using InfoBar = Pixeval.Controls.InfoBar;
 using InfoBarMode = Pixeval.Controls.InfoBarMode;
-using TabViewContainer = Pixeval.Views.ViewContainers.TabViewContainer;
 using Version = System.Version;
 
 namespace Pixeval.Tests.Ui;
@@ -78,7 +74,7 @@ public sealed class SettingsMaintenanceTests
             var extensionEntry = new ExtensionSettingsEntry<IStringSettingsExtension, string>(
                 extensionSetting,
                 "Initial",
-                static ext => ext.GetDefaultValue(),
+                static ext => ext.DefaultValue,
                 extensionSetting.OnValueChanged);
             extensionGroup.Add(extensionEntry);
             settingsGroups.Add(extensionGroup);
@@ -204,7 +200,7 @@ public sealed class SettingsMaintenanceTests
             var extensionEntry = new ExtensionSettingsEntry<IStringSettingsExtension, string>(
                 extensionSetting,
                 "ExtDefault",
-                static ext => ext.GetDefaultValue(),
+                static ext => ext.DefaultValue,
                 extensionSetting.OnValueChanged);
             extensionGroup.Add(extensionEntry);
             settingsGroups.Add(extensionGroup);
@@ -226,7 +222,7 @@ public sealed class SettingsMaintenanceTests
                 var mainView = (SettingsMainView) settingsPage.CurrentPage!;
                 var vm = (SettingsPageViewModel) settingsPage.DataContext!;
 
-                vm.AppSettings.ApplicationSettings.UseFileCache = false;
+                vm.AppSettings.ApplicationSettings.FileCache.LimitFileCacheSize = true;
                 vm.AppSettings.ApplicationSettings.HomePage.HomePageRows = 9;
                 vm.AppSettings.BrowsingExperienceSettings.ThumbnailLayout.IllustrationGridItemSize = 275;
                 vm.AppSettings.NetworkSettings.ProxySettings.Proxy = "http://localhost:8888";
@@ -234,8 +230,9 @@ public sealed class SettingsMaintenanceTests
                 App.AppViewModel.NavigationMenuYamlText = customYaml;
                 App.AppViewModel.HomePageCards.Clear();
                 App.AppViewModel.HomePageCards.Add(new HomePageCardLayout(HomePageCardSourceKind.WorkSearch, 0, 0));
+                var shellVm = (TabViewContainerViewModel) host.Shell.DataContext!;
                 host.Shell.ReloadNavigation();
-                Assert.AreEqual(1, host.Shell.HeaderNavigationItems.Count);
+                Assert.AreEqual(1, shellVm.HeaderNavigationItems.Count);
 
                 var resetCard = mainView.FindControl<SettingsCard>("ResetDefaultSettingsCard")!;
                 await ActivateSettingsCardAsync(window, resetCard);
@@ -249,7 +246,7 @@ public sealed class SettingsMaintenanceTests
                 await UntilAsync(() => !window.GetVisualDescendants().OfType<ContentDialog>().Any());
                 await RenderAsync(window);
 
-                Assert.IsFalse(vm.AppSettings.ApplicationSettings.UseFileCache);
+                Assert.IsTrue(vm.AppSettings.ApplicationSettings.FileCache.LimitFileCacheSize);
                 Assert.AreEqual(9, vm.AppSettings.ApplicationSettings.HomePage.HomePageRows);
                 Assert.AreEqual(275, vm.AppSettings.BrowsingExperienceSettings.ThumbnailLayout.IllustrationGridItemSize);
                 Assert.AreEqual("http://localhost:8888", vm.AppSettings.NetworkSettings.ProxySettings.Proxy);
@@ -265,7 +262,7 @@ public sealed class SettingsMaintenanceTests
                 await UntilAsync(() => !window.GetVisualDescendants().OfType<ContentDialog>().Any());
                 await RenderAsync(window);
 
-                Assert.IsFalse(vm.AppSettings.ApplicationSettings.UseFileCache);
+                Assert.IsTrue(vm.AppSettings.ApplicationSettings.FileCache.LimitFileCacheSize);
                 Assert.AreEqual(9, vm.AppSettings.ApplicationSettings.HomePage.HomePageRows);
                 Assert.AreEqual(275, vm.AppSettings.BrowsingExperienceSettings.ThumbnailLayout.IllustrationGridItemSize);
                 Assert.AreEqual("ExtModified", extensionEntry.Value);
@@ -286,7 +283,7 @@ public sealed class SettingsMaintenanceTests
                 await RenderAsync(window);
 
                 var defaults = new AppSettings();
-                Assert.AreEqual(defaults.ApplicationSettings.UseFileCache, vm.AppSettings.ApplicationSettings.UseFileCache);
+                Assert.AreEqual(defaults.ApplicationSettings.FileCache.LimitFileCacheSize, vm.AppSettings.ApplicationSettings.FileCache.LimitFileCacheSize);
                 Assert.AreEqual(defaults.ApplicationSettings.HomePage.HomePageRows, vm.AppSettings.ApplicationSettings.HomePage.HomePageRows);
                 Assert.AreEqual(defaults.BrowsingExperienceSettings.ThumbnailLayout.IllustrationGridItemSize, vm.AppSettings.BrowsingExperienceSettings.ThumbnailLayout.IllustrationGridItemSize);
                 Assert.AreEqual(defaults.NetworkSettings.ProxySettings.Proxy, vm.AppSettings.NetworkSettings.ProxySettings.Proxy);
@@ -294,8 +291,8 @@ public sealed class SettingsMaintenanceTests
                 Assert.AreEqual(NavigationMenuYaml.DefaultYaml, App.AppViewModel.NavigationMenuYamlText);
                 Assert.AreEqual(HomePageCardsSettings.CreateDefaultCards().Count, App.AppViewModel.HomePageCards.Count);
                 var expectedDefaultNav = NavigationYamlParser.ParseOrDefault(NavigationMenuYaml.DefaultYaml);
-                Assert.AreEqual(expectedDefaultNav.HeaderItems.Count, host.Shell.HeaderNavigationItems.Count);
-                Assert.AreEqual(expectedDefaultNav.FooterItems.Count, host.Shell.FooterNavigationItems.Count);
+                Assert.AreEqual(expectedDefaultNav.HeaderItems.Count, shellVm.HeaderNavigationItems.Count);
+                Assert.AreEqual(expectedDefaultNav.FooterItems.Count, shellVm.FooterNavigationItems.Count);
             }
             finally
             {
@@ -402,28 +399,6 @@ public sealed class SettingsMaintenanceTests
                 Assert.AreEqual("http://127.0.0.1:8080", vm.AppSettings.NetworkSettings.ProxySettings.Proxy);
                 await DismissNotificationsAsync(window);
 
-                // Import: legacy flat YAML migrates cleanly.
-                const string legacyYaml = """
-                    ApplicationSettings:
-                      LimitFileCacheSize: true
-                      FileCacheSizeLimitInMegabytes: 456
-                      HomePageRows: 7
-                    NetworkSettings:
-                      ProxyType: Custom
-                      Proxy: http://localhost:9876
-                    """;
-                var legacyFile = new SettingsStorageFixture.StorageFile("legacy.yaml", legacyYaml);
-                await ActivateSettingsCardAsync(window, importCard);
-                provider.CompleteOpen([legacyFile]);
-                await UntilAsync(() => legacyFile.Disposed && legacyFile.InputStream.Disposed);
-                await RenderAsync(window);
-                Assert.IsTrue(host.Notifications.Any(static n => n.Type == NotificationType.Success));
-                Assert.IsTrue(vm.AppSettings.ApplicationSettings.FileCache.LimitFileCacheSize);
-                Assert.AreEqual(456, vm.AppSettings.ApplicationSettings.FileCache.FileCacheSizeLimitInMegabytes);
-                Assert.AreEqual(7, vm.AppSettings.ApplicationSettings.HomePage.HomePageRows);
-                Assert.AreEqual("http://localhost:9876", vm.AppSettings.NetworkSettings.ProxySettings.Proxy);
-                await DismissNotificationsAsync(window);
-
                 // Close page while SaveFilePickerAsync is pending.
                 await ActivateSettingsCardAsync(window, exportCard);
                 host.Shell.ClosePage(settingsPage);
@@ -474,7 +449,7 @@ public sealed class SettingsMaintenanceTests
                 await UntilAsync(() => lateImportPickerFile.Disposed);
                 await RenderAsync(window);
                 Assert.AreEqual(0, lateImportPickerFile.OpenReadCalls);
-                Assert.AreEqual(7, vm.AppSettings.ApplicationSettings.HomePage.HomePageRows);
+                Assert.AreEqual(10, vm.AppSettings.ApplicationSettings.HomePage.HomePageRows);
                 Assert.AreEqual(notificationsBeforeLate, host.Notifications.Count());
 
                 // Close page while OpenReadAsync is pending.
@@ -497,7 +472,7 @@ public sealed class SettingsMaintenanceTests
                 pendingReadFile.PendingOpenRead.SetResult(pendingReadFile.InputStream);
                 await UntilAsync(() => pendingReadFile.Disposed && pendingReadFile.InputStream.Disposed);
                 await RenderAsync(window);
-                Assert.AreEqual(7, vm.AppSettings.ApplicationSettings.HomePage.HomePageRows);
+                Assert.AreEqual(10, vm.AppSettings.ApplicationSettings.HomePage.HomePageRows);
                 Assert.AreEqual(notificationsBeforeLate, host.Notifications.Count());
             }
             finally
@@ -510,37 +485,42 @@ public sealed class SettingsMaintenanceTests
     public Task CleanupButtonsClearOnlyTargetStoreAndIsolateCloseDuringCachePurge() =>
         UiTestSession.RunAsync(TestContext, async _sessionDir =>
         {
-            var history = App.AppViewModel.HistoryPersistHelper;
-            await history.RestoreTask;
+            var app = App.AppViewModel;
+            await app.RestoreTask;
+            Dispatcher.UIThread.RunJobs();
 
-            var searchDb = App.AppViewModel.AppServiceProvider.GetRequiredService<SearchHistoryPersistentManager>();
-            var browseDb = App.AppViewModel.AppServiceProvider.GetRequiredService<BrowseHistoryPersistentManager>();
-            var downloadDb = App.AppViewModel.AppServiceProvider.GetRequiredService<DownloadHistoryPersistentManager>();
+            var browseDb = app.StorageEngine.HistoryRepository;
+            var downloadDb = app.StorageEngine.DownloadRepository;
+            var images = app.AppServiceProvider.GetRequiredService<IImageProviderService>();
 
             const string cacheKey = "https://example.invalid/settings-cleanup-cache.png";
-            using (var cacheBytes = new MemoryStream([1, 2, 3, 4]))
-                Assert.AreEqual(FileCacheWriteResult.Success, CacheHelper.TryCacheStream(cacheKey, cacheBytes));
-            Assert.IsTrue(Directory.GetFiles(CacheHelper.CachePath, "*.cache").Length > 0);
+            Assert.IsTrue(images.ImageCache.TryCache(cacheKey, [1, 2, 3, 4]));
+            Assert.IsNotNull(images.ImageCache.Get(cacheKey));
 
-            history.AddSearchHistory("cleanup-isolated-query");
-            Assert.IsTrue(history.SearchHistoryEntries.Count == 1 && searchDb.GetByValue("cleanup-isolated-query") is not null);
+            app.SearchHistory.Add("cleanup-isolated-query");
+            Assert.IsTrue(app.SearchHistoryEntries.Count == 1 && browseDb.GetSearchHistoryByValue("cleanup-isolated-query") is not null);
 
             var artwork = Illustration.CreateDefault() with
             {
                 Id = 995100,
                 Title = "Cleanup Browse Artwork",
-                User = UserInfo.CreateDefault() with { Id = 900100, Name = "Creator" }
+                User = User.CreateDefault() with { Id = 900100, Name = "Creator" }
             };
-            history.AddBrowseHistory(artwork);
-            Assert.IsTrue(browseDb.Count > 0);
+            browseDb.AddBrowseHistory(artwork);
+            Assert.IsTrue(browseDb.CountBrowseHistory() > 0);
 
             var downloadPath = Path.Combine(AppInfo.TempFolder, "cleanup-download.png");
-            var downloadGroup = new SingleImageDownloadTaskGroup(new DownloadHistoryEntry(downloadPath, artwork)
-            {
-                State = DownloadState.Completed
-            });
-            history.DownloadManager.QueueTask(downloadGroup);
-            Assert.IsTrue(history.DownloadManager.QueuedTasks.Count > 0 && downloadDb.Count > 0);
+            _ = downloadDb.AddOrReplaceDownloadHistory(
+                "995100",
+                "Illustration",
+                downloadPath,
+                3,
+                null,
+                null,
+                NativeFixtureData.Serialize(artwork));
+            app.DownloadManager.RestoreHistories();
+            await UntilAsync(() => app.DownloadManager.OrdinaryItems.Count > 0);
+            Assert.IsTrue(app.DownloadManager.OrdinaryItems.Count > 0 && downloadDb.CountDownloadHistory() > 0);
 
             var settingsPage = new SettingsPage();
             var host = new PageTestHost { Content = settingsPage };
@@ -555,35 +535,35 @@ public sealed class SettingsMaintenanceTests
                 // 1) Search history only
                 await ActivateSettingsCardAsync(window, mainView.FindControl<SettingsCard>("DeleteSearchHistoriesCard")!);
                 await RenderAsync(window);
-                Assert.AreEqual(0, history.SearchHistoryEntries.Count);
-                Assert.IsNull(searchDb.GetByValue("cleanup-isolated-query"));
-                Assert.IsTrue(Directory.GetFiles(CacheHelper.CachePath, "*.cache").Length > 0);
-                Assert.IsTrue(browseDb.Count > 0);
-                Assert.IsTrue(history.DownloadManager.QueuedTasks.Count > 0 && downloadDb.Count > 0);
+                Assert.AreEqual(0, app.SearchHistoryEntries.Count);
+                Assert.IsNull(browseDb.GetSearchHistoryByValue("cleanup-isolated-query"));
+                Assert.IsNotNull(images.ImageCache.Get(cacheKey));
+                Assert.IsTrue(browseDb.CountBrowseHistory() > 0);
+                Assert.IsTrue(app.DownloadManager.OrdinaryItems.Count > 0 && downloadDb.CountDownloadHistory() > 0);
                 Assert.IsTrue(host.Notifications.Any(static n => n.Type == NotificationType.Success));
                 await DismissNotificationsAsync(window);
 
                 // 2) Browse history only
                 await ActivateSettingsCardAsync(window, mainView.FindControl<SettingsCard>("DeleteBrowseHistoriesCard")!);
                 await RenderAsync(window);
-                Assert.AreEqual(0, browseDb.Count);
-                Assert.IsTrue(Directory.GetFiles(CacheHelper.CachePath, "*.cache").Length > 0);
-                Assert.IsTrue(history.DownloadManager.QueuedTasks.Count > 0 && downloadDb.Count > 0);
+                Assert.AreEqual(0, browseDb.CountBrowseHistory());
+                Assert.IsNotNull(images.ImageCache.Get(cacheKey));
+                Assert.IsTrue(app.DownloadManager.OrdinaryItems.Count > 0 && downloadDb.CountDownloadHistory() > 0);
                 Assert.IsTrue(host.Notifications.Any(static n => n.Type == NotificationType.Success));
                 await DismissNotificationsAsync(window);
 
                 // 3) Download history only
                 await ActivateSettingsCardAsync(window, mainView.FindControl<SettingsCard>("DeleteDownloadHistoriesCard")!);
                 await RenderAsync(window);
-                Assert.AreEqual(0, history.DownloadManager.QueuedTasks.Count);
-                Assert.AreEqual(0, downloadDb.Count);
-                Assert.IsTrue(Directory.GetFiles(CacheHelper.CachePath, "*.cache").Length > 0);
+                await UntilAsync(() => app.DownloadManager.OrdinaryItems.Count == 0);
+                Assert.AreEqual(0, downloadDb.CountDownloadHistory());
+                Assert.IsNotNull(images.ImageCache.Get(cacheKey));
                 Assert.IsTrue(host.Notifications.Any(static n => n.Type == NotificationType.Success));
                 await DismissNotificationsAsync(window);
 
                 // 4) Real file cache purge
                 await ActivateSettingsCardAsync(window, mainView.FindControl<SettingsCard>("DeleteFileCacheCard")!);
-                await UntilAsync(() => Directory.GetFiles(CacheHelper.CachePath, "*.cache").Length == 0);
+                await UntilAsync(() => images.ImageCache.Get(cacheKey) is null && host.Notifications.Any(static n => n.Type == NotificationType.Success));
                 await RenderAsync(window);
                 Assert.IsTrue(host.Notifications.Any(static n => n.Type == NotificationType.Success));
                 await DismissNotificationsAsync(window);
@@ -636,20 +616,23 @@ public sealed class SettingsMaintenanceTests
                 var checkButton = mainView.FindControl<Button>("CheckForUpdateButton")!;
                 var releaseHyperlink = mainView.FindControl<HyperlinkButton>("ReleaseNotesHyperlink")!;
 
+                static AppRelease CreateRelease(Version version, string notes) =>
+                    new(version.ToString(), version.ToString(), version.ToString(), notes, null, "", false, []);
+
                 // 1) UpToDate (non-Velopack)
                 versioning.TestSeam = new Versioning.VersioningTestSeam
                 {
                     UsesVelopack = false,
-                    GetReleaseModelsAsync = _ => Task.FromResult<IReadOnlyList<AppReleaseModel>?>(
+                    GetReleaseModelsAsync = _ => Task.FromResult<IReadOnlyList<AppRelease>?>(
                     [
-                        new AppReleaseModel(versioning.CurrentVersion, "Current release note", null)
+                        CreateRelease(versioning.CurrentVersion, "Current release note")
                     ])
                 };
                 await ActivateAsync(window, checkButton);
                 await UntilAsync(() => checkButton.IsEnabled);
                 await RenderAsync(window);
                 Assert.AreEqual(InfoBarMode.Success, infoBar.Mode);
-                Assert.AreEqual(I18NManager.GetResource(SettingsMainViewResources.IsUpToDate), infoBar.Text);
+                Assert.AreEqual(Strings.SettingsMainViewIsUpToDate(), infoBar.Text);
                 Assert.IsFalse(window.GetVisualDescendants().OfType<ContentDialog>().Any());
 
                 // 2) MajorUpdate (non-Velopack acknowledgement dialog)
@@ -657,16 +640,16 @@ public sealed class SettingsMaintenanceTests
                 versioning.TestSeam = new Versioning.VersioningTestSeam
                 {
                     UsesVelopack = false,
-                    GetReleaseModelsAsync = _ => Task.FromResult<IReadOnlyList<AppReleaseModel>?>(
+                    GetReleaseModelsAsync = _ => Task.FromResult<IReadOnlyList<AppRelease>?>(
                     [
-                        new AppReleaseModel(majorVersion, "# Major Update\n\nHighlights", null)
+                        CreateRelease(majorVersion, "# Major Update\n\nHighlights")
                     ])
                 };
                 await ActivateAsync(window, checkButton);
                 await UntilAsync(() => window.GetVisualDescendants().OfType<ContentDialog>().Any());
                 await RenderAsync(window);
                 Assert.AreEqual(InfoBarMode.Warning, infoBar.Mode);
-                Assert.AreEqual(I18NManager.GetResource(SettingsMainViewResources.UpdateAvailable.Major), infoBar.Text);
+                Assert.AreEqual(Strings.SettingsMainViewUpdateAvailableMajor(), infoBar.Text);
                 var majorDialog = window.GetVisualDescendants().OfType<ContentDialog>().Single();
                 Assert.AreEqual(SettingsPage.GetReleaseTitle(majorVersion), majorDialog.Title?.ToString());
                 Assert.IsInstanceOfType<MarkdownBox>(majorDialog.Content);
@@ -676,7 +659,7 @@ public sealed class SettingsMaintenanceTests
 
                 // 3) ReleaseNotesHyperlink loading + duplicate block + populated dialog
                 versioning.ResetTestState();
-                var releaseNotesGate = new TaskCompletionSource<IReadOnlyList<AppReleaseModel>?>(TaskCreationOptions.RunContinuationsAsynchronously);
+                var releaseNotesGate = new TaskCompletionSource<IReadOnlyList<AppRelease>?>(TaskCreationOptions.RunContinuationsAsynchronously);
                 var releaseNotesCalls = 0;
                 versioning.TestSeam = new Versioning.VersioningTestSeam
                 {
@@ -695,7 +678,7 @@ public sealed class SettingsMaintenanceTests
                 Assert.AreEqual(1, window.GetVisualDescendants().OfType<ContentDialog>().Count());
                 var notesDialog = window.GetVisualDescendants().OfType<ContentDialog>().Single();
                 Assert.IsInstanceOfType<ProgressBar>(notesDialog.Content);
-                releaseNotesGate.SetResult([new AppReleaseModel(versioning.CurrentVersion, "Current version markdown notes", null)]);
+                releaseNotesGate.SetResult([CreateRelease(versioning.CurrentVersion, "Current version markdown notes")]);
                 await UntilAsync(() => notesDialog.Content is MarkdownBox);
                 Assert.AreEqual(SettingsPage.ReleaseTitle, notesDialog.Title?.ToString());
                 Assert.AreEqual("Current version markdown notes", ((MarkdownBox) notesDialog.Content!).Markdown);
@@ -712,7 +695,7 @@ public sealed class SettingsMaintenanceTests
                 {
                     UsesVelopack = true,
                     PendingUpdateVersion = minorVersion,
-                    CheckVelopackUpdateAsync = _ => Task.FromResult<AppReleaseModel?>(new AppReleaseModel(minorVersion, "Minor notes", null)),
+                    CheckVelopackUpdateAsync = _ => Task.FromResult<AppRelease?>(CreateRelease(minorVersion, "Minor notes")),
                     DownloadUpdateAsync = (progress, token) =>
                     {
                         capturedProgress = progress;
@@ -726,17 +709,17 @@ public sealed class SettingsMaintenanceTests
                 checkButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, checkButton));
                 await RenderAsync(window);
                 Assert.AreEqual(InfoBarMode.Info, infoBar.Mode);
-                Assert.AreEqual(I18NManager.GetResource(SettingsMainViewResources.UpdateDownloadProgressFormatted, 0), infoBar.Text);
+                Assert.AreEqual(Strings.SettingsMainViewUpdateDownloadProgressFormatted(progress: 0), infoBar.Text);
 
                 capturedProgress!(45);
-                await UntilAsync(() => infoBar.Text == I18NManager.GetResource(SettingsMainViewResources.UpdateDownloadProgressFormatted, 45));
+                await UntilAsync(() => infoBar.Text == Strings.SettingsMainViewUpdateDownloadProgressFormatted(progress: 45));
                 Assert.AreEqual(InfoBarMode.Info, infoBar.Mode);
 
                 downloadGate.SetResult(true);
                 await UntilAsync(() => checkButton.IsEnabled);
                 capturedProgress(99);
                 await RenderAsync(window);
-                var expectedReady = I18NManager.GetResource(SettingsMainViewResources.UpdateDownloadReadyFormatted, minorVersion);
+                var expectedReady = Strings.SettingsMainViewUpdateDownloadReadyFormatted(version: minorVersion.ToString());
                 Assert.AreEqual(InfoBarMode.Success, infoBar.Mode);
                 Assert.AreEqual(expectedReady, infoBar.Text);
                 Assert.IsTrue(host.Notifications.Any(n => n.Type == NotificationType.Success && n.Title == expectedReady));
@@ -747,23 +730,23 @@ public sealed class SettingsMaintenanceTests
                 versioning.TestSeam = new Versioning.VersioningTestSeam
                 {
                     UsesVelopack = true,
-                    CheckVelopackUpdateAsync = _ => Task.FromResult<AppReleaseModel?>(new AppReleaseModel(minorVersion, "Minor notes", null)),
+                    CheckVelopackUpdateAsync = _ => Task.FromResult<AppRelease?>(CreateRelease(minorVersion, "Minor notes")),
                     DownloadUpdateAsync = (_, _) => Task.FromException<bool>(new HttpRequestException("Fixed download error"))
                 };
                 await ActivateAsync(window, checkButton);
                 await UntilAsync(() => checkButton.IsEnabled);
                 await RenderAsync(window);
                 Assert.AreEqual(InfoBarMode.Error, infoBar.Mode);
-                Assert.AreEqual(I18NManager.GetResource(SettingsMainViewResources.UpdateDownloadFailed), infoBar.Text);
+                Assert.AreEqual(Strings.SettingsMainViewUpdateDownloadFailed(), infoBar.Text);
                 Assert.IsTrue(host.Notifications.Any(static n =>
                     n.Type == NotificationType.Error
-                    && n.Title == I18NManager.GetResource(SettingsMainViewResources.UpdateDownloadFailed)
+                    && n.Title == Strings.SettingsMainViewUpdateDownloadFailed()
                     && n.Message == "Fixed download error"));
                 await DismissNotificationsAsync(window);
 
                 // 6) Close SettingsPage mid-release-notes
                 versioning.ResetTestState();
-                var closedNotesGate = new TaskCompletionSource<IReadOnlyList<AppReleaseModel>?>(TaskCreationOptions.RunContinuationsAsynchronously);
+                var closedNotesGate = new TaskCompletionSource<IReadOnlyList<AppRelease>?>(TaskCreationOptions.RunContinuationsAsynchronously);
                 CancellationToken notesToken = default;
                 versioning.TestSeam = new Versioning.VersioningTestSeam
                 {
@@ -781,7 +764,7 @@ public sealed class SettingsMaintenanceTests
                 await RenderAsync(window);
                 Assert.IsTrue(notesToken.IsCancellationRequested);
                 Assert.IsFalse(window.GetVisualDescendants().OfType<ContentDialog>().Any());
-                closedNotesGate.SetResult([new AppReleaseModel(versioning.CurrentVersion, "Late notes", null)]);
+                closedNotesGate.SetResult([CreateRelease(versioning.CurrentVersion, "Late notes")]);
                 await RenderAsync(window);
                 Assert.AreEqual("sentinel-before-notes-close", infoBar.Text);
 
@@ -793,7 +776,7 @@ public sealed class SettingsMaintenanceTests
                 mainView = (SettingsMainView) settingsPage.CurrentPage!;
                 infoBar = mainView.FindControl<InfoBar>("UpdateStatusInfoBar")!;
                 checkButton = mainView.FindControl<Button>("CheckForUpdateButton")!;
-                var midCheckGate = new TaskCompletionSource<AppReleaseModel?>(TaskCreationOptions.RunContinuationsAsynchronously);
+                var midCheckGate = new TaskCompletionSource<AppRelease?>(TaskCreationOptions.RunContinuationsAsynchronously);
                 CancellationToken checkToken = default;
                 versioning.TestSeam = new Versioning.VersioningTestSeam
                 {
@@ -811,7 +794,7 @@ public sealed class SettingsMaintenanceTests
                 Assert.IsTrue(checkToken.IsCancellationRequested);
                 var infoBeforeLateCheck = infoBar.Text;
                 var notificationsBeforeLateCheck = host.Notifications.Count();
-                midCheckGate.SetResult(new AppReleaseModel(majorVersion, "Late update", null));
+                midCheckGate.SetResult(CreateRelease(majorVersion, "Late update"));
                 await RenderAsync(window);
                 Assert.AreEqual(infoBeforeLateCheck, infoBar.Text);
                 Assert.AreEqual(notificationsBeforeLateCheck, host.Notifications.Count());
@@ -831,7 +814,7 @@ public sealed class SettingsMaintenanceTests
                 versioning.TestSeam = new Versioning.VersioningTestSeam
                 {
                     UsesVelopack = true,
-                    CheckVelopackUpdateAsync = _ => Task.FromResult<AppReleaseModel?>(new AppReleaseModel(minorVersion, "Minor notes", null)),
+                    CheckVelopackUpdateAsync = _ => Task.FromResult<AppRelease?>(CreateRelease(minorVersion, "Minor notes")),
                     DownloadUpdateAsync = (progress, token) =>
                     {
                         midDownloadProgress = progress;
@@ -842,7 +825,7 @@ public sealed class SettingsMaintenanceTests
                 await ActivateAsync(window, checkButton);
                 await UntilAsync(() => midDownloadProgress is not null);
                 midDownloadProgress!(33);
-                await UntilAsync(() => infoBar.Text == I18NManager.GetResource(SettingsMainViewResources.UpdateDownloadProgressFormatted, 33));
+                await UntilAsync(() => infoBar.Text == Strings.SettingsMainViewUpdateDownloadProgressFormatted(progress: 33));
                 host.Shell.ClosePage(settingsPage);
                 await RenderAsync(window);
                 Assert.IsTrue(midDownloadToken.IsCancellationRequested);
@@ -850,7 +833,7 @@ public sealed class SettingsMaintenanceTests
                 midDownloadProgress(88);
                 midDownloadGate.SetResult(true);
                 await RenderAsync(window);
-                Assert.AreEqual(I18NManager.GetResource(SettingsMainViewResources.UpdateDownloadProgressFormatted, 33), infoBar.Text);
+                Assert.AreEqual(Strings.SettingsMainViewUpdateDownloadProgressFormatted(progress: 33), infoBar.Text);
                 Assert.AreEqual(notificationsBeforeLateDownload, host.Notifications.Count());
             }
             finally
@@ -864,16 +847,17 @@ public sealed class SettingsMaintenanceTests
     public Task UserBasicInfoPresenterRendersTokensContrastBindingsAndTrimming() =>
         UiTestSession.RunAsync(TestContext, async _sessionDir =>
         {
+            var sampleUser = User.CreateDefault() with
+            {
+                Id = 123456,
+                Name = "Very Long Creator Display Name With Unicode 测试用户名 ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+                Account = "very_long_pixiv_account_handle_0123456789",
+                ProfileImageUrls = new() { Medium = "https://example.invalid/avatar-test.png" }
+            };
             var presenter = new UserBasicInfoPresenter
             {
                 Width = 180,
-                User = new SampleUserBasicInfo
-                {
-                    Id = 123456,
-                    Name = "Very Long Creator Display Name With Unicode 测试用户名 ABCDEFGHIJKLMNOPQRSTUVWXYZ",
-                    Account = "very_long_pixiv_account_handle_0123456789",
-                    AvatarPath = "https://example.invalid/avatar-test.png"
-                }
+                User = sampleUser
             };
             var surface = new MaterialSurface
             {
@@ -908,8 +892,8 @@ public sealed class SettingsMaintenanceTests
                 var accountBlock = textBlocks[1];
 
                 Assert.AreEqual("https://example.invalid/avatar-test.png", Source.GetCache(avatar));
-                Assert.AreEqual(presenter.User!.Name, presenter.UserDisplayName);
-                Assert.AreEqual($"@{presenter.User.Account}", presenter.AccountDisplay);
+                Assert.AreEqual(sampleUser.Name, presenter.UserDisplayName);
+                Assert.AreEqual($"@{sampleUser.Account}", presenter.AccountDisplay);
                 Assert.AreEqual(TextTrimming.CharacterEllipsis, displayNameBlock.TextTrimming);
                 Assert.AreEqual(TextTrimming.CharacterEllipsis, accountBlock.TextTrimming);
                 Assert.IsTrue(displayNameBlock.TextLayout.TextLines.Any(static line => line.HasCollapsed),
@@ -937,12 +921,11 @@ public sealed class SettingsMaintenanceTests
                     Assert.IsNotNull(darkFrame);
 
                 // Blank name falls back to numeric ID; blank avatar falls back to ImageNotAvailablePath.
-                presenter.User = new SampleUserBasicInfo
+                presenter.User = User.CreateDefault() with
                 {
                     Id = 789012,
                     Name = "   ",
-                    Account = "",
-                    AvatarPath = ""
+                    Account = ""
                 };
                 await RenderAsync(window);
                 Assert.AreEqual("789012", presenter.UserDisplayName);
@@ -997,6 +980,19 @@ public sealed class SettingsMaintenanceTests
 
     private static async Task ActivateSettingsCardAsync(Window window, SettingsCard card)
     {
+        if (TopLevel.GetTopLevel(card) is null)
+        {
+            foreach (var expander in window.GetVisualDescendants().OfType<SettingsExpander>())
+            {
+                if (expander.Items.Contains(card))
+                {
+                    expander.IsExpanded = true;
+                    await RenderAsync(window);
+                    break;
+                }
+            }
+        }
+
         card.BringIntoView();
         await RenderAsync(window);
         card.RaiseEvent(new RoutedEventArgs(SettingsCard.ClickEvent, card));
@@ -1042,13 +1038,6 @@ public sealed class SettingsMaintenanceTests
 
         static double Linear(byte value) =>
             value / 255d <= 0.04045 ? value / 255d / 12.92 : Math.Pow((value / 255d + 0.055) / 1.055, 2.4);
-    }
-
-    private sealed record SampleUserBasicInfo : UserBasicInfo
-    {
-        public string AvatarPath { get; init; } = "";
-
-        public override string AvatarUrl => AvatarPath;
     }
 
     private sealed class TestExtensionHost : IExtensionsHost

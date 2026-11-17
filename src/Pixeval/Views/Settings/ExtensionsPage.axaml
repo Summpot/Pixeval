@@ -42,8 +42,10 @@
             IsDynamicOverflowEnabled="True"
             ItemWidthRight="320">
             <CommandBarButton
+                x:Name="AddExtensionsButton"
                 Click="AddExtensionsOnClick"
                 Icon="{markup:SymbolIcon PlugConnectedAdd}"
+                IsEnabled="{Binding !$parent[localSettings:ExtensionsPage].IsInstallingExtensions}"
                 Label="{CompiledBinding [ExtensionsPage-AddExtensionsButton-Label], Source={x:Static loc:LocalizationManager.Instance}}" />
             <CommandBarButton
                 Click="OpenExtensionsOnClick"

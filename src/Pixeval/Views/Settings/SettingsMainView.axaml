@@ -24,11 +24,24 @@
     mc:Ignorable="d"
     d:DesignHeight="800"
     d:DesignWidth="800">
+    <ContentPage.Styles>
+        <Style Selector="controls|SettingsCard[IsClickEnabled=True]">
+            <Setter Property="Focusable" Value="True" />
+        </Style>
+        <Style Selector=".narrow controls|SettingsCard">
+            <Setter Property="Padding" Value="12" />
+        </Style>
+        <Style Selector=".narrow controls|SettingsCard /template/ Grid#PART_RootGrid.wrapped ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Grid.Column" Value="0" />
+            <Setter Property="Grid.ColumnSpan" Value="3" />
+        </Style>
+    </ContentPage.Styles>
     <ScrollViewer>
         <StackPanel Margin="20" Spacing="{StaticResource SettingStackPanelSpacing}">
             <controls:SettingsExpander HeaderIcon="{markup:SymbolIcon ArrowSync}">
                 <controls:SettingsExpander.Header>
                     <HyperlinkButton
+                        x:Name="ReleaseNotesHyperlink"
                         Padding="0"
                         Command="{Binding ShowReleaseNotesCommand}"
                         Content="{Binding CurrentVersion, Mode=OneTime}"
@@ -36,14 +49,18 @@
                 </controls:SettingsExpander.Header>
                 <controls:SettingsExpander.Description>
                     <StackPanel Spacing="3">
-                        <TextBlock>
+                        <TextBlock TextWrapping="Wrap">
                             <Run Text="{CompiledBinding [SettingsMainView-LastCheckedPrefix], Source={x:Static loc:LocalizationManager.Instance}}" />
                             <Run Text="{Binding LastCheckedUpdate}" />
                         </TextBlock>
                     </StackPanel>
                 </controls:SettingsExpander.Description>
                 <controls:SettingsExpander.Content>
-                    <Button Command="{Binding CheckForUpdateCommand}" Content="{CompiledBinding [SettingsMainView-CheckForUpdatesButton-Content], Source={x:Static loc:LocalizationManager.Instance}}" />
+                    <Button
+                        x:Name="CheckForUpdateButton"
+                        Command="{Binding CheckForUpdateCommand}"
+                        Content="{CompiledBinding [SettingsMainView-CheckForUpdatesButton-Content], Source={x:Static loc:LocalizationManager.Instance}}"
+                        IsEnabled="{Binding !IsUpdateCheckPending}" />
                 </controls:SettingsExpander.Content>
                 <controls:SettingsExpander.Items>
                     <controls:SettingsCard
@@ -75,7 +92,10 @@
                     </controls:SettingsCard>
                 </controls:SettingsExpander.Items>
             </controls:SettingsExpander>
-            <pixevalControls:InfoBar Mode="{Binding UpdateStatusMode}" Text="{Binding UpdateStatusText}" />
+            <pixevalControls:InfoBar
+                x:Name="UpdateStatusInfoBar"
+                Mode="{Binding UpdateStatusMode}"
+                Text="{Binding UpdateStatusText}" />
 
             <controls:SettingsExpander
                 Description="{CompiledBinding [SettingsMainView-BugReportEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
@@ -166,6 +186,7 @@
                 Tag="ms-windows-store://pdp/?ProductId=9P1RZL9Z8454" />
 
             <controls:SettingsCard
+                x:Name="SwitchAccountCard"
                 ActionIcon="{markup:SymbolIcon ChevronRight}"
                 pixevalControls:ClickCommandBehavior.Command="{Binding SwitchAccountCommand}"
                 Description="{CompiledBinding [SettingsMainView-SwitchAccountEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
@@ -174,6 +195,7 @@
                 IsClickEnabled="True" />
 
             <controls:SettingsCard
+                x:Name="ResetDefaultSettingsCard"
                 ActionIcon="{markup:SymbolIcon ArrowReset}"
                 pixevalControls:ClickCommandBehavior.Command="{Binding ResetDefaultSettingsCommand}"
                 Description="{CompiledBinding [SettingsMainView-ResetDefaultSettingsEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
@@ -195,6 +217,7 @@
                         IsClickEnabled="True"
                         Tag="{x:Static appManagement:AppInfo.SettingsFolder}" />
                     <controls:SettingsCard
+                        x:Name="ExportSettingsPlainTextCard"
                         ActionIcon="{markup:SymbolIcon Open}"
                         pixevalControls:ClickCommandBehavior.Command="{Binding ExportSettingsCommand}"
                         Description="{CompiledBinding [SettingsMainView-ExportSettingsPlaintextEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
@@ -202,6 +225,7 @@
                         HeaderIcon="{markup:SymbolIcon ArrowExport}"
                         IsClickEnabled="True" />
                     <controls:SettingsCard
+                        x:Name="ImportSettingsPlaintextCard"
                         ActionIcon="{markup:SymbolIcon Open}"
                         pixevalControls:ClickCommandBehavior.Command="{Binding ImportSettingsCommand}"
                         Description="{CompiledBinding [SettingsMainView-ImportSettingsPlaintextEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
@@ -214,13 +238,16 @@
             <controls:SettingsExpander Header="{CompiledBinding [SettingsMainView-DeleteHistoriesEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}" HeaderIcon="{markup:SymbolIcon HistoryDismiss}">
                 <controls:SettingsExpander.Items>
                     <controls:SettingsCard
+                        x:Name="DeleteFileCacheCard"
                         ActionIcon="{markup:SymbolIcon ChevronRight}"
                         pixevalControls:ClickCommandBehavior.Command="{Binding ClearDataCommand}" pixevalControls:ClickCommandBehavior.CommandParameter="{x:Static options:ClearDataKind.FileCache}"
                         Description="{CompiledBinding [SettingsMainView-DeleteFileCacheEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
                         Header="{CompiledBinding [SettingsMainView-DeleteFileCacheEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}"
                         HeaderIcon="{markup:SymbolIcon HistoryDismiss}"
-                        IsClickEnabled="True" />
+                        IsClickEnabled="True"
+                        IsEnabled="{Binding !IsPurgeCachePending}" />
                     <controls:SettingsCard
+                        x:Name="DeleteSearchHistoriesCard"
                         ActionIcon="{markup:SymbolIcon ChevronRight}"
                         pixevalControls:ClickCommandBehavior.Command="{Binding ClearDataCommand}" pixevalControls:ClickCommandBehavior.CommandParameter="{x:Static options:ClearDataKind.SearchHistory}"
                         Description="{CompiledBinding [SettingsMainView-DeleteSearchHistoriesEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
@@ -228,6 +255,7 @@
                         HeaderIcon="{markup:SymbolIcon HistoryDismiss}"
                         IsClickEnabled="True" />
                     <controls:SettingsCard
+                        x:Name="DeleteBrowseHistoriesCard"
                         ActionIcon="{markup:SymbolIcon ChevronRight}"
                         pixevalControls:ClickCommandBehavior.Command="{Binding ClearDataCommand}" pixevalControls:ClickCommandBehavior.CommandParameter="{x:Static options:ClearDataKind.BrowseHistory}"
                         Description="{CompiledBinding [SettingsMainView-DeleteBrowseHistoriesEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
@@ -235,6 +263,7 @@
                         HeaderIcon="{markup:SymbolIcon HistoryDismiss}"
                         IsClickEnabled="True" />
                     <controls:SettingsCard
+                        x:Name="DeleteDownloadHistoriesCard"
                         ActionIcon="{markup:SymbolIcon ChevronRight}"
                         pixevalControls:ClickCommandBehavior.Command="{Binding ClearDataCommand}" pixevalControls:ClickCommandBehavior.CommandParameter="{x:Static options:ClearDataKind.DownloadHistory}"
                         Description="{CompiledBinding [SettingsMainView-DeleteDownloadHistoriesEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
@@ -244,6 +273,7 @@
                 </controls:SettingsExpander.Items>
             </controls:SettingsExpander>
             <controls:SettingsCard
+                x:Name="AboutPageCard"
                 ActionIcon="{markup:SymbolIcon ChevronRight}"
                 pixevalControls:ClickCommandBehavior.Command="{Binding #Root.OpenAboutCommand}"
                 Header="{CompiledBinding [MainPage-Tab-About], Source={x:Static loc:LocalizationManager.Instance}}"
@@ -251,6 +281,7 @@
                                                IconVariant=Color}"
                 IsClickEnabled="True" />
             <controls:SettingsCard
+                x:Name="HelpPageCard"
                 ActionIcon="{markup:SymbolIcon ChevronRight}"
                 pixevalControls:ClickCommandBehavior.Command="{Binding #Root.OpenHelpCommand}"
                 Header="{CompiledBinding [MainPage-Tab-Help], Source={x:Static loc:LocalizationManager.Instance}}"
@@ -258,6 +289,7 @@
                                                IconVariant=Color}"
                 IsClickEnabled="True" />
             <controls:SettingsCard
+                x:Name="NavigationSettingsCard"
                 ActionIcon="{markup:SymbolIcon ChevronRight}"
                 pixevalControls:ClickCommandBehavior.Command="{Binding #Root.OpenNavigationSettingsCommand}"
                 Header="{CompiledBinding [MainPage-Tab-NavigationSettings], Source={x:Static loc:LocalizationManager.Instance}}"

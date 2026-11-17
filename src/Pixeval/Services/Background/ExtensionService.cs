@@ -20,6 +20,9 @@ public sealed partial class ExtensionService : IDisposable
         OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
 
     public static string CurrentVersion { get; } = ExtensionsHostStatics.CurrentSdkVersion.ToString();
+
+    internal string ExpectedSdkVersion { get; set; } = CurrentVersion;
+
     public PluginHost PluginEngine { get; } = new(CurrentVersion);
 
     public static string? NativeLibraryExtension =>
@@ -96,6 +99,8 @@ public sealed partial class ExtensionService : IDisposable
             if (_settingsGroups.FirstOrDefault(t => t.Model == model) is { } group) _ = _settingsGroups.Remove(group);
             foreach (var extension in model.Extensions) extension.OnExtensionUnloaded();
             try { _ = PluginEngine.UnloadPlugin(model.Name); } catch { /* ignored */ }
+            if (Path.GetFileNameWithoutExtension(model.HostLibraryPath) is { Length: > 0 } libraryStem && libraryStem != model.Name)
+                try { _ = PluginEngine.UnloadPlugin(libraryStem); } catch { /* ignored */ }
             model.Dispose();
         }
         catch { /* ignored */ }
@@ -120,23 +125,27 @@ public sealed partial class ExtensionService : IDisposable
     }
 
     public int ScheduleAllHostUninstalls() =>
-        ScheduleUninstallTargets(EnumerateLocalExtensionHosts(AppInfo.ExtensionsFolder).Select(static h => h.UninstallTargetRelativePath));
+        ScheduleUninstallTargets(
+            EnumerateLocalExtensionHosts(AppInfo.ExtensionsFolder)
+                .Select(static h => h.UninstallTargetRelativePath)
+                .Concat(HostModels.Select(static m => m.UninstallTargetRelativePath)));
 
     public int ScheduleOutdatedHostUninstalls() => ScheduleUninstallTargets(_outdatedExtensionHostUninstallTargets);
 
     private int ScheduleUninstallTargets(IEnumerable<string> relativeTargets)
     {
-        var count = 0;
+        HashSet<string> scheduledTargets = new(_TargetPathComparer);
         foreach (var target in relativeTargets)
         {
-            if (target.Length is 0) continue;
+            if (target.Length is 0)
+                continue;
+            _ = scheduledTargets.Add(target);
             _ = _pendingExtensionUninstallTargets.Add(target);
-            count++;
         }
         foreach (var model in HostModels)
             model.IsPendingUninstall = _pendingExtensionUninstallTargets.Contains(model.UninstallTargetRelativePath);
         AppInfo.SaveAppSettings(_appSettings);
-        return count;
+        return scheduledTargets.Count;
     }
 
     private void OnHostModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -147,8 +156,13 @@ public sealed partial class ExtensionService : IDisposable
         }
     }
 
+    private bool _disposed;
+
     public void Dispose()
     {
+        if (_disposed)
+            return;
+        _disposed = true;
         while (HostModels is [var model, ..]) UnloadHost(model);
         PluginEngine.Dispose();
     }

@@ -93,14 +93,11 @@ pub fn find_archive_host_libraries<R: Read + Seek>(
             message: format!("Failed to inspect zip entry #{i}: {e}"),
         })?;
 
+        let safe_path = validate_zip_entry_path(entry.name())?;
+
         if entry.is_dir() {
             continue;
         }
-
-        let safe_path = match validate_zip_entry_path(entry.name()) {
-            Ok(p) => p,
-            Err(_) => continue,
-        };
 
         if !is_native_library_path(&safe_path) {
             continue;
@@ -115,6 +112,55 @@ pub fn find_archive_host_libraries<R: Read + Seek>(
 
     host_libraries.sort();
     Ok(host_libraries)
+}
+
+struct PreparedArchiveEntry {
+    index: usize,
+    safe_rel_path: PathBuf,
+    is_dir: bool,
+}
+
+fn write_archive_entries<R: Read + Seek>(
+    archive: &mut zip::ZipArchive<R>,
+    prepared_entries: &[PreparedArchiveEntry],
+    destination_dir: &Path,
+) -> Result<(), PluginError> {
+    fs::create_dir_all(destination_dir).map_err(|e| PluginError::Io {
+        message: format!(
+            "Failed to create target directory {}: {e}",
+            destination_dir.display()
+        ),
+    })?;
+
+    for item in prepared_entries {
+        let mut entry = archive.by_index(item.index).map_err(|e| PluginError::InvalidArchive {
+            message: format!("Failed to read entry #{}: {e}", item.index),
+        })?;
+
+        let out_path = destination_dir.join(&item.safe_rel_path);
+
+        if item.is_dir {
+            fs::create_dir_all(&out_path).map_err(|e| PluginError::Io {
+                message: format!("Failed to create directory {}: {e}", out_path.display()),
+            })?;
+        } else {
+            if let Some(parent) = out_path.parent() {
+                fs::create_dir_all(parent).map_err(|e| PluginError::Io {
+                    message: format!("Failed to create parent directory {}: {e}", parent.display()),
+                })?;
+            }
+
+            let mut out_file = File::create(&out_path).map_err(|e| PluginError::Io {
+                message: format!("Failed to create file {}: {e}", out_path.display()),
+            })?;
+
+            std::io::copy(&mut entry, &mut out_file).map_err(|e| PluginError::Io {
+                message: format!("Failed to extract file {}: {e}", out_path.display()),
+            })?;
+        }
+    }
+
+    Ok(())
 }
 
 /// Safely inspects, verifies, and unpacks a plugin archive (.zip) into the extensions folder.
@@ -138,51 +184,55 @@ pub fn extract_plugin_archive(
         });
     }
 
+    let mut prepared_entries = Vec::with_capacity(archive.len());
+    for i in 0..archive.len() {
+        let entry = archive.by_index(i).map_err(|e| PluginError::InvalidArchive {
+            message: format!("Failed to read entry #{i}: {e}"),
+        })?;
+
+        let safe_rel_path = validate_zip_entry_path(entry.name())?;
+        let is_dir = entry.is_dir() || entry.name().ends_with('/') || entry.name().ends_with('\\');
+        prepared_entries.push(PreparedArchiveEntry {
+            index: i,
+            safe_rel_path,
+            is_dir,
+        });
+    }
+
     let single_root = contains_single_top_level_directory(&mut archive)?;
-    let destination_dir = if single_root {
-        extensions_dir.to_path_buf()
+    let (destination_dir, target_root) = if single_root {
+        let first_root_component = prepared_entries
+            .first()
+            .and_then(|item| item.safe_rel_path.components().next())
+            .ok_or_else(|| PluginError::InvalidArchive {
+                message: format!("Archive {} has no root component", archive_path.display()),
+            })?;
+        let dest = extensions_dir.to_path_buf();
+        let root = dest.join(first_root_component.as_os_str());
+        (dest, root)
     } else {
         let stem = archive_path
             .file_stem()
             .map(|s| s.to_string_lossy().to_string())
             .unwrap_or_else(|| "Extension".to_string());
-        extensions_dir.join(stem)
+        let dest = extensions_dir.join(stem);
+        let root = dest.clone();
+        (dest, root)
     };
 
-    fs::create_dir_all(&destination_dir).map_err(|e| PluginError::Io {
-        message: format!(
-            "Failed to create target directory {}: {e}",
-            destination_dir.display()
-        ),
-    })?;
+    if target_root.exists()
+        || prepared_entries
+            .iter()
+            .any(|item| destination_dir.join(&item.safe_rel_path).exists())
+    {
+        return Err(PluginError::AlreadyExists {
+            path: target_root.to_string_lossy().to_string(),
+        });
+    }
 
-    for i in 0..archive.len() {
-        let mut entry = archive.by_index(i).map_err(|e| PluginError::InvalidArchive {
-            message: format!("Failed to read entry #{i}: {e}"),
-        })?;
-
-        let safe_rel_path = validate_zip_entry_path(entry.name())?;
-        let out_path = destination_dir.join(&safe_rel_path);
-
-        if entry.is_dir() || entry.name().ends_with('/') || entry.name().ends_with('\\') {
-            fs::create_dir_all(&out_path).map_err(|e| PluginError::Io {
-                message: format!("Failed to create directory {}: {e}", out_path.display()),
-            })?;
-        } else {
-            if let Some(parent) = out_path.parent() {
-                fs::create_dir_all(parent).map_err(|e| PluginError::Io {
-                    message: format!("Failed to create parent directory {}: {e}", parent.display()),
-                })?;
-            }
-
-            let mut out_file = File::create(&out_path).map_err(|e| PluginError::Io {
-                message: format!("Failed to create file {}: {e}", out_path.display()),
-            })?;
-
-            std::io::copy(&mut entry, &mut out_file).map_err(|e| PluginError::Io {
-                message: format!("Failed to extract file {}: {e}", out_path.display()),
-            })?;
-        }
+    if let Err(err) = write_archive_entries(&mut archive, &prepared_entries, &destination_dir) {
+        let _ = fs::remove_dir_all(&target_root);
+        return Err(err);
     }
 
     let installed_host_libraries: Vec<String> = host_relative_paths

@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -15,7 +14,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Pixeval.I18N;
+using Pixeval.Localization;
 using Pixeval.Utilities;
 
 namespace Pixeval.Tests;
@@ -110,6 +109,9 @@ public sealed class MaterialCompatibilityTest
                 AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
                 Dispatcher.UIThread.RunJobs();
                 window.UpdateLayout();
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
+                Dispatcher.UIThread.RunJobs();
+                using var frame = window.CaptureRenderedFrame();
 
                 var host = window.GetVisualDescendants().OfType<OverlayPopupHost>().Single();
                 var toolTip = host.GetVisualDescendants().OfType<ToolTip>().Single();
@@ -156,10 +158,7 @@ public sealed class MaterialCompatibilityTest
     {
         public override void Initialize()
         {
-            var project = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Pixeval"));
-            if (!I18NManager.CandidatePaths.Contains(project))
-                I18NManager.CandidatePaths.Add(project);
-            I18NManager.Register(new JsonMarkdownLangPlugin(), LanguageHelper.DefaultLanguage);
+            AppLocalization.Instance.SetLanguage("zh-Hans");
             var theme = (Styles) AvaloniaXamlLoader.Load(new Uri("avares://Pixeval/Themes/PixevalTheme.axaml"));
             // Compiled StyleInclude entries are embedded Styles, not runtime include objects.
             var compatibility = theme.OfType<Styles>().Single(styles => styles.OfType<Style>().Any(style =>

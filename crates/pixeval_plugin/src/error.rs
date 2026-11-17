@@ -27,6 +27,8 @@ pub enum PluginError {
     InstallFailed { message: String },
     #[error("Security violation: {message}")]
     Security { message: String },
+    #[error("Plugin target already exists: {path}")]
+    AlreadyExists { path: String },
     #[error("IO error: {message}")]
     Io { message: String },
 }

@@ -25,22 +25,19 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
-using Mako.Global.Enum;
-using Mako.Model;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Misaki;
+using Pixeval.Config;
 using Pixeval.Controls;
 using Pixeval.Download;
-using Pixeval.I18N;
-using Pixeval.Models.Database;
-using Pixeval.Models.Database.Managers;
-using Pixeval.Models.Download.Tasks;
-using Pixeval.Models.Options;
+using Pixeval.Localization;
+using Pixeval.Mako;
+using Pixeval.Pixiv;
+using Pixeval.Services.Core;
+using Pixeval.Storage;
 using Pixeval.Utilities;
-using Pixeval.ViewModels;
-using Pixeval.Views.Capability;
-using Pixeval.Views.Work;
+using Pixeval.ViewModels.Works;
+using Pixeval.Views.Works;
 using static Pixeval.Tests.Ui.NovelReaderValidation;
 
 namespace Pixeval.Tests.Ui;
@@ -64,16 +61,16 @@ public sealed class WorkBatchActionsTests
         Assert.IsFalse(fixture.Window.GetVisualDescendants().OfType<ContentDialog>().Any(),
             "Selecting 19 items (<20) must not show the large-batch Save confirmation dialog.");
 
-        var manager = App.AppViewModel.HistoryPersistHelper.DownloadManager;
-        await UntilAsync(() => manager.QueuedTasks.Count == 19);
+        var manager = App.AppViewModel.DownloadManager;
+        await UntilAsync(() => manager.OrdinaryItems.Count == 19);
         CollectionAssert.AreEquivalent(
             fixture.Entries.Take(19).Select(entry => entry.Id).ToArray(),
-            manager.QueuedTasks.Select(GetTaskId).ToArray());
+            manager.OrdinaryItems.Select(GetTaskId).ToArray());
         Assert.IsFalse(fixture.Work.IsSaveBatchPending);
         Assert.IsTrue(fixture.Save.IsEnabled);
         Assert.IsTrue(fixture.Host.Notifications.Any(n =>
             n.Type == NotificationType.Information
-            && n.Title == I18NManager.GetResource(WorkContainerResources.DownloadItemsQueuedFormatted, 19)));
+            && n.Title == Strings.WorkContainerDownloadItemsQueuedFormatted(count: 19)));
     });
 
     [TestMethod]
@@ -86,7 +83,7 @@ public sealed class WorkBatchActionsTests
         await fixture.ActivateAsync(fixture.Save);
 
         var dialog = fixture.Window.GetVisualDescendants().OfType<ContentDialog>().Single();
-        Assert.AreEqual(I18NManager.GetResource(WorkContainerResources.SelectedTooManyItems.ForSaveTitle), dialog.Title);
+        Assert.AreEqual(Strings.WorkContainerSelectedTooManyItemsForSaveTitle(), dialog.Title);
         Assert.IsTrue(fixture.Work.IsSaveBatchPending);
         Assert.IsFalse(fixture.Save.IsEnabled, "Pending Save confirmation must disable SaveAllButton to block duplicate input.");
         Assert.IsFalse(fixture.Save.Focus(NavigationMethod.Tab), "Disabled SaveAllButton cannot accept duplicate keyboard focus.");
@@ -96,11 +93,11 @@ public sealed class WorkBatchActionsTests
         Assert.AreEqual(1, fixture.Window.GetVisualDescendants().OfType<ContentDialog>().Count(),
             "Duplicate activation cannot open an overlapping Save confirmation dialog.");
 
-        var manager = App.AppViewModel.HistoryPersistHelper.DownloadManager;
+        var manager = App.AppViewModel.DownloadManager;
         fixture.PressKey(Key.Escape, PhysicalKey.Escape);
         await fixture.RenderAsync();
         Assert.IsFalse(fixture.Window.GetVisualDescendants().OfType<ContentDialog>().Any());
-        Assert.AreEqual(0, manager.QueuedTasks.Count, "Cancelling Save confirmation must not queue any download.");
+        Assert.AreEqual(0, manager.OrdinaryItems.Count, "Cancelling Save confirmation must not queue any download.");
         Assert.IsFalse(fixture.Work.IsSaveBatchPending);
         Assert.IsTrue(fixture.Save.IsEnabled);
         fixture.AssertRestoredFocus(fixture.Save);
@@ -110,14 +107,15 @@ public sealed class WorkBatchActionsTests
         fixture.Select(20);
         await fixture.ActivateButtonAsync(dialog.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "PART_PrimaryButton"));
 
-        await UntilAsync(() => manager.QueuedTasks.Count == 20);
+        await UntilAsync(() => manager.OrdinaryItems.Count == 20);
         CollectionAssert.AreEquivalent(
             fixture.Entries.Take(20).Select(entry => entry.Id).ToArray(),
-            manager.QueuedTasks.Select(GetTaskId).ToArray(),
+            manager.OrdinaryItems.Select(GetTaskId).ToArray(),
             "Mutating selection while the confirmation dialog is open cannot replace or append to the snapshot.");
 
         // Clearing selection during confirmation makes SaveAllButton disabled; cancelling must close overflow (if open) and restore focus to SelectionToggleButton.
         manager.ClearTasks();
+        await UntilAsync(() => manager.OrdinaryItems.Count == 0);
         fixture.Select(Enumerable.Range(0, 20).ToArray());
         await fixture.ActivateAsync(fixture.Save);
         _ = fixture.Window.GetVisualDescendants().OfType<ContentDialog>().Single();
@@ -131,7 +129,7 @@ public sealed class WorkBatchActionsTests
         Assert.IsFalse(fixture.Work.IsSaveBatchPending);
         Assert.IsTrue(fixture.Host.Notifications.Any(n =>
             n.Type == NotificationType.Information
-            && n.Title == I18NManager.GetResource(WorkContainerResources.DownloadItemsQueuedFormatted, 20)));
+            && n.Title == Strings.WorkContainerDownloadItemsQueuedFormatted(count: 20)));
     });
 
     [TestMethod]
@@ -139,17 +137,13 @@ public sealed class WorkBatchActionsTests
     [DataRow(true)]
     public Task SaveSkipsBlockedAndNonSavableEntriesAndOmitsZeroQueuedToast(bool novel) => UiTestSession.RunAsync(TestContext, async directory =>
     {
-        await using var fixture = await Fixture.CreateAsync(novel, directory, count: 3, autoCompleteNovelContent: false);
-        var blockedUsers = App.AppViewModel.AppServiceProvider.GetRequiredService<BlockedUserPersistentManager>();
+        await using var fixture = await Fixture.CreateAsync(novel, directory, count: 3);
+        var blockedUsers = App.AppViewModel.StorageEngine;
         var blockedSource = Fixture.Sample(novel, 99, userId: 900099);
-        blockedUsers.AddOrUpdate(BlockedContentModelHelper.CreateBlockedUserEntry(blockedSource switch
-        {
-            WorkBase work => work.User,
-            _ => throw new InvalidOperationException()
-        }));
+        _ = blockedUsers.AddOrUpdateBlockedUser(BlockedContentModelHelper.CreateBlockedUserRecord(blockedSource.User));
         try
         {
-            IArtworkInfo[] entries =
+            IWorkEntry[] entries =
             [
                 blockedSource,
                 Fixture.Sample(novel, 10, userId: 900007),
@@ -161,73 +155,45 @@ public sealed class WorkBatchActionsTests
             fixture.Model.IsSelecting = true;
             await fixture.RenderAsync();
 
-            var manager = App.AppViewModel.HistoryPersistHelper.DownloadManager;
+            var manager = App.AppViewModel.DownloadManager;
 
             // Blocked placeholder only: skipped, 0 queued, no queued-count toast.
             fixture.Select(0);
             await fixture.ActivateAsync(fixture.Save);
             await fixture.RenderAsync();
-            Assert.AreEqual(0, manager.QueuedTasks.Count, "Blocked placeholders must not enqueue download tasks.");
+            Assert.AreEqual(0, manager.OrdinaryItems.Count, "Blocked placeholders must not enqueue download tasks.");
             Assert.IsFalse(fixture.Host.Notifications.Any(), "Zero queued items must not display a download toast.");
 
-            // Non-savable entry (CanExecute == false): Execute(null) not invoked, 0 queued, no toast.
-            var nonSavable = new NonSavableWorkViewModel(Fixture.Sample(novel, 12, userId: 900009));
+            // Non-savable entry: skipped cleanly, 0 queued, no toast.
+            var nonSavable = Series.CreateDefault() with { Id = 12, Title = "Non-savable series" };
             fixture.Model.SelectedEntries.Clear();
             fixture.Model.SelectedEntries.Add(nonSavable);
             await fixture.RenderAsync();
             await fixture.ActivateAsync(fixture.Save);
             await fixture.RenderAsync();
-            Assert.AreEqual(0, nonSavable.SaveExecutions, "SaveCommand.Execute(null) must not run when CanExecute(null) is false.");
-            Assert.AreEqual(0, manager.QueuedTasks.Count);
+            Assert.AreEqual(0, manager.OrdinaryItems.Count);
             Assert.IsFalse(fixture.Host.Notifications.Any());
 
-            if (novel)
-            {
-                // Real in-flight Novel SaveCommand exposes CanExecute(null) == false until content completes.
-                fixture.Items[1].SaveCommand.Execute(null);
-                await UntilAsync(() => fixture.PendingNovelContentCount == 1);
-                Assert.IsFalse(fixture.Items[1].SaveCommand.CanExecute(null));
-                fixture.Model.SelectedEntries.Clear();
-                fixture.Model.SelectedEntries.Add(fixture.Items[0]);
-                fixture.Model.SelectedEntries.Add(nonSavable);
-                fixture.Model.SelectedEntries.Add(fixture.Items[1]);
-                fixture.Model.SelectedEntries.Add(fixture.Items[2]);
-                await fixture.RenderAsync();
-                await fixture.ActivateAsync(fixture.Save);
+            // Mixed blocked + non-savable + 2 valid works: only the 2 valid entries enqueue & report count 2.
+            fixture.Model.SelectedEntries.Clear();
+            fixture.Model.SelectedEntries.Add(fixture.Items[0]);
+            fixture.Model.SelectedEntries.Add(nonSavable);
+            fixture.Model.SelectedEntries.Add(fixture.Items[1]);
+            fixture.Model.SelectedEntries.Add(fixture.Items[2]);
+            await fixture.RenderAsync();
+            await fixture.ActivateAsync(fixture.Save);
 
-                await UntilAsync(() => fixture.PendingNovelContentCount == 2);
-                fixture.CompletePendingNovelContent();
-                await UntilAsync(() => manager.QueuedTasks.Count == 2);
-                Assert.AreEqual(0, nonSavable.SaveExecutions);
-                Assert.IsTrue(fixture.Host.Notifications.Any(n =>
-                    n.Type == NotificationType.Information
-                    && n.Title == I18NManager.GetResource(WorkContainerResources.DownloadItemsQueuedFormatted, 1)),
-                    "Only the 1 newly savable entry queued by SaveAllButton should be counted.");
-            }
-            else
-            {
-                // Mixed blocked + non-savable + 2 valid illustrations: only the 2 valid entries execute & report count 2.
-                fixture.Model.SelectedEntries.Clear();
-                fixture.Model.SelectedEntries.Add(fixture.Items[0]);
-                fixture.Model.SelectedEntries.Add(nonSavable);
-                fixture.Model.SelectedEntries.Add(fixture.Items[1]);
-                fixture.Model.SelectedEntries.Add(fixture.Items[2]);
-                await fixture.RenderAsync();
-                await fixture.ActivateAsync(fixture.Save);
-
-                await UntilAsync(() => manager.QueuedTasks.Count == 2);
-                Assert.AreEqual(0, nonSavable.SaveExecutions);
-                CollectionAssert.AreEquivalent(
-                    new[] { entries[1].Id, entries[2].Id },
-                    manager.QueuedTasks.Select(GetTaskId).ToArray());
-                Assert.IsTrue(fixture.Host.Notifications.Any(n =>
-                    n.Type == NotificationType.Information
-                    && n.Title == I18NManager.GetResource(WorkContainerResources.DownloadItemsQueuedFormatted, 2)));
-            }
+            await UntilAsync(() => manager.OrdinaryItems.Count == 2);
+            CollectionAssert.AreEquivalent(
+                new[] { entries[1].Id, entries[2].Id },
+                manager.OrdinaryItems.Select(GetTaskId).ToArray());
+            Assert.IsTrue(fixture.Host.Notifications.Any(n =>
+                n.Type == NotificationType.Information
+                && n.Title == Strings.WorkContainerDownloadItemsQueuedFormatted(count: 2)));
         }
         finally
         {
-            _ = blockedUsers.TryDeleteByUserId(900099);
+            _ = blockedUsers.TryDeleteBlockedUser(900099);
         }
     });
 
@@ -237,7 +203,7 @@ public sealed class WorkBatchActionsTests
     public Task SaveConfirmationCancelsOnLeaveSourceReplaceTabCloseAndAccountSwitch(bool novel) => UiTestSession.RunAsync(TestContext, async directory =>
     {
         await using var fixture = await Fixture.CreateAsync(novel, directory, count: 21);
-        var manager = App.AppViewModel.HistoryPersistHelper.DownloadManager;
+        var manager = App.AppViewModel.DownloadManager;
 
         // 1) Navigating away unloads the container and dismisses the pending Save dialog.
         fixture.Select(Enumerable.Range(0, 20).ToArray());
@@ -247,7 +213,7 @@ public sealed class WorkBatchActionsTests
         await fixture.RenderAsync();
         Assert.IsNull(TopLevel.GetTopLevel(dialog), "Leaving the page must cancel and dismiss the Save confirmation dialog.");
         Assert.IsFalse(fixture.Work.IsSaveBatchPending);
-        Assert.AreEqual(0, manager.QueuedTasks.Count);
+        Assert.AreEqual(0, manager.OrdinaryItems.Count);
 
         fixture.Host.CloseDestinationAndReturn();
         await fixture.RenderAsync();
@@ -264,22 +230,22 @@ public sealed class WorkBatchActionsTests
         await fixture.RenderAsync();
         Assert.IsNull(TopLevel.GetTopLevel(dialog), "Replacing the source must dismiss the pending Save confirmation dialog.");
         Assert.IsFalse(fixture.Work.IsSaveBatchPending);
-        Assert.AreEqual(0, manager.QueuedTasks.Count);
+        Assert.AreEqual(0, manager.OrdinaryItems.Count);
 
-        // 3) ResetEngine (reusing existing view model) also cancels and dismisses the dialog.
+        // 3) ResetSource (reusing existing view model) also cancels and dismisses the dialog.
         await fixture.UseEngineAsync();
         fixture.Select(Enumerable.Range(0, 20).ToArray());
         await fixture.ActivateAsync(fixture.Save);
         dialog = fixture.Window.GetVisualDescendants().OfType<ContentDialog>().Single();
-        fixture.Work.ResetEngine(novel
-            ? fixture.Entries.Skip(1).Cast<Novel>().ToAsyncEnumerable()
-            : fixture.Entries.Skip(1).Cast<Illustration>().ToAsyncEnumerable());
+        fixture.Work.ResetSource(
+            fixture.Entries.Skip(1).Cast<object>().ToAsyncEnumerable(),
+            fixture.Type);
         await fixture.RenderAsync();
         await UntilAsync(() => fixture.Model.View.Count == 20);
         fixture.Items = fixture.Model.View.ToArray();
-        Assert.IsNull(TopLevel.GetTopLevel(dialog), "ResetEngine must cancel the pending Save confirmation dialog.");
+        Assert.IsNull(TopLevel.GetTopLevel(dialog), "ResetSource must cancel the pending Save confirmation dialog.");
         Assert.IsFalse(fixture.Work.IsSaveBatchPending);
-        Assert.AreEqual(0, manager.QueuedTasks.Count);
+        Assert.AreEqual(0, manager.OrdinaryItems.Count);
 
         // 4) Account switch in another window dismisses the dialog cleanly (and preserves subsequent Save on new account).
         fixture.Select(Enumerable.Range(0, 20).ToArray());
@@ -296,12 +262,12 @@ public sealed class WorkBatchActionsTests
             await fixture.RenderAsync();
             Assert.IsNull(TopLevel.GetTopLevel(dialog), "Account switch must dismiss any pending Save confirmation dialog.");
             Assert.IsFalse(fixture.Work.IsSaveBatchPending);
-            Assert.AreEqual(0, manager.QueuedTasks.Count);
+            Assert.AreEqual(0, manager.OrdinaryItems.Count);
 
             // Clean follow-up Save still works under the new account.
             fixture.Select(0);
             await fixture.ActivateAsync(fixture.Save);
-            await UntilAsync(() => manager.QueuedTasks.Count == 1);
+            await UntilAsync(() => manager.OrdinaryItems.Count == 1);
         }
         finally
         {
@@ -316,7 +282,7 @@ public sealed class WorkBatchActionsTests
         await fixture.RenderAsync();
         Assert.IsNull(TopLevel.GetTopLevel(dialog), "Closing the tab must dismiss the pending Save confirmation dialog.");
         Assert.IsFalse(fixture.Work.IsSaveBatchPending);
-        Assert.AreEqual(1, manager.QueuedTasks.Count);
+        Assert.AreEqual(1, manager.OrdinaryItems.Count);
     });
 
     [TestMethod]
@@ -334,7 +300,7 @@ public sealed class WorkBatchActionsTests
         Assert.IsFalse(fixture.Window.GetVisualDescendants().OfType<ContentDialog>().Any(),
             "Selecting 15 items (<=15) must not open a confirmation dialog.");
         var firstLaunch = await launcher.NextAsync();
-        Assert.AreEqual(fixture.Entries[0].WebsiteUri, firstLaunch.Uri);
+        Assert.AreEqual(WebsiteUriOf(fixture.Entries[0]), firstLaunch.Uri);
         Assert.IsTrue(fixture.Work.IsOpenInBrowserBatchPending);
         Assert.IsFalse(fixture.OpenInBrowser.IsEnabled, "OpenAllInBrowserButton must stay disabled while launches are pending.");
 
@@ -350,7 +316,7 @@ public sealed class WorkBatchActionsTests
         await UntilAsync(() => !fixture.Work.IsOpenInBrowserBatchPending);
 
         CollectionAssert.AreEqual(
-            fixture.Entries.Take(15).Select(entry => entry.WebsiteUri).ToArray(),
+            fixture.Entries.Take(15).Select(WebsiteUriOf).ToArray(),
             launcher.LaunchedUris.ToArray(),
             "OpenInBrowser must launch only the original 15 snapshotted URIs.");
         Assert.IsTrue(fixture.OpenInBrowser.IsEnabled);
@@ -362,7 +328,7 @@ public sealed class WorkBatchActionsTests
         await fixture.ActivateAsync(fixture.OpenInBrowser);
 
         var dialog = fixture.Window.GetVisualDescendants().OfType<ContentDialog>().Single();
-        Assert.AreEqual(I18NManager.GetResource(WorkContainerResources.SelectedTooManyItems.ForOpenInBrowser.Title), dialog.Title);
+        Assert.AreEqual(Strings.WorkContainerSelectedTooManyItemsForOpenInBrowserTitle(), dialog.Title);
         Assert.IsTrue(fixture.Work.IsOpenInBrowserBatchPending);
         Assert.IsFalse(fixture.OpenInBrowser.IsEnabled);
         Assert.IsFalse(fixture.OpenInBrowser.Focus(NavigationMethod.Tab));
@@ -386,7 +352,7 @@ public sealed class WorkBatchActionsTests
 
         await UntilAsync(() => !fixture.Work.IsOpenInBrowserBatchPending && launcher.LaunchedUris.Count == 16);
         CollectionAssert.AreEqual(
-            fixture.Entries.Take(16).Select(entry => entry.WebsiteUri).ToArray(),
+            fixture.Entries.Take(16).Select(WebsiteUriOf).ToArray(),
             launcher.LaunchedUris.ToArray(),
             "Confirming OpenInBrowser after mutating selection must launch only the original 16 snapshotted URIs.");
     });
@@ -428,22 +394,22 @@ public sealed class WorkBatchActionsTests
             await fixture.RenderAsync();
             Assert.AreEqual(1, launcher.LaunchedUris.Count, "Replacing source must stop remaining browser launches.");
 
-            // 3) ResetEngine stops remaining launches.
+            // 3) ResetSource stops remaining launches.
             await fixture.UseEngineAsync();
             launcher.Reset();
             fixture.Select(0, 1, 2);
             await fixture.ActivateAsync(fixture.OpenInBrowser);
             launch = await launcher.NextAsync();
-            fixture.Work.ResetEngine(novel
-                ? fixture.Entries.Cast<Novel>().ToAsyncEnumerable()
-                : fixture.Entries.Cast<Illustration>().ToAsyncEnumerable());
+            fixture.Work.ResetSource(
+                fixture.Entries.Cast<object>().ToAsyncEnumerable(),
+                fixture.Type);
             await fixture.RenderAsync();
             await UntilAsync(() => fixture.Model.View.Count >= 20);
             fixture.Items = fixture.Model.View.ToArray();
             Assert.IsFalse(fixture.Work.IsOpenInBrowserBatchPending);
             launch.Completion.SetResult(true);
             await fixture.RenderAsync();
-            Assert.AreEqual(1, launcher.LaunchedUris.Count, "ResetEngine must stop remaining browser launches.");
+            Assert.AreEqual(1, launcher.LaunchedUris.Count, "ResetSource must stop remaining browser launches.");
 
             // 4) Account switch (A -> B and A -> B -> A) stops remaining launches, while same-account OAuth renewal preserves them.
             var otherShell = App.CreateViewContainer();
@@ -460,7 +426,7 @@ public sealed class WorkBatchActionsTests
                 await fixture.ActivateAsync(fixture.OpenInBrowser);
                 launch = await launcher.NextAsync();
                 await Task.Delay(TimeSpan.FromSeconds(2.1));
-                await App.AppViewModel.MakoClient.ValidateTokenAsync();
+                await FixtureAuthentication.IdentifyAsync(App.AppViewModel.MakoClient);
                 await fixture.RenderAsync();
                 Assert.IsTrue(fixture.Work.IsOpenInBrowserBatchPending, "Same-account OAuth renewal must not cancel the active OpenInBrowser batch.");
                 launcher.AutoComplete = true;
@@ -603,11 +569,13 @@ public sealed class WorkBatchActionsTests
         Assert.AreEqual(0, launcher.LaunchedUris.Count);
     });
 
-    private static string GetTaskId(IDownloadTaskGroupBase task) => task switch
+    private static long GetTaskId(DownloadItemSnapshot task) => long.Parse(task.ArtworkId);
+
+    private static Uri WebsiteUriOf(IWorkEntry entry) => entry switch
     {
-        SingleImageDownloadTaskGroupBase single => single.Id,
-        DownloadTaskGroup group => group.Id,
-        _ => throw new InvalidOperationException($"Unexpected download task type: {task.GetType().FullName}")
+        Illustration illust => illust.WebsiteUri,
+        Mako.Novel novel => novel.WebsiteUri,
+        _ => throw new InvalidOperationException($"Unexpected work entry type: {entry.GetType().FullName}")
     };
 
     private sealed record LaunchRequest(Uri Uri, TaskCompletionSource<bool> Completion);
@@ -644,34 +612,6 @@ public sealed class WorkBatchActionsTests
         public Task<bool> LaunchFileAsync(IStorageItem storageItem) => Task.FromResult(true);
     }
 
-    private sealed class NonSavableWorkViewModel(IArtworkInfo entry) : IWorkViewModel
-    {
-        public int SaveExecutions { get; private set; }
-        public bool IsBookmarkSupported => false;
-        public IArtworkInfo Entry => entry;
-        public bool LastBookmarkSucceeded => false;
-
-        public IAsyncRelayCommand<(IReadOnlyList<string>? Tags, bool IsPrivate, Control? Control)> AddToBookmarkCommand { get; } =
-            new AsyncRelayCommand<(IReadOnlyList<string>? Tags, bool IsPrivate, Control? Control)>(_ => Task.CompletedTask, _ => false);
-
-        public IAsyncRelayCommand<Control?> BookmarkCommand { get; } =
-            new AsyncRelayCommand<Control?>(_ => Task.CompletedTask, _ => false);
-
-        public IAsyncRelayCommand<Control?> SaveCommand => _saveCommand ??= new AsyncRelayCommand<Control?>(_ =>
-        {
-            SaveExecutions++;
-            return Task.CompletedTask;
-        }, _ => false);
-
-        private IAsyncRelayCommand<Control?>? _saveCommand;
-
-        public event PropertyChangedEventHandler? PropertyChanged
-        {
-            add { }
-            remove { }
-        }
-    }
-
     private sealed class Fixture : IAsyncDisposable
     {
         private const string ImageUri = "https://i.pximg.net/m3e/batch-actions.png";
@@ -681,12 +621,12 @@ public sealed class WorkBatchActionsTests
         private long _userId = 900701;
 
         internal OfflineSearchFixture Http { get; }
-        internal SimpleWorkType Type { get; }
-        internal IArtworkInfo[] Entries { get; }
+        internal SimpleWorkKind Type { get; }
+        internal IWorkEntry[] Entries { get; }
         internal WorkContainer Work { get; }
         internal WorkView View { get; }
         internal IOperableViewViewModel Model { get; private set; }
-        internal IWorkViewModel[] Items { get; set; }
+        internal object[] Items { get; set; }
         internal PageTestHost Host { get; }
         internal Page Origin { get; }
         internal Window Window { get; }
@@ -700,12 +640,14 @@ public sealed class WorkBatchActionsTests
         {
             _directory = directory;
             ExpiresIn = expiresIn;
-            Type = novel ? SimpleWorkType.Novel : SimpleWorkType.Illustration;
+            Type = novel ? SimpleWorkKind.Novel : SimpleWorkKind.Illustration;
+            App.AppViewModel.AppSettings.NetworkSettings.ApiRequestCooldown = 0;
+            App.AppViewModel.MakoClient.UpdateConfiguration(App.AppViewModel.AppSettings.ToMakoConfiguration());
             Http = new(App.AppViewModel.MakoClient);
             Http.AuthResponseFactory = (_, _) => Task.FromResult($$"""
                 {"access_token":"fixture-actions-access-{{_userId}}","refresh_token":"fixture-actions-refresh-{{_userId}}",
                  "expires_in":{{ExpiresIn}},"token_type":"bearer","scope":"",
-                 "user":{"id":{{_userId}},"name":"Fixture","account":"fixture","mail_address":"",
+                 "user":{"id":"{{_userId}}","name":"Fixture","account":"fixture","mail_address":"",
                   "is_premium":false,"x_restrict":0,"is_mail_authorized":true,"require_policy_agreement":false,
                   "profile_image_urls":{"px_16x16":"","px_50x50":"","px_170x170":""}
                  }
@@ -736,7 +678,7 @@ public sealed class WorkBatchActionsTests
             };
 
             Entries = Enumerable.Range(0, count).Select(index => Sample(novel, index)).ToArray();
-            var page = embedded ? null : new WorkRelatedPage(0, Type);
+            var page = embedded ? null : UiTestSession.Create<WorkRelatedPage>(0L, Type);
             Work = page?.FindControl<WorkContainer>("WorkContainer") ?? new WorkContainer();
             View = Work.FindControl<WorkView>("WorkView")!;
             View.LayoutType = ThumbnailLayoutType.Grid;
@@ -757,6 +699,7 @@ public sealed class WorkBatchActionsTests
             Window.Height = 800;
             Window.RequestedThemeVariant = novel ? ThemeVariant.Dark : ThemeVariant.Light;
             Window.Content = Host.Shell;
+            Pixeval.Common.MaterialAnimation.Initialize(Window);
 
             SelectionToolBar = Work.FindControl<CommandBar>("SelectionToolBar")!;
             SelectionToggle = Work.FindControl<CommandBarToggleButton>("SelectionToggleButton")!;
@@ -774,7 +717,7 @@ public sealed class WorkBatchActionsTests
             bool autoCompleteNovelContent = true)
         {
             var fixture = new Fixture(novel, directory, count, embedded, launcher, expiresIn, autoCompleteNovelContent);
-            await App.AppViewModel.HistoryPersistHelper.RestoreTask;
+            await App.AppViewModel.RestoreTask;
             await fixture.LoginAsync(900701);
             fixture.Window.Show();
             await fixture.RenderAsync();
@@ -788,8 +731,8 @@ public sealed class WorkBatchActionsTests
         internal async Task LoginAsync(long id)
         {
             _userId = id;
-            await App.AppViewModel.MakoClient.SetTokenAsync("fixture-work-batch-actions-" + id);
-            await App.AppViewModel.MakoClient.ValidateTokenAsync();
+            App.AppViewModel.MakoClient.SetRefreshToken("fixture-work-batch-actions-" + id);
+            await FixtureAuthentication.IdentifyAsync(App.AppViewModel.MakoClient);
         }
 
         internal void SyncModelFromView()
@@ -800,10 +743,10 @@ public sealed class WorkBatchActionsTests
 
         internal async Task UseEngineAsync()
         {
-            IWorkViewViewModel model = Type is SimpleWorkType.Novel ? new NovelViewViewModel() : new IllustrationViewViewModel();
-            model.ResetEngine(
-                Type is SimpleWorkType.Novel ? Entries.Cast<Novel>().ToAsyncEnumerable() : Entries.Cast<Illustration>().ToAsyncEnumerable(),
-                itemsPerPage: Entries.Length);
+            IWorkViewViewModel model = Type is SimpleWorkKind.Novel
+                ? UiTestSession.Create<NovelViewViewModel>()
+                : UiTestSession.Create<IllustrationViewViewModel>();
+            model.ResetSource(Entries.Cast<object>().ToAsyncEnumerable(), itemsPerPage: Entries.Length);
             Work.SetViewModel(model);
             await RenderAsync();
             await UntilAsync(() => model.View.Count == Entries.Length);
@@ -887,11 +830,12 @@ public sealed class WorkBatchActionsTests
         public async ValueTask DisposeAsync()
         {
             CompletePendingNovelContent();
-            var manager = App.AppViewModel.HistoryPersistHelper.DownloadManager;
-            if (manager.QueuedTasks.Count > 0)
+            var manager = App.AppViewModel.DownloadManager;
+            if (manager.OrdinaryItems.Count > 0)
             {
-                await UntilAsync(() => manager.QueuedTasks.All(t => t.CurrentState is DownloadState.Completed or DownloadState.Error or DownloadState.Cancelled));
+                await UntilAsync(() => manager.OrdinaryItems.All(t => t.State is DownloadState.Completed or DownloadState.Error or DownloadState.Cancelled));
                 manager.ClearTasks();
+                await UntilAsync(() => manager.OrdinaryItems.Count == 0);
             }
 
             Window.Close();
@@ -901,26 +845,26 @@ public sealed class WorkBatchActionsTests
             Http.Dispose();
         }
 
-        internal static IArtworkInfo Sample(bool novel, int index, long userId = 900007) => novel
-            ? Novel.CreateDefault() with
+        internal static IWorkEntry Sample(bool novel, int index, long userId = 900007) => novel
+            ? Mako.Novel.CreateDefault() with
             {
                 Id = 984001 + index,
                 Title = "Batch novel " + index,
-                User = UserInfo.CreateDefault() with { Id = userId, Name = "Fixture author" },
-                ThumbnailUrls = new() { Medium = ImageUri, SquareMedium = ImageUri, Large = ImageUri }
+                User = User.CreateDefault() with { Id = userId, Name = "Fixture author" },
+                ImageUrls = new() { Medium = ImageUri, SquareMedium = ImageUri, Large = ImageUri }
             }
             : Illustration.CreateDefault() with
             {
                 Id = 984001 + index,
                 Title = "Batch illustration " + index,
-                Type = IllustrationType.Illustration,
+                IllustType = IllustContentType.Illustration,
                 Width = 600,
                 Height = 400,
                 PageCount = 1,
                 Visible = true,
                 SanityLevel = 2,
-                User = UserInfo.CreateDefault() with { Id = userId, Name = "Fixture author" },
-                ThumbnailUrls = new() { Medium = ImageUri, SquareMedium = ImageUri, Large = ImageUri },
+                User = User.CreateDefault() with { Id = userId, Name = "Fixture author" },
+                ImageUrls = new() { Medium = ImageUri, SquareMedium = ImageUri, Large = ImageUri },
                 MetaSinglePage = new() { OriginalImageUrl = ImageUri }
             };
     }

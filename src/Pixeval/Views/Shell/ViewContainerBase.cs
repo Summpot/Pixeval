@@ -39,16 +39,16 @@ public abstract class ViewContainerBase : ContentControl
             DefaultButton = ContentDialogButton.Primary
         }, token);
 
-    public Task<ContentDialogResult> CreateAcknowledgementAsync(string title, object? content) =>
+    public Task<ContentDialogResult> CreateAcknowledgementAsync(string title, object? content, CancellationToken token = default) =>
         ShowContentDialogAsync(new()
         {
             Title = title,
             Content = content,
             PrimaryButtonText = Strings.ContentDialogOkButtonContent(),
             DefaultButton = ContentDialogButton.Primary
-        });
+        }, token);
 
-    public Task<ContentDialogResult> CreateAcknowledgementTaskAsync(string title, Func<ContentDialog, Task> updateAsync)
+    public Task<ContentDialogResult> CreateAcknowledgementTaskAsync(string title, Func<ContentDialog, Task> updateAsync, CancellationToken token = default)
     {
         var contentDialog = new ContentDialog
         {
@@ -61,7 +61,7 @@ public abstract class ViewContainerBase : ContentControl
             DefaultButton = ContentDialogButton.Primary
         };
         _ = updateAsync(contentDialog);
-        return ShowContentDialogAsync(contentDialog);
+        return ShowContentDialogAsync(contentDialog, token);
     }
 
     public void ShowNotification(INotification notification)

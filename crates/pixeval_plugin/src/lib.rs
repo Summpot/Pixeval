@@ -282,5 +282,197 @@ mod tests {
         assert!(!direct_file.exists());
         assert!(!ext_dir.join("MyPlugin").exists());
     }
+
+    fn create_test_tempdir(prefix: &str) -> tempfile::TempDir {
+        let repo_tmp = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .and_then(|p| p.parent())
+            .map(|p| p.join("target").join("tmp"))
+            .unwrap_or_else(std::env::temp_dir);
+        let _ = std::fs::create_dir_all(&repo_tmp);
+        tempfile::Builder::new()
+            .prefix(prefix)
+            .tempdir_in(&repo_tmp)
+            .unwrap_or_else(|_| tempfile::Builder::new().prefix(prefix).tempdir().unwrap())
+    }
+
+    fn create_synthetic_pe32_host_stub(label: &str) -> Vec<u8> {
+        let mut pe = vec![0u8; 1024];
+        pe[0] = b'M';
+        pe[1] = b'Z';
+        pe[0x3C..0x40].copy_from_slice(&0x40u32.to_le_bytes());
+
+        pe[0x40..0x44].copy_from_slice(b"PE\0\0");
+        pe[0x44..0x46].copy_from_slice(&0x014Cu16.to_le_bytes());
+        pe[0x46..0x48].copy_from_slice(&1u16.to_le_bytes());
+        pe[0x54..0x56].copy_from_slice(&0xE0u16.to_le_bytes());
+        pe[0x56..0x58].copy_from_slice(&0x2000u16.to_le_bytes());
+
+        pe[0x58..0x5A].copy_from_slice(&0x010Bu16.to_le_bytes());
+        pe[0x78..0x7C].copy_from_slice(&0x1000u32.to_le_bytes());
+        pe[0x7C..0x80].copy_from_slice(&0x0200u32.to_le_bytes());
+        pe[0x90..0x94].copy_from_slice(&0x2000u32.to_le_bytes());
+        pe[0x94..0x98].copy_from_slice(&0x0200u32.to_le_bytes());
+        pe[0xB4..0xB8].copy_from_slice(&16u32.to_le_bytes());
+        pe[0xB8..0xBC].copy_from_slice(&0x1000u32.to_le_bytes());
+        pe[0xBC..0xC0].copy_from_slice(&0x0100u32.to_le_bytes());
+
+        pe[0x138..0x140].copy_from_slice(b".edata\0\0");
+        pe[0x140..0x144].copy_from_slice(&0x0100u32.to_le_bytes());
+        pe[0x144..0x148].copy_from_slice(&0x1000u32.to_le_bytes());
+        pe[0x148..0x14C].copy_from_slice(&0x0200u32.to_le_bytes());
+        pe[0x14C..0x150].copy_from_slice(&0x0200u32.to_le_bytes());
+        pe[0x15C..0x160].copy_from_slice(&0x40000040u32.to_le_bytes());
+
+        pe[0x210..0x214].copy_from_slice(&1u32.to_le_bytes());
+        pe[0x214..0x218].copy_from_slice(&1u32.to_le_bytes());
+        pe[0x218..0x21C].copy_from_slice(&1u32.to_le_bytes());
+        pe[0x21C..0x220].copy_from_slice(&0x1028u32.to_le_bytes());
+        pe[0x220..0x224].copy_from_slice(&0x102Cu32.to_le_bytes());
+        pe[0x224..0x228].copy_from_slice(&0x1030u32.to_le_bytes());
+        pe[0x228..0x22C].copy_from_slice(&0x1100u32.to_le_bytes());
+        pe[0x22C..0x230].copy_from_slice(&0x1034u32.to_le_bytes());
+        pe[0x230..0x232].copy_from_slice(&0u16.to_le_bytes());
+        let export_name = b"GetExtensionsHost\0";
+        pe[0x234..0x234 + export_name.len()].copy_from_slice(export_name);
+        let label_bytes = label.as_bytes();
+        let copy_len = label_bytes.len().min(pe.len() - 0x260);
+        pe[0x260..0x260 + copy_len].copy_from_slice(&label_bytes[..copy_len]);
+        pe
+    }
+
+    #[test]
+    fn test_zip_duplicate_target_returns_already_exists_and_preserves_sentinels() {
+        use std::io::Write;
+        use zip::write::SimpleFileOptions;
+        use zip::ZipWriter;
+
+        let temp_dir = create_test_tempdir("test_zip_dup_");
+        let ext_dir = temp_dir.path().join("extensions");
+        fs::create_dir_all(&ext_dir).unwrap();
+        let sources_dir = temp_dir.path().join("sources");
+        fs::create_dir_all(&sources_dir).unwrap();
+
+        let ext = crate::binary::native_library_extension();
+        let host_stub = create_synthetic_pe32_host_stub("dup-test");
+        assert!(crate::binary::has_extension_entry_point(&host_stub));
+
+        // 1. Single top-level directory archive conflict
+        let top_dir = ext_dir.join("dup-top");
+        fs::create_dir_all(&top_dir).unwrap();
+        let top_sentinel = top_dir.join("existing.txt");
+        fs::write(&top_sentinel, b"keep-top").unwrap();
+        let top_zip = sources_dir.join("dup-top.zip");
+        {
+            let file = fs::File::create(&top_zip).unwrap();
+            let mut writer = ZipWriter::new(file);
+            let opts = SimpleFileOptions::default();
+            writer.start_file(format!("dup-top/host.{ext}"), opts).unwrap();
+            writer.write_all(&host_stub).unwrap();
+            writer.start_file("dup-top/existing.txt", opts).unwrap();
+            writer.write_all(b"overwrite-top").unwrap();
+            writer.finish().unwrap();
+        }
+        let err_top = crate::installer::verify_and_install_plugin(
+            &top_zip.to_string_lossy(),
+            &ext_dir.to_string_lossy(),
+        )
+        .unwrap_err();
+        assert!(matches!(err_top, PluginError::AlreadyExists { .. }));
+        assert_eq!(fs::read_to_string(&top_sentinel).unwrap(), "keep-top");
+        assert!(!top_dir.join(format!("host.{ext}")).exists());
+
+        // 2. Flat archive conflict (uses archive stem directory)
+        let flat_dir = ext_dir.join("dup-flat");
+        fs::create_dir_all(&flat_dir).unwrap();
+        let flat_sentinel = flat_dir.join("existing.txt");
+        fs::write(&flat_sentinel, b"keep-flat").unwrap();
+        let flat_zip = sources_dir.join("dup-flat.zip");
+        {
+            let file = fs::File::create(&flat_zip).unwrap();
+            let mut writer = ZipWriter::new(file);
+            let opts = SimpleFileOptions::default();
+            writer.start_file(format!("host.{ext}"), opts).unwrap();
+            writer.write_all(&host_stub).unwrap();
+            writer.start_file("existing.txt", opts).unwrap();
+            writer.write_all(b"overwrite-flat").unwrap();
+            writer.finish().unwrap();
+        }
+        let err_flat = crate::installer::verify_and_install_plugin(
+            &flat_zip.to_string_lossy(),
+            &ext_dir.to_string_lossy(),
+        )
+        .unwrap_err();
+        assert!(matches!(err_flat, PluginError::AlreadyExists { .. }));
+        assert_eq!(fs::read_to_string(&flat_sentinel).unwrap(), "keep-flat");
+        assert!(!flat_dir.join(format!("host.{ext}")).exists());
+    }
+
+    #[test]
+    fn test_zip_mid_extraction_failure_cleans_up_partial_directory() {
+        use std::io::Write;
+        use zip::write::SimpleFileOptions;
+        use zip::{CompressionMethod, ZipWriter};
+
+        let temp_dir = create_test_tempdir("test_zip_partial_");
+        let ext_dir = temp_dir.path().join("extensions");
+        fs::create_dir_all(&ext_dir).unwrap();
+        let sources_dir = temp_dir.path().join("sources");
+        fs::create_dir_all(&sources_dir).unwrap();
+
+        let ext = crate::binary::native_library_extension();
+        let host_stub = create_synthetic_pe32_host_stub("partial");
+        let marker = b"CORRUPT_PAYLOAD_MARKER_BYTES_0123456789";
+
+        let partial_zip = sources_dir.join("partial.zip");
+        let mut raw_zip = Vec::new();
+        {
+            let cursor = std::io::Cursor::new(&mut raw_zip);
+            let mut writer = ZipWriter::new(cursor);
+            let stored = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
+            writer.start_file(format!("partial/host.{ext}"), stored).unwrap();
+            writer.write_all(&host_stub).unwrap();
+            writer.start_file("partial/payload.bin", stored).unwrap();
+            writer.write_all(marker).unwrap();
+            writer.finish().unwrap();
+        }
+        let pos = raw_zip
+            .windows(marker.len())
+            .position(|w| w == marker)
+            .expect("stored marker must exist");
+        raw_zip[pos] = b'X';
+        fs::write(&partial_zip, &raw_zip).unwrap();
+
+        let err = crate::installer::verify_and_install_plugin(
+            &partial_zip.to_string_lossy(),
+            &ext_dir.to_string_lossy(),
+        )
+        .unwrap_err();
+        assert!(matches!(err, PluginError::Io { .. }));
+        assert!(!ext_dir.join("partial").exists());
+    }
+
+    #[test]
+    fn test_standalone_library_duplicate_returns_already_exists() {
+        let temp_dir = create_test_tempdir("test_standalone_dup_");
+        let ext_dir = temp_dir.path().join("extensions");
+        fs::create_dir_all(&ext_dir).unwrap();
+        let sources_dir = temp_dir.path().join("sources");
+        fs::create_dir_all(&sources_dir).unwrap();
+
+        let ext = crate::binary::native_library_extension();
+        let dest = ext_dir.join(format!("dup.{ext}"));
+        fs::write(&dest, b"original-sentinel").unwrap();
+        let src = sources_dir.join(format!("dup.{ext}"));
+        fs::write(&src, create_synthetic_pe32_host_stub("dup-standalone")).unwrap();
+
+        let err = crate::installer::verify_and_install_plugin(
+            &src.to_string_lossy(),
+            &ext_dir.to_string_lossy(),
+        )
+        .unwrap_err();
+        assert!(matches!(err, PluginError::AlreadyExists { .. }));
+        assert_eq!(fs::read_to_string(&dest).unwrap(), "original-sentinel");
+    }
 }
 

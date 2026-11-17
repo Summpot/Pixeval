@@ -60,6 +60,12 @@ fn install_standalone_library(
         })?;
 
     let dest_path = extensions_dir.join(file_name);
+    if dest_path.exists() {
+        return Err(PluginError::AlreadyExists {
+            path: dest_path.to_string_lossy().to_string(),
+        });
+    }
+
     fs::copy(src_path, &dest_path).map_err(|e| PluginError::Io {
         message: format!(
             "Failed to copy {} to {}: {e}",
