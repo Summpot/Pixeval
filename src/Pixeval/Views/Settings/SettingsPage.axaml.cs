@@ -2,6 +2,7 @@
 // Licensed under the GPL-3.0 License.
 
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -52,8 +53,8 @@ public partial class SettingsPage : NavigationPage
 
     public static Control CreateReleaseNotes(AppReleaseModel? release) => new MarkdownBox { Markdown = release?.ReleaseNote ?? I18NManager.GetResource(SettingsMainViewResources.ReleaseNoteDialog.Empty) };
 
-    public static async Task<Control> GetReleaseNotesAsync()
-    {
-        return CreateReleaseNotes(await AppInfo.AppVersion.GetCurrentAppReleaseModelAsync());
-    }
+    public static Task<Control> GetReleaseNotesAsync() => GetReleaseNotesAsync(CancellationToken.None);
+
+    internal static async Task<Control> GetReleaseNotesAsync(CancellationToken token) =>
+        CreateReleaseNotes(await AppInfo.AppVersion.GetCurrentAppReleaseModelAsync(token));
 }
