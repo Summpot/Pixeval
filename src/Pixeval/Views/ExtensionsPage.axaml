@@ -1,4 +1,4 @@
-﻿<views:IconContentPage
+<views:IconContentPage
     x:Class="Pixeval.Views.ExtensionsPage"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -38,8 +38,10 @@
             IsDynamicOverflowEnabled="True"
             ItemWidthRight="320">
             <CommandBarButton
+                x:Name="AddExtensionsButton"
                 Click="AddExtensionsOnClick"
                 Icon="{markup:SymbolIcon PlugConnectedAdd}"
+                IsEnabled="{Binding !$parent[views:ExtensionsPage].IsInstallingExtensions}"
                 Label="{I18N {x:Static pixeval:ExtensionsPageResources+AddExtensionsButton.Label}}" />
             <CommandBarButton
                 Click="OpenExtensionsOnClick"

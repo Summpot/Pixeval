@@ -41,6 +41,8 @@ public sealed class ExtensionService : IDisposable
 
     public static string CurrentVersion { get; } = ExtensionsHostStatics.CurrentSdkVersion.ToString();
 
+    internal string ExpectedSdkVersion { get; set; } = CurrentVersion;
+
     public static string? NativeLibraryExtension
     {
         get
@@ -135,16 +137,12 @@ public sealed class ExtensionService : IDisposable
         ProcessPendingUninstalls(pendingExtensionUninstallTargets, logger);
 
         foreach (var host in EnumerateLocalExtensionHosts(AppInfo.ExtensionsFolder))
-        {
-            var result = TryLoadHostWithResult(
+            _ = TryLoadHostWithResult(
                 host.LibraryPath,
                 logger,
                 out _,
                 out _,
                 host.UninstallTargetRelativePath);
-            if (result is ExtensionHostLoadResult.OutdatedSdk)
-                _ = _outdatedExtensionHostUninstallTargets.Add(host.UninstallTargetRelativePath);
-        }
 
         HostModels.CollectionChanged += (s, _) =>
         {
@@ -273,9 +271,71 @@ public sealed class ExtensionService : IDisposable
             }
             var rcw = (IExtensionsHost) instance;
 
-            if (rcw.SdkVersion != CurrentVersion)
+            return TryLoadHostCore(
+                rcw,
+                path,
+                logger,
+                safeHandle,
+                uninstallTargetRelativePath,
+                out model,
+                out outdatedVersion,
+                out libraryHandleTransferredToModel);
+        }
+        catch
+        {
+            return libraryHandle == IntPtr.Zero
+                ? ExtensionHostLoadResult.NativeLibraryLoadFailed
+                : ExtensionHostLoadResult.InitializationFailed;
+        }
+        finally
+        {
+            if (!libraryHandleTransferredToModel && !libraryReferencedByWrapper)
+                safeHandle?.Dispose();
+        }
+    }
+
+    internal ExtensionHostLoadResult TryLoadHostInstanceWithResult(
+        IExtensionsHost host,
+        string path,
+        ILogger logger,
+        out ExtensionsHostModel? model,
+        out string? outdatedVersion,
+        string? uninstallTargetRelativePath = null)
+    {
+        uninstallTargetRelativePath ??=
+            TryGetUninstallTargetRelativePath(path, out var target) ? target : "";
+        return TryLoadHostCore(
+            host,
+            path,
+            logger,
+            safeHandle: null,
+            uninstallTargetRelativePath,
+            out model,
+            out outdatedVersion,
+            out _);
+    }
+
+    private ExtensionHostLoadResult TryLoadHostCore(
+        IExtensionsHost rcw,
+        string path,
+        ILogger logger,
+        NativeLibrarySafeHandle? safeHandle,
+        string uninstallTargetRelativePath,
+        out ExtensionsHostModel? model,
+        out string? outdatedVersion,
+        out bool libraryHandleTransferredToModel)
+    {
+        model = null;
+        outdatedVersion = null;
+        libraryHandleTransferredToModel = false;
+
+        try
+        {
+            if (rcw.SdkVersion != ExpectedSdkVersion)
             {
                 outdatedVersion = rcw.SdkVersion;
+                if (uninstallTargetRelativePath.Length is not 0)
+                    _ = _outdatedExtensionHostUninstallTargets.Add(uninstallTargetRelativePath);
                 return ExtensionHostLoadResult.OutdatedSdk;
             }
 
@@ -291,17 +351,10 @@ public sealed class ExtensionService : IDisposable
         }
         catch
         {
-            return libraryHandle == IntPtr.Zero
-                ? ExtensionHostLoadResult.NativeLibraryLoadFailed
-                : ExtensionHostLoadResult.InitializationFailed;
-        }
-        finally
-        {
-            if (!libraryHandleTransferredToModel && !libraryReferencedByWrapper)
-                safeHandle?.Dispose();
+            return ExtensionHostLoadResult.InitializationFailed;
         }
 
-        var loadedModel = model!;
+        var loadedModel = model;
         try
         {
             LoadExtensions(loadedModel);
