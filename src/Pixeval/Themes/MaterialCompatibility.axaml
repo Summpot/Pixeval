@@ -1,6 +1,6 @@
-﻿<Styles xmlns="https://github.com/avaloniaui" xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia">
+<Styles xmlns="https://github.com/avaloniaui" xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia">
     <!--
-        Mixed-theme compatibility verified against Material3Expressive 859a69e5 and Avalonia 12.1.5.
+        Mixed-theme compatibility verified against Material3Expressive 859a69e5 and Avalonia 12.1.6.
         MaterialCompatibilityTest and ColorPickerThemeTest cover the retained rules.
         Keep Pixeval-specific design choices in Controls.axaml or the owning control.
     -->
@@ -39,5 +39,17 @@
     -->
     <Style Selector="RadioButton#RgbRadioButton, RadioButton#HsvRadioButton">
         <Setter Property="Padding" Value="8,0" />
+    </Style>
+
+    <!--
+        M3E Tooltip.axaml sets ToolTip.ShouldUseOverlayLayer="True" on :is(Control), while
+        Avalonia.Controls.ToolTip's ControlTheme lacks IsHitTestVisible="False".
+        When an open ToolTip overlaps a click target in PopupOverlayLayer, LeftButtonDown hits ToolTip,
+        triggers ToolTipService.ClearTip() -> OverlayPopupHost.Hide(), and Pointer.OnCaptureDetached
+        transfers capture to PopupOverlayLayer, dropping the click.
+        Targets Avalonia.Controls.ToolTip only (not m3:RichTooltip); revisit when upstream sets IsHitTestVisible="False" on plain ToolTip.
+    -->
+    <Style Selector="ToolTip">
+        <Setter Property="IsHitTestVisible" Value="False" />
     </Style>
 </Styles>
