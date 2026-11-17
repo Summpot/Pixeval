@@ -1161,3 +1161,26 @@ Native AOT 以 `dotnet publish src/Pixeval.Desktop/Pixeval.Desktop.csproj -c Rel
 XAML Styler、C# whitespace、UTF-8 无 BOM/CRLF、XAML 解析、文档链接、diff 和子模块检查通过，见 `static-validation.json`、`final-source-comparison.json`、`final-state.json`。本批仅追加此条记录，主计划与用例只同步新子项/契约；宿主用法、清单和性能基准未变。P07/P08/P15 父项仍未勾选，P16.02 保持待验收。
 
 边界：已发送的远程收藏写入不能撤回；这里验证停止后续发送及本地旧结果隔离。账号 AI 设置仍各窗口独立缓存，没有全局写入广播/串行；其 A→B→A 保护来自代码审查，未冒充额外用例。真实服务权限、原生 OAuth/IME、系统焦点/读屏/剪贴板/浏览器/文件能力、触摸/DPI/GPU、其他平台及完整性能矩阵待验收。下一轮优先依据 WorkCards 的输入派发/弹层捕获证据定位失败，保持原单次点击和断言；之后可选 P08.03 批量保存的选择快照与入队交接，或处理 P16.02 的上游容器问题。继续后台验证，不自动启用 computer use。
+
+## 2026-11-18 协调批次：兼容 Tooltip、扩展安装与近 MAX_PATH、设置维护与批量保存/浏览器
+
+起点 `933c47c2`（`feat/material3expressive-migration`），工作区干净（保留未跟踪 `.gradle/` 与 `build/`）。按分工实施并集成经独立审查的 6 个代码提交，未推送、对外发布、启用 computer use 或运行桌面/AOT EXE。
+
+| 功能单元 / 步骤 | 本地提交 | 完成范围 |
+| --- | --- | --- |
+| 扩展安装与过期跟踪，P05.03a | `85e11c84` | `ExtensionsPage` / `ExtensionService` 待选锁、离页/关窗取消与重加载隔离、单文件与 ZIP 边界、部分目录清理、固定 C++ 安装持久化及运行期过期警告/重启启动删除 |
+| 用户资料令牌化，P11.01b | `960061b1` | `UserBasicInfoPresenter` 次要文本前景色迁移至 `OnSurfaceVariant` 动态资源 |
+| 设置外层布局与维护，P06.01a、P06.05a | `8644337b` | `SettingsMainView` / `SettingsSubView` / `SettingsPage` 浅深宽窄导航、`SettingsSubView` 垂直分组/PageHeader 布局、重置/YAML 导出导入/历史与缓存清理、受控 `VersioningTestSeam` 更新流及 `UserBasicInfoPresenter` 主题对比度回归 |
+| 批量保存与浏览器动作，P08.03d | `5bd63e04` | `WorkContainer` `SaveAll` / `OpenAllInBrowser` 选中快照、确认阈值与焦点恢复、屏蔽/不可保存跳过、离页/关闭/换源取消与账号隔离、`NovelItem` 次要文本前景色 `OnSurfaceVariant` 令牌化 |
+| Overlay Tooltip 兼容规则，P01.04a | `a0391c3a` | `MaterialCompatibility.axaml` 显式设置 `ToolTip { IsHitTestVisible=False }` 消除 `OverlayLayer` Tooltip 吞点击与 `PopupOverlayLayer` 捕获丢失 |
+| 近 `MAX_PATH` 原生加载兼容，P05.03a 补强 | `902b2f59` | `ExtensionService.TryLoadHostWithResult` 在 Windows 仅向 `NativeLibrary.TryLoad` 传入 `\\?\` / `\\?\UNC\` 路径以规避 `<260` 字符目录 `LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR` 失败，保持 `HostLibraryPath`、`rcw.Initialize` 与卸载相对目标无前缀，并新增 254 / >260 字符回归 |
+
+证据根目录：`artifacts/m3e/2026-11-18-batch-0005/`。SDK `11.0.100`、runtime `.NET 11.0.0`、Avalonia `12.1.6`、SkiaSharp `4.154.0`；全部 5 个子模块保持起点版本不变（AnimatedControls `28d53f4c`、AutoSettingsPage `37e66864`、Imouto `72dc21aa`、Mako `64a581bc`、M3E `859a69e5`）。使用 `./scripts/build-m3e-extension-fixture.ps1 -OutputDirectory artifacts/m3e/2026-11-18-batch-0005/native-fixture -Architecture x64` 从上游 revision `20c900a76cb427ad1dac38ed3f64463be2fd496b` 构建 x64 固定 C++ DLL `Pixeval.Extensions.CppDemo.dll`，SHA256 `6B3E30FB15A66D9F0D57F9FB5149EEECAC62FA1BC84C8A3FEFCC531B5FD642AB`（`native-fixture/fixture.json`）。
+
+关键诊断与基线对照：基线 `Material*` 与 `PageContractTests.WorkCards` 混跑（`baseline/Pixeval.Tests_net11.0_x64.trx`）为 52/53 通过，唯一失败为 `MaterialDialogTest.LongContentAndActionsFitAndRemainOperable (True,360)` 的跨线程 `DefaultRenderLoop.Add`（`HeadlessUnitTestSession.StartNew` 与 `UiTestSession` 同进程生命周期竞争，该用例单独重跑 4/4 通过），因此最终 Run A 与 Run B 分两次独立 `Pixeval.Tests.dll` 进程执行。`WorkCards` 历史 `PopupOverlayLayer` 根因由基线 `pointer-selection-events.txt` 实证：M3E `Tooltip.axaml` 为普通 `ToolTip` 设置 `ShouldUseOverlayLayer="True"`，点击中途悬停打开 Tooltip（`tooltip=False->True`）并在 `ToolTipService.ClearTip()` 关闭浮层时将指针捕获转移至 `PopupOverlayLayer`；`a0391c3a` 未改子模块或卡片业务即消除该缺陷。修复前的首轮 Run B（70/71）在 `253`–`259` 字符产物路径下捕获 `RuntimeOutdatedNativeExtensionInstallIsTrackedAndDeletedOnRestart` 失败，进而定位 Windows `LoadLibraryExW` + `LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR` 拼接依赖库超 `MAX_PATH` 导致 `NativeLibraryLoadFailed` 并由 `902b2f59` 解决。
+
+最终集成构建与分离验证（基于 `902b2f59`，显式传入 `PIXEVAL_TEST_EXTENSION_FIXTURE`）：`Pixeval.Desktop` Debug 6 警告/0 错误（`verify/desktop-debug-build.log`），`Pixeval.Tests` Release 202 警告/0 错误（`verify/tests-release-build.log`）。
+- **Run A**（`TestCategory!=UI`）：**76/76 通过、0 失败、0 跳过**（耗时 `31s 449ms`，TRX `verify/run-a/Pixeval.Tests_net11.0_x64.trx`），覆盖 `Material*`（52：含 `MaterialCompatibilityTest` 4/4）、`FloatingCommandBarTest`（2）、`ExtensionServiceTest`（1）、`NativeExtensionLifetimeTest`（1）、`ExtensionSettingsPersistenceTest`（6）、`ExtensionDateSettingTest`（1）、`NestedSettingsTest`（8）、`LegacyAppSettingsMigrationTest`（2）、`NetworkSettingsResilienceTest`（1）、`I18NResilienceTest`（1）、`UiArchitectureTests`（1）。
+- **Run B**（`TestCategory=UI`）：**72/72 通过、0 失败、0 跳过**（耗时 `7m 10s 741ms`，TRX `verify/run-b/Pixeval.Tests_net11.0_x64.trx`），覆盖 `ExtensionInstallLifecycleTests`（13/13）、`WorkBatchActionsTests`（14/14）、`WorkBatchBookmarkTests`（27/27）、`SettingsMaintenanceTests`（6/6）、`ProductionShellTests`（7/7）、`PageContractTests`（5/5：`WorkCards`、`WorkSelection`、`ExtensionManagement`、`NativeExtension`、`UserDetails`）。
+
+边界与未覆盖：本批执行定向相邻验证并同步主计划子项 `P01.04a`、`P05.03a`、`P06.01a`、`P06.05a`、`P08.03d`、`P11.01b`、`§10.1` 与验收用例表；未在此次重复整库其余测试或 Native AOT 发布。`P01.04`、`P05.03`、`P06.01`、`P06.05`、`P08.03`、`P11.01` 父项仍不勾选；原生文件选择器、资源管理器、外链浏览器、真实 GitHub/Velopack 更新安装重启、真实 Pixiv 服务与完整应用重启、IME/读屏/触摸/DPI 及其他平台继续保持待验收。
