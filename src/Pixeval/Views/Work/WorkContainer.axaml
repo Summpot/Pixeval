@@ -98,15 +98,29 @@
                         </CommandBarButton.IsEnabled>
                     </CommandBarButton>
                     <CommandBarButton
+                        x:Name="SaveAllButton"
                         Click="SaveAllButton_OnClicked"
                         Icon="{markup:SymbolIcon Save}"
-                        IsEnabled="{Binding !!SelectedEntries.Count}"
-                        Label="{I18N {x:Static local:EntryItemResources.Save}}" />
+                        Label="{I18N {x:Static local:EntryItemResources.Save}}">
+                        <CommandBarButton.IsEnabled>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="!!SelectedEntries.Count" />
+                                <Binding Converter="{x:Static BoolConverters.Not}" Path="$parent[work:WorkContainer].IsSaveBatchPending" />
+                            </MultiBinding>
+                        </CommandBarButton.IsEnabled>
+                    </CommandBarButton>
                     <CommandBarButton
+                        x:Name="OpenAllInBrowserButton"
                         Click="OpenAllInBrowserButton_OnClicked"
                         Icon="{markup:SymbolIcon GlobeArrowUp}"
-                        IsEnabled="{Binding !!SelectedEntries.Count}"
-                        Label="{I18N {x:Static local:EntryItemResources.OpenInWebBrowser}}" />
+                        Label="{I18N {x:Static local:EntryItemResources.OpenInWebBrowser}}">
+                        <CommandBarButton.IsEnabled>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="!!SelectedEntries.Count" />
+                                <Binding Converter="{x:Static BoolConverters.Not}" Path="$parent[work:WorkContainer].IsOpenInBrowserBatchPending" />
+                            </MultiBinding>
+                        </CommandBarButton.IsEnabled>
+                    </CommandBarButton>
                 </CommandBar>
             </Panel>
         </DockPanel>

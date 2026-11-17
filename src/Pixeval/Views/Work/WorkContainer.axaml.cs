@@ -23,6 +23,7 @@ using Pixeval.Collections;
 using Pixeval.Controls;
 using Pixeval.Filters.Analysis;
 using Pixeval.I18N;
+using Pixeval.Models.Blocking;
 using Pixeval.Models.Filters;
 using Pixeval.Models.Options;
 using Pixeval.Utilities;
@@ -41,18 +42,47 @@ public partial class WorkContainer : UserControl
     private int _filterCompletionSourceCount = -1;
     private IReadOnlyList<FilterCompletionDefinition> _tagValueCompletions = [];
     private IReadOnlyList<FilterCompletionDefinition> _authorValueCompletions = [];
-    private CancellationTokenSource? _bookmarkLifetime;
-    private object? _bookmarkBatch;
-    private MakoClient? _bookmarkClient;
-    private EventHandler<MakoClient, TokenResponse?>? _bookmarkAccountObserver;
-    private long? _bookmarkAccountId;
-    private BookmarkAccountState? _bookmarkAccountState;
-    private long _bookmarkLifetimeAccountEpoch;
+    private readonly BatchChannelState _bookmarkChannel;
+    private readonly BatchChannelState _saveChannel;
+    private readonly BatchChannelState _openInBrowserChannel;
+    private readonly BatchChannelState[] _batchChannels;
+    private MakoClient? _accountClient;
+    private EventHandler<MakoClient, TokenResponse?>? _accountObserver;
+    private AccountObserverState? _accountState;
 
-    private sealed class BookmarkAccountState(long accountId)
+    private sealed class AccountObserverState(long accountId)
     {
         public long AccountId = accountId;
         public long Epoch;
+    }
+
+    private sealed class BatchChannelState(Action<bool> setPending)
+    {
+        public CancellationTokenSource? Lifetime;
+        public object? Batch;
+        public long? AccountId;
+        public long AccountEpoch;
+
+        public void Cancel()
+        {
+            Lifetime?.Cancel();
+            Lifetime?.Dispose();
+            Lifetime = null;
+            Batch = null;
+            setPending(false);
+        }
+
+        public CancellationToken AcquireToken(MakoClient? client, AccountObserverState? accountState)
+        {
+            var accountEpoch = accountState is { } state ? Volatile.Read(ref state.Epoch) : 0;
+            if (AccountId != client?.Me?.Id || AccountEpoch != accountEpoch)
+            {
+                Cancel();
+                AccountId = client?.Me?.Id;
+                AccountEpoch = accountEpoch;
+            }
+            return (Lifetime ??= new()).Token;
+        }
     }
 
     public static readonly DirectProperty<WorkContainer, bool> IsBookmarkBatchPendingProperty =
@@ -62,6 +92,24 @@ public partial class WorkContainer : UserControl
     {
         get;
         private set => SetAndRaise(IsBookmarkBatchPendingProperty, ref field, value);
+    }
+
+    public static readonly DirectProperty<WorkContainer, bool> IsSaveBatchPendingProperty =
+        AvaloniaProperty.RegisterDirect<WorkContainer, bool>(nameof(IsSaveBatchPending), o => o.IsSaveBatchPending);
+
+    public bool IsSaveBatchPending
+    {
+        get;
+        private set => SetAndRaise(IsSaveBatchPendingProperty, ref field, value);
+    }
+
+    public static readonly DirectProperty<WorkContainer, bool> IsOpenInBrowserBatchPendingProperty =
+        AvaloniaProperty.RegisterDirect<WorkContainer, bool>(nameof(IsOpenInBrowserBatchPending), o => o.IsOpenInBrowserBatchPending);
+
+    public bool IsOpenInBrowserBatchPending
+    {
+        get;
+        private set => SetAndRaise(IsOpenInBrowserBatchPendingProperty, ref field, value);
     }
 
     public static readonly DirectProperty<WorkContainer, bool> IsRefreshEnabledProperty = AvaloniaProperty.RegisterDirect<WorkContainer, bool>(
@@ -118,6 +166,10 @@ public partial class WorkContainer : UserControl
 
     public WorkContainer()
     {
+        _bookmarkChannel = new(value => IsBookmarkBatchPending = value);
+        _saveChannel = new(value => IsSaveBatchPending = value);
+        _openInBrowserChannel = new(value => IsOpenInBrowserBatchPending = value);
+        _batchChannels = [_bookmarkChannel, _saveChannel, _openInBrowserChannel];
         InitializeComponent();
 
         CommandBarElements.CollectionChanged += (_, e) =>
@@ -205,9 +257,9 @@ public partial class WorkContainer : UserControl
             return;
 
         var token = BookmarkToken;
-        var accountId = _bookmarkAccountId;
-        var accountEpoch = _bookmarkLifetimeAccountEpoch;
-        var accountState = _bookmarkAccountState;
+        var accountId = _bookmarkChannel.AccountId;
+        var accountEpoch = _bookmarkChannel.AccountEpoch;
+        var accountState = _accountState;
         IWorkViewModel[] targets = target is null && DataContext is IOperableViewViewModel viewModel
             ? [.. viewModel.SelectedEntries]
             : [];
@@ -222,41 +274,43 @@ public partial class WorkContainer : UserControl
             id,
             async e =>
             {
-                if (!IsCurrentBookmark(token, accountId, accountEpoch, accountState))
+                if (!IsCurrent(token, accountId, accountEpoch, accountState))
                     return;
                 if (target is null)
                     await AddBatchToBookmarkAsync(targets, e, token);
                 else
                 {
                     await target.AddToBookmarkCommand.ExecuteAsync((e.Tags, e.IsPrivate, this));
-                    if (IsCurrentBookmark(token, accountId, accountEpoch, accountState) && target.LastBookmarkSucceeded)
+                    if (IsCurrent(token, accountId, accountEpoch, accountState) && target.LastBookmarkSucceeded)
                         TopLevel.GetTopLevel(this)?.ViewContainer?.ShowSuccess(I18NManager.GetResource(MiscResources.AddedToBookmark));
                 }
             },
             PlacementMode.Bottom, token);
     }
 
-    private CancellationToken BookmarkToken
-    {
-        get
-        {
-            // A token event can arrive from the OAuth worker. Catch an account
-            // change here as well, before accepting another UI action.
-            var accountEpoch = _bookmarkAccountState is { } state ? Volatile.Read(ref state.Epoch) : 0;
-            if (_bookmarkAccountId != _bookmarkClient?.Me?.Id || _bookmarkLifetimeAccountEpoch != accountEpoch)
-            {
-                CancelBookmark();
-                _bookmarkAccountId = _bookmarkClient?.Me?.Id;
-                _bookmarkLifetimeAccountEpoch = accountEpoch;
-            }
-            return (_bookmarkLifetime ??= new()).Token;
-        }
-    }
+    private CancellationToken BookmarkToken => _bookmarkChannel.AcquireToken(_accountClient, _accountState);
 
-    private bool IsCurrentBookmark(CancellationToken token, long? accountId, long accountEpoch, BookmarkAccountState? accountState) =>
-        !token.IsCancellationRequested && _bookmarkClient is { } client && client.Me?.Id == accountId
-        && accountState is { } state && ReferenceEquals(_bookmarkAccountState, state)
+    private bool IsCurrent(CancellationToken token, long? accountId, long accountEpoch, AccountObserverState? accountState) =>
+        !token.IsCancellationRequested && _accountClient is { } client && client.Me?.Id == accountId
+        && accountState is { } state && ReferenceEquals(_accountState, state)
         && Volatile.Read(ref state.Epoch) == accountEpoch;
+
+    private void RestoreBatchFocus(CommandBarButton button)
+    {
+        if (!IsLoaded)
+            return;
+
+        if (button.IsEffectivelyVisible && button.IsEffectivelyEnabled)
+        {
+            button.Focus();
+            return;
+        }
+
+        if (SelectionToolBar.IsOpen)
+            SelectionToolBar.IsOpen = false;
+        if (SelectionToggleButton.IsEffectivelyVisible && SelectionToggleButton.IsEffectivelyEnabled)
+            SelectionToggleButton.Focus();
+    }
 
     private async Task AddBatchToBookmarkAsync(IReadOnlyList<IWorkViewModel> targets,
         (bool IsPrivate, IReadOnlyList<string>? Tags) selection, CancellationToken token)
@@ -265,10 +319,10 @@ public partial class WorkContainer : UserControl
             return;
 
         var batch = new object();
-        var accountId = _bookmarkAccountId;
-        var accountEpoch = _bookmarkLifetimeAccountEpoch;
-        var accountState = _bookmarkAccountState;
-        _bookmarkBatch = batch;
+        var accountId = _bookmarkChannel.AccountId;
+        var accountEpoch = _bookmarkChannel.AccountEpoch;
+        var accountState = _accountState;
+        _bookmarkChannel.Batch = batch;
         IsBookmarkBatchPending = true;
         var tags = selection.Tags?.ToArray();
         var restoreConfirmationFocus = false;
@@ -289,7 +343,7 @@ public partial class WorkContainer : UserControl
             {
                 // A sent write can finish, but leaving this source must not send
                 // further writes or report success in a later page lifetime.
-                if (!IsCurrentBookmark(token, accountId, accountEpoch, accountState))
+                if (!IsCurrent(token, accountId, accountEpoch, accountState))
                     return;
                 if (!target.AddToBookmarkCommand.CanExecute((tags, selection.IsPrivate, this))
                     || target.BookmarkCommand.IsRunning)
@@ -298,118 +352,195 @@ public partial class WorkContainer : UserControl
                 if (target.LastBookmarkSucceeded)
                     completed++;
             }
-            if (IsCurrentBookmark(token, accountId, accountEpoch, accountState) && completed > 0)
+            if (IsCurrent(token, accountId, accountEpoch, accountState) && completed > 0)
                 TopLevel.GetTopLevel(this)?.ViewContainer?.ShowSuccess(I18NManager.GetResource(WorkContainerResources.AddedAllToBookmarkContentFormatted, completed));
         }
         finally
         {
-            if (ReferenceEquals(_bookmarkBatch, batch))
+            if (ReferenceEquals(_bookmarkChannel.Batch, batch))
             {
-                _bookmarkBatch = null;
+                _bookmarkChannel.Batch = null;
                 IsBookmarkBatchPending = false;
-                if (restoreConfirmationFocus && !token.IsCancellationRequested && IsLoaded)
-                    (AddAllToBookmarkButton.IsEffectivelyVisible && AddAllToBookmarkButton.IsEffectivelyEnabled
-                        ? (Control) AddAllToBookmarkButton
-                        : SelectionToggleButton).Focus();
+                if (restoreConfirmationFocus && !token.IsCancellationRequested)
+                    RestoreBatchFocus(AddAllToBookmarkButton);
             }
         }
     }
 
-    private void CancelBookmark()
+    private async Task RunBatchAsync(
+        BatchChannelState channel,
+        Action<bool> setPending,
+        CommandBarButton button,
+        int confirmThresholdInclusive,
+        string confirmTitleKey,
+        string confirmContentKey,
+        Func<IWorkViewModel[], Func<bool>, Task> executeAsync)
     {
-        _bookmarkLifetime?.Cancel();
-        _bookmarkLifetime?.Dispose();
-        _bookmarkLifetime = null;
-        _bookmarkBatch = null;
-        IsBookmarkBatchPending = false;
+        if (!IsLoaded || channel.Batch is not null
+            || DataContext is not IOperableViewViewModel { SelectedEntries.Count: > 0 } viewModel)
+            return;
+
+        IWorkViewModel[] targets = [.. viewModel.SelectedEntries];
+        var token = channel.AcquireToken(_accountClient, _accountState);
+        if (token.IsCancellationRequested)
+            return;
+
+        var batch = new object();
+        var accountId = channel.AccountId;
+        var accountEpoch = channel.AccountEpoch;
+        var accountState = _accountState;
+        channel.Batch = batch;
+        setPending(true);
+        var restoreConfirmationFocus = false;
+        try
+        {
+            if (targets.Length >= confirmThresholdInclusive
+                && TopLevel.GetTopLevel(this)?.ViewContainer is { } viewContainer
+                && await viewContainer.CreateOkCancelAsync(
+                    I18NManager.GetResource(confirmTitleKey),
+                    I18NManager.GetResource(confirmContentKey),
+                    token) is not ContentDialogResult.Primary)
+            {
+                restoreConfirmationFocus = !token.IsCancellationRequested;
+                return;
+            }
+
+            if (!IsCurrent(token, accountId, accountEpoch, accountState))
+                return;
+
+            await executeAsync(targets, () => IsCurrent(token, accountId, accountEpoch, accountState));
+        }
+        finally
+        {
+            if (ReferenceEquals(channel.Batch, batch))
+            {
+                channel.Batch = null;
+                setPending(false);
+                if (restoreConfirmationFocus && !token.IsCancellationRequested)
+                    RestoreBatchFocus(button);
+            }
+        }
+    }
+
+    private void CancelAllBatches()
+    {
+        foreach (var channel in _batchChannels)
+            channel.Cancel();
     }
 
     protected override void OnDataContextChanged(EventArgs e)
     {
-        CancelBookmark();
+        CancelAllBatches();
         base.OnDataContextChanged(e);
     }
 
     protected override void OnLoaded(RoutedEventArgs e)
     {
         base.OnLoaded(e);
-        _bookmarkClient = App.AppViewModel.MakoClient;
-        _bookmarkAccountId = _bookmarkClient.Me?.Id;
-        var state = new BookmarkAccountState(_bookmarkAccountId ?? 0);
-        _bookmarkAccountState = state;
+        _accountClient = App.AppViewModel.MakoClient;
+        var accountId = _accountClient.Me?.Id;
+        var state = new AccountObserverState(accountId ?? 0);
+        _accountState = state;
+        foreach (var channel in _batchChannels)
+        {
+            channel.AccountId = accountId;
+            channel.AccountEpoch = 0;
+        }
         EventHandler<MakoClient, TokenResponse?> observer = null!;
         observer = (client, response) =>
         {
-            if (!ReferenceEquals(Volatile.Read(ref _bookmarkAccountObserver), observer))
+            if (!ReferenceEquals(Volatile.Read(ref _accountObserver), observer))
                 return;
-            var accountId = response?.User.Id ?? 0;
-            if (Interlocked.Exchange(ref state.AccountId, accountId) == accountId)
+            var newAccountId = response?.User.Id ?? 0;
+            if (Interlocked.Exchange(ref state.AccountId, newAccountId) == newAccountId)
                 return;
-            var lifetime = Volatile.Read(ref _bookmarkLifetime);
+            var bookmarkLifetime = Volatile.Read(ref _bookmarkChannel.Lifetime);
+            var saveLifetime = Volatile.Read(ref _saveChannel.Lifetime);
+            var openInBrowserLifetime = Volatile.Read(ref _openInBrowserChannel.Lifetime);
             // An already executing observer from a previous attachment only
             // advances its own state, never a newly mounted page's generation.
             Interlocked.Increment(ref state.Epoch);
             Dispatcher.UIThread.Post(() =>
             {
-                if (!ReferenceEquals(_bookmarkAccountObserver, observer))
+                if (!ReferenceEquals(_accountObserver, observer))
                     return;
                 // Do not cancel a new operation accepted after this event, or
                 // a same-account OAuth renewal between two batch requests.
-                if (ReferenceEquals(_bookmarkLifetime, lifetime))
-                    CancelBookmark();
-                _bookmarkAccountId = client.Me?.Id;
+                if (ReferenceEquals(_bookmarkChannel.Lifetime, bookmarkLifetime))
+                    _bookmarkChannel.Cancel();
+                if (ReferenceEquals(_saveChannel.Lifetime, saveLifetime))
+                    _saveChannel.Cancel();
+                if (ReferenceEquals(_openInBrowserChannel.Lifetime, openInBrowserLifetime))
+                    _openInBrowserChannel.Cancel();
+                var currentId = client.Me?.Id;
+                foreach (var channel in _batchChannels)
+                    channel.AccountId = currentId;
             });
         };
-        _bookmarkAccountObserver = observer;
-        _bookmarkClient.TokenRefreshed += observer;
+        _accountObserver = observer;
+        _accountClient.TokenRefreshed += observer;
     }
 
     protected override void OnUnloaded(RoutedEventArgs e)
     {
-        if (_bookmarkClient is { } client)
-            client.TokenRefreshed -= _bookmarkAccountObserver;
-        _bookmarkClient = null;
-        _bookmarkAccountObserver = null;
-        _bookmarkAccountState = null;
-        CancelBookmark();
+        if (_accountClient is { } client)
+            client.TokenRefreshed -= _accountObserver;
+        _accountClient = null;
+        _accountObserver = null;
+        _accountState = null;
+        CancelAllBatches();
         base.OnUnloaded(e);
     }
 
     private async void SaveAllButton_OnClicked(object? sender, RoutedEventArgs e)
     {
-        if (DataContext is not IOperableViewViewModel viewModel)
-            return;
+        await RunBatchAsync(
+            _saveChannel,
+            value => IsSaveBatchPending = value,
+            SaveAllButton,
+            20,
+            WorkContainerResources.SelectedTooManyItems.ForSaveTitle,
+            WorkContainerResources.SelectedTooManyItems.Content,
+            (targets, isCurrent) =>
+            {
+                var queuedCount = 0;
+                foreach (var target in targets)
+                {
+                    if (!isCurrent())
+                        return Task.CompletedTask;
+                    if (BlockedContentHelper.IsBlockedPlaceholder(target.Entry)
+                        || !target.SaveCommand.CanExecute(null))
+                        continue;
+                    target.SaveCommand.Execute(null);
+                    queuedCount++;
+                }
 
-        if (TopLevel.GetTopLevel(this)?.ViewContainer is { } viewContainer
-            && viewModel.SelectedEntries.Count >= 20
-            && await viewContainer.CreateOkCancelAsync(
-                I18NManager.GetResource(WorkContainerResources.SelectedTooManyItems.ForSaveTitle),
-                I18NManager.GetResource(WorkContainerResources.SelectedTooManyItems.Content)) is not ContentDialogResult.Primary)
-            return;
-
-        foreach (var i in viewModel.SelectedEntries)
-            i.SaveCommand.Execute(null);
-
-        TopLevel.GetTopLevel(this)?.ViewContainer?.ShowInformation(
-            I18NManager.GetResource(WorkContainerResources.DownloadItemsQueuedFormatted, viewModel.SelectedEntries.Count));
+                if (queuedCount > 0 && isCurrent())
+                    TopLevel.GetTopLevel(this)?.ViewContainer?.ShowInformation(
+                        I18NManager.GetResource(WorkContainerResources.DownloadItemsQueuedFormatted, queuedCount));
+                return Task.CompletedTask;
+            });
     }
 
     private async void OpenAllInBrowserButton_OnClicked(object? sender, RoutedEventArgs e)
     {
-        if (DataContext is not IOperableViewViewModel viewModel)
-            return;
-
-        if (TopLevel.GetTopLevel(this)?.ViewContainer is { } viewContainer
-            && viewModel.SelectedEntries.Count > 15
-            && await viewContainer.CreateOkCancelAsync(
-                I18NManager.GetResource(WorkContainerResources.SelectedTooManyItems.ForOpenInBrowser.Title),
-                I18NManager.GetResource(WorkContainerResources.SelectedTooManyItems.ForOpenInBrowser.Content)) is not ContentDialogResult.Primary)
-            return;
-
-        foreach (var selectedEntry in viewModel.SelectedEntries)
-        {
-            _ = await TopLevel.GetTopLevel(this)!.Launcher.LaunchUriAsync(selectedEntry.Entry.WebsiteUri);
-        }
+        await RunBatchAsync(
+            _openInBrowserChannel,
+            value => IsOpenInBrowserBatchPending = value,
+            OpenAllInBrowserButton,
+            16,
+            WorkContainerResources.SelectedTooManyItems.ForOpenInBrowser.Title,
+            WorkContainerResources.SelectedTooManyItems.ForOpenInBrowser.Content,
+            async (targets, isCurrent) =>
+            {
+                foreach (var selectedEntry in targets)
+                {
+                    if (!isCurrent() || TopLevel.GetTopLevel(this)?.Launcher is not { } launcher)
+                        return;
+                    if (selectedEntry.Entry.WebsiteUri is { } uri)
+                        _ = await launcher.LaunchUriAsync(uri);
+                }
+            });
     }
 
     private void RefreshButton_OnClick(object? sender, RoutedEventArgs e) => RefreshRequested?.Invoke(sender, e);
@@ -551,7 +682,7 @@ public partial class WorkContainer : UserControl
 
     public void ResetEngine(IAsyncEnumerable<IArtworkInfo> newEngine)
     {
-        CancelBookmark();
+        CancelAllBatches();
         WorkView.ResetEngine(newEngine);
     }
 
