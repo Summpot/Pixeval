@@ -47,20 +47,28 @@
         <controls:SettingsCard HorizontalContentAlignment="Stretch" ContentAlignment="Vertical">
             <StackPanel HorizontalAlignment="Stretch" Spacing="6">
                 <TextBlock
-                    Opacity="0.7"
+                    Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
                     Text="{I18N {x:Static pixeval:SettingsMainViewResources+DownloadPathMacroTextBox.PlaceholderText}}"
                     TextWrapping="Wrap" />
-                <edit:TextEditor
-                    x:Name="DownloadPathMacroTextBox"
-                    Background="Transparent"
-                    BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                <Border
+                    Padding="8,6"
+                    Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerLowest}}"
+                    BorderBrush="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OutlineVariant}}"
                     BorderThickness="1"
-                    FontSize="14"
-                    HorizontalScrollBarVisibility="Hidden"
-                    ShowLineNumbers="False"
-                    TextChanged="DownloadPathMacroTextBox_OnTextChanged"
-                    VerticalScrollBarVisibility="Auto" />
-                <TextBlock>
+                    CornerRadius="{StaticResource ControlCornerRadius}">
+                    <edit:TextEditor
+                        x:Name="DownloadPathMacroTextBox"
+                        MinHeight="44"
+                        AutomationProperties.Name="{Binding Header}"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        FontSize="14"
+                        HorizontalScrollBarVisibility="Hidden"
+                        ShowLineNumbers="False"
+                        TextChanged="DownloadPathMacroTextBox_OnTextChanged"
+                        VerticalScrollBarVisibility="Auto" />
+                </Border>
+                <TextBlock TextWrapping="Wrap">
                     <Run Text="{I18N {x:Static pixeval:SettingsMainViewResources+SinglePathBlock.Text}}" />
                     <Run x:Name="SinglePathBlock" />
                     <LineBreak />

@@ -3,6 +3,7 @@
 
 using System.Collections.Generic;
 using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Rendering;
 using Pixeval.Download.MacroParser;
@@ -11,7 +12,7 @@ namespace Pixeval.Controls.Settings;
 
 public sealed class MacroEditorColorizer : DocumentColorizingTransformer
 {
-    private static readonly SolidColorBrush[] _HighlightBrushes =
+    private static readonly ImmutableSolidColorBrush[] _HighlightBrushes =
     [
         new(Color.Parse("#C086C0")),
         new(Color.Parse("#9AC6CE")),
@@ -19,7 +20,7 @@ public sealed class MacroEditorColorizer : DocumentColorizingTransformer
         new(Color.Parse("#45A15E"))
     ];
 
-    private static readonly SolidColorBrush _ErrorBackgroundBrush = new(Color.FromArgb(72, 224, 82, 82));
+    private static readonly ImmutableSolidColorBrush _ErrorBackgroundBrush = new(Color.FromArgb(72, 224, 82, 82));
 
     private IReadOnlyList<MacroHighlightSpan> _highlights = [];
     private IReadOnlyList<MacroDiagnostic> _diagnostics = [];

@@ -63,7 +63,7 @@ public partial class DownloadMacroSettingsExpander : SettingsExpander, IEntryCon
 
         if (string.IsNullOrWhiteSpace(normalized))
         {
-            DownloadMacroInvalidInfoBar.Text = SettingsMainViewResources.DownloadMacroInvalidInfoBarInputCannotBeBlank;
+            DownloadMacroInvalidInfoBar.Text = I18NManager.GetResource(SettingsMainViewResources.DownloadMacroInvalidInfoBarInputCannotBeBlank);
             DownloadMacroInvalidInfoBar.IsVisible = true;
             return;
         }
@@ -77,7 +77,7 @@ public partial class DownloadMacroSettingsExpander : SettingsExpander, IEntryCon
 
         if (analysis.Root is null)
         {
-            DownloadMacroInvalidInfoBar.Text = SettingsMainViewResources.DownloadMacroInvalidInfoBarInputCannotBeBlank;
+            DownloadMacroInvalidInfoBar.Text = I18NManager.GetResource(SettingsMainViewResources.DownloadMacroInvalidInfoBarInputCannotBeBlank);
             DownloadMacroInvalidInfoBar.IsVisible = true;
             return;
         }
