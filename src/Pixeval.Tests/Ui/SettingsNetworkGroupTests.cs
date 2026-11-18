@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
+using System.Text.Json;
 using System.Threading.Tasks;
 using AutoSettingsPage.Avalonia;
 using AutoSettingsPage.Models;
@@ -19,24 +20,27 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CommunityToolkit.Avalonia.Controls;
-using Mako;
-using Mako.Net;
 using Material3Expressive.Components;
 using Material3Expressive.Tokens;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Pixeval.AppManagement;
-using Pixeval.AppManagement.Settings;
+using Pixeval.Common.Logging;
+using Pixeval.Config;
 using Pixeval.Controls;
-using Pixeval.I18N;
-using Pixeval.Models.Options;
-using Pixeval.Models.Settings;
-using Pixeval.Models.Settings.Entries;
-using Pixeval.Utilities;
-using Pixeval.Utilities.GitHub;
-using Pixeval.ViewModels;
+using Pixeval.Download;
+using Pixeval.Localization;
+using Pixeval.Maho;
+using Pixeval.Mako;
+using Pixeval.Pixiv;
+using Pixeval.Services.Core;
+using Pixeval.Services.Network;
+using Pixeval.Services.Update;
+using Pixeval.Update;
+using Pixeval.ViewModels.Settings;
 using Pixeval.Views.Settings;
+using Pixeval.Views.Shell;
 using static Pixeval.Tests.Ui.NovelReaderValidation;
+using DnsResolver = Pixeval.Maho.DnsResolver;
 using InfoBar = Pixeval.Controls.InfoBar;
 using WrapPanel = Avalonia.Controls.WrapPanel;
 
@@ -75,7 +79,7 @@ public sealed class SettingsNetworkGroupTests
                         Assert.HasCount(6, pixivInputs, $"Expected 6 Pixiv IPListInput controls ({theme.Key}-{width}).");
                         Assert.HasCount(6, gitHubInputs, $"Expected 6 GitHub IPListInput controls ({theme.Key}-{width}).");
 
-                        if (width == 1000)
+                        if (width is 1000)
                         {
                             AssertWrapPanelWrapsSideBySide(pixivInputs, $"Pixiv WrapPanel ({theme.Key}-{width})");
                             AssertWrapPanelWrapsSideBySide(gitHubInputs, $"GitHub WrapPanel ({theme.Key}-{width})");
@@ -129,7 +133,7 @@ public sealed class SettingsNetworkGroupTests
                             AssertWithinContainer(parentCard, input, $"IPListInput in SettingsCard ({theme.Key}-{width})");
                         }
 
-                        if (width == 360)
+                        if (width is 360)
                         {
                             // Stress narrow 360 DIP layout with both error InfoBars visible and a long IPv6 address.
                             var parentCard = firstPixiv.FindAncestorOfType<SettingsCard>()!;
@@ -181,13 +185,11 @@ public sealed class SettingsNetworkGroupTests
 
     [TestMethod]
     public Task ApiRequestCooldownProxyMirrorHostAndWebCookieUpdateMakoConfigurationLive() =>
-        UiTestSession.RunAsync(TestContext, async _sessionDir =>
+        UiTestSession.RunAsync(TestContext, _sessionDir => RunWithSpyNetworkRuntimeAsync(async spy =>
         {
             var (_, vm, subView, _, window) = await OpenNetworkSubViewAsync(ThemeVariant.Light, 1000);
             try
             {
-                var config = App.AppViewModel.MakoClient.Configuration;
-
                 // 1) ApiRequestCooldown (0..5000, step 100)
                 var cooldownCard = FindCard(subView, nameof(NetworkSettingsGroup.ApiRequestCooldown));
                 var cooldownInput = cooldownCard.GetVisualDescendants().OfType<NumericUpDown>().Single();
@@ -200,18 +202,24 @@ public sealed class SettingsNetworkGroupTests
                 cooldownEditor.BringIntoView();
                 await RenderAsync(window);
                 Assert.IsTrue(cooldownEditor.Focus(NavigationMethod.Tab));
+                var updatesBeforeCooldown = spy.UpdateNetworkOptionsCalls;
                 Press(window, Key.Up, PhysicalKey.ArrowUp);
                 await RenderAsync(window);
                 Assert.AreEqual(800, vm.AppSettings.NetworkSettings.ApiRequestCooldown);
-                Assert.AreEqual(800, config.ApiRequestCooldown);
+                Assert.IsTrue(spy.UpdateNetworkOptionsCalls > updatesBeforeCooldown);
+                Assert.AreEqual(800ul, spy.LastMakoConfiguration?.CooldownMs);
 
+                updatesBeforeCooldown = spy.UpdateNetworkOptionsCalls;
                 await CommitNumericTextAsync(window, cooldownInput, 0);
                 Assert.AreEqual(0, vm.AppSettings.NetworkSettings.ApiRequestCooldown);
-                Assert.AreEqual(0, config.ApiRequestCooldown);
+                Assert.IsTrue(spy.UpdateNetworkOptionsCalls > updatesBeforeCooldown);
+                Assert.AreEqual(0ul, spy.LastMakoConfiguration?.CooldownMs);
 
+                updatesBeforeCooldown = spy.UpdateNetworkOptionsCalls;
                 await CommitNumericTextAsync(window, cooldownInput, 5000);
                 Assert.AreEqual(5000, vm.AppSettings.NetworkSettings.ApiRequestCooldown);
-                Assert.AreEqual(5000, config.ApiRequestCooldown);
+                Assert.IsTrue(spy.UpdateNetworkOptionsCalls > updatesBeforeCooldown);
+                Assert.AreEqual(5000ul, spy.LastMakoConfiguration?.CooldownMs);
 
                 // 2) ProxySettings (System, None, Custom HTTP/SOCKS, invalid resilience)
                 var proxyExpander = FindExpander(subView, nameof(NetworkSettingsGroup.ProxySettings));
@@ -222,36 +230,60 @@ public sealed class SettingsNetworkGroupTests
                 var proxyCard = FindCard(proxyExpander, nameof(ProxySettings.Proxy));
                 var proxyTextBox = proxyCard.GetVisualDescendants().OfType<TextBox>().Single();
 
+                var updatesBeforeProxy = spy.UpdateNetworkOptionsCalls;
                 SelectEnumComboItem(proxyTypeCombo, ProxyType.None);
                 await RenderAsync(window);
                 Assert.AreEqual(ProxyType.None, vm.AppSettings.NetworkSettings.ProxySettings.ProxyType);
-                Assert.AreEqual("", config.Proxy);
-                Assert.IsNull(App.AppViewModel.MakoClient.CurrentProxy);
+                Assert.IsTrue(spy.UpdateNetworkOptionsCalls > updatesBeforeProxy);
+                Assert.AreEqual("", ProxyHelper.ToMakoProxy(ProxyType.None, vm.AppSettings.NetworkSettings.ProxySettings.Proxy));
+                Assert.IsNull(ProxyHelper.GetEffectiveProxyUrl(vm.AppSettings.NetworkSettings));
+                Assert.IsNull(spy.LastMakoConfiguration?.ProxyUrl);
+                Assert.IsNull(spy.LastDownloadNetworkOptions?.ProxyUrl);
 
+                updatesBeforeProxy = spy.UpdateNetworkOptionsCalls;
                 SelectEnumComboItem(proxyTypeCombo, ProxyType.System);
                 await RenderAsync(window);
                 Assert.AreEqual(ProxyType.System, vm.AppSettings.NetworkSettings.ProxySettings.ProxyType);
-                Assert.IsNull(config.Proxy);
-                _ = App.AppViewModel.MakoClient.CurrentProxy;
+                Assert.IsTrue(spy.UpdateNetworkOptionsCalls > updatesBeforeProxy);
+                Assert.IsNull(ProxyHelper.ToMakoProxy(ProxyType.System, vm.AppSettings.NetworkSettings.ProxySettings.Proxy));
+                var systemProxyUrl = ProxyHelper.GetEffectiveProxyUrl(vm.AppSettings.NetworkSettings);
+                Assert.AreEqual(systemProxyUrl, spy.LastMakoConfiguration?.ProxyUrl);
+                Assert.AreEqual(systemProxyUrl, spy.LastDownloadNetworkOptions?.ProxyUrl);
 
+                updatesBeforeProxy = spy.UpdateNetworkOptionsCalls;
                 SelectEnumComboItem(proxyTypeCombo, ProxyType.Custom);
                 await RenderAsync(window);
                 Assert.AreEqual(ProxyType.Custom, vm.AppSettings.NetworkSettings.ProxySettings.ProxyType);
+                Assert.IsTrue(spy.UpdateNetworkOptionsCalls > updatesBeforeProxy);
 
+                updatesBeforeProxy = spy.UpdateNetworkOptionsCalls;
                 await TypeIntoTextBoxAsync(window, proxyTextBox, "127.0.0.1:8888");
                 Assert.AreEqual("127.0.0.1:8888", vm.AppSettings.NetworkSettings.ProxySettings.Proxy);
-                Assert.AreEqual("http://127.0.0.1:8888", config.Proxy);
-                Assert.IsNotNull(App.AppViewModel.MakoClient.CurrentProxy);
+                Assert.IsTrue(spy.UpdateNetworkOptionsCalls > updatesBeforeProxy);
+                Assert.AreEqual("http://127.0.0.1:8888", ProxyHelper.ToMakoProxy(ProxyType.Custom, vm.AppSettings.NetworkSettings.ProxySettings.Proxy));
+                Assert.AreEqual("http://127.0.0.1:8888", ProxyHelper.GetEffectiveProxyUrl(vm.AppSettings.NetworkSettings));
+                Assert.AreEqual("http://127.0.0.1:8888", spy.LastMakoConfiguration?.ProxyUrl);
+                Assert.AreEqual("http://127.0.0.1:8888", spy.LastDownloadNetworkOptions?.ProxyUrl);
 
+                updatesBeforeProxy = spy.UpdateNetworkOptionsCalls;
                 await TypeIntoTextBoxAsync(window, proxyTextBox, "socks5://127.0.0.1:1080");
-                Assert.AreEqual("socks5://127.0.0.1:1080", config.Proxy);
-                Assert.IsNotNull(App.AppViewModel.MakoClient.CurrentProxy);
+                Assert.IsTrue(spy.UpdateNetworkOptionsCalls > updatesBeforeProxy);
+                Assert.AreEqual("socks5://127.0.0.1:1080", ProxyHelper.ToMakoProxy(ProxyType.Custom, vm.AppSettings.NetworkSettings.ProxySettings.Proxy));
+                Assert.AreEqual("socks5://127.0.0.1:1080", ProxyHelper.GetEffectiveProxyUrl(vm.AppSettings.NetworkSettings));
+                Assert.AreEqual("socks5://127.0.0.1:1080", spy.LastMakoConfiguration?.ProxyUrl);
+                Assert.AreEqual("socks5://127.0.0.1:1080", spy.LastDownloadNetworkOptions?.ProxyUrl);
 
                 foreach (var invalidProxy in new[] { "://bad-proxy", "http://[invalid", "   " })
                 {
+                    updatesBeforeProxy = spy.UpdateNetworkOptionsCalls;
                     await TypeIntoTextBoxAsync(window, proxyTextBox, invalidProxy);
-                    Assert.AreEqual("", config.Proxy);
-                    Assert.IsNull(App.AppViewModel.MakoClient.CurrentProxy);
+                    Assert.IsTrue(spy.UpdateNetworkOptionsCalls > updatesBeforeProxy);
+                    Assert.AreEqual("", ProxyHelper.ToMakoProxy(ProxyType.Custom, vm.AppSettings.NetworkSettings.ProxySettings.Proxy));
+                    Assert.IsNull(ProxyHelper.GetEffectiveProxyUrl(vm.AppSettings.NetworkSettings));
+                    Assert.IsNull(spy.LastMakoConfiguration?.ProxyUrl);
+                    Assert.IsNull(spy.LastDownloadNetworkOptions?.ProxyUrl);
+                    using var githubClient = GithubClient.CreateFromSettings(vm.AppSettings.NetworkSettings);
+                    Assert.IsNotNull(githubClient);
                 }
 
                 // 3) MirrorHost & WebCookie (dummy fixture-cookie=1 only)
@@ -259,29 +291,29 @@ public sealed class SettingsNetworkGroupTests
                 var mirrorTextBox = mirrorCard.GetVisualDescendants().OfType<TextBox>().Single();
                 await TypeIntoTextBoxAsync(window, mirrorTextBox, "i.pixiv.re");
                 Assert.AreEqual("i.pixiv.re", vm.AppSettings.NetworkSettings.MirrorHost);
-                Assert.AreEqual("i.pixiv.re", config.MirrorHost);
+                Assert.AreEqual("i.pixiv.re", vm.AppSettings.ToMakoConfiguration().MirrorHost);
 
                 var cookieCard = FindCard(subView, nameof(NetworkSettingsGroup.WebCookie));
                 var cookieTextBox = cookieCard.GetVisualDescendants().OfType<TextBox>().Single();
                 await TypeIntoTextBoxAsync(window, cookieTextBox, "fixture-cookie=1");
                 Assert.AreEqual("fixture-cookie=1", vm.AppSettings.NetworkSettings.WebCookie);
-                Assert.AreEqual("fixture-cookie=1", config.Cookie);
+                Assert.AreEqual("fixture-cookie=1", vm.AppSettings.ToMakoConfiguration().WebCookie);
+
+                App.AppViewModel.MakoClient.UpdateConfiguration(vm.AppSettings.ToMakoConfiguration());
             }
             finally
             {
                 window.Close();
             }
-        });
+        }));
 
     [TestMethod]
     public Task PixivAndGitHubDomainFrontingResolversAndValidationWorkAcrossAllTwelveResolvers() =>
-        UiTestSession.RunAsync(TestContext, async _sessionDir =>
+        UiTestSession.RunAsync(TestContext, _sessionDir => RunWithSpyNetworkRuntimeAsync(async spy =>
         {
             var (_, vm, subView, _, window) = await OpenNetworkSubViewAsync(ThemeVariant.Light, 1000);
             try
             {
-                var config = App.AppViewModel.MakoClient.Configuration;
-
                 // 1) PixivDomainFronting
                 var pixivExpander = FindExpander(subView, nameof(NetworkSettingsGroup.PixivDomainFronting));
                 pixivExpander.IsExpanded = true;
@@ -290,29 +322,36 @@ public sealed class SettingsNetworkGroupTests
                 var pixivToggle = pixivExpander.GetVisualDescendants().OfType<ToggleSwitch>().First();
                 var pixivInputs = pixivExpander.GetVisualDescendants().OfType<IPListInput>().ToArray();
                 Assert.HasCount(6, pixivInputs);
-                Assert.IsTrue(config.DomainFronting);
+                Assert.IsTrue(vm.AppSettings.NetworkSettings.PixivDomainFronting.EnablePixivDomainFronting);
+                Assert.IsTrue(vm.AppSettings.ToMakoConfiguration().DomainFrontingEnabled);
                 Assert.IsTrue(pixivInputs.All(static input => input.IsEffectivelyEnabled));
 
+                var hooksBeforeToggle = spy.AttachNameResolverHooksCalls;
+                var updatesBeforeToggle = spy.UpdateNetworkOptionsCalls;
                 await ActivateToggleAsync(window, pixivToggle);
                 Assert.IsFalse(vm.AppSettings.NetworkSettings.PixivDomainFronting.EnablePixivDomainFronting);
-                Assert.IsFalse(config.DomainFronting);
+                Assert.IsFalse(spy.LastMakoConfiguration?.DomainFrontingEnabled);
+                Assert.AreEqual(hooksBeforeToggle + 1, spy.AttachNameResolverHooksCalls);
+                Assert.AreEqual(updatesBeforeToggle + 1, spy.UpdateNetworkOptionsCalls);
                 Assert.IsTrue(pixivInputs.All(static input => !input.IsEffectivelyEnabled));
 
                 await ActivateToggleAsync(window, pixivToggle);
                 Assert.IsTrue(vm.AppSettings.NetworkSettings.PixivDomainFronting.EnablePixivDomainFronting);
-                Assert.IsTrue(config.DomainFronting);
+                Assert.IsTrue(spy.LastMakoConfiguration?.DomainFrontingEnabled);
+                Assert.AreEqual(hooksBeforeToggle + 2, spy.AttachNameResolverHooksCalls);
+                Assert.AreEqual(updatesBeforeToggle + 2, spy.UpdateNetworkOptionsCalls);
                 Assert.IsTrue(pixivInputs.All(static input => input.IsEffectivelyEnabled));
 
                 var typeCard = FindCard(pixivExpander, nameof(PixivDomainFrontingSettings.PixivDomainFrontingType));
                 var typeCombo = typeCard.GetVisualDescendants().OfType<EnumComboBox>().Single();
                 Assert.AreEqual(DomainFrontingType.Fragmentation, typeCombo.SelectedEnum);
-                Assert.AreEqual(DomainFrontingType.Fragmentation, config.DomainFrontingType);
+                Assert.AreEqual(DomainFrontingType.Fragmentation, vm.AppSettings.NetworkSettings.PixivDomainFronting.PixivDomainFrontingType);
                 var typeEntry = (ISingleValueSettingsEntry<object>) typeCard.DataContext!;
                 typeEntry.Value = (DomainFrontingType) 99;
-                Assert.AreEqual((DomainFrontingType) 99, config.DomainFrontingType);
+                Assert.AreEqual((DomainFrontingType) 99, vm.AppSettings.NetworkSettings.PixivDomainFronting.PixivDomainFrontingType);
                 typeEntry.Value = DomainFrontingType.Fragmentation;
                 await RenderAsync(window);
-                Assert.AreEqual(DomainFrontingType.Fragmentation, config.DomainFrontingType);
+                Assert.AreEqual(DomainFrontingType.Fragmentation, vm.AppSettings.NetworkSettings.PixivDomainFronting.PixivDomainFrontingType);
                 Assert.AreEqual(DomainFrontingType.Fragmentation, typeCombo.SelectedEnum);
 
                 var pixivResolvers = new (string Placeholder, ObservableCollection<string> Collection)[]
@@ -329,7 +368,19 @@ public sealed class SettingsNetworkGroupTests
                 {
                     var (placeholder, collection) = pixivResolvers[index];
                     var input = pixivInputs.Single(candidate => ((ISingleValueSettingsEntry<ObservableCollection<string>>) candidate.DataContext!).Placeholder == placeholder);
-                    await VerifyIPListInputValidationAndCollectionAsync(window, input, collection, index);
+                    await VerifyIPListInputValidationAndCollectionAsync(window, input, collection, index,
+                        verifyAddedIp: normalizedV6 =>
+                        {
+                            var makoConfig = vm.AppSettings.ToMakoConfiguration();
+                            Assert.IsTrue(makoConfig.HostIps.TryGetValue(placeholder, out var hostIps));
+                            CollectionAssert.Contains(hostIps, normalizedV6);
+                            if (placeholder is MakoHttpOptions.ImageHost or MakoHttpOptions.ImageHost2)
+                            {
+                                var downloadOptions = DownloadManager.GetEffectiveNetworkOptions(vm.AppSettings.NetworkSettings);
+                                Assert.IsTrue(downloadOptions.StaticDomainIps.TryGetValue(placeholder, out var downloadIps));
+                                CollectionAssert.Contains(downloadIps, normalizedV6);
+                            }
+                        });
                 }
 
                 // Verify DataContext change clears stale duplicate state.
@@ -383,8 +434,13 @@ public sealed class SettingsNetworkGroupTests
                     await VerifyIPListInputValidationAndCollectionAsync(window, input, collection, 20 + index,
                         verifyAddedIp: normalizedV6 =>
                         {
-                            Assert.IsTrue(GitHubHttpOptions.TryGetConfiguredAddresses(vm.AppSettings.NetworkSettings, probeHost, out var addresses));
-                            CollectionAssert.Contains(addresses, IPAddress.Parse(normalizedV6));
+                            Assert.IsTrue(GitHubHttpOptions.IsGitHubHost(probeHost));
+                            using var resolver = new DnsResolver();
+                            resolver.SetMapping(placeholder, [.. collection]);
+                            var addresses = resolver.GetMapping(placeholder);
+                            CollectionAssert.Contains(addresses, IPAddress.Parse(normalizedV6).ToString());
+                            using var githubClient = GithubClient.CreateFromSettings(vm.AppSettings.NetworkSettings);
+                            Assert.IsNotNull(githubClient);
                         },
                         addedV4Override: addedV4);
                 }
@@ -393,11 +449,11 @@ public sealed class SettingsNetworkGroupTests
             {
                 window.Close();
             }
-        });
+        }));
 
     [TestMethod]
     public Task NetworkSettingsRoundTripThroughYamlAndRecoverDefaultsViaLocalValueReset() =>
-        UiTestSession.RunAsync(TestContext, async _sessionDir =>
+        UiTestSession.RunAsync(TestContext, sessionDir => RunWithSpyNetworkRuntimeAsync(async spy =>
         {
             var logger = App.AppViewModel.AppServiceProvider.GetRequiredService<FileLogger>();
             var (settingsPage, vm, subView, host, window) = await OpenNetworkSubViewAsync(ThemeVariant.Light, 1000);
@@ -452,14 +508,30 @@ public sealed class SettingsNetworkGroupTests
                 Assert.AreEqual("mirror.example.invalid", reloadedAfterClose.NetworkSettings.MirrorHost);
                 Assert.AreEqual("fixture-cookie=1", reloadedAfterClose.NetworkSettings.WebCookie);
 
-                // Also verify explicit SaveAppSettings/LoadAppSettings round-trip.
+                // Verify explicit SaveAppSettings/LoadAppSettings and JSON config save/reload round-trips.
                 vm.AppSettings.NetworkSettings.ApiRequestCooldown = 2100;
                 AppInfo.SaveAppSettings(vm.AppSettings);
                 var reloadedExplicit = AppInfo.LoadAppSettings(logger)!;
                 Assert.AreEqual(2100, reloadedExplicit.NetworkSettings.ApiRequestCooldown);
 
+                var jsonPath = Path.Combine(sessionDir, "network-settings.json");
+                var jsonText = JsonSerializer.Serialize(reloadedExplicit, SettingsSerializerContext.Default.AppSettings);
+                await File.WriteAllTextAsync(jsonPath, jsonText);
+                var reloadedJson = JsonSerializer.Deserialize(
+                    await File.ReadAllTextAsync(jsonPath),
+                    SettingsSerializerContext.Default.AppSettings)!;
+                Assert.AreEqual(2100, reloadedJson.NetworkSettings.ApiRequestCooldown);
+                Assert.IsFalse(reloadedJson.NetworkSettings.PixivDomainFronting.EnablePixivDomainFronting);
+                CollectionAssert.Contains(reloadedJson.NetworkSettings.PixivDomainFronting.PixivAppApiNameResolver, "198.51.100.42");
+                Assert.IsFalse(reloadedJson.NetworkSettings.GitHubDomainFronting.EnableGitHubDomainFronting);
+                CollectionAssert.Contains(reloadedJson.NetworkSettings.GitHubDomainFronting.GitHubNameResolver, "2001:db8::42");
+                Assert.AreEqual(ProxyType.Custom, reloadedJson.NetworkSettings.ProxySettings.ProxyType);
+                Assert.AreEqual("http://127.0.0.1:9999", reloadedJson.NetworkSettings.ProxySettings.Proxy);
+                Assert.AreEqual("mirror.example.invalid", reloadedJson.NetworkSettings.MirrorHost);
+                Assert.AreEqual("fixture-cookie=1", reloadedJson.NetworkSettings.WebCookie);
+
                 // Reopen SettingsPage -> Network and verify LocalValueReset restores defaults and clears duplicate banner.
-                var reopenedPage = new SettingsPage();
+                var reopenedPage = UiTestSession.Create<SettingsPage>();
                 host.Shell.NavigateTo(reopenedPage);
                 await RenderAsync(window);
                 var reopenedMain = (SettingsMainView) reopenedPage.CurrentPage!;
@@ -489,6 +561,8 @@ public sealed class SettingsNetworkGroupTests
                 Assert.IsTrue(duplicateBar.IsVisible);
                 await ActivateToggleAsync(window, reopenedPixivToggle);
 
+                var hooksBeforeReset = spy.AttachNameResolverHooksCalls;
+                var updatesBeforeReset = spy.UpdateNetworkOptionsCalls;
                 var defaults = new AppSettings();
                 foreach (var entry in networkGroup)
                     entry.LocalValueReset(defaults);
@@ -507,27 +581,53 @@ public sealed class SettingsNetworkGroupTests
                 Assert.AreEqual(defaultNet.GitHubDomainFronting.EnableGitHubDomainFronting, resetNet.GitHubDomainFronting.EnableGitHubDomainFronting);
                 CollectionAssert.AreEqual(defaultNet.GitHubDomainFronting.GitHubNameResolver, resetNet.GitHubDomainFronting.GitHubNameResolver);
 
-                var config = App.AppViewModel.MakoClient.Configuration;
-                Assert.AreEqual(defaultNet.ApiRequestCooldown, config.ApiRequestCooldown);
-                Assert.AreEqual(defaultNet.PixivDomainFronting.EnablePixivDomainFronting, config.DomainFronting);
-                Assert.AreEqual(defaultNet.PixivDomainFronting.PixivDomainFrontingType, config.DomainFrontingType);
-                Assert.IsNull(config.Proxy);
-                Assert.AreEqual(defaultNet.MirrorHost, config.MirrorHost);
-                Assert.AreEqual(defaultNet.WebCookie, config.Cookie);
+                Assert.IsTrue(spy.AttachNameResolverHooksCalls > hooksBeforeReset);
+                Assert.IsTrue(spy.UpdateNetworkOptionsCalls > updatesBeforeReset);
+                var resetMakoConfig = reopenedVm.AppSettings.ToMakoConfiguration();
+                Assert.IsNotNull(spy.LastMakoConfiguration);
+                Assert.AreEqual((ulong) defaultNet.ApiRequestCooldown, resetMakoConfig.CooldownMs);
+                Assert.AreEqual((ulong) defaultNet.ApiRequestCooldown, spy.LastMakoConfiguration.Value.CooldownMs);
+                Assert.AreEqual(defaultNet.PixivDomainFronting.EnablePixivDomainFronting, resetMakoConfig.DomainFrontingEnabled);
+                Assert.AreEqual(defaultNet.PixivDomainFronting.EnablePixivDomainFronting, spy.LastMakoConfiguration.Value.DomainFrontingEnabled);
+                Assert.IsNull(ProxyHelper.ToMakoProxy(defaultNet.ProxySettings.ProxyType, defaultNet.ProxySettings.Proxy));
+                var expectedDefaultProxy = ProxyHelper.GetEffectiveProxyUrl(resetNet);
+                Assert.AreEqual(expectedDefaultProxy, resetMakoConfig.ProxyUrl);
+                Assert.AreEqual(expectedDefaultProxy, spy.LastMakoConfiguration.Value.ProxyUrl);
+                Assert.AreEqual(expectedDefaultProxy, spy.LastDownloadNetworkOptions?.ProxyUrl);
+                Assert.AreEqual(defaultNet.MirrorHost, resetMakoConfig.MirrorHost);
+                Assert.AreEqual(defaultNet.WebCookie, resetMakoConfig.WebCookie);
+                CollectionAssert.AreEqual(defaultNet.PixivDomainFronting.PixivAppApiNameResolver, resetMakoConfig.HostIps[MakoHttpOptions.AppApiHost]);
             }
             finally
             {
                 window.Close();
             }
-        });
+        }));
+
+    private static async Task RunWithSpyNetworkRuntimeAsync(Func<SpyNetworkRuntime, Task> action)
+    {
+        var inner = App.AppViewModel.AppServiceProvider;
+        var spy = new SpyNetworkRuntime(inner.GetRequiredService<INetworkRuntime>(), App.AppViewModel.AppSettings);
+        var previous = App.Services;
+        App.Services = new SpyServiceProvider(inner, spy);
+        try
+        {
+            await action(spy);
+        }
+        finally
+        {
+            App.Services = ReferenceEquals(previous, inner) ? null : previous;
+        }
+    }
 
     private static async Task<(SettingsPage Page, SettingsPageViewModel ViewModel, SettingsSubView SubView, PageTestHost Host, Window Window)> OpenNetworkSubViewAsync(
         ThemeVariant theme,
         int width)
     {
-        var settingsPage = new SettingsPage();
+        var settingsPage = UiTestSession.Create<SettingsPage>();
         var vm = (SettingsPageViewModel) settingsPage.DataContext!;
         var host = new PageTestHost { Content = settingsPage };
+        Assert.IsInstanceOfType<TabViewContainer>(host.Shell);
         var window = new Window
         {
             Width = width,
@@ -729,5 +829,44 @@ public sealed class SettingsNetworkGroupTests
 
         static double Linear(byte value) =>
             value / 255d <= 0.04045 ? value / 255d / 12.92 : Math.Pow((value / 255d + 0.055) / 1.055, 2.4);
+    }
+
+    private sealed class SpyNetworkRuntime(INetworkRuntime inner, AppSettings appSettings) : INetworkRuntime
+    {
+        public int AttachNameResolverHooksCalls { get; private set; }
+
+        public int UpdateNetworkOptionsCalls { get; private set; }
+
+        public MakoConfigurationDto? LastMakoConfiguration { get; private set; }
+
+        public DownloadNetworkOptions? LastDownloadNetworkOptions { get; private set; }
+
+        public void AttachNameResolverHooks()
+        {
+            AttachNameResolverHooksCalls++;
+            inner.AttachNameResolverHooks();
+        }
+
+        public void UpdateNetworkOptions()
+        {
+            UpdateNetworkOptionsCalls++;
+            LastMakoConfiguration = appSettings.ToMakoConfiguration();
+            LastDownloadNetworkOptions = DownloadManager.GetEffectiveNetworkOptions(appSettings.NetworkSettings);
+            inner.UpdateNetworkOptions();
+        }
+    }
+
+    private sealed class SpyServiceProvider(IServiceProvider inner, INetworkRuntime spyRuntime) : IServiceProvider
+    {
+        public object? GetService(Type serviceType)
+        {
+            if (serviceType == typeof(INetworkRuntime))
+                return spyRuntime;
+            if (serviceType == typeof(SettingsPageViewModel))
+                return ActivatorUtilities.CreateInstance<SettingsPageViewModel>(this);
+            if (serviceType == typeof(IServiceProvider))
+                return this;
+            return inner.GetService(serviceType);
+        }
     }
 }

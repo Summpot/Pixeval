@@ -29,26 +29,29 @@ using Material3Expressive.Components;
 using Material3Expressive.Tokens;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Misaki;
-using Pixeval.AppManagement;
-using Pixeval.AppManagement.Settings;
+using Pixeval.Common.Logging;
+using Pixeval.Config;
 using Pixeval.Controls;
-using Pixeval.Controls.Settings;
+using Pixeval.Download;
 using Pixeval.Extensions.Common;
 using Pixeval.Extensions.Common.FormatProviders;
-using Pixeval.I18N;
-using Pixeval.Models.Database.Managers;
-using Pixeval.Models.Download;
-using Pixeval.Models.Extensions;
-using Pixeval.Models.Options;
-using Pixeval.Models.Settings;
-using Pixeval.Models.Settings.Entries;
-using Pixeval.Models.Subscriptions;
-using Pixeval.Utilities;
-using Pixeval.Utilities.GitHub;
-using Pixeval.ViewModels;
+using Pixeval.Filters;
+using Pixeval.Localization;
+using Pixeval.Maho;
+using Pixeval.Mako;
+using Pixeval.Pixiv;
+using Pixeval.Services.Background;
+using Pixeval.Services.Core;
+using Pixeval.Services.Media;
+using Pixeval.Services.Network;
+using Pixeval.Services.Update;
+using Pixeval.Storage;
+using Pixeval.ViewModels.Settings;
+using Pixeval.ViewModels.Shell;
+using Pixeval.ViewModels.Works;
+using Pixeval.Views.Home;
 using Pixeval.Views.Settings;
-using SQLite;
+using Pixeval.Views.Shell;
 using static Pixeval.Tests.Ui.NovelReaderValidation;
 using ILogger = Pixeval.Extensions.Common.ILogger;
 using InfoBar = Pixeval.Controls.InfoBar;
@@ -68,11 +71,13 @@ public sealed class SettingsDownloadAndMcpTests
         UiTestSession.RunAsync(TestContext, async sessionDir =>
         {
             var logger = App.AppViewModel.AppServiceProvider.GetRequiredService<FileLogger>();
+            var clipboard = App.AppViewModel.AppServiceProvider.GetRequiredService<IClipboardService>();
+            var subscriptionService = App.AppViewModel.AppServiceProvider.GetRequiredService<IWorkSubscriptionService>();
             foreach (var theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
                 foreach (var width in new[] { 360, 1000 })
                 {
                     var defaults = new AppSettings();
-                    var settingsPage = new SettingsPage();
+                    var settingsPage = UiTestSession.Create<SettingsPage>();
                     var vm = (SettingsPageViewModel) settingsPage.DataContext!;
                     var host = new PageTestHost { Content = settingsPage };
                     var window = new Window
@@ -86,8 +91,9 @@ public sealed class SettingsDownloadAndMcpTests
                     {
                         window.Show();
                         await RenderAsync(window);
+                        Assert.IsInstanceOfType<TabViewContainer>(host.Shell);
 
-                        var downloadGroup = vm.LocalGroups.Single(g => g.Header == I18NManager.GetResource(AppSettingsResources.SettingsGroup.Download.Header));
+                        var downloadGroup = vm.LocalGroups.Single(g => g.Header == Strings.AppSettingsSettingsGroupDownloadHeader());
                         var subView = await OpenSubViewAsync(window, settingsPage, downloadGroup);
 
                         // 1) OverwriteDownloadedFile toggle & persistence
@@ -109,13 +115,13 @@ public sealed class SettingsDownloadAndMcpTests
                         var targetConcurrency = Environment.ProcessorCount > 1 ? Environment.ProcessorCount : 1;
                         await SetNumericValueAsync(window, concurrencyNumeric, targetConcurrency);
                         Assert.AreEqual(targetConcurrency, vm.AppSettings.DownloadSettings.MaxDownloadTaskConcurrencyLevel);
-                        Assert.AreEqual(targetConcurrency, App.AppViewModel.HistoryPersistHelper.DownloadManager.ConcurrencyDegree);
+                        Assert.AreEqual(targetConcurrency, App.AppViewModel.DownloadManager.ConcurrencyDegree);
 
                         if (Environment.ProcessorCount > 1)
                         {
                             await SetNumericValueAsync(window, concurrencyNumeric, 1);
                             Assert.AreEqual(1, vm.AppSettings.DownloadSettings.MaxDownloadTaskConcurrencyLevel);
-                            Assert.AreEqual(1, App.AppViewModel.HistoryPersistHelper.DownloadManager.ConcurrencyDegree);
+                            Assert.AreEqual(1, App.AppViewModel.DownloadManager.ConcurrencyDegree);
 
                             // Stepping below minimum keeps 1; stepping up increments by 1
                             Press(window, Key.Down, PhysicalKey.ArrowDown);
@@ -125,7 +131,7 @@ public sealed class SettingsDownloadAndMcpTests
                             Press(window, Key.Up, PhysicalKey.ArrowUp);
                             await RenderAsync(window);
                             Assert.AreEqual(2, vm.AppSettings.DownloadSettings.MaxDownloadTaskConcurrencyLevel);
-                            Assert.AreEqual(2, App.AppViewModel.HistoryPersistHelper.DownloadManager.ConcurrencyDegree);
+                            Assert.AreEqual(2, App.AppViewModel.DownloadManager.ConcurrencyDegree);
 
                             // Out-of-bounds keyboard input must not overwrite valid value; arrow stepping stops at 1..ProcessorCount
                             await SetNumericValueAsync(window, concurrencyNumeric, 0);
@@ -138,7 +144,7 @@ public sealed class SettingsDownloadAndMcpTests
                             Press(window, Key.Up, PhysicalKey.ArrowUp);
                             await RenderAsync(window);
                             Assert.AreEqual(Environment.ProcessorCount, vm.AppSettings.DownloadSettings.MaxDownloadTaskConcurrencyLevel);
-                            Assert.AreEqual(Environment.ProcessorCount, App.AppViewModel.HistoryPersistHelper.DownloadManager.ConcurrencyDegree);
+                            Assert.AreEqual(Environment.ProcessorCount, App.AppViewModel.DownloadManager.ConcurrencyDegree);
                         }
 
                         // 3) DownloadMacroSettingsExpander
@@ -160,15 +166,17 @@ public sealed class SettingsDownloadAndMcpTests
                             AssertWithinWindow(window, chip, $"Macro AssistChip '{chip.Content}' ({theme.Key}-{width})");
                         }
 
-                        var transducerChip = chips.First(c => Equals(c.Tag, "@{id}"));
+                        var transducerChip = chips.First(static c => Equals(c.Tag, "@{id}"));
                         await ActivateAsync(window, transducerChip);
                         await UntilAsync(() => host.Notifications.Any());
+                        Assert.AreEqual("@{id}", await clipboard.GetTextAsync());
                         Assert.AreEqual("@{id}", await window.Clipboard!.TryGetTextAsync());
                         await DismissNotificationsAsync(window);
 
-                        var predicateChip = chips.First(c => Equals(c.Tag, "@{is_pic_set?:}"));
+                        var predicateChip = chips.First(static c => Equals(c.Tag, "@{is_pic_set?:}"));
                         await ActivateAsync(window, predicateChip);
                         await UntilAsync(() => host.Notifications.Any());
+                        Assert.AreEqual("@{is_pic_set?:}", await clipboard.GetTextAsync());
                         Assert.AreEqual("@{is_pic_set?:}", await window.Clipboard!.TryGetTextAsync());
                         await DismissNotificationsAsync(window);
 
@@ -177,8 +185,8 @@ public sealed class SettingsDownloadAndMcpTests
                         var infoBar = macroExpander.FindControl<InfoBar>("DownloadMacroInvalidInfoBar")!;
                         var textBlocks = macroExpander.GetVisualDescendants().OfType<TextBlock>().ToArray();
                         var placeholderText = textBlocks.Single(tb =>
-                            tb.Text == I18NManager.GetResource(SettingsMainViewResources.DownloadPathMacroTextBox.PlaceholderText));
-                        var previewText = textBlocks.Single(tb => tb.Inlines?.OfType<Run>().Any(r => r.Name == "SinglePathBlock") == true);
+                            tb.Text == Strings.SettingsMainViewDownloadPathMacroTextBoxPlaceholderText());
+                        var previewText = textBlocks.Single(static tb => tb.Inlines?.OfType<Run>().Any(static r => r.Name == "SinglePathBlock") is true);
 
                         Assert.AreEqual(macroExpander.Header?.ToString(), AutomationProperties.GetName(editor));
                         Assert.IsFalse(string.IsNullOrWhiteSpace(AutomationProperties.GetName(editor)));
@@ -237,8 +245,8 @@ public sealed class SettingsDownloadAndMcpTests
                         }
 
                         // Blank & whitespace macro must show localized error and preserve last valid DownloadPathMacro
-                        var expectedBlankText = I18NManager.GetResource(SettingsMainViewResources.DownloadMacroInvalidInfoBarInputCannotBeBlank);
-                        Assert.AreNotEqual(SettingsMainViewResources.DownloadMacroInvalidInfoBarInputCannotBeBlank, expectedBlankText);
+                        var expectedBlankText = Strings.SettingsMainViewDownloadMacroInvalidInfoBarInputCannotBeBlank();
+                        Assert.IsFalse(string.IsNullOrWhiteSpace(expectedBlankText));
                         foreach (var blank in new[] { "", "   \n  " })
                         {
                             editor.Text = blank;
@@ -254,10 +262,9 @@ public sealed class SettingsDownloadAndMcpTests
 
                         // Syntax-error macro must show localized diagnostic with position and preserve last valid DownloadPathMacro
                         const string invalidMacro = "@{unknown_macro_xyz}";
-                        var expectedSyntaxText = I18NManager.GetResource(
-                            MacroParserResources.MessageWithPositionFormatted,
-                            I18NManager.GetResource(MacroParserResources.UnknownMacroName, "unknown_macro_xyz"),
-                            3);
+                        var expectedSyntaxText = Strings.MacroParserMessageWithPositionFormatted(
+                            message: Strings.MacroParserUnknownMacroName(macroName: "unknown_macro_xyz"),
+                            position: 3);
                         editor.Text = invalidMacro;
                         await RenderAsync(window);
                         Assert.IsTrue(infoBar.IsVisible);
@@ -285,18 +292,80 @@ public sealed class SettingsDownloadAndMcpTests
                         using (var frame = window.CaptureRenderedFrame())
                             Assert.IsNotNull(frame);
 
-                        // 4) WorkSubscriptionsSettingsExpander is present and expandable
+                        // 4) EnableSubscriptionDaemon & SubscriptionDaemonIntervalMinutes
+                        var daemonCard = FindSettingsCardByToken(subView, nameof(DownloadSettingsGroup.EnableSubscriptionDaemon));
+                        var daemonToggle = daemonCard.GetVisualDescendants().OfType<ToggleSwitch>().Single();
+                        daemonToggle.BringIntoView();
+                        window.UpdateLayout();
+                        AssertWithinWindow(window, daemonToggle, $"EnableSubscriptionDaemon ({theme.Key}-{width})");
+                        Assert.IsTrue(vm.AppSettings.DownloadSettings.EnableSubscriptionDaemon);
+                        Assert.IsTrue(subscriptionService.IsDaemonRunning);
+
+                        await ToggleSwitchAsync(window, daemonToggle);
+                        Assert.IsFalse(vm.AppSettings.DownloadSettings.EnableSubscriptionDaemon);
+                        Assert.IsFalse(daemonToggle.IsChecked);
+                        Assert.IsFalse(subscriptionService.IsDaemonRunning);
+
+                        await ToggleSwitchAsync(window, daemonToggle);
+                        Assert.IsTrue(vm.AppSettings.DownloadSettings.EnableSubscriptionDaemon);
+                        Assert.IsTrue(subscriptionService.IsDaemonRunning);
+
+                        await ToggleSwitchAsync(window, daemonToggle);
+                        Assert.IsFalse(vm.AppSettings.DownloadSettings.EnableSubscriptionDaemon);
+                        Assert.IsFalse(subscriptionService.IsDaemonRunning);
+
+                        var intervalCard = FindSettingsCardByToken(subView, nameof(DownloadSettingsGroup.SubscriptionDaemonIntervalMinutes));
+                        var intervalNumeric = intervalCard.GetVisualDescendants().OfType<NumericUpDown>().Single();
+                        intervalNumeric.BringIntoView();
+                        window.UpdateLayout();
+                        AssertWithinWindow(window, intervalNumeric, $"SubscriptionDaemonIntervalMinutes ({theme.Key}-{width})");
+                        Assert.AreEqual(1m, intervalNumeric.Minimum);
+                        Assert.AreEqual(1440m, intervalNumeric.Maximum);
+                        Assert.AreEqual(5m, intervalNumeric.Increment);
+                        Assert.AreEqual("F0", intervalNumeric.FormatString);
+                        Assert.AreEqual(30, vm.AppSettings.DownloadSettings.SubscriptionDaemonIntervalMinutes);
+
+                        await SetNumericValueAsync(window, intervalNumeric, 60);
+                        Assert.AreEqual(60, vm.AppSettings.DownloadSettings.SubscriptionDaemonIntervalMinutes);
+
+                        await SetNumericValueAsync(window, intervalNumeric, 0);
+                        Assert.AreEqual(60, vm.AppSettings.DownloadSettings.SubscriptionDaemonIntervalMinutes);
+                        await SetNumericValueAsync(window, intervalNumeric, 2000);
+                        Assert.AreEqual(60, vm.AppSettings.DownloadSettings.SubscriptionDaemonIntervalMinutes);
+
+                        await SetNumericValueAsync(window, intervalNumeric, 1);
+                        Assert.AreEqual(1, vm.AppSettings.DownloadSettings.SubscriptionDaemonIntervalMinutes);
+                        Press(window, Key.Down, PhysicalKey.ArrowDown);
+                        await RenderAsync(window);
+                        Assert.AreEqual(1, vm.AppSettings.DownloadSettings.SubscriptionDaemonIntervalMinutes);
+
+                        Press(window, Key.Up, PhysicalKey.ArrowUp);
+                        await RenderAsync(window);
+                        Assert.AreEqual(6, vm.AppSettings.DownloadSettings.SubscriptionDaemonIntervalMinutes);
+
+                        await SetNumericValueAsync(window, intervalNumeric, 1440);
+                        Assert.AreEqual(1440, vm.AppSettings.DownloadSettings.SubscriptionDaemonIntervalMinutes);
+                        Press(window, Key.Up, PhysicalKey.ArrowUp);
+                        await RenderAsync(window);
+                        Assert.AreEqual(1440, vm.AppSettings.DownloadSettings.SubscriptionDaemonIntervalMinutes);
+
+                        await SetNumericValueAsync(window, intervalNumeric, 45);
+                        Assert.AreEqual(45, vm.AppSettings.DownloadSettings.SubscriptionDaemonIntervalMinutes);
+
+                        // 5) WorkSubscriptionsSettingsExpander is present and expandable
                         var subscriptionsExpander = subView.GetVisualDescendants().OfType<WorkSubscriptionsSettingsExpander>().Single();
                         await ExpandExpanderAsync(window, subscriptionsExpander);
                         Assert.IsTrue(subscriptionsExpander.IsExpanded);
                         AssertWithinWindow(window, subscriptionsExpander, $"WorkSubscriptionsSettingsExpander ({theme.Key}-{width})");
 
-                        // 5) YAML save/reload persistence and LocalValueReset
-                        AppInfo.SaveSettings();
+                        // 6) YAML save/reload persistence and LocalValueReset
+                        AppInfo.SaveSettings(vm.AppSettings);
                         var reloaded = AppInfo.LoadAppSettings(logger)!;
                         Assert.AreEqual(!initialOverwrite, reloaded.DownloadSettings.OverwriteDownloadedFile);
                         Assert.AreEqual(vm.AppSettings.DownloadSettings.MaxDownloadTaskConcurrencyLevel, reloaded.DownloadSettings.MaxDownloadTaskConcurrencyLevel);
                         Assert.AreEqual(recoveredMacro, reloaded.DownloadSettings.DownloadPathMacro);
+                        Assert.IsFalse(reloaded.DownloadSettings.EnableSubscriptionDaemon);
+                        Assert.AreEqual(45, reloaded.DownloadSettings.SubscriptionDaemonIntervalMinutes);
 
                         foreach (var entry in downloadGroup)
                             entry.LocalValueReset(defaults);
@@ -304,6 +373,9 @@ public sealed class SettingsDownloadAndMcpTests
                         Assert.AreEqual(defaults.DownloadSettings.OverwriteDownloadedFile, vm.AppSettings.DownloadSettings.OverwriteDownloadedFile);
                         Assert.AreEqual(defaults.DownloadSettings.MaxDownloadTaskConcurrencyLevel, vm.AppSettings.DownloadSettings.MaxDownloadTaskConcurrencyLevel);
                         Assert.AreEqual(defaults.DownloadSettings.DownloadPathMacro, vm.AppSettings.DownloadSettings.DownloadPathMacro);
+                        Assert.AreEqual(defaults.DownloadSettings.EnableSubscriptionDaemon, vm.AppSettings.DownloadSettings.EnableSubscriptionDaemon);
+                        Assert.AreEqual(defaults.DownloadSettings.SubscriptionDaemonIntervalMinutes, vm.AppSettings.DownloadSettings.SubscriptionDaemonIntervalMinutes);
+                        Assert.IsTrue(subscriptionService.IsDaemonRunning);
 
                         await NavigateBackAsync(window, settingsPage);
                     }
@@ -328,7 +400,7 @@ public sealed class SettingsDownloadAndMcpTests
         foreach (var (culture, theme) in new[] { ("zh-Hans", ThemeVariant.Light), ("en-US", ThemeVariant.Dark) })
             await UiTestSession.RunAsync(TestContext, async _sessionDir =>
             {
-                var settingsPage = new SettingsPage();
+                var settingsPage = UiTestSession.Create<SettingsPage>();
                 var vm = (SettingsPageViewModel) settingsPage.DataContext!;
                 var host = new PageTestHost { Content = settingsPage };
                 var window = new Window
@@ -342,7 +414,7 @@ public sealed class SettingsDownloadAndMcpTests
                 {
                     window.Show();
                     await RenderAsync(window);
-                    var downloadGroup = vm.LocalGroups.Single(g => g.Header == I18NManager.GetResource(AppSettingsResources.SettingsGroup.Download.Header));
+                    var downloadGroup = vm.LocalGroups.Single(g => g.Header == Strings.AppSettingsSettingsGroupDownloadHeader());
                     var subView = await OpenSubViewAsync(window, settingsPage, downloadGroup);
                     var macroExpander = subView.GetVisualDescendants().OfType<DownloadMacroSettingsExpander>().Single();
                     await ExpandExpanderAsync(window, macroExpander);
@@ -375,7 +447,7 @@ public sealed class SettingsDownloadAndMcpTests
             var extensionService = App.AppViewModel.AppServiceProvider.GetRequiredService<ExtensionService>();
 
             // 1) Built-in format tokens without active format provider extensions
-            var settingsPage = new SettingsPage();
+            var settingsPage = UiTestSession.Create<SettingsPage>();
             var vm = (SettingsPageViewModel) settingsPage.DataContext!;
             var host = new PageTestHost { Content = settingsPage };
             var window = new Window { Width = 360, Height = 850, Content = host.Shell };
@@ -383,10 +455,10 @@ public sealed class SettingsDownloadAndMcpTests
             {
                 window.Show();
                 await RenderAsync(window);
-                var downloadGroup = vm.LocalGroups.Single(g => g.Header == I18NManager.GetResource(AppSettingsResources.SettingsGroup.Download.Header));
+                var downloadGroup = vm.LocalGroups.Single(g => g.Header == Strings.AppSettingsSettingsGroupDownloadHeader());
                 var subView = await OpenSubViewAsync(window, settingsPage, downloadGroup);
                 var formatsExpander = subView.GetVisualDescendants().OfType<MultiValuesSettingsExpander>()
-                    .Single(e => e.Header?.ToString() == I18NManager.GetResource(AppSettingsResources.WorkDownloadFormatEntry.Header));
+                    .Single(e => e.Header?.ToString() == Strings.AppSettingsWorkDownloadFormatEntryHeader());
                 await ExpandExpanderAsync(window, formatsExpander);
 
                 var combos = formatsExpander.GetVisualDescendants().OfType<EnumComboBox>().ToArray();
@@ -433,7 +505,7 @@ public sealed class SettingsDownloadAndMcpTests
             extensionService.HostModels.Add(extensionHost);
             try
             {
-                var extPage = new SettingsPage();
+                var extPage = UiTestSession.Create<SettingsPage>();
                 var extVm = (SettingsPageViewModel) extPage.DataContext!;
                 var extHost = new PageTestHost { Content = extPage };
                 var extWindow = new Window { Width = 1000, Height = 850, Content = extHost.Shell };
@@ -441,10 +513,10 @@ public sealed class SettingsDownloadAndMcpTests
                 {
                     extWindow.Show();
                     await RenderAsync(extWindow);
-                    var downloadGroup = extVm.LocalGroups.Single(g => g.Header == I18NManager.GetResource(AppSettingsResources.SettingsGroup.Download.Header));
+                    var downloadGroup = extVm.LocalGroups.Single(g => g.Header == Strings.AppSettingsSettingsGroupDownloadHeader());
                     var subView = await OpenSubViewAsync(extWindow, extPage, downloadGroup);
                     var formatsExpander = subView.GetVisualDescendants().OfType<MultiValuesSettingsExpander>()
-                        .Single(e => e.Header?.ToString() == I18NManager.GetResource(AppSettingsResources.WorkDownloadFormatEntry.Header));
+                        .Single(e => e.Header?.ToString() == Strings.AppSettingsWorkDownloadFormatEntryHeader());
                     await ExpandExpanderAsync(extWindow, formatsExpander);
 
                     var combos = formatsExpander.GetVisualDescendants().OfType<EnumComboBox>().ToArray();
@@ -475,7 +547,17 @@ public sealed class SettingsDownloadAndMcpTests
             }
 
             // 3) When the extension format provider is no longer active, UI and entries fall back to Default
-            var fallbackPage = new SettingsPage();
+            var directFormats = new DownloadFormatsSettings
+            {
+                IllustrationDownloadFormat = "extension:.tstimg",
+                UgoiraDownloadFormat = "extension:.tstugo",
+                NovelDownloadFormat = "extension:.tstnov"
+            };
+            Assert.AreEqual(IllustrationDownloadFormatToken.Default, new IllustrationDownloadFormatSettingsEntry(directFormats, extensionService).Value);
+            Assert.AreEqual(UgoiraDownloadFormatToken.Default, new UgoiraDownloadFormatSettingsEntry(directFormats, extensionService).Value);
+            Assert.AreEqual(NovelDownloadFormatToken.Default, new NovelDownloadFormatSettingsEntry(directFormats, extensionService).Value);
+
+            var fallbackPage = UiTestSession.Create<SettingsPage>();
             var fallbackVm = (SettingsPageViewModel) fallbackPage.DataContext!;
             var fallbackHost = new PageTestHost { Content = fallbackPage };
             var fallbackWindow = new Window { Width = 1000, Height = 850, Content = fallbackHost.Shell };
@@ -483,9 +565,9 @@ public sealed class SettingsDownloadAndMcpTests
             {
                 fallbackWindow.Show();
                 await RenderAsync(fallbackWindow);
-                var downloadGroup = fallbackVm.LocalGroups.Single(g => g.Header == I18NManager.GetResource(AppSettingsResources.SettingsGroup.Download.Header));
+                var downloadGroup = fallbackVm.LocalGroups.Single(g => g.Header == Strings.AppSettingsSettingsGroupDownloadHeader());
                 var formatsEntry = downloadGroup.OfType<IMultiValuesSettingsEntry>()
-                    .Single(e => e.Header == I18NManager.GetResource(AppSettingsResources.WorkDownloadFormatEntry.Header));
+                    .Single(e => e.Header == Strings.AppSettingsWorkDownloadFormatEntryHeader());
                 var illEntry = formatsEntry.Entries.OfType<IllustrationDownloadFormatSettingsEntry>().Single();
                 var ugoiraEntry = formatsEntry.Entries.OfType<UgoiraDownloadFormatSettingsEntry>().Single();
                 var novelEntry = formatsEntry.Entries.OfType<NovelDownloadFormatSettingsEntry>().Single();
@@ -496,7 +578,7 @@ public sealed class SettingsDownloadAndMcpTests
 
                 var subView = await OpenSubViewAsync(fallbackWindow, fallbackPage, downloadGroup);
                 var formatsExpander = subView.GetVisualDescendants().OfType<MultiValuesSettingsExpander>()
-                    .Single(e => e.Header?.ToString() == I18NManager.GetResource(AppSettingsResources.WorkDownloadFormatEntry.Header));
+                    .Single(e => e.Header?.ToString() == Strings.AppSettingsWorkDownloadFormatEntryHeader());
                 await ExpandExpanderAsync(fallbackWindow, formatsExpander);
 
                 var combos = formatsExpander.GetVisualDescendants().OfType<EnumComboBox>().ToArray();
@@ -522,7 +604,7 @@ public sealed class SettingsDownloadAndMcpTests
                 foreach (var width in new[] { 360, 1000 })
                 {
                     var defaults = new AppSettings();
-                    var settingsPage = new SettingsPage();
+                    var settingsPage = UiTestSession.Create<SettingsPage>();
                     var vm = (SettingsPageViewModel) settingsPage.DataContext!;
                     var host = new PageTestHost { Content = settingsPage };
                     var window = new Window
@@ -537,7 +619,7 @@ public sealed class SettingsDownloadAndMcpTests
                         window.Show();
                         await RenderAsync(window);
 
-                        var mcpGroup = vm.LocalGroups.Single(g => g.Header == I18NManager.GetResource(AppSettingsResources.SettingsGroup.Mcp.Header));
+                        var mcpGroup = vm.LocalGroups.Single(g => g.Header == Strings.AppSettingsSettingsGroupMcpHeader());
                         var subView = await OpenSubViewAsync(window, settingsPage, mcpGroup);
 
                         var enableCard = FindSettingsCardByToken(subView, nameof(McpSettingsGroup.EnableServer));
@@ -795,24 +877,40 @@ public sealed class SettingsDownloadAndMcpTests
         var originalProvider = App.AppViewModel.AppServiceProvider;
         var overrideProvider = new ServiceCollection()
             .AddSingleton(fakeService)
-            .AddKeyedSingleton(IPlatformInfo.Pixiv, originalProvider.GetRequiredKeyedService<IGetArtworkService>(IPlatformInfo.Pixiv))
-            .AddKeyedSingleton(IPlatformInfo.Pixiv, originalProvider.GetRequiredKeyedService<IDownloadHttpClientService>(IPlatformInfo.Pixiv))
-            .AddKeyedSingleton(GitHubHttpClientProvider.PlatformKey, originalProvider.GetRequiredKeyedService<GitHubHttpClientProvider>(GitHubHttpClientProvider.PlatformKey))
-            .AddKeyedSingleton(GitHubHttpClientProvider.PlatformKey, originalProvider.GetRequiredKeyedService<IDownloadHttpClientService>(GitHubHttpClientProvider.PlatformKey))
             .AddSingleton(originalProvider.GetRequiredService<FileLogger>())
-            .AddSingleton(originalProvider.GetRequiredService<ExtensionService>())
+            .AddSingleton(originalProvider.GetRequiredService<AppSettings>())
+            .AddSingleton(originalProvider.GetRequiredService<LoginContext>())
+            .AddSingleton(originalProvider.GetRequiredService<GitHubService>())
+            .AddSingleton(originalProvider.GetRequiredService<SearchHistorySession>())
+            .AddSingleton(originalProvider.GetRequiredService<HomePageCardSession>())
+            .AddSingleton(originalProvider.GetRequiredService<NavigationMenuDocument>())
+            .AddSingleton(originalProvider.GetRequiredService<INetworkRuntime>())
+            .AddSingleton(originalProvider.GetRequiredService<PixevalSettings>())
+            .AddSingleton(originalProvider.GetRequiredService<MakoClient>())
+            .AddSingleton(originalProvider.GetRequiredService<MahoClient>())
+            .AddSingleton(originalProvider.GetRequiredService<StorageEngine>())
+            .AddSingleton(originalProvider.GetRequiredService<DownloadManager>())
+            .AddSingleton(originalProvider.GetRequiredService<IUserSessionService>())
+            .AddSingleton(originalProvider.GetRequiredService<IImageProviderService>())
+            .AddSingleton(originalProvider.GetRequiredService<IArtworkActionService>())
+            .AddSingleton(originalProvider.GetRequiredService<IUiHost>())
+            .AddSingleton(originalProvider.GetRequiredService<INotificationService>())
+            .AddSingleton(originalProvider.GetRequiredService<IDialogService>())
+            .AddSingleton(originalProvider.GetRequiredService<IClipboardService>())
+            .AddSingleton(originalProvider.GetRequiredService<IStoragePickerService>())
+            .AddSingleton(originalProvider.GetRequiredService<ILauncherService>())
+            .AddSingleton(originalProvider.GetRequiredService<INavigationService>())
+            .AddSingleton(originalProvider.GetRequiredService<IAppUpdateNotificationCoordinator>())
             .AddSingleton(originalProvider.GetRequiredService<IWindowActivationService>())
+            .AddSingleton(originalProvider.GetRequiredService<HomeCardDefinitions>())
+            .AddSingleton(originalProvider.GetRequiredService<WorkCommands>())
+            .AddSingleton(originalProvider.GetRequiredService<LocalizedFilterSession>())
+            .AddSingleton(originalProvider.GetRequiredService<IBlockedContentService>())
             .AddSingleton(originalProvider.GetRequiredService<WorkSubscriptionDownloadService>())
             .AddSingleton(originalProvider.GetRequiredService<IWorkSubscriptionService>())
-            .AddSingleton(originalProvider.GetRequiredService<WorkSubscriptionPersistentManager>())
-            .AddSingleton(originalProvider.GetRequiredService<HistoryPersistHelper>())
-            .AddSingleton(originalProvider.GetRequiredService<SQLiteConnection>())
-            .AddSingleton(originalProvider.GetRequiredService<LoginUserPersistentManager>())
-            .AddSingleton(originalProvider.GetRequiredService<SearchHistoryPersistentManager>())
-            .AddSingleton(originalProvider.GetRequiredService<BrowseHistoryPersistentManager>())
-            .AddSingleton(originalProvider.GetRequiredService<DownloadHistoryPersistentManager>())
-            .AddSingleton(originalProvider.GetRequiredService<BlockedUserPersistentManager>())
-            .AddSingleton(originalProvider.GetRequiredService<WatchLaterPersistentManager>())
+            .AddSingleton(originalProvider.GetRequiredService<ExtensionService>())
+            .AddTransient<SettingsPageViewModel>()
+            .AddTransient<TabViewContainerViewModel>()
             .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         var property = typeof(AppViewModel).GetProperty(nameof(AppViewModel.AppServiceProvider))!;
         property.SetValue(App.AppViewModel, overrideProvider);
@@ -847,10 +945,9 @@ public sealed class SettingsDownloadAndMcpTests
         public Task ApplySettingsAsync(CancellationToken token = default)
         {
             ApplySettingsCallCount++;
-            if (ExceptionToThrow is { } exception)
-                return Task.FromException(exception);
-
-            return Task.CompletedTask;
+            return ExceptionToThrow is { } exception
+                ? Task.FromException(exception)
+                : Task.CompletedTask;
         }
 
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;

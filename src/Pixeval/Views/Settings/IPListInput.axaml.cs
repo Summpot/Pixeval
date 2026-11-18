@@ -34,9 +34,7 @@ public partial class IPListInput : StackPanel, IEntryControl<ISingleValueSetting
     /// </summary>
     public static FuncMultiValueConverter<object?, string> AddLabelMultiConverter { get; } = new(static values =>
     {
-        var list = values as IList<object?> ?? [.. values];
-        var placeholder = list.Count > 0 ? list[0] as string : null;
-        var fallback = list.Count > 1 ? list[1] as string : null;
+        var (placeholder, fallback) = ExtractLabelArgs(values);
         var action = string.IsNullOrWhiteSpace(fallback) ? Strings.ContentDialogOkButtonContent() : fallback;
         return string.IsNullOrWhiteSpace(placeholder) ? action : $"{action} {placeholder}";
     });
@@ -46,13 +44,17 @@ public partial class IPListInput : StackPanel, IEntryControl<ISingleValueSetting
     /// </summary>
     public static FuncMultiValueConverter<object?, string> FallbackLabelMultiConverter { get; } = new(static values =>
     {
-        var list = values as IList<object?> ?? [.. values];
-        var placeholder = list.Count > 0 ? list[0] as string : null;
-        var fallback = list.Count > 1 ? list[1] as string : null;
+        var (placeholder, fallback) = ExtractLabelArgs(values);
         return string.IsNullOrWhiteSpace(placeholder)
             ? (string.IsNullOrWhiteSpace(fallback) ? Strings.AppSettingsPixivNameResolverEntryHeader() : fallback)
             : placeholder;
     });
+
+    private static (string? Placeholder, string? Fallback) ExtractLabelArgs(IEnumerable<object?> values)
+    {
+        var list = values as IList<object?> ?? [.. values];
+        return (list.Count > 0 ? list[0] as string : null, list.Count > 1 ? list[1] as string : null);
+    }
 
     /// <summary>
     /// Formats a localized accessible label for removing a specific IP address.

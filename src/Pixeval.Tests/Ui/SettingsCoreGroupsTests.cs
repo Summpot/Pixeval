@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.IO;
+using System.Globalization;
 using System.Linq;
-using System.Net;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading;
@@ -22,28 +21,23 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
-using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CommunityToolkit.Avalonia.Controls;
-using Mako.Global.Enum;
-using Mako.Model;
-using Mako.Net.Responses;
 using Material3Expressive.Components;
 using Material3Expressive.Tokens;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Pixeval.AppManagement;
-using Pixeval.AppManagement.Settings;
+using Pixeval.Common;
+using Pixeval.Common.Logging;
+using Pixeval.Config;
 using Pixeval.Controls;
-using Pixeval.I18N;
-using Pixeval.Models.Database.Managers;
-using Pixeval.Models.Options;
-using Pixeval.Models.Settings;
-using Pixeval.Utilities;
-using Pixeval.ViewModels;
+using Pixeval.Localization;
+using Pixeval.Mako;
+using Pixeval.Pixiv;
+using Pixeval.Services.Core;
+using Pixeval.Storage;
 using Pixeval.ViewModels.Settings;
 using Pixeval.Views.Settings;
-using SharpYaml;
 using SmoothScroll.Avalonia.Controls;
 using static Pixeval.Tests.Ui.NovelReaderValidation;
 using InfoBar = Pixeval.Controls.InfoBar;
@@ -63,14 +57,14 @@ public sealed class SettingsCoreGroupsTests
     public Task ApplicationSettingsGroupCoversControlsThemeFontBoundsAndYamlRoundTrip() =>
         UiTestSession.RunAsync(TestContext, async _sessionDir =>
         {
-            var logger = App.AppViewModel.AppServiceProvider.GetRequiredService<FileLogger>();
+            var logger = App.Services!.GetRequiredService<FileLogger>();
             var originalMonospace = Application.Current!.Resources["PixevalMonospaceFontFamily"];
 
             foreach (var theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
             {
                 foreach (var width in new[] { 360d, 1000d })
                 {
-                    var settingsPage = new SettingsPage();
+                    var settingsPage = UiTestSession.Create<SettingsPage>();
                     var vm = (SettingsPageViewModel) settingsPage.DataContext!;
                     var host = new PageTestHost { Content = settingsPage };
                     var window = new Window
@@ -89,33 +83,45 @@ public sealed class SettingsCoreGroupsTests
 
                         var mainView = (SettingsMainView) settingsPage.CurrentPage!;
                         var appGroup = vm.LocalGroups[0];
-                        Assert.AreEqual(6, appGroup.Count);
+                        Assert.AreEqual(5, appGroup.Count);
                         await OpenGroupAsync(window, settingsPage, mainView, appGroup);
                         var subView = (SettingsSubView) settingsPage.CurrentPage!;
                         await ExpandAllAndAuditBoundsAsync(window, subView, $"Application ({theme.Key}-{width})");
 
-                        // 1) CultureName (LanguageSettingsValue: "" system default + explicit cultures)
+                        // 1) CultureName (LanguageSettingsValue: "" system default + explicit cultures + live AppLocalization switching)
                         var langEntry = (ISingleValueSettingsEntry<string>) appGroup.Single(static e => e.Token == nameof(ApplicationSettingsGroup.CultureName));
                         var langCombo = subView.GetVisualDescendants().OfType<LanguageSettingsValue>().Single();
                         Assert.AreEqual(langEntry.Header, AutomationProperties.GetName(langCombo));
-                        var languages = langCombo.ItemsSource!.Cast<System.Globalization.CultureInfo>().ToArray();
-                        Assert.IsTrue(languages.Any(static c => c.Name == ""));
-                        Assert.IsTrue(languages.Any(static c => c.Name == "en-US"));
-                        Assert.IsTrue(languages.Any(static c => c.Name == "zh-Hans"));
+                        var languages = langCombo.ItemsSource!.Cast<CultureInfo>().ToArray();
+                        Assert.IsTrue(languages.Any(static c => c.Name is ""));
+                        Assert.IsTrue(languages.Any(static c => c.Name is "en-US"));
+                        Assert.IsTrue(languages.Any(static c => c.Name is "zh-Hans"));
+                        Assert.IsTrue(languages.Any(static c => c.Name is "fr-FR"));
 
+                        var initialLangHeader = langEntry.Header;
                         langCombo.SelectedValue = "en-US";
                         await RenderAsync(window);
                         Assert.AreEqual("en-US", vm.AppSettings.ApplicationSettings.CultureName);
-                        Assert.AreEqual("en-US", ((System.Globalization.CultureInfo) langCombo.SelectedItem!).Name);
+                        Assert.AreEqual("en-US", ((CultureInfo) langCombo.SelectedItem!).Name);
+                        Assert.AreEqual("en-US", Strings.CurrentLocale);
+                        Assert.AreEqual("en-US", AppLocalization.Instance.CurrentCulture.Name);
+                        Assert.AreEqual("en-US", CultureInfo.CurrentUICulture.Name);
+                        Assert.AreEqual(Strings.AppSettingsAppLanguageEntryHeader(), langEntry.Header);
+                        Assert.AreNotEqual(initialLangHeader, langEntry.Header);
+                        Assert.AreEqual(langEntry.Header, AutomationProperties.GetName(langCombo));
 
                         langCombo.SelectedValue = "";
                         await RenderAsync(window);
                         Assert.AreEqual("", vm.AppSettings.ApplicationSettings.CultureName);
-                        Assert.IsInstanceOfType<DefaultCultureInfo>(langCombo.SelectedItem);
+                        Assert.AreSame(AppLocalization.Instance.AvailableLanguages[0], langCombo.SelectedItem);
+                        Assert.AreEqual("", ((CultureInfo) langCombo.SelectedItem!).Name);
+                        Assert.AreEqual(AppLocalization.Instance.ResolveLanguage(""), Strings.CurrentLocale);
 
                         langCombo.SelectedValue = "fr-FR";
                         await RenderAsync(window);
                         Assert.AreEqual("fr-FR", vm.AppSettings.ApplicationSettings.CultureName);
+                        Assert.AreEqual("fr-FR", ((CultureInfo) langCombo.SelectedItem!).Name);
+                        Assert.AreEqual(AppLocalization.Instance.ResolveLanguage("fr-FR"), Strings.CurrentLocale);
 
                         // 2) Theme (immediate Application.Current.RequestedThemeVariant + inherited window update)
                         var themeCombo = FindEnumComboBox(subView, nameof(ApplicationSettingsGroup.Theme));
@@ -211,16 +217,7 @@ public sealed class SettingsCoreGroupsTests
                         Assert.AreEqual(expectedFont, Application.Current.Resources[MaterialTokens.Ref.Typeface.Plain]);
                         Assert.AreEqual(originalMonospace, Application.Current.Resources["PixevalMonospaceFontFamily"]);
 
-                        // 4) UseFileCache
-                        var useCacheToggle = FindToggleSwitch(subView, nameof(ApplicationSettingsGroup.UseFileCache));
-                        await ToggleAsync(window, useCacheToggle);
-                        Assert.IsFalse(vm.AppSettings.ApplicationSettings.UseFileCache);
-                        await ToggleAsync(window, useCacheToggle);
-                        Assert.IsTrue(vm.AppSettings.ApplicationSettings.UseFileCache);
-                        await ToggleAsync(window, useCacheToggle);
-                        Assert.IsFalse(vm.AppSettings.ApplicationSettings.UseFileCache);
-
-                        // 5) FileCache (LimitFileCacheSize + FileCacheSizeLimitInMegabytes 1..0x100000 step 128)
+                        // 4) FileCache (LimitFileCacheSize + FileCacheSizeLimitInMegabytes 1..0x100000 step 128)
                         var fileCacheExpander = FindExpander(subView, nameof(ApplicationSettingsGroup.FileCache));
                         var limitSwitch = fileCacheExpander.GetVisualDescendants().OfType<ToggleSwitch>()
                             .Single(static t => t.DataContext is ISettingsEntry { Token: nameof(FileCacheSettings.LimitFileCacheSize) });
@@ -257,7 +254,7 @@ public sealed class SettingsCoreGroupsTests
                         await SetNumericTextAsync(window, cacheSizeUpDown, "5120");
                         Assert.AreEqual(5120, vm.AppSettings.ApplicationSettings.FileCache.FileCacheSizeLimitInMegabytes);
 
-                        // 6) HomePage (rows/columns 1..12, toolbar/title toggles)
+                        // 5) HomePage (rows/columns 1..12, toolbar/title toggles)
                         var homeExpander = FindExpander(subView, nameof(ApplicationSettingsGroup.HomePage));
                         var rowsUpDown = FindNumericUpDown(homeExpander, nameof(HomePageSettings.HomePageRows));
                         var colsUpDown = FindNumericUpDown(homeExpander, nameof(HomePageSettings.HomePageColumns));
@@ -280,7 +277,7 @@ public sealed class SettingsCoreGroupsTests
                         Assert.IsTrue(vm.AppSettings.ApplicationSettings.HomePage.HideHomePageToolbar);
                         Assert.IsTrue(vm.AppSettings.ApplicationSettings.HomePage.HideHomePageCardTitle);
 
-                        // 7) YAML Save / Reload round-trip
+                        // 6) YAML / JSON Save / Reload round-trip
                         AppInfo.SaveAppSettings(vm.AppSettings);
                         var reloaded = AppInfo.LoadAppSettings(logger)!;
                         Assert.AreEqual("fr-FR", reloaded.ApplicationSettings.CultureName);
@@ -288,7 +285,6 @@ public sealed class SettingsCoreGroupsTests
                         CollectionAssert.AreEqual(
                             vm.AppSettings.ApplicationSettings.AppFontFamily.ToArray(),
                             reloaded.ApplicationSettings.AppFontFamily.ToArray());
-                        Assert.IsFalse(reloaded.ApplicationSettings.UseFileCache);
                         Assert.IsTrue(reloaded.ApplicationSettings.FileCache.LimitFileCacheSize);
                         Assert.AreEqual(5120, reloaded.ApplicationSettings.FileCache.FileCacheSizeLimitInMegabytes);
                         Assert.AreEqual(9, reloaded.ApplicationSettings.HomePage.HomePageRows);
@@ -299,7 +295,8 @@ public sealed class SettingsCoreGroupsTests
                     finally
                     {
                         window.Close();
-                        App.AppViewModel.AppSettings.ApplicationSettings = new();
+                        App.AppViewModel.AppSettings.ApplicationSettings = new() { CultureName = "zh-Hans" };
+                        AppLocalization.Instance.SetLanguage("zh-Hans");
                         App.ApplyAppFontFamily([]);
                     }
                 }
@@ -310,13 +307,13 @@ public sealed class SettingsCoreGroupsTests
     public Task BrowsingExperienceSettingsGroupCoversEditorsTokensAndBounds() =>
         UiTestSession.RunAsync(TestContext, async _sessionDir =>
         {
-            var logger = App.AppViewModel.AppServiceProvider.GetRequiredService<FileLogger>();
+            var logger = App.Services!.GetRequiredService<FileLogger>();
 
             foreach (var theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
             {
                 foreach (var width in new[] { 360d, 1000d })
                 {
-                    var settingsPage = new SettingsPage();
+                    var settingsPage = UiTestSession.Create<SettingsPage>();
                     var vm = (SettingsPageViewModel) settingsPage.DataContext!;
                     var host = new PageTestHost { Content = settingsPage };
                     var window = new Window
@@ -461,14 +458,16 @@ public sealed class SettingsCoreGroupsTests
     public Task BlockedUsersSettingsExpanderCoversValidationCrudContrastNarrowLayoutCancelAndAccountIsolation() =>
         UiTestSession.RunAsync(TestContext, async _sessionDir =>
         {
-            var client = App.AppViewModel.MakoClient;
+            var client = App.Services!.GetRequiredService<MakoClient>();
+            var session = App.Services!.GetRequiredService<IUserSessionService>();
+            var storage = App.Services!.GetRequiredService<StorageEngine>();
             using var fixture = new OfflineSearchFixture(client);
             var activeAccountId = 900001L;
             fixture.AuthResponseFactory = (_, _) => Task.FromResult(CreateAuthJson(activeAccountId));
-            await client.SetTokenAsync("fixture-blocked-users-1");
-            await client.ValidateTokenAsync();
+            client.SetRefreshToken("fixture-blocked-users-1");
+            await FixtureAuthentication.IdentifyAsync(client);
+            Assert.AreEqual(900001L, session.CurrentUserId);
 
-            var userManager = App.AppViewModel.AppServiceProvider.GetRequiredService<BlockedUserPersistentManager>();
             var pendingRequests = Channel.CreateUnbounded<PendingUserRequest>();
             var pendingList = new List<PendingUserRequest>();
             Func<long, string>? autoNameFactory = null;
@@ -477,11 +476,11 @@ public sealed class SettingsCoreGroupsTests
 
             fixture.UserResponseFactory = async (request, token) =>
             {
-                if (request.RequestUri?.AbsolutePath != "/v1/user/detail")
+                if (request.RequestUri?.AbsolutePath is not "/v2/user/detail")
                     throw new InvalidOperationException($"Unexpected user path: {request.RequestUri?.AbsolutePath}");
 
                 var userId = long.Parse(HttpUtility.ParseQueryString(request.RequestUri.Query)["user_id"]!);
-                if (Interlocked.Exchange(ref blockNext, 0) == 1)
+                if (Interlocked.Exchange(ref blockNext, 0) is 1)
                 {
                     var pending = new PendingUserRequest(userId, token);
                     pendingList.Add(pending);
@@ -506,7 +505,7 @@ public sealed class SettingsCoreGroupsTests
                 {
                     foreach (var width in new[] { 360d, 1000d })
                     {
-                        var settingsPage = new SettingsPage();
+                        var settingsPage = UiTestSession.Create<SettingsPage>();
                         var vm = (SettingsPageViewModel) settingsPage.DataContext!;
                         var host = new PageTestHost { Content = settingsPage };
                         var window = new Window
@@ -534,7 +533,7 @@ public sealed class SettingsCoreGroupsTests
                             var refreshAllButton = expander.FindControl<IconButton>("RefreshAllButton")!;
                             var errorBar = expander.FindControl<InfoBar>("ErrorTextBlock")!;
                             Assert.AreEqual(
-                                I18NManager.GetResource(BlockedUsersSettingsExpanderResources.TargetIdTextBox.PlaceholderText),
+                                Strings.BlockedUsersSettingsExpanderTargetIdTextBoxPlaceholderText(),
                                 AutomationProperties.GetName(targetBox));
                             Assert.IsFalse(string.IsNullOrWhiteSpace(AutomationProperties.GetName(addButton)));
                             Assert.IsFalse(string.IsNullOrWhiteSpace(AutomationProperties.GetName(refreshAllButton)));
@@ -553,35 +552,35 @@ public sealed class SettingsCoreGroupsTests
                                 Click(window, addButton);
                                 await RenderAsync(window);
                                 Assert.IsTrue(errorBar.IsVisible, $"Invalid ID '{invalid}' must show error.");
-                                Assert.AreEqual(I18NManager.GetResource(BlockedUsersSettingsExpanderResources.InvalidUserId), errorBar.Text);
+                                Assert.AreEqual(Strings.BlockedUsersSettingsExpanderInvalidUserId(), errorBar.Text);
                                 Assert.AreEqual(requestsBefore, fixture.RequestLog.Count, $"Invalid ID '{invalid}' must not call HTTP.");
-                                Assert.AreEqual(0, userManager.Count);
+                                Assert.AreEqual(0L, storage.CountBlockedUsers());
                             }
 
                             // 2) Valid ID fetches via offline HTTP, upserts DB, clears input, renders row within 360 DIP
-                            autoNameFactory = static id => id == 700101 ? LongBlockedUserName : $"User {id}";
+                            autoNameFactory = static id => id is 700101 ? LongBlockedUserName : $"User {id}";
                             targetBox.Text = "700101";
                             await BringControlIntoViewAsync(window, addButton);
                             Click(window, addButton);
-                            await UntilAsync(() => expander.Users.Count == 1 && addButton.IsEnabled);
+                            await UntilAsync(() => expander.Users.Count is 1 && addButton.IsEnabled);
                             await RenderAsync(window);
 
                             Assert.IsFalse(errorBar.IsVisible);
                             Assert.AreEqual("", targetBox.Text);
-                            Assert.IsNotNull(userManager.GetByUserId(700101));
-                            Assert.AreEqual(LongBlockedUserName, userManager.GetByUserId(700101)!.Name);
+                            Assert.IsTrue(storage.IsUserBlocked(700101));
+                            Assert.AreEqual(LongBlockedUserName, FindBlockedUser(storage, 700101)?.UserName);
 
                             // Verify row bounds and OnSurfaceVariant contrast >= 4.5
                             var rowGrid = expander.GetVisualDescendants().OfType<Grid>()
-                                .Single(static g => g.DataContext is BlockedUserItemViewModel { Entry.Id: 700101 });
+                                .Single(static g => g.DataContext is BlockedUserRecord { Id: 700101 });
                             await BringControlIntoViewAsync(window, rowGrid);
                             var presenter = rowGrid.GetVisualDescendants().OfType<UserBasicInfoPresenter>().Single();
                             var idBlock = rowGrid.GetVisualDescendants().OfType<TextBlock>()
-                                .Single(static t => t.Text == "700101");
+                                .Single(static t => t.Text is "700101");
                             var refreshBtn = rowGrid.GetVisualDescendants().OfType<IconButton>()
-                                .Single(static b => b.Name == "RefreshUserButton");
+                                .Single(static b => b.Name is "RefreshUserButton");
                             var deleteBtn = rowGrid.GetVisualDescendants().OfType<IconButton>()
-                                .Single(static b => b.Name == "DeleteUserButton");
+                                .Single(static b => b.Name is "DeleteUserButton");
                             var itemCard = rowGrid.GetVisualAncestors().OfType<SettingsCard>().First();
 
                             AssertWithinWindow(window, presenter, $"BlockedUser presenter ({theme.Key}-{width})");
@@ -593,33 +592,33 @@ public sealed class SettingsCoreGroupsTests
                             Assert.IsTrue(idBlock.TryFindResource(MaterialTokens.Sys.Color.OnSurfaceVariant, theme, out var onSurfaceVariant));
                             Assert.AreEqual((Color) onSurfaceVariant!, idColor);
                             Assert.IsTrue(Contrast(idBlock.Foreground, itemCard.Background) >= 4.5,
-                                $"Entry.Id OnSurfaceVariant contrast must be >= 4.5 in {theme.Key}.");
+                                $"Id OnSurfaceVariant contrast must be >= 4.5 in {theme.Key}.");
 
                             // 3) Add second user, then single refresh & refresh-all
                             targetBox.Text = "700102";
                             await BringControlIntoViewAsync(window, addButton);
                             Click(window, addButton);
-                            await UntilAsync(() => expander.Users.Count == 2 && addButton.IsEnabled);
+                            await UntilAsync(() => expander.Users.Count is 2 && addButton.IsEnabled);
                             await RenderAsync(window);
 
-                            autoNameFactory = static id => id == 700101 ? "Refreshed Single 700101" : "Unchanged 700102";
+                            autoNameFactory = static id => id is 700101 ? "Refreshed Single 700101" : "Unchanged 700102";
                             var row700101Refresh = expander.GetVisualDescendants().OfType<IconButton>()
-                                .Single(static b => b.Name == "RefreshUserButton" && b.Tag is BlockedUserItemViewModel { Entry.Id: 700101 });
+                                .Single(static b => b.Name is "RefreshUserButton" && b.Tag is BlockedUserRecord { Id: 700101 });
                             await BringControlIntoViewAsync(window, row700101Refresh);
                             Click(window, row700101Refresh);
-                            await UntilAsync(() => expander.Users.Single(static u => u.Entry.Id == 700101).User.Name == "Refreshed Single 700101" && addButton.IsEnabled);
-                            Assert.AreEqual("Refreshed Single 700101", userManager.GetByUserId(700101)!.Name);
-                            Assert.AreEqual("User 700102", expander.Users.Single(static u => u.Entry.Id == 700102).User.Name);
+                            await UntilAsync(() => expander.Users.Single(static u => u.Id is 700101).UserName is "Refreshed Single 700101" && addButton.IsEnabled);
+                            Assert.AreEqual("Refreshed Single 700101", FindBlockedUser(storage, 700101)?.UserName);
+                            Assert.AreEqual("User 700102", expander.Users.Single(static u => u.Id is 700102).UserName);
 
                             autoNameFactory = static id => $"RefreshAll {id}";
                             await BringControlIntoViewAsync(window, refreshAllButton);
                             Click(window, refreshAllButton);
                             await UntilAsync(() =>
-                                expander.Users.Single(static u => u.Entry.Id == 700101).User.Name == "RefreshAll 700101"
-                                && expander.Users.Single(static u => u.Entry.Id == 700102).User.Name == "RefreshAll 700102"
+                                expander.Users.Single(static u => u.Id is 700101).UserName is "RefreshAll 700101"
+                                && expander.Users.Single(static u => u.Id is 700102).UserName is "RefreshAll 700102"
                                 && addButton.IsEnabled);
-                            Assert.AreEqual("RefreshAll 700101", userManager.GetByUserId(700101)!.Name);
-                            Assert.AreEqual("RefreshAll 700102", userManager.GetByUserId(700102)!.Name);
+                            Assert.AreEqual("RefreshAll 700101", FindBlockedUser(storage, 700101)?.UserName);
+                            Assert.AreEqual("RefreshAll 700102", FindBlockedUser(storage, 700102)?.UserName);
 
                             // 4) Network failure shows error banner and preserves input
                             failNext = true;
@@ -628,32 +627,32 @@ public sealed class SettingsCoreGroupsTests
                             Click(window, addButton);
                             await UntilAsync(() => errorBar.IsVisible && addButton.IsEnabled);
                             Assert.AreEqual("700103", targetBox.Text);
-                            Assert.IsNull(userManager.GetByUserId(700103));
+                            Assert.IsFalse(storage.IsUserBlocked(700103));
 
                             // 5) Delete removes DB record and UI row
                             foreach (var id in new[] { 700101L, 700102L })
                             {
                                 var deleteButton = expander.GetVisualDescendants().OfType<IconButton>()
-                                    .Single(b => b.Name == "DeleteUserButton" && b.Tag is BlockedUserItemViewModel item && item.Entry.Id == id);
+                                    .Single(b => b.Name is "DeleteUserButton" && b.Tag is BlockedUserRecord item && item.Id == id);
                                 await BringControlIntoViewAsync(window, deleteButton);
                                 Click(window, deleteButton);
-                                await UntilAsync(() => !expander.IsBusy && userManager.GetByUserId(id) is null && expander.Users.All(u => u.Entry.Id != id));
+                                await UntilAsync(() => !expander.IsBusy && !storage.IsUserBlocked(id) && expander.Users.All(u => u.Id != id));
                                 await RenderAsync(window);
                             }
-                            Assert.AreEqual(0, userManager.Count);
+                            Assert.AreEqual(0L, storage.CountBlockedUsers());
                         }
                         finally
                         {
                             window.Close();
-                            foreach (var item in expanderUserIds(userManager))
-                                _ = userManager.TryDeleteByUserId(item);
+                            foreach (var id in GetBlockedUserIds(storage))
+                                _ = storage.TryDeleteBlockedUser(id);
                         }
                     }
                 }
 
                 // Part B: Re-entrancy guard, OnUnloaded cancellation (Add & Refresh), and cross-account isolation
                 {
-                    var settingsPage = new SettingsPage();
+                    var settingsPage = UiTestSession.Create<SettingsPage>();
                     var vm = (SettingsPageViewModel) settingsPage.DataContext!;
                     var host = new PageTestHost { Content = settingsPage };
                     var window = new Window { Width = 1000, Height = 800, Content = host.Shell };
@@ -678,12 +677,12 @@ public sealed class SettingsCoreGroupsTests
                         targetBox.Text = "700201";
                         await BringControlIntoViewAsync(window, addButton);
                         Click(window, addButton);
-                        await UntilAsync(() => expander.Users.Count == 1 && addButton.IsEnabled);
+                        await UntilAsync(() => expander.Users.Count is 1 && addButton.IsEnabled);
 
                         var rowRefreshBtn = expander.GetVisualDescendants().OfType<IconButton>()
-                            .Single(static b => b.Name == "RefreshUserButton");
+                            .Single(static b => b.Name is "RefreshUserButton");
                         var rowDeleteBtn = expander.GetVisualDescendants().OfType<IconButton>()
-                            .Single(static b => b.Name == "DeleteUserButton");
+                            .Single(static b => b.Name is "DeleteUserButton");
 
                         // 1) Re-entrancy blocked while Add is pending
                         blockNext = 1;
@@ -707,10 +706,10 @@ public sealed class SettingsCoreGroupsTests
                         await RenderAsync(window);
 
                         Assert.AreEqual(requestsWhileBusy, fixture.RequestLog.Count, "Concurrent clicks while busy must not issue requests.");
-                        Assert.IsNotNull(userManager.GetByUserId(700201), "Concurrent delete click while busy must be blocked.");
+                        Assert.IsTrue(storage.IsUserBlocked(700201), "Concurrent delete click while busy must be blocked.");
 
                         pendingAdd.Response.SetResult(CreateUserDetailJson(700202, "Added 700202"));
-                        await UntilAsync(() => !expander.IsBusy && expander.Users.Count == 2);
+                        await UntilAsync(() => !expander.IsBusy && expander.Users.Count is 2);
                         Assert.IsTrue(addButton.IsEnabled);
                         Assert.AreEqual("", targetBox.Text);
 
@@ -724,15 +723,16 @@ public sealed class SettingsCoreGroupsTests
 
                         host.Shell.ClosePage(settingsPage);
                         await RenderAsync(window);
+                        await UntilAsync(() => canceledAdd.Token.IsCancellationRequested);
                         Assert.IsTrue(canceledAdd.Token.IsCancellationRequested, "Closing page must cancel Add token.");
                         canceledAdd.Response.SetResult(CreateUserDetailJson(700203, "Late Add 700203"));
                         await RenderAsync(window);
-                        Assert.IsNull(userManager.GetByUserId(700203), "Late Add response after close must not write DB.");
+                        Assert.IsFalse(storage.IsUserBlocked(700203), "Late Add response after close must not write DB.");
                         Assert.AreEqual("700203", targetBox.Text, "Late Add response after close must not clear input.");
                         Assert.IsFalse(errorBar.IsVisible, "Canceled Add must not display an error banner.");
 
                         // 3) Re-open SettingsPage and verify OnUnloaded cancels in-flight Refresh without error banner
-                        settingsPage = new SettingsPage();
+                        settingsPage = UiTestSession.Create<SettingsPage>();
                         vm = (SettingsPageViewModel) settingsPage.DataContext!;
                         host.Shell.NavigateTo(settingsPage);
                         await RenderAsync(window);
@@ -741,14 +741,14 @@ public sealed class SettingsCoreGroupsTests
                         subView = (SettingsSubView) settingsPage.CurrentPage!;
                         expander = subView.GetVisualDescendants().OfType<BlockedUsersSettingsExpander>().Single();
                         expander.IsExpanded = true;
-                        await UntilAsync(() => expander.Users.Count == 2);
+                        await UntilAsync(() => expander.Users.Count is 2);
                         await RenderAsync(window);
 
                         targetBox = expander.FindControl<TextBox>("TargetIdTextBox")!;
                         addButton = expander.FindControl<IconButton>("AddUserButton")!;
                         errorBar = expander.FindControl<InfoBar>("ErrorTextBlock")!;
                         rowRefreshBtn = expander.GetVisualDescendants().OfType<IconButton>()
-                            .Single(static b => b.Name == "RefreshUserButton" && b.Tag is BlockedUserItemViewModel { Entry.Id: 700201 });
+                            .Single(static b => b.Name is "RefreshUserButton" && b.Tag is BlockedUserRecord { Id: 700201 });
 
                         blockNext = 1;
                         await BringControlIntoViewAsync(window, rowRefreshBtn);
@@ -758,14 +758,15 @@ public sealed class SettingsCoreGroupsTests
 
                         host.Shell.ClosePage(settingsPage);
                         await RenderAsync(window);
+                        await UntilAsync(() => canceledRefresh.Token.IsCancellationRequested);
                         Assert.IsTrue(canceledRefresh.Token.IsCancellationRequested, "Closing page must cancel Refresh token.");
                         canceledRefresh.Response.SetCanceled(canceledRefresh.Token);
                         await RenderAsync(window);
-                        Assert.AreEqual("Seed 700201", userManager.GetByUserId(700201)!.Name);
+                        Assert.AreEqual("Seed 700201", FindBlockedUser(storage, 700201)?.UserName);
                         Assert.IsFalse(errorBar.IsVisible, "Canceled Refresh must not display an error banner.");
 
                         // 4) Cross-account switch (A -> B and A -> B -> A) isolates late responses while same-account refresh stays valid
-                        settingsPage = new SettingsPage();
+                        settingsPage = UiTestSession.Create<SettingsPage>();
                         vm = (SettingsPageViewModel) settingsPage.DataContext!;
                         host.Shell.NavigateTo(settingsPage);
                         await RenderAsync(window);
@@ -774,7 +775,7 @@ public sealed class SettingsCoreGroupsTests
                         subView = (SettingsSubView) settingsPage.CurrentPage!;
                         expander = subView.GetVisualDescendants().OfType<BlockedUsersSettingsExpander>().Single();
                         expander.IsExpanded = true;
-                        await UntilAsync(() => expander.Users.Count == 2);
+                        await UntilAsync(() => expander.Users.Count is 2);
                         await RenderAsync(window);
 
                         targetBox = expander.FindControl<TextBox>("TargetIdTextBox")!;
@@ -789,14 +790,15 @@ public sealed class SettingsCoreGroupsTests
                         var accountAPending = await NextPendingAsync(pendingRequests);
 
                         activeAccountId = 900002L;
-                        await client.SetTokenAsync("fixture-blocked-users-2");
-                        await client.ValidateTokenAsync();
-                        await UntilAsync(() => !expander.IsBusy && addButton.IsEnabled);
+                        client.SetRefreshToken("fixture-blocked-users-2");
+                        await FixtureAuthentication.IdentifyAsync(client);
+                        Assert.AreEqual(900002L, session.CurrentUserId);
+                        await UntilAsync(() => !expander.IsBusy && addButton.IsEnabled && accountAPending.Token.IsCancellationRequested);
                         Assert.IsTrue(accountAPending.Token.IsCancellationRequested, "Switching accounts cancels previous account request.");
 
                         accountAPending.Response.SetResult(CreateUserDetailJson(700301, "Account A Late 700301"));
                         await RenderAsync(window);
-                        Assert.IsNull(userManager.GetByUserId(700301), "Account A late response must not write DB under Account B.");
+                        Assert.IsFalse(storage.IsUserBlocked(700301), "Account A late response must not write DB under Account B.");
                         Assert.AreEqual("700301", targetBox.Text, "Account A late response must not clear Account B input.");
                         Assert.IsFalse(errorBar.IsVisible, "Account A cancellation must not show error under Account B.");
 
@@ -808,16 +810,16 @@ public sealed class SettingsCoreGroupsTests
                         var accountBPending = await NextPendingAsync(pendingRequests);
 
                         activeAccountId = 900001L;
-                        await client.SetTokenAsync("fixture-blocked-users-a-again");
-                        await client.ValidateTokenAsync();
+                        client.SetRefreshToken("fixture-blocked-users-a-again");
+                        await FixtureAuthentication.IdentifyAsync(client);
                         activeAccountId = 900002L;
-                        await client.SetTokenAsync("fixture-blocked-users-b-again");
-                        await client.ValidateTokenAsync();
+                        client.SetRefreshToken("fixture-blocked-users-b-again");
+                        await FixtureAuthentication.IdentifyAsync(client);
                         await UntilAsync(() => !expander.IsBusy && addButton.IsEnabled);
 
                         accountBPending.Response.SetException(new HttpRequestException("Late failure from abandoned lifetime"));
                         await RenderAsync(window);
-                        Assert.IsNull(userManager.GetByUserId(700302));
+                        Assert.IsFalse(storage.IsUserBlocked(700302));
                         Assert.AreEqual("700302", targetBox.Text);
                         Assert.IsFalse(errorBar.IsVisible, "Abandoned account failure must not display an error banner.");
 
@@ -827,12 +829,12 @@ public sealed class SettingsCoreGroupsTests
                         await BringControlIntoViewAsync(window, addButton);
                         Click(window, addButton);
                         var sameAccountPending = await NextPendingAsync(pendingRequests);
-                        await client.ValidateTokenAsync();
+                        await FixtureAuthentication.IdentifyAsync(client);
                         await RenderAsync(window);
                         Assert.IsFalse(sameAccountPending.Token.IsCancellationRequested, "Same-account token refresh must not cancel operation.");
                         sameAccountPending.Response.SetResult(CreateUserDetailJson(700303, "Same Account 700303"));
-                        await UntilAsync(() => userManager.GetByUserId(700303) is not null && !expander.IsBusy);
-                        Assert.AreEqual("Same Account 700303", userManager.GetByUserId(700303)!.Name);
+                        await UntilAsync(() => storage.IsUserBlocked(700303) && !expander.IsBusy);
+                        Assert.AreEqual("Same Account 700303", FindBlockedUser(storage, 700303)?.UserName);
                         Assert.AreEqual("", targetBox.Text);
                     }
                     finally
@@ -840,6 +842,8 @@ public sealed class SettingsCoreGroupsTests
                         foreach (var pending in pendingList)
                             _ = pending.Response.TrySetResult(CreateUserDetailJson(pending.UserId, "Cleanup"));
                         window.Close();
+                        foreach (var id in GetBlockedUserIds(storage))
+                            _ = storage.TryDeleteBlockedUser(id);
                     }
                 }
 
@@ -851,21 +855,21 @@ public sealed class SettingsCoreGroupsTests
                     _ = pending.Response.TrySetResult(CreateUserDetailJson(pending.UserId, "Cleanup"));
             }
 
-            static IReadOnlyList<long> expanderUserIds(BlockedUserPersistentManager manager) =>
-                [.. manager.GetBlockedUserIds()];
+            static IReadOnlyList<long> GetBlockedUserIds(StorageEngine engine) =>
+                [.. engine.GetAllBlockedUsers().Select(static u => u.Id)];
         });
 
     [TestMethod]
     public Task SearchSettingsGroupAndNovelSettingsPersistenceCoverAllOptionsAndYaml() =>
         UiTestSession.RunAsync(TestContext, async _sessionDir =>
         {
-            var logger = App.AppViewModel.AppServiceProvider.GetRequiredService<FileLogger>();
+            var logger = App.Services!.GetRequiredService<FileLogger>();
 
             foreach (var theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
             {
                 foreach (var width in new[] { 360d, 1000d })
                 {
-                    var settingsPage = new SettingsPage();
+                    var settingsPage = UiTestSession.Create<SettingsPage>();
                     var vm = (SettingsPageViewModel) settingsPage.DataContext!;
                     var host = new PageTestHost { Content = settingsPage };
                     var window = new Window
@@ -900,17 +904,17 @@ public sealed class SettingsCoreGroupsTests
                         await RenderAsync(window);
                         Assert.AreEqual("fixture-saucenao-key", vm.AppSettings.SearchSettings.SauceNaoApiKey);
 
-                        // 2) DefaultSimpleWorkType & WorkType mapping
+                        // 2) DefaultSimpleWorkType & WorkKind mapping
                         var workTypeCombo = FindEnumComboBox(subView, nameof(SearchSettingsGroup.DefaultSimpleWorkType));
-                        SelectEnum(workTypeCombo, SimpleWorkType.Illustration);
+                        SelectEnum(workTypeCombo, SimpleWorkKind.Illustration);
                         await RenderAsync(window);
-                        Assert.AreEqual(SimpleWorkType.Illustration, vm.AppSettings.SearchSettings.DefaultSimpleWorkType);
-                        Assert.AreEqual(WorkType.Illustration, vm.AppSettings.SearchSettings.WorkType);
+                        Assert.AreEqual(SimpleWorkKind.Illustration, vm.AppSettings.SearchSettings.DefaultSimpleWorkType);
+                        Assert.AreEqual(WorkKind.Illustration, vm.AppSettings.SearchSettings.WorkKind);
 
-                        SelectEnum(workTypeCombo, SimpleWorkType.Novel);
+                        SelectEnum(workTypeCombo, SimpleWorkKind.Novel);
                         await RenderAsync(window);
-                        Assert.AreEqual(SimpleWorkType.Novel, vm.AppSettings.SearchSettings.DefaultSimpleWorkType);
-                        Assert.AreEqual(WorkType.Novel, vm.AppSettings.SearchSettings.WorkType);
+                        Assert.AreEqual(SimpleWorkKind.Novel, vm.AppSettings.SearchSettings.DefaultSimpleWorkType);
+                        Assert.AreEqual(WorkKind.Novel, vm.AppSettings.SearchSettings.WorkKind);
 
                         // 3) RankOptions (17 illustration items, 12 novel items)
                         var rankExpander = FindExpander(subView, nameof(SearchSettingsGroup.RankOptions));
@@ -919,19 +923,19 @@ public sealed class SettingsCoreGroupsTests
                         Assert.AreEqual(17, illustRankCombo.ItemsSource!.Cast<object>().Count());
                         Assert.AreEqual(12, novelRankCombo.ItemsSource!.Cast<object>().Count());
                         CollectionAssert.AreEqual(
-                            LocalSettingsEntryHelper.RegisteredAttach[SimpleWorkType.Illustration].ToArray(),
+                            LocalSettingsEntryHelper.RegisteredAttach[SimpleWorkKind.Illustration].ToArray(),
                             illustRankCombo.ItemsSource!.Cast<SymbolComboBoxItem>().ToArray());
                         CollectionAssert.AreEqual(
-                            LocalSettingsEntryHelper.RegisteredAttach[SimpleWorkType.Novel].ToArray(),
+                            LocalSettingsEntryHelper.RegisteredAttach[SimpleWorkKind.Novel].ToArray(),
                             novelRankCombo.ItemsSource!.Cast<SymbolComboBoxItem>().ToArray());
 
-                        SelectEnum(illustRankCombo, RankOption.DayR18Ai);
-                        SelectEnum(novelRankCombo, RankOption.WeekAi);
+                        SelectEnum(illustRankCombo, RankMode.DayR18Ai);
+                        SelectEnum(novelRankCombo, RankMode.WeekAi);
                         await RenderAsync(window);
-                        Assert.AreEqual(RankOption.DayR18Ai, vm.AppSettings.SearchSettings.RankOptions.IllustrationRankOption);
-                        Assert.AreEqual(RankOption.WeekAi, vm.AppSettings.SearchSettings.RankOptions.NovelRankOption);
+                        Assert.AreEqual(RankMode.DayR18Ai, vm.AppSettings.SearchSettings.RankOptions.IllustrationRankOption);
+                        Assert.AreEqual(RankMode.WeekAi, vm.AppSettings.SearchSettings.RankOptions.NovelRankOption);
 
-                        // 4) Search & NovelSettingsGroup YamlColorConverter (#AARRGGBB) + LocalValueReset round-trip
+                        // 4) Search & NovelSettingsGroup JsonColorConverter (#AARRGGBB) + LocalValueReset round-trip
                         var novelSettings = vm.AppSettings.NovelSettings;
                         novelSettings.NovelFontColor = 0xFF12AB34;
                         novelSettings.NovelBackground = 0x80FEDCBA;
@@ -941,24 +945,31 @@ public sealed class SettingsCoreGroupsTests
                         novelSettings.NovelLineHeight = 36;
                         novelSettings.NovelMaxWidth = 850;
 
-                        var serializedYaml = YamlSerializer.Serialize(vm.AppSettings, SettingsSerializerContext.Default.AppSettings);
+                        var serializedJson = JsonSerializer.Serialize(vm.AppSettings, SettingsSerializerContext.Default.AppSettings);
+                        StringAssert.Contains(serializedJson, "#FF12AB34");
+                        StringAssert.Contains(serializedJson, "#80FEDCBA");
+
+                        var serializedYaml = PixevalConfigMethods.JsonToYaml(serializedJson);
                         StringAssert.Contains(serializedYaml, "#FF12AB34");
                         StringAssert.Contains(serializedYaml, "#80FEDCBA");
 
-                        Assert.ThrowsExactly<FormatException>(() => YamlSerializer.Deserialize(
+                        Assert.ThrowsExactly<FormatException>(() => JsonSerializer.Deserialize(
                             """
-                            NovelSettings:
-                              NovelFontColor: not-a-color
+                            {
+                              "NovelSettings": {
+                                "NovelFontColor": "not-a-color"
+                              }
+                            }
                             """,
                             SettingsSerializerContext.Default.AppSettings));
 
                         AppInfo.SaveAppSettings(vm.AppSettings);
                         var reloaded = AppInfo.LoadAppSettings(logger)!;
                         Assert.AreEqual("fixture-saucenao-key", reloaded.SearchSettings.SauceNaoApiKey);
-                        Assert.AreEqual(SimpleWorkType.Novel, reloaded.SearchSettings.DefaultSimpleWorkType);
-                        Assert.AreEqual(WorkType.Novel, reloaded.SearchSettings.WorkType);
-                        Assert.AreEqual(RankOption.DayR18Ai, reloaded.SearchSettings.RankOptions.IllustrationRankOption);
-                        Assert.AreEqual(RankOption.WeekAi, reloaded.SearchSettings.RankOptions.NovelRankOption);
+                        Assert.AreEqual(SimpleWorkKind.Novel, reloaded.SearchSettings.DefaultSimpleWorkType);
+                        Assert.AreEqual(WorkKind.Novel, reloaded.SearchSettings.WorkKind);
+                        Assert.AreEqual(RankMode.DayR18Ai, reloaded.SearchSettings.RankOptions.IllustrationRankOption);
+                        Assert.AreEqual(RankMode.WeekAi, reloaded.SearchSettings.RankOptions.NovelRankOption);
 
                         Assert.AreEqual(0xFF12AB34u, reloaded.NovelSettings.NovelFontColor);
                         Assert.AreEqual(0x80FEDCBAu, reloaded.NovelSettings.NovelBackground);
@@ -1018,9 +1029,19 @@ public sealed class SettingsCoreGroupsTests
     private static void AssertLocalGroupBaseline(SettingsPageViewModel vm)
     {
         Assert.AreEqual(6, vm.LocalGroups.Count);
-        var novelHeader = I18NManager.GetResource(AppSettingsResources.SettingsGroup.Novel.Header);
+        var novelHeader = Strings.AppSettingsSettingsGroupNovelHeader();
         Assert.IsFalse(vm.LocalGroups.Any(group => group.Header == novelHeader),
             "NovelSettingsGroup belongs only to NovelViewerPageViewModel.SettingsPage.");
+    }
+
+    private static BlockedUserRecord? FindBlockedUser(StorageEngine storage, long userId)
+    {
+        foreach (var record in storage.GetAllBlockedUsers())
+        {
+            if (record.Id == userId)
+                return record;
+        }
+        return null;
     }
 
     private static async Task BringControlIntoViewAsync(Window window, Control control)
@@ -1201,7 +1222,7 @@ public sealed class SettingsCoreGroupsTests
           "token_type":"bearer",
           "scope":"",
           "user":{
-            "id":{{userId}},
+            "id":"{{userId}}",
             "name":"Fixture {{userId}}",
             "account":"fixture-{{userId}}",
             "mail_address":"",
@@ -1215,14 +1236,16 @@ public sealed class SettingsCoreGroupsTests
         """;
 
     private static string CreateUserDetailJson(long userId, string name) =>
-        JsonSerializer.Serialize(SingleUserResponse.CreateDefault() with
+        NativeFixtureData.Serialize(SingleUserResponse.CreateDefault() with
         {
-            UserEntity = SingleUserInfo.CreateDefault() with
+            User = User.CreateDefault() with
             {
                 Id = userId,
                 Name = name,
-                Account = $"blocked_{userId}"
-            }
+                Account = $"blocked_{userId}",
+                ProfileImageUrls = new()
+            },
+            Profile = UserProfile.CreateDefault()
         });
 
     private static Task<PendingUserRequest> NextPendingAsync(Channel<PendingUserRequest> requests) =>

@@ -25,19 +25,18 @@ using Avalonia.VisualTree;
 using Material3Expressive.Tokens;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Pixeval.AppManagement;
+using Pixeval.Common;
+using Pixeval.Config;
 using Pixeval.Controls;
-using Pixeval.I18N;
-using Pixeval.Models.Database;
-using Pixeval.Models.Database.Managers;
-using Pixeval.Models.Navigation;
-using Pixeval.Models.Options;
-using Pixeval.Models.Subscriptions;
+using Pixeval.Localization;
+using Pixeval.Services.Background;
+using Pixeval.Services.Core;
+using Pixeval.Storage;
 using Pixeval.Utilities;
-using Pixeval.Views;
+using Pixeval.ViewModels.Shell;
 using Pixeval.Views.Login;
 using Pixeval.Views.Settings;
-using Pixeval.Views.ViewContainers;
+using Pixeval.Views.Shell;
 using TabView.Avalonia;
 
 namespace Pixeval.Tests.Ui;
@@ -55,7 +54,7 @@ public sealed class ShellAndWindowDecorationsTests
     private static readonly Color CloseForegroundExpected = Color.Parse("#FFFFFFFF");
 
     private const string CustomLongNestedYaml = """
-        newTab: null
+        newTab:
 
         header:
           - page: Login
@@ -83,19 +82,22 @@ public sealed class ShellAndWindowDecorationsTests
         UiTestSession.RunAsync(TestContext, async directory =>
         {
             using var fixture = new OfflineSearchFixture(App.AppViewModel.MakoClient);
-            var originalYaml = App.AppViewModel.NavigationMenuYamlText;
+            var sessionService = App.AppViewModel.AppServiceProvider.GetRequiredService<IUserSessionService>();
+            var navigationMenu = App.AppViewModel.AppServiceProvider.GetRequiredService<NavigationMenuDocument>();
+            var originalYaml = navigationMenu.Text;
             try
             {
                 foreach (var theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
                 {
                     foreach (var width in new[] { 360d, 1000d })
                     {
-                        App.AppViewModel.NavigationMenuYamlText = originalYaml;
-                        await App.AppViewModel.MakoClient.ClearTokenAsync();
-                        Assert.IsFalse(PixevalSettings.Instance.IsLoggedIn, "Session should start unauthenticated.");
+                        navigationMenu.Text = originalYaml;
+                        sessionService.OnTokenRefreshed(null);
+                        Assert.IsFalse(sessionService.IsLoggedIn, "Session should start unauthenticated.");
 
-                        var expectedDefault = NavigationYamlParser.ParseOrDefault(App.AppViewModel.NavigationMenuYamlText);
-                        var host = new PageTestHost { Content = new LoginPage() };
+                        var expectedDefault = NavigationYamlParser.ParseOrDefault(navigationMenu.Text);
+                        var host = new PageTestHost { Content = UiTestSession.Create<LoginPage>() };
+                        var shellVm = (TabViewContainerViewModel) host.Shell.DataContext!;
                         var window = new Window
                         {
                             Width = width,
@@ -109,9 +111,9 @@ public sealed class ShellAndWindowDecorationsTests
                             window.Show();
                             await RenderAsync(window);
 
-                            AssertNavigationCollectionMatches(expectedDefault.HeaderItems, host.Shell.HeaderNavigationItems);
-                            AssertNavigationCollectionMatches(expectedDefault.FooterItems, host.Shell.FooterNavigationItems);
-                            Assert.AreEqual(expectedDefault.NewTabPage is not null, host.Shell.CanCreateNewTab);
+                            AssertNavigationCollectionMatches(expectedDefault.HeaderItems, shellVm.HeaderNavigationItems);
+                            AssertNavigationCollectionMatches(expectedDefault.FooterItems, shellVm.FooterNavigationItems);
+                            Assert.AreEqual(expectedDefault.NewTabPage is not null, shellVm.CanCreateNewTab);
 
                             var tabsView = host.Shell.FindControl<TabsView>("TabsControl")!;
                             Assert.IsFalse(tabsView.ShowDefaultAddButton, "Add-tab button must stay hidden when unauthenticated.");
@@ -132,22 +134,22 @@ public sealed class ShellAndWindowDecorationsTests
 
                             await SignInAsync(fixture, "shell-auth-" + theme.Key);
                             await RenderAsync(window);
-                            Assert.IsTrue(PixevalSettings.Instance.IsLoggedIn, "Sign-in should update IsLoggedIn.");
+                            Assert.IsTrue(sessionService.IsLoggedIn, "Sign-in should update IsLoggedIn.");
                             Assert.AreEqual(expectedDefault.NewTabPage is not null, tabsView.ShowDefaultAddButton);
                             AssertRailButtonsAuthState(leftDock, isLoggedIn: true);
                             await AssertAccountAvatarButtonAndFlyoutAsync(avatarButton, window, isLoggedIn: true);
 
-                            App.AppViewModel.NavigationMenuYamlText = CustomLongNestedYaml;
+                            navigationMenu.Text = CustomLongNestedYaml;
                             host.Shell.ReloadNavigation();
                             await RenderAsync(window);
 
-                            Assert.IsFalse(host.Shell.CanCreateNewTab, "newTab: null must disable CanCreateNewTab.");
+                            Assert.IsFalse(shellVm.CanCreateNewTab, "newTab: null must disable CanCreateNewTab.");
                             Assert.IsFalse(tabsView.ShowDefaultAddButton, "newTab: null must hide the add-tab button even when authenticated.");
 
                             AssertBoundedLeftRail(leftDock, window, theme);
                             await AssertNestedFolderFlyoutWorksAsync(leftDock, host.Shell, window);
 
-                            await App.AppViewModel.MakoClient.ClearTokenAsync();
+                            sessionService.OnTokenRefreshed(null);
                             await RenderAsync(window);
                             Assert.IsFalse(tabsView.ShowDefaultAddButton);
                             AssertRailButtonsAuthState(leftDock, isLoggedIn: false);
@@ -171,8 +173,8 @@ public sealed class ShellAndWindowDecorationsTests
             }
             finally
             {
-                App.AppViewModel.NavigationMenuYamlText = originalYaml;
-                await App.AppViewModel.MakoClient.ClearTokenAsync();
+                navigationMenu.Text = originalYaml;
+                sessionService.OnTokenRefreshed(null);
             }
         });
 
@@ -181,7 +183,9 @@ public sealed class ShellAndWindowDecorationsTests
         UiTestSession.RunAsync(TestContext, async directory =>
         {
             using var fixture = new OfflineSearchFixture(App.AppViewModel.MakoClient);
-            var originalYaml = App.AppViewModel.NavigationMenuYamlText;
+            var sessionService = App.AppViewModel.AppServiceProvider.GetRequiredService<IUserSessionService>();
+            var navigationMenu = App.AppViewModel.AppServiceProvider.GetRequiredService<NavigationMenuDocument>();
+            var originalYaml = navigationMenu.Text;
             try
             {
                 await SignInAsync(fixture, "shell-lifetime");
@@ -216,8 +220,8 @@ public sealed class ShellAndWindowDecorationsTests
             }
             finally
             {
-                App.AppViewModel.NavigationMenuYamlText = originalYaml;
-                await App.AppViewModel.MakoClient.ClearTokenAsync();
+                navigationMenu.Text = originalYaml;
+                sessionService.OnTokenRefreshed(null);
             }
         });
 
@@ -355,7 +359,8 @@ public sealed class ShellAndWindowDecorationsTests
             var originalWidth = settings.WindowWidth;
             var originalHeight = settings.WindowHeight;
             var originalMaximized = settings.IsMaximized;
-            var subscriptions = App.AppViewModel.AppServiceProvider.GetRequiredService<WorkSubscriptionPersistentManager>();
+            var sessionService = App.AppViewModel.AppServiceProvider.GetRequiredService<IUserSessionService>();
+            var storage = App.AppViewModel.AppServiceProvider.GetRequiredService<StorageEngine>();
             var downloadService = App.AppViewModel.AppServiceProvider.GetRequiredService<WorkSubscriptionDownloadService>();
             const long testUserId = 999411;
 
@@ -370,6 +375,7 @@ public sealed class ShellAndWindowDecorationsTests
                     minWidth: 360,
                     minHeight: 320,
                     isMaximized: false);
+                UiServices.SetProvider(sourceWindow, App.AppViewModel.AppServiceProvider);
 
                 Assert.AreEqual("Pixeval Main Shell", sourceWindow.Title);
                 Assert.AreEqual(960d, sourceWindow.Width);
@@ -382,6 +388,7 @@ public sealed class ShellAndWindowDecorationsTests
                 Assert.IsNotNull(sourceWindow.Icon);
 
                 var forkedWindow = new Window().Fork(sourceWindow);
+                UiServices.SetProvider(forkedWindow, App.AppViewModel.AppServiceProvider);
                 Assert.AreEqual(sourceWindow.Title, forkedWindow.Title);
                 Assert.AreEqual(sourceWindow.Width, forkedWindow.Width);
                 Assert.AreEqual(sourceWindow.Height, forkedWindow.Height);
@@ -421,17 +428,15 @@ public sealed class ShellAndWindowDecorationsTests
                     _ = syncRequestStarted.TrySetResult();
                     return releaseSyncBlocker.Task.WaitAsync(token);
                 };
-                fixture.WorkFeedResponseFactory = (request, token) => Task.FromResult("""{"novels":[],"next_url":null}""");
+                fixture.WorkFeedResponseFactory = (_, _) => Task.FromResult("""{"novels":[],"next_url":null}""");
 
-                var entry = subscriptions.Upsert(new WorkSubscriptionEntry
-                {
-                    Id = testUserId,
-                    Name = "Exit Confirmation Subscription",
-                    SubscriptionType = WorkSubscriptionType.Posts,
-                    WorkKind = WorkSubscriptionWorkKind.Novel
-                });
+                var entry = storage.UpsertSubscription(new WorkSubscriptionRecord(
+                    testUserId,
+                    WorkSubscriptionType.Posts,
+                    WorkSubscriptionWorkKind.Novel,
+                    "Exit Confirmation Subscription"));
 
-                var host = new PageTestHost { Content = new LoginPage() };
+                var host = new PageTestHost { Content = UiTestSession.Create<LoginPage>() };
                 var mainWindow = new Window
                 {
                     Content = host.Shell
@@ -447,7 +452,8 @@ public sealed class ShellAndWindowDecorationsTests
                     Height = 320
                 };
                 var desktopLifetime = new TestDesktopLifetime(mainWindow, secondaryWindow);
-                var desktopApp = new RegisteredDesktopApp(desktopLifetime);
+                var desktopApp = new App();
+                SetApplicationLifetime(desktopApp, desktopLifetime);
                 desktopApp.RegisterWindow(secondaryWindow);
                 desktopApp.RegisterWindow(mainWindow);
 
@@ -471,10 +477,10 @@ public sealed class ShellAndWindowDecorationsTests
                     mainWindow.Close();
                     var stayDialog = await WaitForContentDialogAsync(mainWindow);
                     Assert.AreEqual(
-                        I18NManager.GetResource(WorkSubscriptionsSettingsExpanderResources.ExitConfirmation.Title),
+                        Strings.WorkSubscriptionsSettingsExpanderExitConfirmationTitle(),
                         stayDialog.Title?.ToString());
                     Assert.AreEqual(
-                        I18NManager.GetResource(WorkSubscriptionsSettingsExpanderResources.ExitConfirmation.Content),
+                        Strings.WorkSubscriptionsSettingsExpanderExitConfirmationContent(),
                         stayDialog.Content?.ToString());
                     Assert.IsFalse(closed, "Closing last visible window during sync must be canceled while confirmation is shown.");
 
@@ -520,11 +526,12 @@ public sealed class ShellAndWindowDecorationsTests
             finally
             {
                 await downloadService.CancelAndWaitAsync();
-                _ = subscriptions.Delete(entry => entry.Id == testUserId);
+                foreach (var subscription in storage.GetAllSubscriptions().Where(static s => s.Id == testUserId))
+                    _ = storage.DeleteSubscription(subscription.HistoryEntryId);
                 settings.WindowWidth = originalWidth;
                 settings.WindowHeight = originalHeight;
                 settings.IsMaximized = originalMaximized;
-                await App.AppViewModel.MakoClient.ClearTokenAsync();
+                sessionService.OnTokenRefreshed(null);
             }
         });
 
@@ -542,7 +549,8 @@ public sealed class ShellAndWindowDecorationsTests
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static async Task RunNavigationInteractionAsync()
     {
-        var host = new PageTestHost { Content = new LoginPage() };
+        var host = new PageTestHost { Content = UiTestSession.Create<LoginPage>() };
+        var shellVm = (TabViewContainerViewModel) host.Shell.DataContext!;
         var window = new Window
         {
             Width = 900,
@@ -571,7 +579,7 @@ public sealed class ShellAndWindowDecorationsTests
             Assert.AreEqual(2, host.Shell.Pages.Count);
 
             // Normal click on already-open page type must focus existing tab without duplicating.
-            host.Shell.HeaderNavigationItems.Add(new NavigationPageItem(typeof(LoginPage), "Login", "Login", "Login", default, false));
+            shellVm.HeaderNavigationItems.Add(new NavigationPageItem(typeof(LoginPage), "Login", "Login", "Login", default, false));
             await RenderAsync(window);
             var loginRailButton = FindRailPageButton(leftDock, typeof(LoginPage));
             Click(window, loginRailButton);
@@ -615,7 +623,7 @@ public sealed class ShellAndWindowDecorationsTests
         bareWindow.Close();
         await RenderAsync();
 
-        var initialPage = new LoginPage();
+        var initialPage = UiTestSession.Create<LoginPage>();
         var contentPage = new ContentPage { Content = new TextBlock { Text = "Second tab" } };
         var shell = App.CreateViewContainer();
         shell.NavigateTo(initialPage);
@@ -650,9 +658,9 @@ public sealed class ShellAndWindowDecorationsTests
 
     private static async Task SignInAsync(OfflineSearchFixture fixture, string suffix)
     {
-        fixture.AiShowResponseFactory ??= (_, _) => Task.FromResult("""{"ai_show_settings":{"is_ai_show":false}}""");
-        await App.AppViewModel.MakoClient.SetTokenAsync("fixture-shell-" + suffix);
-        await App.AppViewModel.MakoClient.ValidateTokenAsync();
+        fixture.AiShowResponseFactory ??= (_, _) => Task.FromResult("""{"show_ai":false}""");
+        App.AppViewModel.MakoClient.SetRefreshToken("fixture-shell-" + suffix);
+        await FixtureAuthentication.IdentifyAsync(App.AppViewModel.MakoClient);
     }
 
     private static DockPanel GetLeftRailDockPanel(TabsView tabsView) =>
@@ -667,7 +675,7 @@ public sealed class ShellAndWindowDecorationsTests
 
     private static Button GetAccountAvatarButton(TabsView tabsView)
     {
-        var openMyPageText = I18NManager.GetResource(MainPageResources.OpenMyPageItem.Text);
+        var openMyPageText = Strings.MainPageOpenMyPageItemText();
         return tabsView
             .GetVisualDescendants()
             .OfType<Button>()
@@ -704,7 +712,7 @@ public sealed class ShellAndWindowDecorationsTests
 
     private static async Task AssertAccountAvatarButtonAndFlyoutAsync(Button avatarButton, Window window, bool isLoggedIn)
     {
-        var expectedName = I18NManager.GetResource(MainPageResources.OpenMyPageItem.Text);
+        var expectedName = Strings.MainPageOpenMyPageItemText();
         Assert.IsFalse(string.IsNullOrWhiteSpace(expectedName));
         Assert.AreEqual(expectedName, AutomationProperties.GetName(avatarButton));
         Assert.AreEqual(expectedName, ToolTip.GetTip(avatarButton)?.ToString());
@@ -716,18 +724,18 @@ public sealed class ShellAndWindowDecorationsTests
         {
             var menuItems = flyout.Items.OfType<MenuItem>().ToArray();
 
-            var restrictedItem = menuItems.Single(item => item.Header?.ToString() == I18NManager.GetResource(MainPageResources.RestrictedModeItem.Text));
+            var restrictedItem = menuItems.Single(item => item.Header?.ToString() == Strings.MainPageRestrictedModeItemText());
             Assert.IsFalse(restrictedItem.IsVisible, "RestrictedModeItem must remain hidden.");
 
             var openMyPageItem = menuItems.Single(item => item.Header?.ToString() == expectedName);
             Assert.AreEqual(isLoggedIn, openMyPageItem.IsEnabled);
 
-            var aiShowItem = menuItems.Single(item => item.Header?.ToString() == I18NManager.GetResource(MainPageResources.AiShowItem.Text));
+            var aiShowItem = menuItems.Single(item => item.Header?.ToString() == Strings.MainPageAiShowItemText());
             Assert.AreEqual(isLoggedIn, aiShowItem.IsEnabled);
             Assert.AreEqual(MenuItemToggleType.CheckBox, aiShowItem.ToggleType);
             Assert.IsNotNull(aiShowItem.Command);
 
-            var switchAccountItem = menuItems.Single(item => item.Header?.ToString() == I18NManager.GetResource(MainPageResources.SwitchAccountItem.Text));
+            var switchAccountItem = menuItems.Single(item => item.Header?.ToString() == Strings.MainPageSwitchAccountItemText());
             Assert.IsTrue(switchAccountItem.IsEnabled, "SwitchAccountItem must remain enabled even when unauthenticated.");
         }
         finally
@@ -838,7 +846,7 @@ public sealed class ShellAndWindowDecorationsTests
             DataContext = leaf,
             Command = TabViewContainer.OpenNavigationItemCommand,
             Header = leaf.Header,
-            IsEnabled = !leaf.NeedLogin || PixevalSettings.Instance.IsLoggedIn
+            IsEnabled = !leaf.NeedLogin || App.AppViewModel.UserSession.IsLoggedIn
         };
     }
 
@@ -992,11 +1000,8 @@ public sealed class ShellAndWindowDecorationsTests
         await Dispatcher.UIThread.InvokeAsync(static () => { }, DispatcherPriority.Background);
     }
 
-    private sealed class RegisteredDesktopApp : App
-    {
-        public RegisteredDesktopApp(IClassicDesktopStyleApplicationLifetime lifetime) =>
-            ApplicationLifetime = lifetime;
-    }
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "set_ApplicationLifetime")]
+    private static extern void SetApplicationLifetime(Application application, IApplicationLifetime? value);
 
     private sealed class TestDesktopLifetime(params Window[] windows) : IClassicDesktopStyleApplicationLifetime
     {

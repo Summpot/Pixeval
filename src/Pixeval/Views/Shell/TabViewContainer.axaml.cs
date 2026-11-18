@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using System.Windows.Input;
 using Avalonia.Controls;
 using Avalonia.Controls.Notifications;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
@@ -163,6 +164,17 @@ public sealed partial class TabViewContainer : ViewContainerBase
     {
         if (sender is Window window)
             window.Closed -= OnWindowClosed;
+        _loggingInHintCancellationTokenSource?.Cancel();
+        _loggingInHintCancellationTokenSource?.Dispose();
+        _loggingInHintCancellationTokenSource = null;
+        if (Manager is { } manager)
+        {
+            manager.CloseAll();
+            AdornerLayer.SetAdornedElement(manager, null);
+            if (manager.Parent is Panel panel)
+                _ = panel.Children.Remove(manager);
+            Manager = null;
+        }
         CloseAllPages();
         if (DataContext is IDisposable disposable)
             disposable.Dispose();
