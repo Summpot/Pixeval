@@ -10,7 +10,6 @@
     x:Name="Root">
     <scroll:ScrollView
         x:Name="ViewerScrollView"
-        HorizontalScrollBarVisibility="Hidden"
         IsHorizontalMeasureInfinite="{Binding $parent[local:ContinuousImageViewer].BrowseDirection, ConverterParameter={x:Static Orientation.Horizontal}, Converter={x:Static ObjectConverters.Equal}}"
         IsVerticalMeasureInfinite="{Binding $parent[local:ContinuousImageViewer].BrowseDirection, ConverterParameter={x:Static Orientation.Vertical}, Converter={x:Static ObjectConverters.Equal}}"
         PropertyChanged="ViewerScrollView_OnPropertyChanged"
