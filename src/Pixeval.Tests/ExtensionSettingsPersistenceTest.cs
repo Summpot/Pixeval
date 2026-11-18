@@ -37,6 +37,35 @@ public sealed class ExtensionSettingsPersistenceTest
     }
 
     [TestMethod]
+    public void WholeSecondDateRetainsTimeAndOffsetAcrossNativeYaml()
+    {
+        var date = new DateTimeOffset(2026, 11, 7, 13, 24, 35, TimeSpan.FromMinutes(330));
+        var values = RoundTrip(date);
+        Assert.IsTrue(date.EqualsExact(values.TryGetTargetOrAddDefault("value", DateTimeOffset.MinValue)));
+    }
+
+    [TestMethod]
+    public void TrimmedFractionalDateRetainsTimeAndOffsetAcrossNativeYaml()
+    {
+        var date = new DateTimeOffset(2026, 11, 7, 13, 24, 35, TimeSpan.FromMinutes(330)).AddMilliseconds(100);
+        var values = RoundTrip(date);
+        Assert.IsTrue(date.EqualsExact(values.TryGetTargetOrAddDefault("value", DateTimeOffset.MinValue)));
+    }
+
+    [TestMethod]
+    public void DateConversionRejectsTimestampWithoutOffset()
+    {
+        Dictionary<string, object?> values = new()
+        {
+            ["missingOffset"] = "2026-11-07T13:24:35",
+            ["missingOffsetFraction"] = "2026-11-07T13:24:35.1"
+        };
+        Assert.IsFalse(values.TryGetTarget<DateTimeOffset>("missingOffset", out _));
+        Assert.IsFalse(values.TryGetTarget<DateTimeOffset>("missingOffsetFraction", out _));
+        Assert.AreEqual("2026-11-07T13:24:35", values["missingOffset"], "A failed read must not overwrite the stored value.");
+    }
+
+    [TestMethod]
     public void StringCollectionRetainsOrderAndUnicodeAcrossNativeYaml()
     {
         var values = RoundTrip(new ObservableCollection<string> { "fixture 中文", "", "second" });

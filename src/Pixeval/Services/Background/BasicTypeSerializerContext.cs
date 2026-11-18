@@ -11,6 +11,8 @@ namespace Pixeval.Services.Background;
 
 public static class DictionaryExtensions
 {
+    private static readonly string[] _IsoDateTimeOffsetFormats = ["O", "yyyy-MM-dd'T'HH:mm:ss.FFFFFFFK", "yyyy-MM-dd'T'HH:mm:ssK"];
+
     private static string[]? ToStringArray(JsonElement array)
     {
         var result = new List<string>();
@@ -63,7 +65,8 @@ public static class DictionaryExtensions
                         restored = number;
                 }
                 else if (typeof(T) == typeof(DateTimeOffset) && value is string timestamp
-                         && DateTimeOffset.TryParseExact(timestamp, "O", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+                         && (timestamp.EndsWith('Z') || (timestamp.Length > 19 && timestamp.IndexOfAny(['+', '-'], 19) >= 19))
+                         && DateTimeOffset.TryParseExact(timestamp, _IsoDateTimeOffsetFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
                     restored = date;
                 else if (typeof(T) == typeof(string[]) && value is IEnumerable<object?> items)
                 {
