@@ -54,8 +54,8 @@
 | F05.1 | 假账号库为空/多个/打不开，加载失败后重试、键盘选择/恢复账号、手工改写/清空令牌；宽窄/短窗与忙碌状态 | 保存账号与当前项一致；首个手工字符不被旧选择清空；密码与无障碍值/变更事件遮罩、账号列表与预览仅暴露名称，空名称回退账号 ID；辅助接口可写入令牌，完整动作及禁用状态保留；不得重置账号库 | LoginFailureTest、login 宿主；原生 IME/系统焦点待验收 |
 | F05.2 | Token/OAuth 发起后取消或切账号，令旧响应迟到 | 只更新当前账号；旧源取消；WebView 成功/取消/错误均有出口 | login 宿主覆盖 Token 关闭/重挂载、双窗口并发、迟到响应和重复提交；自动刷新竞争及原生 OAuth/WebView 待验收 |
 | F05.3 | 账号 AI 菜单请求中切账号/退出/关窗，新旧账号响应乱序完成，令牌短期到期自动续期及头像延迟 | 旧响应不覆盖当前值或解锁新请求，新账号可独立操作；头像/设置准备完成前禁用，同账号续期不自取消或竞争本窗口读取 | `AccountSettingsLifetimeTests` 的正式菜单与固定 OAuth；不证明跨窗口设置广播、完整自动刷新或原生 WebView |
-| F06.1 | YAML 导入默认/自定义分组，打开页面、新标签、关闭左/右/其他 | 路由/标题/NeedLogin/图标不变；当前项与所有权正确 | NavigationYamlParserTest、TabClosePlannerTest；原生拖动/多窗口待验收 |
-| F06.2 | 窄窗/最大化/还原/拖动屏幕，关闭最后窗口 | 尺寸状态和平台系统按钮保持；请求和订阅不遗留 | 窗口管理与多屏 DPI 人工待验收 |
+| F06.1 | YAML 导入默认/自定义分组，打开页面、新标签、关闭左/右/其他 | 路由/标题/NeedLogin/图标不变；当前项与所有权正确 | NavigationYamlParserTest、TabClosePlannerTest、`ShellAndWindowDecorationsTests`（侧栏认证门控、自定义长 YAML 宽度约束、单击/中键/上下文新建页签与 `RestrictedModeItem` 隐藏）；标签批量关闭触发活动内容重载待查、原生拖动/多窗口待验收 |
+| F06.2 | 窄窗/最大化/还原/拖动屏幕，关闭最后窗口 | 尺寸状态和平台系统按钮保持；请求和订阅不遗留 | `ShellAndWindowDecorationsTests`（关闭取消 5s 登录提示计时并回收壳体、`WindowDrawnDecorations` 浅深令牌/对比度、`WindowHelper.Init`/`Fork` 尺寸保存及活动订阅同步退出确认）；窗口拖放管理与多屏 DPI 人工待验收 |
 | F06.3 | 导航编辑器宽窄往返、无效 YAML、参考列表首尾复制、格式化/应用快捷键/重置/插入 | 编辑器实例、文本、选区与撤销保留；无效内容不覆盖文件；诊断可滚动，复制页面键为可解析 YAML，图标使用既有枚举值 | `navigation` 宿主；原生 IME/系统剪贴板另行验收 |
 | F07.1 | 三种列表布局载入 1,000/10,000 项，滚到末尾再返回 | 仅实现视口附近容器；位置恢复；无重复请求；选择身份不随复用变化 | WorkListBoxTest、VirtualizingStackPanelTest、IncrementalSourceRetryTest |
 | F07.2 | 多选→全选/反选/清空→批量操作；切排序/筛选/源时让旧请求迟到 | 对正确集合调用一次；旧请求不覆盖当前源；失败可重试，离开取消 | ViewDataProviderLifetimeTest 覆盖分页未交付条目与共享源释放；SourceLoadLifetimeTest 只覆盖图片源；批量收藏见 F07.5，保存/浏览器业务另验收 |
@@ -139,7 +139,7 @@
 | F22.2 | ugoira ZIP 加载，菜单/Space/浮动工具栏暂停恢复，临时导航及关闭 | 保留帧数/间隔元数据；文案与状态同步；单帧动作禁用；实际颜色帧推进并循环，暂停/返回约 700ms 稳定，正式关闭释放帧 | 四语言 `IllustrationAnimation` 使用不同颜色 PNG，覆盖 Swipe/Continuous，浮动工具栏覆盖 Swipe；不证明严格时序、GPU/长期内存表现 |
 | F22.3 | 单图元数据的 GIF/WebP 解码多帧，工具栏/Space/真实菜单、临时导航及关闭 | 根据实际帧数开放播放而非仅依赖元数据；禁用静态复制/另存/转换；三色帧推进循环、暂停/返回稳定，关闭释放并禁用播放 | `IllustrationFramePlayback` 覆盖两格式 × Swipe/Continuous；实际渲染像素采样，非精确帧节奏或 GPU/长期内存验收 |
 | F22.4 | 查看器加载非 ZIP/空 ZIP、帧延迟不匹配、后续条目/解码/元数据失败；分文件 ugoira 原图 HTTP/解码失败及加载中换作品/关闭 | 失败不冒充成功动画，不静默截断；已分配流显式释放，错误入口可重试；原图失败保留可见帧，重试时仅清理相关缓存，迟到结果不回写，恢复后实际播放 | `IllustrationArchiveFailureTests`、`IllustrationOriginalAnimationFailureTests`、`StreamsArchiveTests`；正式查看器、菜单、Retry/关闭及流池公开事件，独立于 F20.11 下载导出契约；固定输入而非任意损坏格式全覆盖 |
-| F23.1 | 按快照每个设置叶节点执行旧值→编辑/非法值→生效→重启→导出导入 | 类型/单位/范围/枚举/默认值/副作用保持；敏感值不出证据 | NestedSettingsTest、LegacyAppSettingsMigrationTest、NetworkSettingsResilienceTest |
+| F23.1 | 按快照每个设置叶节点执行旧值→编辑/非法值→生效→重启→导出导入 | 类型/单位/范围/枚举/默认值/副作用保持；敏感值不出证据 | NestedSettingsTest、LegacyAppSettingsMigrationTest、NetworkSettingsResilienceTest、`SettingsCoreGroupsTests`、`SettingsNetworkGroupTests`、`SettingsDownloadAndMcpTests`（浅深 360/1000 布局、验证/去重/取消与账号隔离、YAML 往返及 `LocalValueReset`）；原生 IME、真实服务与完整进程重启另行验收 |
 | F23.2 | 临时配置下执行设置重置（取消/确认）、明文 YAML 导出/导入（取消/损坏/关闭）、四类历史与缓存清理及关闭中断 | 取消与无效 YAML 保留原有效设置；确认重置与清理在孤立目录生效且关闭取消不泄漏迟到回写 | `SettingsMaintenanceTests`；外部真实破坏性清理仍不执行 |
 | F23.3 | `SettingsPage`/`SettingsMainView`/`SettingsSubView` 浅深主题与宽窄布局（360/1000）导航及离开保存；受控 `VersioningTestSeam` 更新检查、说明、下载进度与失败提示 | 窄屏子页标题/分组无裁切并清理挂起记录、离开/关闭保存；更新检查与 Velopack 进度/失败/离页取消可控 | `SettingsMaintenanceTests`（6 项）；真实 GitHub/Velopack 下载安装重启需人工环境验收 |
 | F24.1 | 固定 C++ 扩展单文件/ZIP、待选锁与重入禁用、离页/关闭取消、缺失/非本地/不支持/重复/锁定/空 ZIP/损坏/部分清理错误、Windows 近 `MAX_PATH` 路径加载、目录/帮助启动、过期跟踪与启动清理 | 优先级、设置与非前缀 `HostLibraryPath` 保持；近 260 路径 `\\?\` 加载成功，运行期过期警告仅提示一次，重启清理待卸载/过期扩展并保留当前项 | 固定 C++ 宿主 `NativeExtensionLifetimeTest` + `ExtensionInstallLifecycleTests`（13 项）；原生系统文件选择器、资源管理器打开与完整 OS 进程重启仍待验收 |
@@ -151,7 +151,7 @@
 | F26.1 | About/许可/支持者/帮助 Markdown、语言切换、长文本 | 原文案与回退保留，链接/复制动作保持；无乱码裁切 | I18NResilienceTest、MarkdownScrollChainingTest；代表窗口待验收 |
 | F26.2 | MCP 帮助刷新工具/复制例子，主题/字体变化 | 现有帮助操作保持；不因主题改动变更服务协议或开放写工具 | 条件配置与原生剪贴板待验收 |
 | F26.3 | 支持者 Enter/Space、依赖许可独立展开/外链、帮助逐节展开/折叠、代码复制与换文档 | 名单/URI/许可内容完整；命令一次执行；复制按钮至少 48 DIP 且有名称、不遮第一行；行内代码使用应用字体回退并响应资源更新；退出动画后内容不参与操作；代码边界滚动继续传给正文 | `documentation` 隔离宿主、MaterialMarkdownTest；内存剪贴板/空 launcher 不替代原生平台 |
-| F27.1 | EnableMcp=true/false 分别构建，设置开关/端口/资源限制 | 条件入口正确；JSON/schema/错误与权限不变；服务关闭释放 | 本轮不改 MCP 实现；协议专项依阶段执行 |
+| F27.1 | EnableMcp=true/false 分别构建，设置开关/端口/资源限制 | 条件入口正确；JSON/schema/错误与权限不变；服务关闭释放 | `Pixeval.Desktop` Debug 启用与 `-p:EnableMcp=false` 双配置构建（0 错误）及 `SettingsDownloadAndMcpTests`（注入假 `IPixevalMcpService` 验证开关/端口/写工具/二进制上限、异常吞并日志、YAML 往返与 `LocalValueReset`）；协议 JSON/schema 专项与真实服务启停仍另行验收 |
 | F27.2 | UI Automation 读取标题/按钮/焦点，键盘遍历主要入口 | 自动化名称可读、禁用可辨；不可只依赖颜色；命令可操作 | 夜间 Windows 激活/截图/设置导航/标签输入可用；完整遍历、读屏设备和平台矩阵待验收 |
 
 ## 不在主设置清单中的入口

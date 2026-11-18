@@ -333,8 +333,11 @@ P00 先建立可重复的样本和基线；以下维度根据每个步骤的影�
 - [ ] **P06.01** SettingsMainView/SettingsPage/SettingsSubView 外层、分组和导航先迁移；保留自动生成与条目注册机制。
   - [x] **P06.01a** `SettingsPage` / `SettingsMainView` / `SettingsSubView` 的浅深主题与宽窄窗口（360/1000 DIP）外层分组、窄屏不裁切及子页标题/导航往返已离线验收，`SettingsSubView` 重排为垂直分组并增加浅层 `PageHeader` 与 `AutoSettings` 包装；返回时清理挂起浏览历史条目，离开/关闭自动保存设置；各分组具体条目与动态编辑矩阵仍由 P06.02–P06.04 分别验收。
 - [ ] **P06.02** Application、Browsing、Search、Novel 逐组迁移；按 §5.1 逐项验证值显示、修改、生效和重启。
+  - [x] **P06.02a** `LanguageSettingsValue`（`MinWidth="0"` / `MaxWidth="240"` / `AutomationProperties.Name`）、`FontSettingsValue`（移除 `.narrow` 无效 `Grid.Row` 并补充 `MinWidth="0"`、`TextTrimming` 与无障碍名称）及 `Application`/`Browsing`/`Search` 主设置组和 `NovelSettingsGroup` 持久化已完成浅深主题与宽窄布局（360/1000 DIP）离线契约验证（`SettingsCoreGroupsTests` 4/4）：`CultureName` 空默认项与显式文化往返、`Theme` 即时更新 `RequestedThemeVariant`、`AppFontFamily` 与 `ApplyAppFontFamily`（保持 `PixevalMonospaceFontFamily`）、缓存/首页/缩略图/浏览方向/自动播放/过滤/标签、搜索及 `RankOptions`（17/12 项）、YAML 读写与 `NovelSettingsGroup` `#AARRGGBB` / `LocalValueReset` 均通过（`LocalGroups` 保持 6 组，未将 `Novel` 复制入主设置）；原生 IME、字体选择器与完整应用重启仍待验收。
 - [ ] **P06.03** Network 与自定义域名/IP/代理编辑器迁移；验证错误输入、局部禁用和配置恢复，不修改请求策略。
+  - [x] **P06.03a** `IPListInput` 与 `DomainFrontingSettingsExpander` 已迁移 M3E 令牌（`SurfaceContainer`、`OnSurface`、`BodyMedium`、紧凑 `m3:IconButton` 及本地化 `AutomationProperties.Name`/`ToolTip.Tip`）并修复视觉树 `Entry.Value` 变更清理过期重复提示与 360 DIP `WrapPanel` 容器约束（`SettingsNetworkGroupTests` 4/4）：覆盖浅深主题对比度 `>= 4.5`、`ApiRequestCooldown`、代理（`System`/`None`/`Custom`/无效恢复）、`MirrorHost`/`WebCookie`（占位值）实时同步 `MakoClient.Configuration`、Pixiv/GitHub 共 12 组域名解析器的 IPv4/IPv6 校验去重增删及 YAML 关闭保存与 `LocalValueReset`；原生 IME、多屏 DPI 与真实网络请求仍待验收。
 - [ ] **P06.04** Download、屏蔽用户/标签、下载宏、MCP 条目迁移；订阅执行界面和状态交给 P12，字段先保持可编辑。
+  - [x] **P06.04a** `BlockedUsersSettingsExpander`（位于 `Browsing` 组：`OnSurfaceVariant`、360 DIP 窄窗 `*,Auto,Auto,Auto` 布局、`IsBusy` 防重入、`OperationContext` 卸载取消与跨账号隔离，随 `SettingsCoreGroupsTests` 离线验收）、`StringCollectionSettingsExpander`（补充 `Tag="{Binding Token}"`）、`DownloadMacroSettingsExpander`（`OnSurfaceVariant` 提示、`SurfaceContainerLowest` + `OutlineVariant` 编辑器边界与无障碍名称、示例路径 `TextWrapping="Wrap"`、空白/空语法树本地化报错且保留最后有效宏）及 `MacroEditorColorizer`（`ImmutableSolidColorBrush` 跨会话渲染）已离线验收（`SettingsDownloadAndMcpTests` 4/4）：覆盖下载并发/覆盖开关、辅助芯片复制、内置与扩展下载格式登记及降级回退、经注入 `IPixevalMcpService` 假实现验证开关/端口/写工具/资源上限与异常吞并日志，以及 `EnableMcp=false` 条件构建（0 错误）；原生 IME、真实 Pixiv/MCP 服务通信及完整进程重启仍待验收。
 - [ ] **P06.05** 更新检查/更新说明/自动下载及已有安装重启流程，重置、导入/导出和各类清理分别验收；测试目录中验证取消和失败，不执行真实破坏性清理。
   - [x] **P06.05a** 设置维护生命周期已离线验收：重置取消/确认保留与关闭隔离、明文 YAML 设置导出/导入往返（取消/无效 YAML 保持原设置、导入后关闭隔离）、四类历史（浏览/下载/搜索/标签）清理、缓存与全部记录清空及关闭后取消，以及经受控 `VersioningTestSeam` 验收更新检查/发行说明拉取/Velopack 安装进度、失败提示与离页取消（`SettingsMaintenanceTests` 6/6）；真实 GitHub/Velopack 更新重启及破坏性外部清理仍待人工环境验收。
 - [ ] **P06.06** 导航 YAML 编辑器：主题、诊断、应用/格式化/重置/插入/复制；原页面键和图标值继续可读，无效文本保留且不得覆盖有效配置。
@@ -528,9 +531,11 @@ P00 先建立可重复的样本和基线；以下维度根据每个步骤的影�
 ### P16：外壳、导航、标签与窗口
 
 - [ ] **P16.01** 在现有 TabViewContainer 内迁移侧栏/顶部/账号区域与自定义导航展示；保留路由、登录门控、AI 可见性及原有隐藏条件。
+  - [x] **P16.01a** 保持 `TabViewContainer` `sealed`、`tabView:TabsView` 与既有标签选择/关闭逻辑不变，迁移侧栏导航按钮令牌（`NavigationRailButtonTheme`、`LabelSmall`、`MaxWidth="64"` 单行省略与空壳 `OnSurfaceVariant` 提示）、补充账号头像与侧栏/文件夹按钮 `AutomationProperties.Name`/`ToolTip.Tip` 及左侧导航滚动容器，并将 5 秒登录提示改用可在 `OnWindowClosed` 取消释放的 `_loggingInHintCancellationTokenSource`；浅深主题与 360/1000 DIP 离线契约通过（`ShellAndWindowDecorationsTests` 前 2 项）：覆盖登录门控、自定义长 CJK/Emoji 嵌套 YAML（`newTab: null`）有界宽与二级菜单命令、单击复用/中键与上下文新建页签、`RestrictedModeItem` 隐藏及关闭后壳体与页签 WeakReference GC 回收；原生拖放分离、系统快捷键与多窗口真实交互仍待验收。
 - [ ] **P16.02** 标签样式、新建/选中/关闭/其他/左侧/右侧关闭，实际已有的重排/拖动/分离行为逐项盘点验收；多窗口共享状态与 ViewContainer 所有权正确。
 - [ ] **P16.03** 只有在所有标签能力都有实现和测试时才替换容器；若 M3E TabRow/TabControl 不满足，则保留 TabsView 并完成视觉整合。
 - [ ] **P16.04** WindowDrawnDecorations、拖动区、系统按钮、窗口大小/最大化/多屏 DPI/标题、弹窗归属、关闭后取消和事件释放。
+  - [x] **P16.04a** `WindowDrawnDecorations.axaml` 新增 Light/Dark `ThemeDictionaries` 与 M3E 令牌（`Surface`、`SurfaceContainer`、`OutlineVariant`、`OnSurface` 及关闭按钮悬停/按下高对比 `#FFFFFFFF` 前景），保留 `FluentDrawnCaptionButton` 与命名部件/角色属性；离线契约通过（`ShellAndWindowDecorationsTests` 后 2 项）：覆盖浅深主题窗口边框/标题栏/全屏浮层令牌解析与常态/关闭悬停/按下对比度 `>= 4.5`、`WindowHelper.Init`/`Fork` 属性保留与关闭保存尺寸/最大化状态，以及存在活动订阅同步时关闭最后可见窗口触发确认对话框（保留停留或取消同步并关闭）；原生多屏 DPI、系统窗口管理器拖放与缩放交互仍待人工环境验收。
 - [ ] **P16.05** 在新外壳下走遍动态注册页、登录/设置/搜索/首页/列表/详情/下载/阅读全链路；焦点快捷键不得抢占输入框或弹层。
 
 **验收：** F05/F06/F27；`TabClosePlannerTest`、`KeyboardShortcutTest`、Material 主题集成测试与真实多窗口操作。TabRow 的 SelectedIndex 与 Tab.IsSelected 不能被误认为自动联动；关闭标签后不能留下不可访问页面或被释放的数据源。
@@ -604,7 +609,7 @@ git diff --check
 | P03 | 实施中 | P03.04a（见执行台账） | 收藏标签弹层离线契约已验收；原生 IME 和其他输入矩阵待验收 |
 | P04 | 实施中 | P04.01a、P04.03a、P04.04a–c（见执行台账） | 保留异步对话框/通知行为；原生焦点、GPU 与完整浮层/重试矩阵仍待验收 |
 | P05 | 实施中 | P05.01a、P05.02a、P05.03a（见执行台账） | 文档、扩展管理及扩展安装/近 MAX_PATH/过期清理子集已离线验收；外链/剪贴板、系统文件选择器、资源管理器与完整进程重启仍待验收 |
-| P06 | 实施中 | P06.01a、P06.05a、P06.06a（见执行台账） | 设置外层宽窄布局与导航、维护操作、受控更新状态流及导航编辑器离线契约已验收；各设置组条目（P06.02–P06.04）、动态编辑矩阵与真实更新安装重启待验收 |
+| P06 | 实施中 | P06.01a、P06.02a、P06.03a、P06.04a、P06.05a、P06.06a（见执行台账） | 设置外层导航、维护与受控更新流、导航编辑器，以及 Application/Browsing/Search/Network/Download/MCP（含假服务与 `-p:EnableMcp=false` 构建）及 Novel 持久化离线契约均已验收；原生 IME、系统字体/文件选择器、真实 Pixiv/MCP/GitHub 服务及完整进程重启仍待验收 |
 | P07 | 实施中 | P07.01a、P07.03a（见执行台账） | 登录布局、账号选择/令牌编辑及账号 AI 设置的离线寿命/同账号续期契约已验收；原生 IME/OAuth、跨窗口设置同步与完整账号切换矩阵待验收 |
 | P08 | 实施中 | P08.01a–d、P08.02a、P08.03a–d、P08.04a、P08.05a（见执行台账） | 各类卡片局部动作、工具栏/选择/固定源、批量收藏、批量保存/浏览器与历史页面已有离线契约；`WorkCards` `PopupOverlayLayer` 吞点击根因已通过 `P01.04a` 定位修复；清空确认、完整滚动/性能、真实传输/外链及原生矩阵待验收 |
 | P09 | 实施中 | P09.01a–d、P09.02a–d、P09.03a、P09.04a、P09.05a、P09.06a（见执行台账） | 用户/关系流、推荐/新作/投稿/相关作品、系列/特辑及 SauceNao 局部流程已有离线契约；完整账号切换/订阅/详情/服务结果和原生输入待验收 |
@@ -614,7 +619,7 @@ git diff --check
 | P13 | 实施中 | P13.01a–P13.05a、P13.05b–c（见执行台账） | 阅读布局/设置、Markdown、翻译、导出取消与收藏弹层寿命局部契约已离线验收；完整系列联动、重启、成功原生格式导出与原生输入/文件能力待验收 |
 | P14 | 实施中 | P14.01a–c、P14.02a、P14.03a–i、P14.04a–c（见执行台账） | 信息栏作品动作、图像动作、自动播放、GIF/WebP/ugoira 实际帧推进及单图/单文件动画/漫画格式导出取消和错误恢复已有局部契约；完整菜单组合、真实格式编码、系统文件能力、大图/长期内存及原生平台矩阵未完成 |
 | P15 | 实施中 | P15.01a–d、P15.03a–d、P15.04a–b（见执行台账） | 保留专用查看控件；按页操控、Swipe 几何/原图锚点/快速切页、Continuous 旋转布局/同宽高比原图替换、动画错误恢复、渐进预览寿命及固定图像/动画短周期回收已有离线证据；完整手势/模式组合、长期内存、同条件性能与原生矩阵仍待验收 |
-| P16 | 待执行 | — | 标签关闭局部方案仍触发活动内容卸载/重载，整单元已撤回，依赖诊断见执行台账；TabRow 不具备现有容器的全部语义 |
+| P16 | 实施中 | P16.01a、P16.04a（见执行台账） | 保持 `TabViewContainer` `sealed` 与 `TabsView` 原标签关闭语义，完成侧栏/账号/定时释放与 `WindowDrawnDecorations` 浅深令牌及对比度离线验收；`P16.02`/`P16.03` 标签关闭触发活动内容卸载/重载问题待上游或容器级方案核查，`P16.05` 全链路、原生拖放/多窗口与多屏 DPI 仍待验收 |
 | P17 | 待执行 | — | 包/子模块是否可移除需要届时重新验证 |
 
 ### 10.2 批次记录模板

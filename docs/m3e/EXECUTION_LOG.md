@@ -1184,3 +1184,22 @@ XAML Styler、C# whitespace、UTF-8 无 BOM/CRLF、XAML 解析、文档链接、
 - **Run B**（`TestCategory=UI`）：**72/72 通过、0 失败、0 跳过**（耗时 `7m 10s 741ms`，TRX `verify/run-b/Pixeval.Tests_net11.0_x64.trx`），覆盖 `ExtensionInstallLifecycleTests`（13/13）、`WorkBatchActionsTests`（14/14）、`WorkBatchBookmarkTests`（27/27）、`SettingsMaintenanceTests`（6/6）、`ProductionShellTests`（7/7）、`PageContractTests`（5/5：`WorkCards`、`WorkSelection`、`ExtensionManagement`、`NativeExtension`、`UserDetails`）。
 
 边界与未覆盖：本批执行定向相邻验证并同步主计划子项 `P01.04a`、`P05.03a`、`P06.01a`、`P06.05a`、`P08.03d`、`P11.01b`、`§10.1` 与验收用例表；未在此次重复整库其余测试或 Native AOT 发布。`P01.04`、`P05.03`、`P06.01`、`P06.05`、`P08.03`、`P11.01` 父项仍不勾选；原生文件选择器、资源管理器、外链浏览器、真实 GitHub/Velopack 更新安装重启、真实 Pixiv 服务与完整应用重启、IME/读屏/触摸/DPI 及其他平台继续保持待验收。
+
+
+## 2026-11-18 协调批次：设置各分组编辑器（P06.02–P06.04）与外壳/窗口装饰（P16.01/P16.04）
+
+基线 `76c882c9`（`feat/material3expressive-migration`），保留工作区原有 `M src/lib/AutoSettingsPage`（`545d6749`，未触及/未重置/未暂存）及未跟踪 `.gradle/`、`build/`、`target/`；仅按锁外归档补全原空子模块 `Imouto`（`72dc21aa`）与 `Mako`（`64a581bc` 及其嵌套 `Pixeval.Network.Maho` `38c5e086`）用于构建，四个代码提交间 `git diff HEAD~4 HEAD -- src/lib` 为空。按分工集成经独立审查的 4 个功能提交，未推送、对外发布、启用 computer use 或启动桌面/AOT EXE。
+
+| 功能单元 / 步骤 | 本地提交 | 完成范围 |
+| --- | --- | --- |
+| 核心设置编辑器与屏蔽用户寿命，P06.02a、P06.04a（屏蔽用户） | `90662f6b` | `LanguageSettingsValue`、`FontSettingsValue`（移除 `.narrow` 无效 `Grid.Row` 并补充 `MinWidth="0"`/`TextTrimming`）、`StringCollectionSettingsExpander`（`Tag`）及 `BlockedUsersSettingsExpander`（`OnSurfaceVariant`、360 DIP 窄布局、`IsBusy` 防重入、`OperationContext` 卸载取消与跨账号隔离）；`SettingsCoreGroupsTests`（4/4）覆盖 `Application`/`Browsing`/`Search` 与 `NovelSettingsGroup` 持久化（`LocalGroups` 保持 6 组） |
+| 网络与域名解析设置，P06.03a | `e1309d28` | `IPListInput` 迁移 M3E 令牌与紧凑 `m3:IconButton`/本地化无障碍名称并修复视觉树 `Entry.Value` 变更清理过期重复提示；`DomainFrontingSettingsExpander` 约束 360 DIP `WrapPanel` 容器宽度；`SettingsNetworkGroupTests`（4/4）覆盖浅深对比度、冷却时间/代理/`MirrorHost`/`WebCookie` 实时同步、12 组 IPv4/IPv6 解析器及 YAML/`LocalValueReset` |
+| 下载宏与 MCP 设置，P06.04a | `24bb5193` | `MacroEditorColorizer` 改为 `ImmutableSolidColorBrush`；`DownloadMacroSettingsExpander` 迁移 `OnSurfaceVariant` 提示、`SurfaceContainerLowest` + `OutlineVariant` 编辑器边界、示例路径换行与本地化空白/空语法树错误提示（保留最后有效宏）；`SettingsDownloadAndMcpTests`（4/4）覆盖并发/覆盖、辅助芯片复制、内置与扩展格式登记及回退、注入假 `IPixevalMcpService` 的开关/端口/写工具/上限与异常日志 |
+| 外壳侧栏与窗口装饰，P16.01a、P16.04a | `83d52116` | 保持 `TabViewContainer` `sealed` 与 `TabsView` 原关闭逻辑，迁移侧栏导航令牌/窄宽标签省略/无障碍名称/左侧滚动与 `OnWindowClosed` 取消 5 秒登录提示计时；`WindowDrawnDecorations` 新增 Light/Dark `ThemeDictionaries`、M3E 表面/边框/文字令牌与高对比关闭按钮；`ShellAndWindowDecorationsTests`（4/4）覆盖门控、长嵌套 YAML、单/中/右键打开、GC 回收、对比度、`WindowHelper` 尺寸保存及活动订阅同步关闭确认 |
+
+证据根目录：`artifacts/m3e/2026-11-18-batch-p06-p16/`。SDK `11.0.100`、runtime `.NET 11.0.0`、Avalonia `12.1.6`；复用 `artifacts/m3e/2026-11-18-batch-0005/native-fixture/source/src/cpp/Pixeval.Extensions.Cpp.Demo/bin/x64/Release/Pixeval.Extensions.CppDemo.dll` 固定 C++ 扩展。集成构建与分离验证结果（基于 `83d52116`，保留工作区 `AutoSettingsPage` `545d6749`）：
+- 构建：`Pixeval.Desktop` Debug（启用 MCP）10 警告/0 错误（`desktop-debug-build.log`）；`Pixeval.Desktop` Debug `-p:EnableMcp=false` 7 警告/0 错误（`desktop-debug-nomcp-build.log`）；`Pixeval.Tests` Release 210 警告/0 错误（`tests-release-build.log`）。
+- **Run A**（`TestCategory!=UI`）：**82/82 通过、0 失败、0 跳过**（耗时 `32s 474ms`，TRX `artifacts/m3e/2026-11-18-batch-p06-p16/run-a/Pixeval.Tests_net11.0_x64.trx`），覆盖 `Material*`（52）、`FloatingCommandBarTest`（2）、`NestedSettingsTest`（8）、`LegacyAppSettingsMigrationTest`（2）、`NetworkSettingsResilienceTest`（1）、`NavigationYamlParserTest`（6）、`TabClosePlannerTest`（5）、`I18NResilienceTest`（1）、`KeyboardShortcutTest`（4）、`UiArchitectureTests`（1）。
+- **Run B**（`TestCategory=UI`）：**38/38 通过、0 失败、0 跳过**（耗时 `7m 12s 770ms`，TRX `artifacts/m3e/2026-11-18-batch-p06-p16/run-b/Pixeval.Tests_net11.0_x64.trx`），覆盖 `SettingsCoreGroupsTests`（4/4）、`SettingsNetworkGroupTests`（4/4）、`SettingsDownloadAndMcpTests`（4/4）、`ShellAndWindowDecorationsTests`（4/4）、`SettingsMaintenanceTests`（6/6）、`ProductionShellTests`（7/7）、`AccountSettingsLifetimeTests`（6/6）、`UiSessionIsolationTests`（1/1）、`PageContractTests`（2/2：`NavigationEditor`、`NativeExtension`）。
+
+边界、未覆盖与下一步：同步主计划 `P06.02a`、`P06.03a`、`P06.04a`、`P16.01a`、`P16.04a`、`§10.1` 与验收用例 `F06.1`、`F06.2`、`F23.1`、`F27.1`。`P06.02`–`P06.04` 与 `P16.01`/`P16.04` 父项仍不勾选；原生 IME、系统字体与文件选择器、真实 Pixiv/MCP/GitHub 服务与完整进程重启、系统窗口管理器拖放/标签分离与多屏 DPI 仍待人工环境验收。下一步建议：`P16.02`/`P16.03` `TabsView` 后台关闭触发活动内容重载容器审计、`P01.01`–`P01.03` 全局主题与排版资源审计，以及 `P08.05` 历史记录清空确认对话框迁移。
