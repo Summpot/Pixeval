@@ -10,12 +10,11 @@
     xmlns:fluent="using:FluentIcons.Avalonia"
     xmlns:local="using:Pixeval.Views.Settings"
     xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
-    xmlns:markup="using:FluentIcons.Avalonia.Markup"
-    xmlns:markup1="using:Pixeval.Views.Markup"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:pixeval="using:Pixeval"
     xmlns:settings="using:Pixeval.ViewModels.Settings"
     x:DataType="{x:Type entries:BlockedUsersSettingsEntry}"
+    x:Name="Root"
     Description="{Binding Converter={x:Static avalonia:SettingsEntryHelper.DescriptionConverter}}"
     Header="{Binding Header}"
     Tag="{Binding Token}"
@@ -27,23 +26,33 @@
     </controls:SettingsExpander.HeaderIcon>
     <controls:SettingsExpander.Content>
         <m3:IconButton
+            x:Name="RefreshAllButton"
             AutomationProperties.Name="{Binding (ToolTip.Tip), RelativeSource={RelativeSource Self}}"
             Click="RefreshAllButton_OnClicked"
+            IsEnabled="{Binding !#Root.IsBusy}"
             Symbol="Sync"
             ToolTip.Tip="{I18N {x:Static pixeval:BlockedUsersSettingsExpanderResources+RefreshAllButton.Label}}" />
     </controls:SettingsExpander.Content>
     <controls:SettingsExpander.Items>
         <controls:SettingsCard HorizontalContentAlignment="Stretch" ContentAlignment="Left">
             <Grid
-                ColumnDefinitions="180,Auto"
+                MaxWidth="320"
+                HorizontalAlignment="Stretch"
+                ColumnDefinitions="*,Auto"
                 ColumnSpacing="8"
                 RowDefinitions="Auto,Auto"
                 RowSpacing="8">
-                <TextBox x:Name="TargetIdTextBox" PlaceholderText="{I18N {x:Static pixeval:BlockedUsersSettingsExpanderResources+TargetIdTextBox.PlaceholderText}}" />
+                <TextBox
+                    x:Name="TargetIdTextBox"
+                    MinWidth="0"
+                    AutomationProperties.Name="{I18N {x:Static pixeval:BlockedUsersSettingsExpanderResources+TargetIdTextBox.PlaceholderText}}"
+                    PlaceholderText="{I18N {x:Static pixeval:BlockedUsersSettingsExpanderResources+TargetIdTextBox.PlaceholderText}}" />
                 <m3:IconButton
+                    x:Name="AddUserButton"
                     Grid.Column="1"
                     AutomationProperties.Name="{Binding (ToolTip.Tip), RelativeSource={RelativeSource Self}}"
                     Click="AddButton_OnClicked"
+                    IsEnabled="{Binding !#Root.IsBusy}"
                     Symbol="Add"
                     Theme="{StaticResource MaterialTonalIconButtonTheme}"
                     ToolTip.Tip="{I18N {x:Static pixeval:BlockedUsersSettingsExpanderResources+AddUserButton.Label}}" />
@@ -64,28 +73,37 @@
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="{x:Type settings:BlockedUserItemViewModel}">
                         <Grid
-                            Margin="10"
-                            ColumnDefinitions="Auto,*,Auto,Auto"
+                            Margin="4,6"
+                            ColumnDefinitions="*,Auto,Auto,Auto"
                             ColumnSpacing="8">
-                            <controls1:UserBasicInfoPresenter Grid.Column="0" User="{Binding User}" />
+                            <controls1:UserBasicInfoPresenter
+                                Grid.Column="0"
+                                MinWidth="0"
+                                AutomationProperties.Name="{Binding UserDisplayName, RelativeSource={RelativeSource Self}}"
+                                ToolTip.Tip="{Binding UserDisplayName, RelativeSource={RelativeSource Self}}"
+                                User="{Binding User}" />
                             <TextBlock
                                 Grid.Column="1"
                                 VerticalAlignment="Center"
-                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
                                 Text="{Binding Entry.Id}" />
                             <m3:IconButton
+                                x:Name="RefreshUserButton"
                                 Grid.Column="2"
                                 VerticalAlignment="Center"
                                 AutomationProperties.Name="{Binding (ToolTip.Tip), RelativeSource={RelativeSource Self}}"
                                 Click="RefreshButton_OnClicked"
+                                IsEnabled="{Binding !$parent[local:BlockedUsersSettingsExpander].IsBusy}"
                                 Symbol="Sync"
                                 Tag="{Binding}"
                                 ToolTip.Tip="{I18N {x:Static pixeval:BlockedUsersSettingsExpanderResources+RefreshUserButton.Label}}" />
                             <m3:IconButton
+                                x:Name="DeleteUserButton"
                                 Grid.Column="3"
                                 VerticalAlignment="Center"
                                 AutomationProperties.Name="{Binding (ToolTip.Tip), RelativeSource={RelativeSource Self}}"
                                 Click="DeleteButton_OnClicked"
+                                IsEnabled="{Binding !$parent[local:BlockedUsersSettingsExpander].IsBusy}"
                                 Symbol="Delete"
                                 Tag="{Binding}"
                                 ToolTip.Tip="{I18N {x:Static pixeval:BlockedUsersSettingsExpanderResources+DeleteUserButton.Label}}" />

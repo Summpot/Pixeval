@@ -9,7 +9,10 @@
     xmlns:utilities="using:Pixeval.Utilities"
     x:DataType="{x:Type models:ISingleValueSettingsEntry,
                         x:TypeArguments=x:String}"
-    Width="200"
+    MinWidth="0"
+    MaxWidth="240"
+    HorizontalAlignment="Stretch"
+    AutomationProperties.Name="{Binding Header}"
     ItemsSource="{x:Static utilities:LanguageHelper.AvailableLanguages}"
     SelectedValue="{Binding Value, Mode=TwoWay}"
     SelectedValueBinding="{Binding Name}"
