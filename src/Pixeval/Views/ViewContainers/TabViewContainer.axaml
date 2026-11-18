@@ -12,6 +12,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:navigation="using:Pixeval.Models.Navigation"
     xmlns:pixeval="using:Pixeval"
+    xmlns:primitives="using:TabView.Avalonia.Primitives"
     xmlns:tabView="using:TabView.Avalonia"
     xmlns:utilities="using:Pixeval.Utilities"
     xmlns:viewModels="using:Pixeval.ViewModels"
@@ -48,7 +49,147 @@
             Background="Transparent"
             IsKeyboardNavigationEnabled="False"
             LeftHeaderContentDraggable="True"
-            TabClosing="TabsView_OnTabClosing">
+            TabClosed="TabsView_OnTabClosed">
+            <tabView:TabsView.Resources>
+                <ResourceDictionary>
+                    <ResourceDictionary.ThemeDictionaries>
+                        <ResourceDictionary x:Key="Light">
+                            <SolidColorBrush x:Key="TabControlWindowActiveBackgroundBrush" Color="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.Surface}}" />
+                            <SolidColorBrush x:Key="TabItemBackgroundBrush" Color="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.Surface}}" />
+                            <SolidColorBrush x:Key="SelectedTabItemBackgroundBrush" Color="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerHigh}}" />
+                            <SolidColorBrush x:Key="TabItemHeaderForegroundSelected" Color="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurface}}" />
+                            <SolidColorBrush x:Key="TabItemHeaderForegroundSelectedPointerOver" Color="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurface}}" />
+                            <SolidColorBrush x:Key="TabItemHeaderForegroundUnselected" Color="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}" />
+                            <SolidColorBrush x:Key="TabItemHeaderForegroundUnselectedPointerOver" Color="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurface}}" />
+                            <SolidColorBrush x:Key="TabItemHeaderBackgroundUnselectedPointerOver" Color="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainer}}" />
+                            <SolidColorBrush x:Key="TabItemRightSeparatorBackgroundBrush" Color="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OutlineVariant}}" />
+                            <SolidColorBrush x:Key="CloseItemButtonForeground" Color="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}" />
+                            <SolidColorBrush x:Key="CloseItemButtonPointerOverBrush" Color="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurface}}" />
+                            <SolidColorBrush x:Key="CloseItemButtonPressedBrush" Color="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerHighest}}" />
+                            <SolidColorBrush x:Key="AddItemCommandButtonBackgroundPointerOverBrush" Color="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerHigh}}" />
+                            <SolidColorBrush x:Key="AddItemCommandButtonBackgroundPressedBrush" Color="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerHighest}}" />
+                            <SolidColorBrush x:Key="AddItemCommandButtonForegroundPointerOverBrush" Color="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurface}}" />
+                            <SolidColorBrush x:Key="InactiveWindowAddCommandButtonForegroundBrush" Color="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}" />
+                            <SolidColorBrush x:Key="InactiveWindowAddCommandButtonPointerOverForegroundBrush" Color="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurface}}" />
+                        </ResourceDictionary>
+                        <ResourceDictionary x:Key="Dark">
+                            <SolidColorBrush x:Key="TabControlWindowActiveBackgroundBrush" Color="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.Surface}}" />
+                            <SolidColorBrush x:Key="TabItemBackgroundBrush" Color="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.Surface}}" />
+                            <SolidColorBrush x:Key="SelectedTabItemBackgroundBrush" Color="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerHigh}}" />
+                            <SolidColorBrush x:Key="TabItemHeaderForegroundSelected" Color="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurface}}" />
+                            <SolidColorBrush x:Key="TabItemHeaderForegroundSelectedPointerOver" Color="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurface}}" />
+                            <SolidColorBrush x:Key="TabItemHeaderForegroundUnselected" Color="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}" />
+                            <SolidColorBrush x:Key="TabItemHeaderForegroundUnselectedPointerOver" Color="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurface}}" />
+                            <SolidColorBrush x:Key="TabItemHeaderBackgroundUnselectedPointerOver" Color="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainer}}" />
+                            <SolidColorBrush x:Key="TabItemRightSeparatorBackgroundBrush" Color="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OutlineVariant}}" />
+                            <SolidColorBrush x:Key="CloseItemButtonForeground" Color="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}" />
+                            <SolidColorBrush x:Key="CloseItemButtonPointerOverBrush" Color="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurface}}" />
+                            <SolidColorBrush x:Key="CloseItemButtonPressedBrush" Color="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerHighest}}" />
+                            <SolidColorBrush x:Key="AddItemCommandButtonBackgroundPointerOverBrush" Color="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerHigh}}" />
+                            <SolidColorBrush x:Key="AddItemCommandButtonBackgroundPressedBrush" Color="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerHighest}}" />
+                            <SolidColorBrush x:Key="AddItemCommandButtonForegroundPointerOverBrush" Color="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurface}}" />
+                            <SolidColorBrush x:Key="InactiveWindowAddCommandButtonForegroundBrush" Color="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}" />
+                            <SolidColorBrush x:Key="InactiveWindowAddCommandButtonPointerOverForegroundBrush" Color="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurface}}" />
+                        </ResourceDictionary>
+                    </ResourceDictionary.ThemeDictionaries>
+                    <ControlTheme x:Key="AddTabButtonTheme" TargetType="{x:Type Button}">
+                        <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}" />
+                    </ControlTheme>
+                    <ControlTheme x:Key="TabsControlTabControlTheme" TargetType="{x:Type tabView:DragTabControl}">
+                        <Setter Property="Template">
+                            <ControlTemplate TargetType="{x:Type tabView:DragTabControl}">
+                                <DockPanel>
+                                    <primitives:TopPanel
+                                        x:Name="PART_TopPanel"
+                                        HorizontalAlignment="Stretch"
+                                        Background="{TemplateBinding Background}"
+                                        DockPanel.Dock="{TemplateBinding TabStripPlacement}">
+                                        <Rectangle
+                                            x:Name="PART_LeftDragWindowThumb"
+                                            MinWidth="{Binding Owner?.LeftIndent, RelativeSource={RelativeSource TemplatedParent}}"
+                                            Fill="Transparent"
+                                            Theme="{StaticResource WindowThumbStyle}"
+                                            Win32Properties.NonClientHitTestResult="Caption" />
+                                        <ContentPresenter
+                                            x:Name="PART_LeftHeaderContent"
+                                            Background="Transparent"
+                                            Content="{Binding Owner?.LeftHeaderContent, RelativeSource={RelativeSource TemplatedParent}}"
+                                            Theme="{StaticResource WindowThumbStyle}" />
+                                        <ItemsPresenter x:Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+                                        <Button
+                                            x:Name="PART_AddItemButton"
+                                            Classes="AddItemCommandButtonStyle"
+                                            Command="{Binding Owner?.AddItemCommand, RelativeSource={RelativeSource TemplatedParent}}"
+                                            IsVisible="{Binding Owner?.ShowDefaultAddButton, RelativeSource={RelativeSource TemplatedParent}}"
+                                            Theme="{StaticResource AddTabButtonTheme}" />
+                                        <Rectangle
+                                            x:Name="PART_MiddleDragWindowThumb"
+                                            Fill="Transparent"
+                                            Theme="{StaticResource WindowThumbStyle}"
+                                            Win32Properties.NonClientHitTestResult="Caption" />
+                                        <ContentPresenter
+                                            x:Name="PART_RightHeaderContent"
+                                            Background="Transparent"
+                                            Content="{Binding Owner?.RightHeaderContent, RelativeSource={RelativeSource TemplatedParent}}"
+                                            Theme="{StaticResource WindowThumbStyle}" />
+                                        <Rectangle
+                                            x:Name="PART_RightDragWindowThumb"
+                                            MinWidth="{Binding Owner?.RightIndent, RelativeSource={RelativeSource TemplatedParent}}"
+                                            Fill="Transparent"
+                                            Theme="{StaticResource WindowThumbStyle}"
+                                            Win32Properties.NonClientHitTestResult="Caption" />
+                                    </primitives:TopPanel>
+                                    <ContentPresenter Content="{Binding Owner?.LeftContent, RelativeSource={RelativeSource TemplatedParent}}" DockPanel.Dock="Left" />
+                                    <Panel ClipToBounds="True">
+                                        <ContentPresenter
+                                            x:Name="SelectedPagePresenter"
+                                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                            Content="{TemplateBinding SelectedItem}" />
+                                    </Panel>
+                                </DockPanel>
+                            </ControlTemplate>
+                        </Setter>
+                    </ControlTheme>
+                </ResourceDictionary>
+            </tabView:TabsView.Resources>
+            <tabView:TabsView.Styles>
+                <Style Selector="Button.CloseItemButtonStyle:pressed">
+                    <Setter Property="Background" Value="{DynamicResource CloseItemButtonPressedBrush}" />
+                </Style>
+                <Style Selector="Button.AddItemCommandButtonStyle:pressed">
+                    <Setter Property="Background" Value="{DynamicResource AddItemCommandButtonBackgroundPressedBrush}" />
+                </Style>
+            </tabView:TabsView.Styles>
+            <tabView:TabsView.Theme>
+                <ControlTheme BasedOn="{StaticResource {x:Type tabView:TabsView}}" TargetType="{x:Type tabView:TabsView}">
+                    <Setter Property="Template">
+                        <ControlTemplate TargetType="{x:Type tabView:TabsView}">
+                            <Border
+                                Padding="0,8,0,0"
+                                HorizontalAlignment="{TemplateBinding HorizontalAlignment}"
+                                VerticalAlignment="{TemplateBinding VerticalAlignment}"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{TemplateBinding CornerRadius}">
+                                <tabView:DragTabControl
+                                    x:Name="PART_TabControl"
+                                    HorizontalAlignment="Stretch"
+                                    VerticalAlignment="Stretch"
+                                    HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                    VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="{TemplateBinding CornerRadius}"
+                                    ItemContainerTheme="{StaticResource {x:Type tabView:TabsViewItem}}"
+                                    Theme="{StaticResource TabsControlTabControlTheme}" />
+                            </Border>
+                        </ControlTemplate>
+                    </Setter>
+                </ControlTheme>
+            </tabView:TabsView.Theme>
             <tabView:TabsView.ShowDefaultAddButton>
                 <MultiBinding Converter="{x:Static BoolConverters.And}">
                     <Binding Path="IsLoggedIn" Source="{x:Static views:PixevalSettings.Instance}" />

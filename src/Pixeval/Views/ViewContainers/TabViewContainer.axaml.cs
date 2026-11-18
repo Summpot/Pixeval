@@ -5,16 +5,19 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Notifications;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
 using Pixeval.AppManagement;
@@ -36,9 +39,12 @@ public sealed partial class TabViewContainer : ViewContainerBase
             nameof(CanCreateNewTab),
             static container => container.CanCreateNewTab);
 
+    private static readonly object _ClosedSentinel = new();
+    private readonly ConditionalWeakTable<Control, object> _closedPages = new();
     private NavigationConfiguration _navigationConfiguration = null!;
     private readonly IWindowActivationService _activationService;
     private CancellationTokenSource? _loggingInHintCancellationTokenSource;
+    private bool _syncingSelection;
 
     public ObservableCollection<NavigationMenuItem> HeaderNavigationItems { get; } = [];
 
@@ -80,6 +86,11 @@ public sealed partial class TabViewContainer : ViewContainerBase
             OnRequestDispose,
             RoutingStrategies.Bubble,
             handledEventsToo: true);
+
+        TabsControl.AddHandler(
+            SelectingItemsControl.SelectionChangedEvent,
+            OnTabsControlSelectionChangedBubble,
+            RoutingStrategies.Bubble);
 
         _loggingInHintCancellationTokenSource = new();
         _ = ShowLoggingInHintAsync(_loggingInHintCancellationTokenSource.Token);
@@ -183,16 +194,60 @@ public sealed partial class TabViewContainer : ViewContainerBase
     {
         if (TabsControl.Pages is not IList<Page> pages || !pages.Contains(page))
             return;
-        RequestClose(page);
+        RequestCloseOnce(page);
         _ = pages.Remove(page);
+        SyncSelectedIndex(pages);
     }
 
-    private static void RequestClose(Control page)
+    private void RequestCloseOnce(Control page)
     {
+        if (!_closedPages.TryAdd(page, _ClosedSentinel))
+            return;
         var args = new RoutedEventArgs(ViewModelDisposal.RequestDisposeEvent, page);
         page.RaiseEvent(args);
         if (!args.Handled)
             DisposeTab(page);
+    }
+
+    private void SyncSelectedIndex(IList<Page> pages)
+    {
+        if (TabsControl.SelectedPage is not { } selectedPage)
+            return;
+
+        var index = pages.IndexOf(selectedPage);
+        if (index < 0)
+            return;
+
+        if (TabsControl.SelectedIndex != index)
+            TabsControl.SelectedIndex = index;
+
+        if (TabsControl.FindDescendantOfType<DragTabControl>() is not { } dragTabControl)
+            return;
+
+        if (dragTabControl.ContainerFromIndex(index) is TabsViewItem { IsSelected: false } selectedItem)
+            selectedItem.SetCurrentValue(SelectingItemsControl.IsSelectedProperty, true);
+
+        if (TabsControl.SelectedIndex != index && dragTabControl.SelectedIndex == index)
+        {
+            _syncingSelection = true;
+            try
+            {
+                dragTabControl.RaiseEvent(new SelectionChangedEventArgs(
+                    SelectingItemsControl.SelectionChangedEvent,
+                    Array.Empty<object>(),
+                    Array.Empty<object>()));
+            }
+            finally
+            {
+                _syncingSelection = false;
+            }
+        }
+    }
+
+    private void OnTabsControlSelectionChangedBubble(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_syncingSelection)
+            e.Handled = true;
     }
 
     public void CloseAllPages()
@@ -358,19 +413,12 @@ public sealed partial class TabViewContainer : ViewContainerBase
         TopLevel.GetTopLevel(this)?.ViewContainer?.NavigateTo(new LoginPage());
     }
 
-    private void TabsView_OnTabClosing(TabsView sender, TabClosingEventArgs e)
+    private void TabsView_OnTabClosed(TabsView sender, TabClosedEventArgs e)
     {
-        if (e.Item is not Control control
-            || sender.Pages is not IReadOnlyCollection<Page> pages)
-            return;
-        // 关闭前手动切换标签页，以便触发标签页的 OnUnloaded 事件并保证其 Parent(TabsView) 存在，以便找 TopLevel(Window) 显示 InfoBar 之类的
-        if (sender.SelectedIndex < pages.Count - 1)
-            sender.SelectedIndex++;
-        else if (sender.SelectedIndex > 0)
-            sender.SelectedIndex--;
-        // 否则关闭最后一个标签页，相当于关闭当前窗口，找到 TopLevel(Window) 也没意义
-
-        RequestClose(control);
+        if (e.Item is Control control)
+            RequestCloseOnce(control);
+        if (sender.Pages is IList<Page> pages)
+            SyncSelectedIndex(pages);
     }
 
     private void OnViewModelDisposal(object? sender, ViewModelDisposalEventArgs e)
