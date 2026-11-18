@@ -7,6 +7,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:fluent="using:FluentIcons.Avalonia"
     xmlns:local="using:Pixeval.Views.ViewContainers"
+    xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
     xmlns:markup="using:FluentIcons.Avalonia.Markup"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:navigation="using:Pixeval.Models.Navigation"
@@ -36,6 +37,7 @@
             <TextBlock
                 x:Name="LoggingInDescriptionTextBlock"
                 MaxWidth="400"
+                Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
                 IsVisible="False"
                 Text="{I18N {x:Static pixeval:MainPageResources+LoggingIn.Description}}"
                 TextWrapping="Wrap" />
@@ -68,9 +70,11 @@
                     MaxWidth="32"
                     MaxHeight="32"
                     Padding="1"
+                    AutomationProperties.Name="{I18N {x:Static pixeval:MainPageResources+OpenMyPageItem.Text}}"
                     Background="Transparent"
                     CornerRadius="100"
-                    Theme="{StaticResource TransparentButtonStyle}">
+                    Theme="{StaticResource TransparentButtonStyle}"
+                    ToolTip.Tip="{I18N {x:Static pixeval:MainPageResources+OpenMyPageItem.Text}}">
                     <controls:AvatarImage Source="{Binding Avatar}" />
                     <Button.Flyout>
                         <MenuFlyout>
@@ -125,33 +129,59 @@
             </tabView:TabsView.RightHeaderContent>
             <tabView:TabsView.LeftContent>
                 <DockPanel
-                    Margin="5"
+                    Margin="4"
                     HorizontalAlignment="Stretch"
-                    VerticalSpacing="5">
+                    VerticalSpacing="4">
+                    <DockPanel.Resources>
+                        <ControlTheme
+                            x:Key="NavigationRailButtonTheme"
+                            BasedOn="{StaticResource MaterialTextButtonTheme}"
+                            TargetType="{x:Type Button}">
+                            <Setter Property="CornerRadius" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Shape.Medium}}" />
+                            <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}" />
+                            <Setter Property="Padding" Value="6,4" />
+                            <Style Selector="^:pointerover">
+                                <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurface}}" />
+                            </Style>
+                            <Style Selector="^:disabled">
+                                <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Comp+TextButton.DisabledContentColor}}" />
+                            </Style>
+                        </ControlTheme>
+                    </DockPanel.Resources>
+                    <DockPanel.Styles>
+                        <Style Selector="Button:disabled fluent|SymbolIcon">
+                            <Setter Property="Opacity" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+State.DisabledContentOpacity}}" />
+                        </Style>
+                    </DockPanel.Styles>
                     <DockPanel.DataTemplates>
                         <DataTemplate x:DataType="{x:Type navigation:NavigationPageItem}">
                             <Button
                                 HorizontalAlignment="Stretch"
-                                Background="Transparent"
+                                AutomationProperties.Name="{Binding Header}"
                                 Command="{x:Static local:TabViewContainer.OpenNavigationItemCommand}"
                                 CommandParameter="{Binding $self}"
-                                Theme="{StaticResource MaterialTextButtonTheme}">
+                                Theme="{StaticResource NavigationRailButtonTheme}"
+                                ToolTip.Tip="{Binding Header}">
                                 <Button.IsEnabled>
                                     <MultiBinding Converter="{x:Static BoolConverters.Or}">
                                         <Binding Path="!NeedLogin" />
                                         <Binding Path="IsLoggedIn" Source="{x:Static views:PixevalSettings.Instance}" />
                                     </MultiBinding>
                                 </Button.IsEnabled>
-                                <Grid RowDefinitions="Auto,Auto" RowSpacing="5">
+                                <Grid RowDefinitions="Auto,Auto" RowSpacing="4">
                                     <fluent:SymbolIcon
                                         HorizontalAlignment="Center"
                                         IconVariant="Color"
                                         Symbol="{Binding Icon}" />
                                     <TextBlock
                                         Grid.Row="1"
+                                        MaxWidth="64"
                                         HorizontalAlignment="Center"
-                                        FontSize="10"
-                                        Text="{Binding Header}" />
+                                        m3:MaterialText.Style="{m3:Typography LabelSmall}"
+                                        MaxLines="1"
+                                        Text="{Binding Header}"
+                                        TextAlignment="Center"
+                                        TextTrimming="CharacterEllipsis" />
                                 </Grid>
                             </Button>
                         </DataTemplate>
@@ -159,24 +189,29 @@
                         <DataTemplate x:DataType="{x:Type navigation:NavigationFolderItem}">
                             <Button
                                 HorizontalAlignment="Stretch"
-                                Background="Transparent"
-                                Theme="{StaticResource MaterialTextButtonTheme}">
+                                AutomationProperties.Name="{Binding Header}"
+                                Theme="{StaticResource NavigationRailButtonTheme}"
+                                ToolTip.Tip="{Binding Header}">
                                 <Button.IsEnabled>
                                     <MultiBinding Converter="{x:Static BoolConverters.Or}">
                                         <Binding Path="!NeedLogin" />
                                         <Binding Path="IsLoggedIn" Source="{x:Static views:PixevalSettings.Instance}" />
                                     </MultiBinding>
                                 </Button.IsEnabled>
-                                <Grid RowDefinitions="Auto,Auto" RowSpacing="5">
+                                <Grid RowDefinitions="Auto,Auto" RowSpacing="4">
                                     <fluent:SymbolIcon
                                         HorizontalAlignment="Center"
                                         IconVariant="Color"
                                         Symbol="{Binding Icon}" />
                                     <TextBlock
                                         Grid.Row="1"
+                                        MaxWidth="64"
                                         HorizontalAlignment="Center"
-                                        FontSize="10"
-                                        Text="{Binding Header}" />
+                                        m3:MaterialText.Style="{m3:Typography LabelSmall}"
+                                        MaxLines="1"
+                                        Text="{Binding Header}"
+                                        TextAlignment="Center"
+                                        TextTrimming="CharacterEllipsis" />
                                 </Grid>
                                 <Button.Flyout>
                                     <MenuFlyout ItemsSource="{Binding Children}" Placement="Right">
@@ -211,7 +246,9 @@
                         HorizontalAlignment="Stretch"
                         DockPanel.Dock="Bottom"
                         ItemsSource="{Binding #Root.FooterNavigationItems}" />
-                    <ItemsControl HorizontalAlignment="Stretch" ItemsSource="{Binding #Root.HeaderNavigationItems}" />
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl HorizontalAlignment="Stretch" ItemsSource="{Binding #Root.HeaderNavigationItems}" />
+                    </ScrollViewer>
                 </DockPanel>
             </tabView:TabsView.LeftContent>
         </tabView:TabsView>

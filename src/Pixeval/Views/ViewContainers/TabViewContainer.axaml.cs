@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using Avalonia;
@@ -13,6 +14,7 @@ using Avalonia.Controls.Notifications;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
 using Pixeval.AppManagement;
@@ -36,6 +38,7 @@ public sealed partial class TabViewContainer : ViewContainerBase
 
     private NavigationConfiguration _navigationConfiguration = null!;
     private readonly IWindowActivationService _activationService;
+    private CancellationTokenSource? _loggingInHintCancellationTokenSource;
 
     public ObservableCollection<NavigationMenuItem> HeaderNavigationItems { get; } = [];
 
@@ -78,7 +81,30 @@ public sealed partial class TabViewContainer : ViewContainerBase
             RoutingStrategies.Bubble,
             handledEventsToo: true);
 
-        Task.Delay(5000).ContinueWith(t => LoggingInDescriptionTextBlock.IsVisible = true, TaskScheduler.FromCurrentSynchronizationContext());
+        _loggingInHintCancellationTokenSource = new();
+        _ = ShowLoggingInHintAsync(_loggingInHintCancellationTokenSource.Token);
+    }
+
+    private async Task ShowLoggingInHintAsync(CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(5000, token);
+            if (token.IsCancellationRequested)
+                return;
+
+            if (Dispatcher.UIThread.CheckAccess())
+                LoggingInDescriptionTextBlock.IsVisible = true;
+            else
+                await Dispatcher.UIThread.InvokeAsync(() =>
+                {
+                    if (!token.IsCancellationRequested)
+                        LoggingInDescriptionTextBlock.IsVisible = true;
+                });
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+        }
     }
 
     public void SetInterTabController(bool set)
@@ -134,6 +160,9 @@ public sealed partial class TabViewContainer : ViewContainerBase
     {
         if (sender is Window window)
             window.Closed -= OnWindowClosed;
+        _loggingInHintCancellationTokenSource?.Cancel();
+        _loggingInHintCancellationTokenSource?.Dispose();
+        _loggingInHintCancellationTokenSource = null;
         CloseAllPages();
         if (DataContext is IDisposable disposable)
             disposable.Dispose();
