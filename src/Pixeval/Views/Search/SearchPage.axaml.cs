@@ -125,6 +125,9 @@ public partial class SearchPage : IconContentPage
 
     private void AdvancedOptionsTabControl_OnKeyDown(object? sender, KeyEventArgs e)
     {
+        if (KeyboardShortcut.IsEditableTextInput(e.Source))
+            return;
+
         if (sender is not TabbedPage
             {
                 CurrentPage: SauceNaoSearchPage

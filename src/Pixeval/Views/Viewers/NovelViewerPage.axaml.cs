@@ -79,6 +79,9 @@ public partial class NovelViewerPage : IconContentPage
     {
         base.OnKeyDown(e);
 
+        if (KeyboardShortcut.IsEditableTextInput(e.Source))
+            return;
+
         _ = KeyboardShortcut.TryExecute(e, Key.Left, ViewModel.PrevCommand)
             || KeyboardShortcut.TryExecute(e, Key.Right, ViewModel.NextCommand)
             || KeyboardShortcut.TryExecute(e, Key.Up, ViewModel.PrevWorkCommand)

@@ -4,7 +4,11 @@
 using System.Collections.Generic;
 using System.Windows.Input;
 using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.VisualTree;
+using AvaloniaEdit;
 
 namespace Pixeval.Utilities;
 
@@ -86,6 +90,27 @@ public static class KeyboardShortcut
         ICommand? command,
         object? commandParameter = null) =>
         MatchesPaste(e) && TryExecuteCommand(e, command, commandParameter);
+
+    /// <summary>
+    /// Returns whether <paramref name="source" /> originates from a text editor or an open dropdown/popup
+    /// whose key events must not be preempted by outer page shortcuts.
+    /// </summary>
+    public static bool IsEditableTextInput(object? source)
+    {
+        if (source is not Visual visual)
+            return false;
+
+        foreach (var ancestor in visual.GetSelfAndVisualAncestors())
+            if (ancestor is TextBox
+                or TextEditor
+                or ComboBox { IsDropDownOpen: true }
+                or AutoCompleteBox { IsDropDownOpen: true }
+                or PopupRoot
+                or OverlayPopupHost)
+                return true;
+
+        return false;
+    }
 
     private static KeyModifiers GetPlatformCommandModifiers()
     {
