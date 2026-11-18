@@ -23,7 +23,7 @@
     </controls:SettingsExpander.HeaderIcon>
     <controls:SettingsExpander.Items>
         <controls:SettingsCard
-            HorizontalContentAlignment="Left"
+            HorizontalContentAlignment="Stretch"
             ContentAlignment="Vertical"
             Description="{Binding $parent[local:DomainFrontingSettingsExpander].FirstIPSetSettingsEntry, Converter={x:Static avalonia:SettingsEntryHelper.DescriptionConverter}}"
             Header="{Binding $parent[local:DomainFrontingSettingsExpander].FirstIPSetSettingsEntry.Header}">
@@ -32,8 +32,15 @@
             </controls:SettingsCard.HeaderIcon>
             <WrapPanel
                 x:Name="WrapPanel"
+                HorizontalAlignment="Stretch"
                 ItemSpacing="10"
-                LineSpacing="10" />
+                LineSpacing="10">
+                <WrapPanel.Styles>
+                    <Style Selector="WrapPanel#WrapPanel &gt; ContentPresenter">
+                        <Setter Property="MaxWidth" Value="{Binding #WrapPanel.Bounds.Width}" />
+                    </Style>
+                </WrapPanel.Styles>
+            </WrapPanel>
         </controls:SettingsCard>
     </controls:SettingsExpander.Items>
 </controls:SettingsExpander>

@@ -4,30 +4,35 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Pixeval.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:markup="using:FluentIcons.Avalonia.Markup"
+    xmlns:local="using:Pixeval.Views.Settings"
+    xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:models="using:AutoSettingsPage.Models"
     xmlns:pixeval="using:Pixeval"
     xmlns:sco="using:System.Collections.ObjectModel"
     x:DataType="{x:Type models:ISingleValueSettingsEntry,
                         x:TypeArguments=sco:ObservableCollection(x:String)}"
+    HorizontalAlignment="Stretch"
     Spacing="8"
     mc:Ignorable="d"
     d:DesignHeight="450"
     d:DesignWidth="800">
-    <TextBlock Text="{Binding Placeholder}" />
-    <DockPanel HorizontalSpacing="8">
-        <Button
-            Width="48"
-            Height="48"
-            MinWidth="0"
-            Padding="0"
+    <TextBlock Text="{Binding Placeholder}" TextWrapping="Wrap" />
+    <DockPanel HorizontalAlignment="Stretch" HorizontalSpacing="8">
+        <m3:IconButton
+            x:Name="AddButton"
             VerticalAlignment="Center"
+            AutomationProperties.Name="{Binding Placeholder, Converter={x:Static local:IPListInput.AddLabelConverter}, FallbackValue={I18N {x:Static pixeval:ContentDialogResources.OkButtonContent}}, TargetNullValue={I18N {x:Static pixeval:ContentDialogResources.OkButtonContent}}}"
             Click="AddButton_OnClick"
-            Content="{markup:SymbolIcon Add}"
             DockPanel.Dock="Right"
-            Theme="{StaticResource MaterialTonalButtonTheme}" />
-        <controls:IPBox x:Name="IPBox" MinWidth="160" />
+            Symbol="Add"
+            Theme="{StaticResource MaterialTonalIconButtonTheme}"
+            ToolTip.Tip="{I18N {x:Static pixeval:ContentDialogResources.OkButtonContent}}" />
+        <controls:IPBox
+            x:Name="IPBox"
+            MinWidth="0"
+            HorizontalAlignment="Stretch"
+            AutomationProperties.Name="{Binding Placeholder, FallbackValue={I18N {x:Static pixeval:AppSettingsResources+PixivNameResolverEntry.Header}}, TargetNullValue={I18N {x:Static pixeval:AppSettingsResources+PixivNameResolverEntry.Header}}}" />
     </DockPanel>
     <controls:InfoBar
         x:Name="InvalidFormatInfoBar"
@@ -49,26 +54,23 @@
             <DataTemplate x:DataType="{x:Type x:String}">
                 <Border
                     Padding="12,4"
-                    Background="{DynamicResource ControlFillColorDefaultBrush}"
-                    CornerRadius="8">
+                    Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainer}}"
+                    CornerRadius="8"
+                    TextElement.Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurface}}">
                     <DockPanel HorizontalSpacing="12">
-                        <Button
-                            Width="32"
-                            Height="32"
-                            MinWidth="0"
-                            MinHeight="0"
-                            Padding="0"
+                        <m3:IconButton
+                            AutomationProperties.Name="{Binding Converter={x:Static local:IPListInput.RemoveLabelConverter}}"
+                            Classes="xsmall"
                             Click="RemoveButton_OnClick"
-                            Content="{markup:SymbolIcon Dismiss,
-                                                        FontSize=16}"
                             DockPanel.Dock="Right"
-                            Theme="{StaticResource TransparentButtonStyle}" />
+                            Symbol="Close"
+                            ToolTip.Tip="{I18N {x:Static pixeval:DownloadPageResources+DeleteButton.Label}}" />
                         <TextBlock
                             VerticalAlignment="Center"
-                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                            m3:MaterialText.Style="{m3:Typography BodyMedium}"
+                            Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurface}}"
                             Text="{Binding}"
-                            TextTrimming="CharacterEllipsis"
-                            Theme="{StaticResource BodyTextBlockStyle}" />
+                            TextTrimming="CharacterEllipsis" />
                     </DockPanel>
                 </Border>
             </DataTemplate>
