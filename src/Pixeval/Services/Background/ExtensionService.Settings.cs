@@ -52,8 +52,7 @@ public sealed partial class ExtensionService
                 {
                     var value = values.TryGetTargetOrAddDefault(token, i.DefaultValue);
                     extensionSettingsGroup.Add(
-                        new ExtensionSettingsEntry<IColorSettingsExtension, uint>(i, value, t => t.DefaultValue,
-                            i.OnValueChanged));
+                        new ExtensionColorSettingsEntry(i, value, t => t.DefaultValue, i.OnValueChanged));
                     break;
                 }
                 case IStringsArraySettingsExtension i:
