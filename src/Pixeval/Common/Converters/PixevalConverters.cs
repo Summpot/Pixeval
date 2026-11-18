@@ -40,7 +40,13 @@ public static partial class PixevalConverters
 
     public static readonly EitherConverter EitherConverter = EitherConverter.Instance;
 
-    public static readonly FuncValueConverter<ISettingsEntry, Control?> SettingsEntryConverter = new(value => value is null ? null : SettingsEntryHelper.GetControl(value));
+    public static readonly FuncValueConverter<ISettingsEntry, Control?> SettingsEntryConverter = new(value =>
+    {
+        if (value is null)
+            return null;
+        LocalSettingsEntryHelper.Initialize();
+        return SettingsEntryHelper.GetControl(value);
+    });
 
     public static readonly FuncValueConverter<SafeRating, BadgeMode> SafeBadgeModeConverter = new(value =>
         value switch
