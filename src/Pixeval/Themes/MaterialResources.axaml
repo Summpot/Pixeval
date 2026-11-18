@@ -90,8 +90,25 @@
                 x:Key="SubtleFillColorTertiaryBrush"
                 Opacity="0.12"
                 Color="{tokens:Token {x:Static material:MaterialTokens+Sys+Color.OnSurface}}" />
+            <SolidColorBrush x:Key="ApplicationPageBackgroundThemeBrush" Color="{tokens:Token {x:Static material:MaterialTokens+Sys+Color.Surface}}" />
+            <SolidColorBrush
+                x:Key="SmokeFillColorDefaultBrush"
+                Opacity="0.32"
+                Color="{tokens:Token {x:Static material:MaterialTokens+Sys+Color.Scrim}}" />
+            <SolidColorBrush x:Key="SurfaceStrokeColorDefaultBrush" Color="{tokens:Token {x:Static material:MaterialTokens+Sys+Color.OutlineVariant}}" />
+            <SolidColorBrush x:Key="SurfaceStrokeColorFlyoutBrush" Color="{tokens:Token {x:Static material:MaterialTokens+Sys+Color.OutlineVariant}}" />
+            <SolidColorBrush x:Key="FocusStrokeColorOuterBrush" Color="{tokens:Token {x:Static material:MaterialTokens+Sys+Color.Primary}}" />
+            <SolidColorBrush x:Key="FocusStrokeColorInnerBrush" Color="{tokens:Token {x:Static material:MaterialTokens+Sys+Color.OnPrimary}}" />
+            <SolidColorBrush
+                x:Key="PixevalTranslucentBackground"
+                Opacity="0.64"
+                Color="{tokens:Token {x:Static material:MaterialTokens+Sys+Color.Surface}}" />
             <SolidColorBrush x:Key="SystemFillColorAttentionBrush" Color="{tokens:Token {x:Static material:MaterialTokens+Sys+Color.Primary}}" />
             <SolidColorBrush x:Key="SystemFillColorAttentionBackgroundBrush" Color="{tokens:Token {x:Static material:MaterialTokens+Sys+Color.SecondaryContainer}}" />
+            <SolidColorBrush x:Key="SystemFillColorSuccessBrush" Color="#146C2E" />
+            <SolidColorBrush x:Key="SystemFillColorSuccessBackgroundBrush" Color="#D3EFD2" />
+            <SolidColorBrush x:Key="SystemFillColorCautionBrush" Color="#7D5200" />
+            <SolidColorBrush x:Key="SystemFillColorCautionBackgroundBrush" Color="#FBE6B2" />
             <SolidColorBrush x:Key="SystemFillColorCriticalBrush" Color="{tokens:Token {x:Static material:MaterialTokens+Sys+Color.Error}}" />
             <SolidColorBrush x:Key="SystemFillColorCriticalBackgroundBrush" Color="{tokens:Token {x:Static material:MaterialTokens+Sys+Color.ErrorContainer}}" />
             <SolidColorBrush x:Key="SystemControlForegroundBaseMediumBrush" Color="{tokens:Token {x:Static material:MaterialTokens+Sys+Color.OnSurfaceVariant}}" />
@@ -164,8 +181,25 @@
                 x:Key="SubtleFillColorTertiaryBrush"
                 Opacity="0.12"
                 Color="{tokens:Token {x:Static material:MaterialTokens+Sys+Color.OnSurface}}" />
+            <SolidColorBrush x:Key="ApplicationPageBackgroundThemeBrush" Color="{tokens:Token {x:Static material:MaterialTokens+Sys+Color.Surface}}" />
+            <SolidColorBrush
+                x:Key="SmokeFillColorDefaultBrush"
+                Opacity="0.32"
+                Color="{tokens:Token {x:Static material:MaterialTokens+Sys+Color.Scrim}}" />
+            <SolidColorBrush x:Key="SurfaceStrokeColorDefaultBrush" Color="{tokens:Token {x:Static material:MaterialTokens+Sys+Color.OutlineVariant}}" />
+            <SolidColorBrush x:Key="SurfaceStrokeColorFlyoutBrush" Color="{tokens:Token {x:Static material:MaterialTokens+Sys+Color.OutlineVariant}}" />
+            <SolidColorBrush x:Key="FocusStrokeColorOuterBrush" Color="{tokens:Token {x:Static material:MaterialTokens+Sys+Color.Primary}}" />
+            <SolidColorBrush x:Key="FocusStrokeColorInnerBrush" Color="{tokens:Token {x:Static material:MaterialTokens+Sys+Color.OnPrimary}}" />
+            <SolidColorBrush
+                x:Key="PixevalTranslucentBackground"
+                Opacity="0.56"
+                Color="{tokens:Token {x:Static material:MaterialTokens+Sys+Color.Surface}}" />
             <SolidColorBrush x:Key="SystemFillColorAttentionBrush" Color="{tokens:Token {x:Static material:MaterialTokens+Sys+Color.Primary}}" />
             <SolidColorBrush x:Key="SystemFillColorAttentionBackgroundBrush" Color="{tokens:Token {x:Static material:MaterialTokens+Sys+Color.SecondaryContainer}}" />
+            <SolidColorBrush x:Key="SystemFillColorSuccessBrush" Color="#88D991" />
+            <SolidColorBrush x:Key="SystemFillColorSuccessBackgroundBrush" Color="#1F4326" />
+            <SolidColorBrush x:Key="SystemFillColorCautionBrush" Color="#F5C767" />
+            <SolidColorBrush x:Key="SystemFillColorCautionBackgroundBrush" Color="#463412" />
             <SolidColorBrush x:Key="SystemFillColorCriticalBrush" Color="{tokens:Token {x:Static material:MaterialTokens+Sys+Color.Error}}" />
             <SolidColorBrush x:Key="SystemFillColorCriticalBackgroundBrush" Color="{tokens:Token {x:Static material:MaterialTokens+Sys+Color.ErrorContainer}}" />
             <SolidColorBrush x:Key="SystemControlForegroundBaseMediumBrush" Color="{tokens:Token {x:Static material:MaterialTokens+Sys+Color.OnSurfaceVariant}}" />

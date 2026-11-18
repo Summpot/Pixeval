@@ -4,14 +4,14 @@
     xmlns:local="using:Pixeval.Controls"
     xmlns:markup="using:Pixeval.Views.Markup">
     <Design.PreviewWith>
-        <Border Background="{DynamicResource SystemChromeGrayColor}">
+        <Border Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
             <StackPanel Margin="20" Spacing="20">
                 <ThemeVariantScope RequestedThemeVariant="Light">
                     <Border
                         Padding="20"
-                        Background="{DynamicResource SystemRegionBrush}"
+                        Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
                         CornerRadius="20">
-                        <StackPanel Background="{DynamicResource SystemRegionBrush}" Spacing="10">
+                        <StackPanel Background="{DynamicResource SolidBackgroundFillColorBaseBrush}" Spacing="10">
                             <TextBlock Text="Light Theme" Theme="{StaticResource BodyLargeStrongTextBlockStyle}" />
                             <ItemsControl ItemsSource="{markup:EnumValues x:TypeArguments=local:BadgeMode}">
                                 <ItemsControl.ItemsPanel>
@@ -32,7 +32,7 @@
                 <ThemeVariantScope RequestedThemeVariant="Dark">
                     <Border
                         Padding="20"
-                        Background="{DynamicResource SystemRegionBrush}"
+                        Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
                         CornerRadius="20">
                         <StackPanel Spacing="10">
                             <TextBlock Text="Dark Theme" Theme="{StaticResource BodyLargeStrongTextBlockStyle}" />
@@ -57,42 +57,43 @@
 
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
-            <SolidColorBrush x:Key="BadgeBackgroundBrushNone" Color="DarkGray" />
-            <SolidColorBrush x:Key="BadgeBackgroundBrushPremium" Color="DarkOrange" />
-            <SolidColorBrush x:Key="BadgeBackgroundBrushFollowing" Color="Crimson" />
-            <SolidColorBrush x:Key="BadgeBackgroundBrushGif" Color="ForestGreen" />
-            <SolidColorBrush x:Key="BadgeBackgroundBrushR18" Color="Crimson" />
-            <SolidColorBrush x:Key="BadgeBackgroundBrushR18G" Color="DarkMagenta" />
-            <SolidColorBrush x:Key="BadgeBackgroundBrushAi" Color="Gray" />
+            <SolidColorBrush x:Key="BadgeBackgroundBrushNone" Color="#545F70" />
+            <SolidColorBrush x:Key="BadgeBackgroundBrushPremium" Color="#9A4D00" />
+            <SolidColorBrush x:Key="BadgeBackgroundBrushFollowing" Color="#BA1A3A" />
+            <SolidColorBrush x:Key="BadgeBackgroundBrushGif" Color="#186E2B" />
+            <SolidColorBrush x:Key="BadgeBackgroundBrushR18" Color="#B31838" />
+            <SolidColorBrush x:Key="BadgeBackgroundBrushR18G" Color="#880E7A" />
+            <SolidColorBrush x:Key="BadgeBackgroundBrushAi" Color="#545F70" />
 
-            <SolidColorBrush x:Key="BadgeForegroundBrushNone" Color="White" />
-            <SolidColorBrush x:Key="BadgeForegroundBrushPremium" Color="White" />
-            <SolidColorBrush x:Key="BadgeForegroundBrushFollowing" Color="White" />
-            <SolidColorBrush x:Key="BadgeForegroundBrushGif" Color="White" />
-            <SolidColorBrush x:Key="BadgeForegroundBrushR18" Color="White" />
-            <SolidColorBrush x:Key="BadgeForegroundBrushR18G" Color="White" />
-            <SolidColorBrush x:Key="BadgeForegroundBrushAi" Color="White" />
+            <SolidColorBrush x:Key="BadgeForegroundBrushNone" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="BadgeForegroundBrushPremium" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="BadgeForegroundBrushFollowing" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="BadgeForegroundBrushGif" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="BadgeForegroundBrushR18" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="BadgeForegroundBrushR18G" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="BadgeForegroundBrushAi" Color="#FFFFFF" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Dark">
-            <SolidColorBrush x:Key="BadgeBackgroundBrushNone" Color="DimGray" />
-            <SolidColorBrush x:Key="BadgeBackgroundBrushPremium" Color="#FFB347" />
-            <SolidColorBrush x:Key="BadgeBackgroundBrushFollowing" Color="#FF6B6B" />
-            <SolidColorBrush x:Key="BadgeBackgroundBrushGif" Color="#52C75A" />
-            <SolidColorBrush x:Key="BadgeBackgroundBrushR18" Color="#FF6B6B" />
-            <SolidColorBrush x:Key="BadgeBackgroundBrushR18G" Color="Orchid" />
-            <SolidColorBrush x:Key="BadgeBackgroundBrushAi" Color="DarkGray" />
+            <SolidColorBrush x:Key="BadgeBackgroundBrushNone" Color="#9EA7B3" />
+            <SolidColorBrush x:Key="BadgeBackgroundBrushPremium" Color="#FFB951" />
+            <SolidColorBrush x:Key="BadgeBackgroundBrushFollowing" Color="#FF898F" />
+            <SolidColorBrush x:Key="BadgeBackgroundBrushGif" Color="#6BD975" />
+            <SolidColorBrush x:Key="BadgeBackgroundBrushR18" Color="#FF8599" />
+            <SolidColorBrush x:Key="BadgeBackgroundBrushR18G" Color="#EE90EA" />
+            <SolidColorBrush x:Key="BadgeBackgroundBrushAi" Color="#B8C1CC" />
 
-            <SolidColorBrush x:Key="BadgeForegroundBrushNone" Color="White" />
-            <SolidColorBrush x:Key="BadgeForegroundBrushPremium" Color="Black" />
-            <SolidColorBrush x:Key="BadgeForegroundBrushFollowing" Color="White" />
-            <SolidColorBrush x:Key="BadgeForegroundBrushGif" Color="White" />
-            <SolidColorBrush x:Key="BadgeForegroundBrushR18" Color="White" />
-            <SolidColorBrush x:Key="BadgeForegroundBrushR18G" Color="White" />
-            <SolidColorBrush x:Key="BadgeForegroundBrushAi" Color="Black" />
+            <SolidColorBrush x:Key="BadgeForegroundBrushNone" Color="#111318" />
+            <SolidColorBrush x:Key="BadgeForegroundBrushPremium" Color="#1F1300" />
+            <SolidColorBrush x:Key="BadgeForegroundBrushFollowing" Color="#290009" />
+            <SolidColorBrush x:Key="BadgeForegroundBrushGif" Color="#002206" />
+            <SolidColorBrush x:Key="BadgeForegroundBrushR18" Color="#290009" />
+            <SolidColorBrush x:Key="BadgeForegroundBrushR18G" Color="#2A002B" />
+            <SolidColorBrush x:Key="BadgeForegroundBrushAi" Color="#111418" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 
     <ControlTheme x:Key="{x:Type local:PixevalBadge}" TargetType="{x:Type local:PixevalBadge}">
+        <Setter Property="AutomationProperties.Name" Value="{Binding $self.Text}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type local:PixevalBadge}">

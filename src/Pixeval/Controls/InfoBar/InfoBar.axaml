@@ -7,7 +7,7 @@
     xmlns:markup="using:Pixeval.Views.Markup">
 
     <Design.PreviewWith>
-        <Border Background="{DynamicResource SystemChromeGrayColor}">
+        <Border Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
             <StackPanel
                 Width="420"
                 Margin="20"
@@ -15,10 +15,10 @@
                 <ThemeVariantScope RequestedThemeVariant="Light">
                     <Border
                         Padding="20"
-                        Background="{DynamicResource SystemRegionBrush}"
+                        Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
                         CornerRadius="20">
                         <StackPanel Spacing="10">
-                            <TextBlock Text="Dark Theme" Theme="{StaticResource BodyLargeStrongTextBlockStyle}" />
+                            <TextBlock Text="Light Theme" Theme="{StaticResource BodyLargeStrongTextBlockStyle}" />
                             <ItemsControl ItemsSource="{markup:EnumValues x:TypeArguments=local:InfoBarMode}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
@@ -39,7 +39,7 @@
                 <ThemeVariantScope RequestedThemeVariant="Dark">
                     <Border
                         Padding="20"
-                        Background="{DynamicResource SystemRegionBrush}"
+                        Background="{DynamicResource SolidBackgroundFillColorBaseBrush}"
                         CornerRadius="20">
                         <StackPanel Spacing="10">
                             <TextBlock Text="Dark Theme" Theme="{StaticResource BodyLargeStrongTextBlockStyle}" />
@@ -72,7 +72,8 @@
                 <m3:MaterialSurface
                     Padding="{TemplateBinding Padding}"
                     Background="{TemplateBinding Background}"
-                    CornerRadius="{TemplateBinding CornerRadius}">
+                    CornerRadius="{TemplateBinding CornerRadius}"
+                    TextElement.Foreground="{TemplateBinding Foreground}">
                     <DockPanel HorizontalSpacing="10">
                         <fluent:SymbolIcon
                             VerticalAlignment="Center"

@@ -1,7 +1,6 @@
 // Copyright (c) Pixeval.
 // Licensed under the GPL-3.0 License.
 
-using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Controls.Primitives;
 using Pixeval.I18N;
@@ -19,29 +18,13 @@ public class PixevalBadge : TemplatedControl
     public static readonly DirectProperty<PixevalBadge, string> TextProperty =
         AvaloniaProperty.RegisterDirect<PixevalBadge, string>(nameof(Text), o => o.Text);
 
-    private static readonly Dictionary<BadgeMode, string> _PropertySet = new()
-    {
-        [BadgeMode.None] = "None",
-        [BadgeMode.Premium] = "Premium",
-        [BadgeMode.Following] = I18NManager.GetResource(MiscResources.PixevalBadge.Following),
-        [BadgeMode.Gif] = "GIF",
-        [BadgeMode.R18] = "R18",
-        [BadgeMode.R18G] = "R18G",
-        [BadgeMode.Ai] = "AI"
-    };
-
     static PixevalBadge()
     {
         ModeProperty.Changed.AddClassHandler<PixevalBadge>(static (control, e) =>
-        {
-            control.UpdateFromMode((BadgeMode)e.NewValue!);
-        });
+            control.UpdateFromMode((BadgeMode) e.NewValue!));
     }
 
-    public PixevalBadge()
-    {
-        UpdateFromMode(Mode);
-    }
+    public PixevalBadge() => UpdateFromMode(Mode);
 
     public bool UseSmall
     {
@@ -61,13 +44,21 @@ public class PixevalBadge : TemplatedControl
         private set => SetAndRaise(TextProperty, ref field, value);
     } = "";
 
-    private void UpdateFromMode(BadgeMode mode)
+    /// <inheritdoc />
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        if (!_PropertySet.TryGetValue(mode, out var definition))
-        {
-            definition = _PropertySet[BadgeMode.None];
-        }
-
-        Text = definition;
+        base.OnAttachedToVisualTree(e);
+        UpdateFromMode(Mode);
     }
+
+    private void UpdateFromMode(BadgeMode mode) => Text = mode switch
+    {
+        BadgeMode.Premium => "Premium",
+        BadgeMode.Following => I18NManager.GetResource(MiscResources.PixevalBadge.Following),
+        BadgeMode.Gif => "GIF",
+        BadgeMode.R18 => "R18",
+        BadgeMode.R18G => "R18G",
+        BadgeMode.Ai => "AI",
+        _ => "None"
+    };
 }

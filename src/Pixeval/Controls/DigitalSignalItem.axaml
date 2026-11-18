@@ -5,7 +5,7 @@
 
     <Design.PreviewWith>
         <StackPanel Width="400" Spacing="10">
-            <StackPanel Background="{DynamicResource SystemRegionBrush}">
+            <StackPanel Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
                 <controls:DigitalSignalItem />
             </StackPanel>
         </StackPanel>
