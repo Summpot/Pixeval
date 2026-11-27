@@ -46,7 +46,7 @@ internal static class SauceNaoValidation
             {
                 App.AppViewModel.AppSettings.SearchSettings.SauceNaoApiKey = "";
                 var page = new SauceNaoSearchPage();
-                using var model = (SauceNaoSearchPageViewModel) page.DataContext!;
+                var model = (SauceNaoSearchPageViewModel) page.DataContext!;
                 var navigation = new NavigationPage();
                 await navigation.PushAsync(page);
                 var container = new PageTestHost { Content = navigation };
@@ -134,7 +134,6 @@ internal static class SauceNaoValidation
                     window.Height = 340;
                     window.Width = width == 360 ? 1000 : 360;
                     await RenderAsync(window);
-                    await RevealAsync(window, paste);
                     Bounds(window, paste);
                     var pasteOrigin = paste.TranslatePoint(default, window)!.Value;
                     Save(window, directory, "saucenao-short-before-check-" + scenario);
@@ -143,7 +142,19 @@ internal static class SauceNaoValidation
                             .Concat(page.GetVisualDescendants().OfType<ScrollViewer>().Select(scroll =>
                                 $"Scroll: {scroll.GetType().Name} offset={scroll.Offset} extent={scroll.Extent} viewport={scroll.Viewport} bounds={scroll.Bounds}")));
                     Require(pasteOrigin.Y >= 0 && pasteOrigin.Y + paste.Bounds.Height <= window.ClientSize.Height + 1,
-                        "The paste action can be fully scrolled into a short window");
+                        "The complete paste action stays in the short window when the preview is resized");
+                    var previewScroll = picker.GetVisualAncestors().OfType<ScrollViewer>().First();
+                    Require(previewScroll.Extent.Height > previewScroll.Viewport.Height && previewScroll.Viewport.Height > 0,
+                        "The preview remains available in a scrollable area above the paste action");
+                    previewScroll.ScrollToEnd();
+                    await RenderAsync(window);
+                    var pasteCenter = paste.TranslatePoint(new Rect(paste.Bounds.Size).Center, window)!.Value;
+                    Require(paste.TranslatePoint(default, window) == pasteOrigin
+                        && window.InputHitTest(pasteCenter) is Visual hit && (ReferenceEquals(hit, paste) || paste.IsVisualAncestorOf(hit)),
+                        "Scrolling the preview keeps the paste button in place and pointer reachable");
+                    Require(picker.Focus(NavigationMethod.Tab), "The image picker remains reachable by keyboard");
+                    Press(window, Key.Tab, PhysicalKey.Tab);
+                    Require(paste.IsFocused, "Tab from the image picker reaches the paste action");
                     foreach (var text in paste.GetVisualDescendants().OfType<TextBlock>())
                         Require(text.TextLayout.Width <= text.Bounds.Width + 1 && text.TextLayout.TextLines.All(line => !line.HasCollapsed),
                             "Long translated paste text remains readable in compact layouts");
@@ -153,19 +164,31 @@ internal static class SauceNaoValidation
 
                     await ActivateAsync(window, picker);
                     var late = new ImageFile(bytes);
-                    container.Content = null;
+                    container.Shell.NavigateTo(new ContentPage());
                     await RenderAsync(window);
+                    Require(!page.IsLoaded, "Navigating to another tab unloads the pending picker");
+                    container.CloseDestinationAndReturn();
+                    await RenderAsync(window);
+                    Require(model.FileSelected, "Returning to the page preserves its prior valid selection");
+                    var calls = provider.Calls;
+                    await ActivateAsync(window, picker);
+                    Require(provider.Calls == calls + 1, "A restored page can pick a new image while its old native picker is still pending");
                     provider.Complete([late]);
                     await UntilAsync(() => late.Disposed);
                     Require(!late.ReadOpened, "A file-picker completion after leaving the page never opens the selected file");
-                    container.Content = navigation;
-                    await RenderAsync(window);
-                    Require(model.FileSelected, "Returning to the page preserves its prior valid selection");
+                    await ActivateAsync(window, picker);
+                    Require(provider.Calls == calls + 1, "A late picker cannot unlock the current request");
+                    var replacement = new ImageFile(bytes);
+                    provider.Complete([replacement]);
+                    await UntilAsync(() => replacement.Disposed);
+                    Require(replacement.ReadOpened && replacement.ReadStreamDisposed, "The current picker alone loads its file");
+                    container.Shell.ClosePage(navigation);
+                    Require(model.Image is null && !model.FileSelected, "Closing the owning tab releases its selected bitmap");
                     report.Add($"PASS input {scenario}: API-key gate, keyboard file/cancel, empty/image clipboard, decoding/open errors, handles, search route, compact scrolling, late picker");
                 }
                 finally
                 {
-                    container.Content = null;
+                    container.Shell.CloseAllPages();
                     window.Close();
                 }
             }
@@ -177,15 +200,16 @@ internal static class SauceNaoValidation
             var expander = searchPage.FindControl<Expander>("AdvancedExpander")!;
             expander.IsExpanded = true;
             tabs.SelectedIndex = 2;
-            var window = new Window { Width = 360, Height = 520, RequestedThemeVariant = theme, Content = searchPage };
-            SauceNaoSearchPageViewModel? model = null;
+            var shell = App.CreateViewContainer();
+            shell.NavigateTo(searchPage);
+            var window = new Window { Width = 360, Height = 520, RequestedThemeVariant = theme, Content = shell };
             try
             {
                 window.Show();
                 await RenderAsync(window);
                 Require(tabs.CurrentPage is SauceNaoSearchPage, "The real advanced-options tab selects SauceNao");
                 var page = (SauceNaoSearchPage) tabs.CurrentPage!;
-                model = (SauceNaoSearchPageViewModel) page.DataContext!;
+                var model = (SauceNaoSearchPageViewModel) page.DataContext!;
                 var picker = page.FindControl<Card>("ImagePicker")!;
                 using var bitmap = new Bitmap(new MemoryStream(bytes));
                 await window.Clipboard!.SetBitmapAsync(bitmap);
@@ -210,13 +234,14 @@ internal static class SauceNaoValidation
                 await RevealAsync(window, paste);
                 Bounds(window, paste);
                 Save(window, directory, "saucenao-embedded-" + theme.Key);
+                shell.ClosePage(searchPage);
+                Require(model.Image is null && !model.FileSelected, "Closing Search also releases the embedded image preview");
                 report.Add($"PASS embedded {theme.Key}: existing advanced tab, Ctrl+V, exact modifiers, selected-image retention and compact layout");
             }
             finally
             {
-                window.Content = null;
+                shell.CloseAllPages();
                 window.Close();
-                model?.Dispose();
                 SearchPageViewModel.Instance.SelectedAdvancedOptionsType = SimpleWorkType.Illustration;
             }
         }
@@ -288,7 +313,7 @@ internal static class SauceNaoValidation
 
     private sealed class ImageStorageProvider : IStorageProvider, IStorageProviderFactory
     {
-        private TaskCompletionSource<IReadOnlyList<IStorageFile>>? _pending;
+        private readonly Queue<TaskCompletionSource<IReadOnlyList<IStorageFile>>> _pending = new();
         public IStorageProvider CreateProvider(TopLevel topLevel) => this;
         internal int Calls { get; private set; }
         internal int Completed { get; private set; }
@@ -298,16 +323,15 @@ internal static class SauceNaoValidation
         public bool CanPickFolder => false;
         public Task<IReadOnlyList<IStorageFile>> OpenFilePickerAsync(FilePickerOpenOptions options)
         {
-            Require(_pending is null, "Only one storage picker may be pending");
             Calls++;
             Options = options;
-            _pending = new(TaskCreationOptions.RunContinuationsAsynchronously);
-            return _pending.Task;
+            var request = new TaskCompletionSource<IReadOnlyList<IStorageFile>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _pending.Enqueue(request);
+            return request.Task;
         }
         internal void Complete(IReadOnlyList<IStorageFile> files)
         {
-            var pending = _pending ?? throw new InvalidOperationException("No pending file picker");
-            _pending = null;
+            var pending = _pending.Dequeue();
             Completed++;
             pending.SetResult(files);
         }
