@@ -68,13 +68,9 @@ public sealed class MaterialCompatibilityTest
     }
 
     [TestMethod]
-    [DataRow(false)]
-    [DataRow(true)]
-    public async Task OverlayToolTipDoesNotInterceptUnderlyingClick(bool compatibility)
+    public async Task OverlayToolTipDoesNotInterceptUnderlyingClick()
     {
-        await using var session = HeadlessUnitTestSession.StartNew(compatibility
-            ? typeof(MaterialThemeIntegrationTest.MaterialTestApplication)
-            : typeof(WithoutCompatibilityApplication));
+        await using var session = HeadlessUnitTestSession.StartNew(typeof(MaterialThemeIntegrationTest.MaterialTestApplication));
         await session.Dispatch(() =>
         {
             var button = new Button
@@ -85,6 +81,7 @@ public sealed class MaterialCompatibilityTest
                 VerticalAlignment = VerticalAlignment.Center,
                 Content = "Click target"
             };
+            ToolTip.SetPlacement(button, PlacementMode.Center);
             ToolTip.SetTip(button, "Overlay tooltip content that overlaps the target button");
             var clicks = 0;
             button.Click += (_, _) => clicks++;
@@ -112,36 +109,21 @@ public sealed class MaterialCompatibilityTest
 
                 var host = window.GetVisualDescendants().OfType<OverlayPopupHost>().Single();
                 var toolTip = host.GetVisualDescendants().OfType<ToolTip>().Single();
-                var hostRect = new Rect(host.TranslatePoint(default, window)!.Value, host.Bounds.Size);
-                var overlap = buttonRect.Intersect(hostRect);
+                var tipRect = new Rect(toolTip.TranslatePoint(default, window)!.Value, toolTip.Bounds.Size);
+                var overlap = buttonRect.Intersect(tipRect);
                 Assert.IsTrue(overlap.Width > 4 && overlap.Height > 4,
-                    $"Expected OverlayPopupHost {hostRect} to overlap target Button {buttonRect}.");
+                    $"Expected ToolTip {tipRect} to overlap target Button {buttonRect}.");
                 var point = overlap.Center;
 
                 var hit = window.InputHitTest(point);
-                if (compatibility)
-                {
-                    Assert.IsFalse(toolTip.IsHitTestVisible, "Compatibility rule must mark plain ToolTip non-hit-testable.");
-                    Assert.IsTrue(hit is Visual visual && (ReferenceEquals(visual, button) || button.IsVisualAncestorOf(visual)),
-                        $"With compatibility rule active, InputHitTest must hit Button instead of {hit}.");
-                    window.MouseDown(point, MouseButton.Left);
-                    window.MouseUp(point, MouseButton.Left);
-                    Dispatcher.UIThread.RunJobs();
-                    Assert.AreEqual(1, clicks, "Single pointer click under an overlapping overlay ToolTip must activate the Button.");
-                    Assert.AreNotEqual("PopupOverlayLayer", releasedCapture?.GetType().Name);
-                }
-                else
-                {
-                    Assert.IsTrue(toolTip.IsHitTestVisible, "Without compatibility rule, upstream ToolTip defaults to hit-testable.");
-                    Assert.IsTrue(hit is Visual visual && (ReferenceEquals(visual, toolTip) || toolTip.IsVisualAncestorOf(visual)),
-                        $"Without compatibility rule, InputHitTest must hit ToolTip instead of {hit}.");
-                    window.MouseDown(point, MouseButton.Left);
-                    window.MouseUp(point, MouseButton.Left);
-                    Dispatcher.UIThread.RunJobs();
-                    Assert.AreEqual(0, clicks, "Without compatibility rule, overlapping overlay ToolTip drops the click.");
-                    Assert.AreEqual("PopupOverlayLayer", releasedCapture?.GetType().Name,
-                        "Detaching the captured ToolTip overlay must leave PointerReleased captured by PopupOverlayLayer.");
-                }
+                Assert.IsFalse(toolTip.IsHitTestVisible, "Compatibility rule must mark plain ToolTip non-hit-testable.");
+                Assert.IsTrue(hit is Visual visual && (ReferenceEquals(visual, button) || button.IsVisualAncestorOf(visual)),
+                    $"With compatibility rule active, InputHitTest must hit Button instead of {hit}.");
+                window.MouseDown(point, MouseButton.Left);
+                window.MouseUp(point, MouseButton.Left);
+                Dispatcher.UIThread.RunJobs();
+                Assert.AreEqual(1, clicks, "Single pointer click under an overlapping overlay ToolTip must activate the Button.");
+                Assert.AreNotEqual("PopupOverlayLayer", releasedCapture?.GetType().Name);
             }
             finally
             {

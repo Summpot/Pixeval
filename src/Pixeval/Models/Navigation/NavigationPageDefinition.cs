@@ -2,16 +2,15 @@
 // Licensed under the GPL-3.0 License.
 
 using System;
-using System.Diagnostics.CodeAnalysis;
+using Avalonia.Controls;
 using MaterialSymbols;
 
 namespace Pixeval.Models.Navigation;
 
 public sealed record NavigationPageDefinition(
     string Key,
-    [property: DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
-    [param: DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
     Type PageType,
+    Func<Page> CreatePage,
     MaterialSymbolCodepoint Icon,
     string HeaderResource,
     string Header,

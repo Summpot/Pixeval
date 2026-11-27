@@ -65,6 +65,11 @@
   "SwitchAccountItem": {
     "Text": "切换账号"
   },
+  "OpenNavigation": "打开导航",
+  "AccountMenu": "账号菜单",
+  "NewTab": "新建标签页",
+  "CloseTab": "关闭当前标签页",
+  "MoveTabToWindow": "将标签页移至新窗口",
   "TabContextMenu": {
     "CloseOtherTabs": "关闭其他标签页",
     "CloseTabsToLeft": "关闭左侧标签页",

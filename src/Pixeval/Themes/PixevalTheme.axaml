@@ -7,12 +7,10 @@
     xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
     xmlns:material="using:Material3Expressive.Styles"
     xmlns:smoothScroll="using:SmoothScroll.Avalonia.Controls"
-    xmlns:tabView="using:TabView.Avalonia"
     xmlns:utilities="using:Pixeval.Utilities">
 
     <!--  Fluent supplies controls that Material has not implemented yet.  -->
     <local:PixevalFluentTheme />
-    <tabView:TabsViewTheme />
     <autoSettingsPage:AutoSettingsPageTheme />
     <StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml" />
     <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
@@ -47,7 +45,6 @@
                 </m3:MaterialResource>
                 <ResourceInclude Source="/Themes/MaterialResources.axaml" />
                 <MergeResourceInclude Source="/Themes/Controls.axaml" />
-                <MergeResourceInclude Source="/Themes/WindowDrawnDecorations.axaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Styles.Resources>

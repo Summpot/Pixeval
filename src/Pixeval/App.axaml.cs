@@ -137,7 +137,6 @@ public class App : Application, IAsyncDisposable
             return;
         }
         var viewContainer = new TabViewContainer();
-        viewContainer.SetInterTabController(ApplicationLifetime is IClassicDesktopStyleApplicationLifetime);
 
         switch (ApplicationLifetime)
         {
@@ -161,7 +160,7 @@ public class App : Application, IAsyncDisposable
                         AppInfo.IconApplicationUri,
                         AppViewModel.AppSettings.ApplicationSettings.WindowWidth,
                         AppViewModel.AppSettings.ApplicationSettings.WindowHeight,
-                        800,
+                        360,
                         450,
                         AppViewModel.AppSettings.ApplicationSettings.IsMaximized).Show();
 
