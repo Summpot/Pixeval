@@ -12,7 +12,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
-using CommunityToolkit.Avalonia.Controls;
 using Mako.Global.Enum;
 using Microsoft.Extensions.DependencyInjection;
 using Pixeval.Controls;
@@ -27,7 +26,7 @@ using Pixeval.ViewModels.Settings;
 
 namespace Pixeval.Views.Settings;
 
-public partial class WorkSubscriptionsSettingsExpander : SettingsExpander, IEntryControl<WorkSubscriptionsSettingsEntry>
+public partial class WorkSubscriptionsSettingsExpander : Expander, IEntryControl<WorkSubscriptionsSettingsEntry>
 {
     public static readonly DirectProperty<WorkSubscriptionsSettingsExpander, bool> IsAddingProperty =
         AvaloniaProperty.RegisterDirect<WorkSubscriptionsSettingsExpander, bool>(nameof(IsAdding), control => control.IsAdding);

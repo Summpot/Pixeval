@@ -18,11 +18,4 @@ public partial class SettingsSubView : ContentPage
         Header = group.Header;
         ItemsControl.ItemsSource = group;
     }
-
-    /// <inheritdoc />
-    protected override void OnSizeChanged(SizeChangedEventArgs e)
-    {
-        base.OnSizeChanged(e);
-        Classes.Set("narrow", e.NewSize.Width <= 480);
-    }
 }

@@ -75,7 +75,7 @@ public sealed class MaterialContentControlsTest
             };
             var open = new IconButton { Symbol = MaterialSymbolCodepoint.OpenInNew };
             var dependency = new SettingsExpander { Header = "dotnet", Description = "CommunityToolkit", Content = open };
-            var blocked = new BlockedUsersSettingsExpander { Header = "全局屏蔽用户", Description = "屏蔽的内容显示为占位内容", IsExpanded = true };
+            var blocked = new BlockedUsersSettingsExpander { Header = "全局屏蔽用户", IsExpanded = true };
             var constrained = new IconText { Width = 120, HorizontalAlignment = HorizontalAlignment.Left, Text = "A very long label that should be ellipsized", Symbol = MaterialSymbolCodepoint.Person };
             window.Content = new StackPanel { Spacing = 12, Margin = new Thickness(16), Children = { blocked, dependency, tabs, card, constrained } };
             try
@@ -103,7 +103,7 @@ public sealed class MaterialContentControlsTest
                     var symbol = button.GetVisualDescendants().OfType<MaterialSymbol>().Single();
                     Assert.IsTrue(symbol.Bounds.Width >= 24 && symbol.Bounds.Height >= 24);
                 }
-                Assert.IsFalse(blocked.Items.OfType<SettingsCard>().Last().IsVisible);
+                Assert.IsFalse(blocked.FindControl<ItemsControl>("BlockedUserItems")!.IsVisible);
                 Assert.IsTrue(card.Focus());
                 window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, "\r");
                 window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, "\r");

@@ -112,11 +112,12 @@
 ### Phase 6：系统与工具页面（登录、下载、设置、扩展、关于/帮助）
 - [x] **登录页**：M3E 居中 `Card` + `SecureTextField` + 已保存账号 `ListItem` + WebView OAuth 弹窗。
 - [x] **下载与订阅**：`ListItem` + 线性/波浪 `ProgressIndicator` + `FilterChip` 状态筛选 + `FloatingToolbar` 批量操作。
-- [ ] **设置、扩展、关于与帮助**：以 `ListItem`、`GroupBox`、`Expander`、`Switch`、`SegmentedButton` 统一设置页面视觉（与 `AutoSettingsPage` 整合或改用 M3E 模板），重构扩展管理、关于/帮助页；YAML 导航与下载宏编辑器保留 `AvaloniaEdit` 并套用 M3E 边框与表面。
+- [x] **设置、扩展、关于与帮助**：以 `ListItem`、`GroupBox`、`Expander`、`Switch`、`SegmentedButton` 统一设置页面视觉（与 `AutoSettingsPage` 整合或改用 M3E 模板），重构扩展管理、关于/帮助页；YAML 导航与下载宏编辑器保留 `AvaloniaEdit` 并套用 M3E 边框与表面。
   - [x] 导航 YAML 与下载宏编辑器的 M3E 表面、操作与引用列表。
   - [x] 关于与帮助页的内容分组、许可证、帮助章节与 MCP 工具说明。
   - [x] 扩展管理页的动作菜单、启用开关、优先级和卸载状态。
   - [x] 设置首页的分组导航、更新、反馈、备份与维护操作。
+  - [x] AutoSettingsPage 设置项与专用编辑器接入 M3E，保留值绑定、主开关联动和扩展设置。
 
 ### Phase 7：旧资源清零与收尾验收
 - [ ] 移除 `Themes/Colors.axaml`、`Themes/Brushes.axaml`、`Themes/MaterialResources.axaml`、`Themes/MaterialCompatibility.axaml`、`Themes/PixevalFluentTheme.cs` 及所有零引用的旧控件/图标包（如 `FluentIcons`、`TabView.Avalonia` 若已替换）。

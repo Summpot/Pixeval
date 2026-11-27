@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Net;
 using System.Text.RegularExpressions;
-using AutoSettingsPage.Avalonia;
 using AutoSettingsPage.Models;
 using Avalonia.Controls;
 using Avalonia.Data.Converters;
@@ -18,6 +17,7 @@ using MaterialSymbols;
 using Misaki;
 using Pixeval.Controls;
 using Pixeval.Utilities;
+using Pixeval.Views.Settings;
 
 namespace Pixeval.Views.Converters;
 
@@ -52,7 +52,7 @@ public static partial class PixevalConverters
 
     public static readonly EitherConverter EitherConverter = EitherConverter.Instance;
 
-    public static readonly FuncValueConverter<ISettingsEntry, Control?> SettingsEntryConverter = new(value => value is null ? null : SettingsEntryHelper.GetControl(value));
+    public static readonly FuncValueConverter<ISettingsEntry, Control?> SettingsEntryConverter = new(value => value is null ? null : MaterialSettingsEntry.Create(value));
 
     public static readonly FuncValueConverter<SafeRating, string?> SafeRatingLabel = new(value =>
         value switch

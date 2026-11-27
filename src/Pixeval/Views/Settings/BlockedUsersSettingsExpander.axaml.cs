@@ -12,7 +12,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
-using CommunityToolkit.Avalonia.Controls;
 using Mako;
 using Mako.Model;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,7 +23,7 @@ using Pixeval.ViewModels.Settings;
 
 namespace Pixeval.Views.Settings;
 
-public partial class BlockedUsersSettingsExpander : SettingsExpander, IEntryControl<BlockedUsersSettingsEntry>
+public partial class BlockedUsersSettingsExpander : Expander, IEntryControl<BlockedUsersSettingsEntry>
 {
     public static readonly DirectProperty<BlockedUsersSettingsExpander, bool> IsBusyProperty =
         AvaloniaProperty.RegisterDirect<BlockedUsersSettingsExpander, bool>(nameof(IsBusy), static control => control.IsBusy);
