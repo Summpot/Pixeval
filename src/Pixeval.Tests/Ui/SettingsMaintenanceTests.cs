@@ -532,6 +532,7 @@ public sealed class SettingsMaintenanceTests
                 User = UserInfo.CreateDefault() with { Id = 900100, Name = "Creator" }
             };
             history.AddBrowseHistory(artwork);
+            history.AddWatchLater(artwork);
             Assert.IsTrue(browseDb.Count > 0);
 
             var downloadPath = Path.Combine(AppInfo.TempFolder, "cleanup-download.png");
@@ -564,9 +565,35 @@ public sealed class SettingsMaintenanceTests
                 await DismissNotificationsAsync(window);
 
                 // 2) Browse history only
-                await ActivateSettingsCardAsync(window, mainView.FindControl<SettingsCard>("DeleteBrowseHistoriesCard")!);
+                var browseCard = mainView.FindControl<SettingsCard>("DeleteBrowseHistoriesCard")!;
+                var clearExpander = mainView.GetVisualDescendants().OfType<SettingsExpander>()
+                    .Single(expander => Equals(expander.Header, I18NManager.GetResource(SettingsMainViewResources.DeleteHistoriesEntry.Header)));
+                clearExpander.IsExpanded = true;
+                await RenderAsync(window);
+                browseCard.BringIntoView();
+                Assert.IsTrue(browseCard.Focus(NavigationMethod.Tab));
+                Press(window, Key.Enter, PhysicalKey.Enter);
+                await UntilAsync(() => window.GetVisualDescendants().OfType<ContentDialog>().Any());
+                var clearDialog = window.GetVisualDescendants().OfType<ContentDialog>().Single();
+                Assert.AreEqual(browseCard.Header, clearDialog.Title);
+                browseCard.RaiseEvent(new RoutedEventArgs(SettingsCard.ClickEvent, browseCard));
+                await RenderAsync(window);
+                Assert.AreSame(clearDialog, window.GetVisualDescendants().OfType<ContentDialog>().Single());
+                Press(window, Key.Escape, PhysicalKey.Escape);
+                await UntilAsync(() => !window.GetVisualDescendants().OfType<ContentDialog>().Any());
+                await RenderAsync(window);
+                Assert.IsTrue(browseDb.Count > 0);
+                Assert.IsFalse(host.Notifications.Any());
+                Assert.AreSame(browseCard, window.FocusManager!.GetFocusedElement());
+
+                Press(window, Key.Space, PhysicalKey.Space);
+                await UntilAsync(() => window.GetVisualDescendants().OfType<ContentDialog>().Any());
+                clearDialog = window.GetVisualDescendants().OfType<ContentDialog>().Single();
+                await ActivateAsync(window, clearDialog.GetVisualDescendants().OfType<Button>().Single(static b => b.Name == "PART_PrimaryButton"));
+                await UntilAsync(() => browseDb.Count is 0);
                 await RenderAsync(window);
                 Assert.AreEqual(0, browseDb.Count);
+                Assert.IsTrue(history.ContainsWatchLater(artwork));
                 Assert.IsTrue(Directory.GetFiles(CacheHelper.CachePath, "*.cache").Length > 0);
                 Assert.IsTrue(history.DownloadManager.QueuedTasks.Count > 0 && downloadDb.Count > 0);
                 Assert.IsTrue(host.Notifications.Any(static n => n.Type == NotificationType.Success));
@@ -610,6 +637,20 @@ public sealed class SettingsMaintenanceTests
                 purgeGate.SetResult();
                 await RenderAsync(window);
                 Assert.AreEqual(notificationsBefore, host.Notifications.Count(), "Closing during cache purge must suppress late ShowClearData.");
+
+                // Closing the owner also cancels a pending browse-history confirmation.
+                history.AddBrowseHistory(artwork);
+                var reopenedPage = new SettingsPage();
+                host.Shell.NavigateTo(reopenedPage);
+                await RenderAsync(window);
+                var reopenedMain = (SettingsMainView) reopenedPage.CurrentPage!;
+                await ActivateSettingsCardAsync(window, reopenedMain.FindControl<SettingsCard>("DeleteBrowseHistoriesCard")!);
+                Assert.IsTrue(window.GetVisualDescendants().OfType<ContentDialog>().Any());
+                host.Shell.ClosePage(reopenedPage);
+                await UntilAsync(() => !window.GetVisualDescendants().OfType<ContentDialog>().Any());
+                await RenderAsync(window);
+                Assert.IsTrue(browseDb.Count > 0);
+                Assert.AreEqual(notificationsBefore, host.Notifications.Count());
             }
             finally
             {

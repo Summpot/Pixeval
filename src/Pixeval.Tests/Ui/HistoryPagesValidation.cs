@@ -174,8 +174,7 @@ internal static class HistoryPagesValidation
                             Require(Model().Source.Count == 0, "An empty history can still refresh");
                             var closedSource = Model().Source;
                             Add(Create(currentType, 7)); // Queues Source.Changed before the owner closes.
-                            page.Dispose();
-                            host.Shell.CloseAllPages();
+                            host.Shell.ClosePage(page);
                             Add(Create(currentType, 8)); // Must no longer be subscribed.
                             await RenderAsync(window);
                             Require(closedSource.Count == 0 && view.DataContext is null && list.Items.Count == 0,
@@ -189,7 +188,6 @@ internal static class HistoryPagesValidation
                         }
                         finally
                         {
-                            page.Dispose();
                             host.Shell.CloseAllPages();
                             window.Close();
                         }
@@ -221,7 +219,8 @@ internal static class HistoryPagesValidation
         var page = new BrowsingHistoryPage();
         var view = page.FindControl<WorkContainer>("WorkContainer")!.FindControl<WorkView>("WorkView")!;
         var list = view.FindControl<WorkListBox>("WorkListBox")!;
-        var window = new Window { Width = 1000, Height = 720, Content = page };
+        var host = new PageTestHost { Content = page };
+        var window = new Window { Width = 1000, Height = 720, Content = host.Shell };
         try
         {
             window.Show();
@@ -246,8 +245,7 @@ internal static class HistoryPagesValidation
         }
         finally
         {
-            page.Dispose();
-            view.Dispose();
+            host.Shell.CloseAllPages();
             window.Close();
         }
     }

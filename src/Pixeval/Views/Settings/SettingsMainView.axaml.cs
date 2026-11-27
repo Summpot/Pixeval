@@ -36,6 +36,7 @@ public partial class SettingsMainView : ContentPage
     private object? _activeReleaseNotesOperation;
     private object? _activeUpdateOperation;
     private bool _isNavigating;
+    private bool _isConfirmingBrowseHistoryClear;
 
     internal Func<Task>? PurgeCacheAsyncHook { get; set; }
 
@@ -68,6 +69,7 @@ public partial class SettingsMainView : ContentPage
         _activePurgeCacheOperation = null;
         _activeReleaseNotesOperation = null;
         _activeUpdateOperation = null;
+        _isConfirmingBrowseHistoryClear = false;
         _isNavigating = false;
         base.OnUnloaded(e);
     }
@@ -592,13 +594,34 @@ public partial class SettingsMainView : ContentPage
         ShowClearData(ClearDataKind.SearchHistory);
     }
 
-    private void DeleteBrowseHistoriesButton_OnClicked(object? sender, RoutedEventArgs e)
+    private async void DeleteBrowseHistoriesButton_OnClicked(object? sender, RoutedEventArgs e)
     {
-        if (!IsLoaded)
+        if (_isConfirmingBrowseHistoryClear || CaptureLifetime() is not { } lifetime
+            || TopLevel.GetTopLevel(this)?.ViewContainer is not { } viewContainer)
             return;
 
-        App.AppViewModel.HistoryPersistHelper.ClearBrowseHistory();
-        ShowClearData(ClearDataKind.BrowseHistory);
+        _isConfirmingBrowseHistoryClear = true;
+        try
+        {
+            var result = await viewContainer.ShowContentDialogAsync(new()
+            {
+                Title = DeleteBrowseHistoriesCard.Header,
+                Content = I18NManager.GetResource(SettingsMainViewResources.ResetSettingConfirmationDialogContent),
+                PrimaryButtonText = I18NManager.GetResource(ContentDialogResources.OkButtonContent),
+                CloseButtonText = I18NManager.GetResource(ContentDialogResources.CancelButtonContent),
+                DefaultButton = ContentDialogButton.Close
+            }, lifetime.Token);
+            if (result is not ContentDialogResult.Primary || !IsCurrentLifetime(lifetime))
+                return;
+
+            App.AppViewModel.HistoryPersistHelper.ClearBrowseHistory();
+            ShowClearData(ClearDataKind.BrowseHistory);
+        }
+        finally
+        {
+            if (IsCurrentLifetime(lifetime))
+                _isConfirmingBrowseHistoryClear = false;
+        }
     }
 
     private void DeleteDownloadHistoriesButton_OnClicked(object? sender, RoutedEventArgs e)
