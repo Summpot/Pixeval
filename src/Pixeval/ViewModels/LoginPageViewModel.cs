@@ -5,7 +5,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Avalonia.Controls;
+using Avalonia.Data.Converters;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.DependencyInjection;
 using Pixeval.Models.Database;
@@ -27,7 +27,6 @@ public partial class LoginPageViewModel : ViewModelBase
     public ObservableCollection<LoginUserEntry> Users { get; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSelectedUser))]
     public partial LoginUserEntry? SelectedUser { get; set; }
 
     [ObservableProperty]
@@ -35,8 +34,6 @@ public partial class LoginPageViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial bool IsLoginInProgress { get; set; }
-
-    public bool HasSelectedUser => SelectedUser is not null;
 
     public async Task LoadUsersAsync(CancellationToken token = default)
     {
@@ -62,10 +59,8 @@ public partial class LoginPageViewModel : ViewModelBase
         }
     }
 
-    public static AutoCompleteFilterPredicate<object> LoginUserFilter { get; } = static (_, item) => item is LoginUserEntry;
-
-    public static AutoCompleteSelector<object> LoginUserTextSelector { get; } = static (_, item) =>
-        item is LoginUserEntry user ? user.RefreshToken : item?.ToString() ?? "";
+    public static FuncValueConverter<LoginUserEntry?, string> AccountDisplayName { get; } =
+        new(user => user is null ? "" : string.IsNullOrWhiteSpace(user.Name) ? user.UserId.ToString() : user.Name);
 
     partial void OnSelectedUserChanged(LoginUserEntry? value)
     {

@@ -110,7 +110,7 @@
 - [x] **用户、系列与评论详情**：用 M3E 资料头、`TabRow`、`ListItem`、`Card` 与 `TextField` 回复栏重构详情及评论页。
 
 ### Phase 6：系统与工具页面（登录、下载、设置、扩展、关于/帮助）
-- [ ] **登录页**：M3E 居中 `Card` + `SecureTextField` + 已保存账号 `ListItem` + WebView OAuth 弹窗。
+- [x] **登录页**：M3E 居中 `Card` + `SecureTextField` + 已保存账号 `ListItem` + WebView OAuth 弹窗。
 - [ ] **下载与订阅**：`ListItem` + 线性/波浪 `ProgressIndicator` + `FilterChip` 状态筛选 + `FloatingToolbar` 批量操作。
 - [ ] **设置、扩展、关于与帮助**：以 `ListItem`、`GroupBox`、`Expander`、`Switch`、`SegmentedButton` 统一设置页面视觉（与 `AutoSettingsPage` 整合或改用 M3E 模板），重构扩展管理、关于/帮助页；YAML 导航与下载宏编辑器保留 `AvaloniaEdit` 并套用 M3E 边框与表面。
 

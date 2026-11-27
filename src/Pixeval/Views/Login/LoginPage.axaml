@@ -5,7 +5,6 @@
     xmlns:controls="using:Pixeval.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:database="using:Pixeval.Models.Database"
-    xmlns:login="using:Pixeval.Views.Login"
     xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
     xmlns:markup1="using:Pixeval.Views.Markup"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -19,33 +18,19 @@
     <views:IconContentPage.DataContext>
         <viewModels:LoginPageViewModel />
     </views:IconContentPage.DataContext>
-    <views:IconContentPage.Resources>
-        <DataTemplate x:DataType="{x:Type database:LoginUserEntry}" x:Key="LoginUserTemplate">
-            <controls:UserBasicInfoPresenter
-                Margin="8,5"
-                AutomationProperties.Name="{Binding Converter={x:Static login:TokenAutoCompleteBox.AccountNameConverter}}"
-                ToolTip.Tip="{Binding Name}"
-                User="{Binding TokenUser}" />
-        </DataTemplate>
-    </views:IconContentPage.Resources>
     <views:IconContentPage.Styles>
-        <Style Selector="AutoCompleteBox /template/ TextBox">
-            <Setter Property="PasswordChar" Value="•" />
-            <Setter Property="RevealPassword" Value="False" />
-        </Style>
         <Style Selector="Button.loginAction /template/ ContentPresenter">
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
     </views:IconContentPage.Styles>
     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-        <m3:MaterialSurface
+        <m3:OutlinedCard
             MaxWidth="440"
             Margin="16"
             Padding="24"
             HorizontalAlignment="Stretch"
             VerticalAlignment="Center"
-            Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerLow}}"
-            CornerRadius="24">
+            ContainerColor="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerLow}}">
             <StackPanel Spacing="16">
                 <WrapPanel ItemSpacing="12" LineSpacing="8">
                     <PathIcon
@@ -60,42 +45,48 @@
                         Text="{I18N {x:Static pixeval:LoginPageResources.LoginHeader}}"
                         TextWrapping="Wrap" />
                 </WrapPanel>
-                <ContentControl
-                    AutomationProperties.Name="{Binding SelectedUser, Converter={x:Static login:TokenAutoCompleteBox.AccountNameConverter}}"
-                    Content="{Binding SelectedUser}"
-                    ContentTemplate="{StaticResource LoginUserTemplate}"
-                    IsVisible="{Binding HasSelectedUser}" />
-                <!--
-                    The editor owns selection while typing. Feeding model deselection back here
-                    restores AutoCompleteBox's previous SearchText and loses the new token.
-                -->
-                <login:TokenAutoCompleteBox
-                    HorizontalAlignment="Stretch"
-                    AutomationProperties.Name="{I18N {x:Static pixeval:LoginPageResources+RefreshTokenBox.PlaceholderText}}"
-                    FilterMode="Custom"
+                <ListBox
+                    x:Name="SavedAccounts"
+                    MaxHeight="232"
+                    AutomationProperties.Name="{I18N {x:Static pixeval:SettingsMainViewResources+SwitchAccountEntry.Header}}"
                     IsEnabled="{Binding !IsLoginInProgress}"
-                    IsTextCompletionEnabled="False"
-                    ItemFilter="{x:Static viewModels:LoginPageViewModel.LoginUserFilter}"
-                    ItemSelector="{x:Static viewModels:LoginPageViewModel.LoginUserTextSelector}"
-                    ItemTemplate="{StaticResource LoginUserTemplate}"
+                    IsVisible="{Binding !!Users.Count}"
                     ItemsSource="{Binding Users}"
-                    MinimumPrefixLength="0"
-                    PlaceholderText="{I18N {x:Static pixeval:LoginPageResources+RefreshTokenBox.PlaceholderText}}"
-                    SelectedItem="{Binding SelectedUser, Mode=OneWayToSource}"
-                    Tapped="RefreshTokenBox_OnTapped"
-                    Text="{Binding RefreshToken, Mode=TwoWay}">
-                    <login:TokenAutoCompleteBox.Styles>
-                        <Style x:DataType="{x:Type database:LoginUserEntry}" Selector="ListBoxItem">
-                            <Setter Property="AutomationProperties.Name" Value="{Binding Converter={x:Static login:TokenAutoCompleteBox.AccountNameConverter}}" />
+                    SelectedItem="{Binding SelectedUser, Mode=TwoWay}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="database:LoginUserEntry">
+                            <m3:ListItem
+                                Content="{Binding Converter={x:Static viewModels:LoginPageViewModel.AccountDisplayName}}"
+                                SupportingContent="{Binding Account}">
+                                <m3:ListItem.LeadingContent>
+                                    <controls:AvatarImage Width="40" Height="40" controls:Source.Cache="{Binding Avatar50Url}" />
+                                </m3:ListItem.LeadingContent>
+                            </m3:ListItem>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                    <ListBox.Styles>
+                        <Style Selector="ListBoxItem" x:DataType="database:LoginUserEntry">
+                            <Setter Property="AutomationProperties.Name" Value="{Binding Converter={x:Static viewModels:LoginPageViewModel.AccountDisplayName}}" />
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                         </Style>
-                    </login:TokenAutoCompleteBox.Styles>
-                </login:TokenAutoCompleteBox>
+                    </ListBox.Styles>
+                </ListBox>
+                <TextBox
+                    x:Name="TokenField"
+                    m3:MaterialTextField.Label="{I18N {x:Static pixeval:LoginPageResources+RefreshTokenBox.PlaceholderText}}"
+                    AutomationProperties.Name="{I18N {x:Static pixeval:LoginPageResources+RefreshTokenBox.PlaceholderText}}"
+                    IsEnabled="{Binding !IsLoginInProgress}"
+                    PasswordChar="•"
+                    RevealPassword="False"
+                    Text="{Binding RefreshToken, Mode=TwoWay}"
+                    Theme="{StaticResource MaterialOutlinedSecureTextFieldTheme}" />
                 <Button
                     HorizontalAlignment="Stretch"
                     Classes="loginAction"
                     Click="LoginButton_OnClick"
                     Content="{I18N {x:Static pixeval:LoginPageResources+RefreshTokenButton.Content}}"
-                    IsEnabled="{Binding !IsLoginInProgress}" />
+                    IsEnabled="{Binding !IsLoginInProgress}"
+                    Theme="{StaticResource MaterialFilledButtonTheme}" />
                 <Button
                     HorizontalAlignment="Stretch"
                     Classes="loginAction"
@@ -111,6 +102,6 @@
                         TextWrapping="Wrap" />
                 </StackPanel>
             </StackPanel>
-        </m3:MaterialSurface>
+        </m3:OutlinedCard>
     </ScrollViewer>
 </views:IconContentPage>
