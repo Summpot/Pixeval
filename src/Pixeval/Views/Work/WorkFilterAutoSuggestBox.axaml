@@ -5,6 +5,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:filters="using:Pixeval.Filters.Analysis"
     xmlns:local="using:Pixeval"
+    xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d"
     d:DesignHeight="32"
@@ -12,12 +13,12 @@
     <UserControl.Resources>
         <DataTemplate x:DataType="filters:FilterCompletionItem" x:Key="FilterCompletionTemplate">
             <StackPanel Margin="12,6" Spacing="1">
-                <TextBlock FontWeight="SemiBold" Text="{Binding DisplayText}" />
+                <TextBlock m3:MaterialText.Style="{m3:Typography LabelLarge}" Text="{Binding DisplayText}" />
                 <TextBlock
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                    Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
                     Text="{Binding Description}"
                     TextTrimming="CharacterEllipsis"
-                    Theme="{StaticResource CaptionTextBlockStyle}" />
+                    m3:MaterialText.Style="{m3:Typography BodySmall}" />
             </StackPanel>
         </DataTemplate>
     </UserControl.Resources>

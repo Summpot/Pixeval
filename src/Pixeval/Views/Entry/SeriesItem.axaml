@@ -14,7 +14,7 @@
     x:DataType="{x:Type viewModels:SeriesItemViewModel}"
     Padding="0"
     AutomationProperties.Name="{Binding Entry.Title}"
-    Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerLow}}"
+    ContainerColor="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerLow}}"
     Design.DataContext="{x:Static utilities:DesignHelper.DesignSeriesViewModel}"
     Theme="{StaticResource ContentCardTheme}"
     ToolTip.Tip="{Binding Entry.Title}"
@@ -66,7 +66,7 @@
                 Text="{Binding Entry.Title}"
                 TextTrimming="CharacterEllipsis"
                 TextWrapping="Wrap"
-                Theme="{StaticResource BodyLargeStrongTextBlockStyle}" />
+                m3:MaterialText.Style="{m3:Typography TitleMedium}" />
             <Button
                 x:Name="AuthorButton"
                 Grid.Row="1"
@@ -98,7 +98,7 @@
                     Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                     Text="{Binding Entry.LastPublishedContentDatetime, Converter={x:Static converters:PixevalConverters.DateTimeShortDate}}"
                     TextTrimming="CharacterEllipsis"
-                    Theme="{StaticResource CaptionTextBlockStyle}" />
+                    m3:MaterialText.Style="{m3:Typography BodySmall}" />
             </Grid>
             <Button
                 x:Name="LatestContentButton"

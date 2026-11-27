@@ -6,7 +6,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:entry="using:Pixeval.Views.Entry"
     xmlns:enum="using:Mako.Global.Enum"
-    xmlns:markup="using:FluentIcons.Avalonia.Markup"
+    xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
     xmlns:markup1="using:Pixeval.Views.Markup"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:pixeval="using:Pixeval"
@@ -20,24 +20,20 @@
             ColumnDefinitions="*,Auto"
             ColumnSpacing="8"
             DockPanel.Dock="Top">
-            <CommandBar
+            <m3:IconButton
                 Grid.Column="1"
-                DefaultLabelPosition="Collapsed"
-                IsDynamicOverflowEnabled="True">
-                <CommandBarButton
-                    x:Name="RefreshButton"
-                    AutomationProperties.Name="{I18N {x:Static pixeval:WorkContainerResources+RefreshButton.Label}}"
-                    Click="RefreshButton_OnClick"
-                    Icon="{markup:SymbolIcon ArrowClockwise}"
-                    Label="{I18N {x:Static pixeval:WorkContainerResources+RefreshButton.Label}}" />
-            </CommandBar>
+                x:Name="RefreshButton"
+                AutomationProperties.Name="{I18N {x:Static pixeval:WorkContainerResources+RefreshButton.Label}}"
+                Click="RefreshButton_OnClick"
+                Symbol="Refresh"
+                ToolTip.Tip="{I18N {x:Static pixeval:WorkContainerResources+RefreshButton.Label}}" />
             <StackPanel
                 VerticalAlignment="Center"
                 Orientation="Horizontal"
                 Spacing="5">
-                <controls:SymbolComboBox
+                <controls:EntryFilterMenu
                     x:Name="SimpleWorkTypeComboBox"
-                    AutomationProperties.Name="{I18N {x:Static pixeval:HomePageResources+Source+SimpleWorkTypeTextBlock.Text}}"
+                    Label="{I18N {x:Static pixeval:HomePageResources+Source+SimpleWorkTypeTextBlock.Text}}"
                     ItemsSource="{markup1:EnumResources x:TypeArguments=enum:SimpleWorkType}"
                     SelectedValue="{x:Static views:PixevalSettings.SimpleWorkType}"
                     SelectionChanged="SimpleWorkTypeComboBox_OnSelectionChanged" />

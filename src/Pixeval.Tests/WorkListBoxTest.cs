@@ -6,6 +6,7 @@ using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Headless;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Pixeval.Utilities;
 using Pixeval.Views.Work;
 
 namespace Pixeval.Tests;
@@ -37,7 +38,9 @@ public sealed class WorkListBoxTest
                 builds++;
                 return new WorkItem { Content = new TextBlock { [!TextBlock.TextProperty] = new Binding(".") } };
             }));
-            var window = new Window { Width = 400, Height = 240, Content = list };
+            var window = new Window { Width = 400, Height = 240 };
+            MaterialAnimation.SetInitializeScope(window, true);
+            window.Content = list;
             try
             {
                 window.Show();
@@ -100,7 +103,9 @@ public sealed class WorkListBoxTest
             generator.PrepareItemContainer(container, "first", 0);
             var card = (WorkItem) container.Content!;
             var text = (TextBlock) card.Content!;
-            var window = new Window { Content = container };
+            var window = new Window();
+            MaterialAnimation.SetInitializeScope(window, true);
+            window.Content = container;
             try
             {
                 window.Show();

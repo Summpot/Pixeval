@@ -5,7 +5,7 @@
     xmlns:controls="using:Pixeval.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:enum="using:Mako.Global.Enum"
-    xmlns:markup="using:FluentIcons.Avalonia.Markup"
+    xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
     xmlns:markup1="using:Pixeval.Views.Markup"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:pixeval="using:Pixeval"
@@ -15,39 +15,33 @@
     d:DesignHeight="450"
     d:DesignWidth="800">
     <work:WorkContainer x:Name="WorkContainer" RefreshRequested="WorkContainer_OnRefreshRequested">
-        <work:WorkContainer.CommandBarElements>
-            <controls:SymbolComboBox
+        <work:WorkContainer.Filters>
+            <controls:EntryFilterMenu
                 x:Name="WorkTypeComboBox"
                 Width="180"
                 MinWidth="0"
-                MaxWidth="{Binding $parent[WrapPanel].Bounds.Width}"
-                AutomationProperties.Name="{I18N {x:Static pixeval:HomePageResources+Source+WorkTypeTextBlock.Text}}"
-                IconMode="False"
+                Label="{I18N {x:Static pixeval:HomePageResources+Source+WorkTypeTextBlock.Text}}"
                 ItemsSource="{markup1:EnumResources x:TypeArguments=enum:WorkType}"
                 SelectedValue="{x:Static views:PixevalSettings.WorkType}"
-                SelectionChanged="WorkTypeComboBox_OnSelectionChanged">
-                <controls:SymbolComboBox.TextItemTemplate>
-                    <DataTemplate x:DataType="{x:Type controls:SymbolComboBoxItem}">
-                        <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
-                    </DataTemplate>
-                </controls:SymbolComboBox.TextItemTemplate>
-            </controls:SymbolComboBox>
-        </work:WorkContainer.CommandBarElements>
-        <work:WorkContainer.CommandBarSubElements>
-            <CommandBarButton
+                SelectionChanged="WorkTypeComboBox_OnSelectionChanged" />
+        </work:WorkContainer.Filters>
+        <work:WorkContainer.Actions>
+            <m3:IconButton
                 x:Name="AddSubscriptionButton"
                 VerticalAlignment="Stretch"
                 Click="AddSubscriptionButton_OnClicked"
-                Icon="{markup:SymbolIcon Alert}"
+                Symbol="Notifications"
                 IsVisible="False"
-                Label="{I18N {x:Static pixeval:WorkSubscriptionsSettingsExpanderResources+AddSubscriptionButton.Label}}" />
-            <CommandBarButton
+                AutomationProperties.Name="{I18N {x:Static pixeval:WorkSubscriptionsSettingsExpanderResources+AddSubscriptionButton.Label}}"
+                ToolTip.Tip="{I18N {x:Static pixeval:WorkSubscriptionsSettingsExpanderResources+AddSubscriptionButton.Label}}" />
+            <m3:IconButton
                 x:Name="RemoveSubscriptionButton"
                 VerticalAlignment="Stretch"
                 Click="RemoveSubscriptionButton_OnClicked"
-                Icon="{markup:SymbolIcon AlertOff}"
+                Symbol="NotificationsOff"
                 IsVisible="False"
-                Label="{I18N {x:Static pixeval:WorkSubscriptionsSettingsExpanderResources+RemoveSubscriptionButton.Label}}" />
-        </work:WorkContainer.CommandBarSubElements>
+                AutomationProperties.Name="{I18N {x:Static pixeval:WorkSubscriptionsSettingsExpanderResources+RemoveSubscriptionButton.Label}}"
+                ToolTip.Tip="{I18N {x:Static pixeval:WorkSubscriptionsSettingsExpanderResources+RemoveSubscriptionButton.Label}}" />
+        </work:WorkContainer.Actions>
     </work:WorkContainer>
 </views:IconContentPage>

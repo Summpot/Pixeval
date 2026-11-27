@@ -6,7 +6,7 @@
     xmlns:controls="using:Pixeval.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:enum="using:Mako.Global.Enum"
-    xmlns:markup="using:FluentIcons.Avalonia.Markup"
+    xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
     xmlns:markup1="using:Pixeval.Views.Markup"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:model="using:Mako.Model"
@@ -17,49 +17,43 @@
     d:DesignHeight="450"
     d:DesignWidth="800">
     <work:WorkContainer x:Name="WorkContainer" RefreshRequested="WorkContainer_OnRefreshRequested">
-        <work:WorkContainer.CommandBarElements>
-            <ComboBox
+        <work:WorkContainer.Filters>
+            <controls:EntryFilterMenu
                 x:Name="TagComboBox"
                 Width="240"
                 MinWidth="0"
-                MaxWidth="{Binding $parent[WrapPanel].Bounds.Width}"
                 VerticalAlignment="Stretch"
-                AutomationProperties.Name="{I18N {x:Static pixeval:HomePageResources+Source+TagTextBlock.Text}}"
+                Label="{I18N {x:Static pixeval:HomePageResources+Source+TagTextBlock.Text}}"
                 ItemsSource="{x:Static capability:WorkBookmarksPage.DefaultTags}"
-                SelectedIndex="0"
-                SelectionChanged="TagComboBox_OnSelectionChanged">
-                <ComboBox.ItemTemplate>
-                    <DataTemplate DataType="{x:Type model:BookmarkTag}">
-                        <TextBlock Text="{Binding}" TextWrapping="Wrap" />
-                    </DataTemplate>
-                </ComboBox.ItemTemplate>
-            </ComboBox>
-            <controls:SymbolComboBox
+                SelectionChanged="TagComboBox_OnSelectionChanged" />
+            <controls:EntryFilterMenu
                 x:Name="PrivacyPolicyComboBox"
-                AutomationProperties.Name="{I18N {x:Static pixeval:HomePageResources+Source+PrivacyPolicyTextBlock.Text}}"
+                Label="{I18N {x:Static pixeval:HomePageResources+Source+PrivacyPolicyTextBlock.Text}}"
                 ItemsSource="{markup1:EnumResources x:TypeArguments=enum:PrivacyPolicy}"
                 SelectionChanged="WorkTypeComboBox_OnSelectionChanged" />
-            <controls:SymbolComboBox
+            <controls:EntryFilterMenu
                 x:Name="SimpleWorkTypeComboBox"
-                AutomationProperties.Name="{I18N {x:Static pixeval:HomePageResources+Source+SimpleWorkTypeTextBlock.Text}}"
+                Label="{I18N {x:Static pixeval:HomePageResources+Source+SimpleWorkTypeTextBlock.Text}}"
                 ItemsSource="{markup1:EnumResources x:TypeArguments=enum:SimpleWorkType}"
                 SelectedValue="{x:Static views:PixevalSettings.SimpleWorkType}"
                 SelectionChanged="WorkTypeComboBox_OnSelectionChanged" />
-        </work:WorkContainer.CommandBarElements>
-        <work:WorkContainer.CommandBarSubElements>
-            <CommandBarButton
+        </work:WorkContainer.Filters>
+        <work:WorkContainer.Actions>
+            <m3:IconButton
                 x:Name="AddSubscriptionButton"
                 VerticalAlignment="Stretch"
                 Click="AddSubscriptionButton_OnClicked"
-                Icon="{markup:SymbolIcon Alert}"
-                Label="{I18N {x:Static pixeval:WorkSubscriptionsSettingsExpanderResources+AddSubscriptionButton.Label}}" />
-            <CommandBarButton
+                Symbol="Notifications"
+                AutomationProperties.Name="{I18N {x:Static pixeval:WorkSubscriptionsSettingsExpanderResources+AddSubscriptionButton.Label}}"
+                ToolTip.Tip="{I18N {x:Static pixeval:WorkSubscriptionsSettingsExpanderResources+AddSubscriptionButton.Label}}" />
+            <m3:IconButton
                 x:Name="RemoveSubscriptionButton"
                 VerticalAlignment="Stretch"
                 Click="RemoveSubscriptionButton_OnClicked"
-                Icon="{markup:SymbolIcon AlertOff}"
+                Symbol="NotificationsOff"
                 IsVisible="False"
-                Label="{I18N {x:Static pixeval:WorkSubscriptionsSettingsExpanderResources+RemoveSubscriptionButton.Label}}" />
-        </work:WorkContainer.CommandBarSubElements>
+                AutomationProperties.Name="{I18N {x:Static pixeval:WorkSubscriptionsSettingsExpanderResources+RemoveSubscriptionButton.Label}}"
+                ToolTip.Tip="{I18N {x:Static pixeval:WorkSubscriptionsSettingsExpanderResources+RemoveSubscriptionButton.Label}}" />
+        </work:WorkContainer.Actions>
     </work:WorkContainer>
 </views:IconContentPage>

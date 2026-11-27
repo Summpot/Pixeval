@@ -16,9 +16,10 @@
     xmlns:work="using:Pixeval.Views.Work"
     x:DataType="{x:Type novel:NovelItemViewModel}"
     AutomationProperties.Name="{Binding Entry.Title}"
-    Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerLow}}"
+    ContainerColor="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerLow}}"
     Design.DataContext="{x:Static utilities:DesignHelper.DesignNovelViewModel}"
-    Theme="{StaticResource WorkCardButtonTheme}"
+    Padding="0"
+    Theme="{StaticResource ContentCardTheme}"
     ToolTip.Tip="{Binding Entry.Title}"
     mc:Ignorable="d"
     d:DesignHeight="200"
@@ -156,7 +157,7 @@
                     Text="{Binding Entry.Title, Mode=OneTime}"
                     TextTrimming="CharacterEllipsis"
                     TextWrapping="Wrap"
-                    Theme="{StaticResource CaptionStrongTextBlockStyle}" />
+                    m3:MaterialText.Style="{m3:Typography LabelMedium}" />
                 <Grid
                     Grid.Row="1"
                     ColumnDefinitions="*,Auto"
@@ -167,7 +168,7 @@
                         Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
                         Text="{Binding Entry.CreateDate, Converter={x:Static converters:PixevalConverters.DateTimeShortDate}}"
                         TextTrimming="CharacterEllipsis"
-                        Theme="{StaticResource BodyTextBlockStyle}" />
+                        m3:MaterialText.Style="{m3:Typography BodyMedium}" />
                     <Button
                         MinWidth="0"
                         MinHeight="32"
@@ -184,7 +185,7 @@
                             Text="{Binding Entry.User.Name}"
                             TextTrimming="CharacterEllipsis"
                             TextWrapping="Wrap"
-                            Theme="{StaticResource BodyTextBlockStyle}" />
+                            m3:MaterialText.Style="{m3:Typography BodyMedium}" />
                     </Button>
                 </Grid>
                 <WrapPanel
@@ -243,7 +244,7 @@
                                         Text="{Binding ToolTip, Mode=OneTime}"
                                         TextTrimming="CharacterEllipsis"
                                         TextWrapping="Wrap"
-                                        Theme="{StaticResource CaptionTextBlockStyle}" />
+                                        m3:MaterialText.Style="{m3:Typography BodySmall}" />
                                 </Button>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>

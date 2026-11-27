@@ -49,8 +49,8 @@ public partial class WorkBookmarksPage : IconContentPage
         if (tag is not null)
         {
             var selected = DefaultTags.FirstOrDefault(item => item.Name == tag) ?? new BookmarkTag { Name = tag, Count = 0 };
-            TagComboBox.ItemsSource = DefaultTags.Contains(selected) ? DefaultTags : [.. DefaultTags, selected];
-            TagComboBox.SelectedItem = selected;
+            TagComboBox.ItemsSource = DefaultTags.Contains(selected) ? DefaultTags : DefaultTags.Append(selected).ToArray();
+            TagComboBox.SelectedValue = selected;
         }
         if (viewModel is not null)
         {
@@ -61,13 +61,13 @@ public partial class WorkBookmarksPage : IconContentPage
             ChangeSource();
     }
 
-    private void WorkTypeComboBox_OnSelectionChanged(SymbolComboBox sender, EventArgs e)
+    private void WorkTypeComboBox_OnSelectionChanged(EntryFilterMenu sender, EventArgs e)
     {
         FetchTags();
         ChangeSource();
     }
 
-    private void TagComboBox_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    private void TagComboBox_OnSelectionChanged(EntryFilterMenu sender, EventArgs e)
     {
         if (!IsLoaded || _suppressChangeSource)
             return;
@@ -119,14 +119,14 @@ public partial class WorkBookmarksPage : IconContentPage
 
             // Preserve the filter, but never carry a previous source's count into
             // a completed tag list that does not contain it.
-            var selected = TagComboBox.SelectedItem as BookmarkTag ?? AllBookmarkTag.Instance;
+            var selected = TagComboBox.SelectedValue as BookmarkTag ?? AllBookmarkTag.Instance;
             if (!tags.Any(tag => tag.Name == selected.Name))
                 tags.Add(new BookmarkTag { Name = selected.Name, Count = 0 });
             _suppressChangeSource = true;
             try
             {
                 TagComboBox.ItemsSource = tags;
-                TagComboBox.SelectedItem = tags.First(tag => tag.Name == selected.Name);
+                TagComboBox.SelectedValue = tags.First(tag => tag.Name == selected.Name);
             }
             finally { _suppressChangeSource = false; }
         }
@@ -151,7 +151,7 @@ public partial class WorkBookmarksPage : IconContentPage
 
     private void ChangeSource()
     {
-        var tag = (TagComboBox.SelectedItem as BookmarkTag)?.Name;
+        var tag = (TagComboBox.SelectedValue as BookmarkTag)?.Name;
         var workType = SimpleWorkTypeComboBox.GetSelectedValue<SimpleWorkType>();
         var engine = App.AppViewModel.MakoClient.WorkBookmarks(
             workType,

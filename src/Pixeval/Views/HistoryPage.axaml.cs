@@ -18,7 +18,7 @@ public abstract partial class HistoryPage : IconContentPage, IDisposable
 
     protected HistoryPage() => InitializeComponent();
 
-    private void SimpleWorkTypeComboBox_OnSelectionChanged(SymbolComboBox sender, EventArgs e)
+    private void SimpleWorkTypeComboBox_OnSelectionChanged(EntryFilterMenu sender, EventArgs e)
     {
         if (!_isSourceInitialized)
             return;

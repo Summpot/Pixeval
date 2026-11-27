@@ -14,38 +14,22 @@
     d:DesignHeight="450"
     d:DesignWidth="800">
     <work:WorkContainer x:Name="WorkContainer" RefreshRequested="WorkContainer_OnRefreshRequested">
-        <work:WorkContainer.CommandBarElements>
-            <controls:SymbolComboBox
+        <work:WorkContainer.Filters>
+            <controls:EntryFilterMenu
                 x:Name="PrivacyPolicyComboBox"
                 Width="180"
                 MinWidth="0"
-                MaxWidth="{Binding $parent[WrapPanel].Bounds.Width}"
-                AutomationProperties.Name="{I18N {x:Static pixeval:HomePageResources+Source+PrivacyPolicyTextBlock.Text}}"
-                IconMode="False"
+                Label="{I18N {x:Static pixeval:HomePageResources+Source+PrivacyPolicyTextBlock.Text}}"
                 ItemsSource="{markup1:EnumResources x:TypeArguments=enum:PrivacyPolicy}"
-                SelectionChanged="WorkTypeComboBox_OnSelectionChanged">
-                <controls:SymbolComboBox.TextItemTemplate>
-                    <DataTemplate x:DataType="{x:Type controls:SymbolComboBoxItem}">
-                        <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
-                    </DataTemplate>
-                </controls:SymbolComboBox.TextItemTemplate>
-            </controls:SymbolComboBox>
-            <controls:SymbolComboBox
+                SelectionChanged="WorkTypeComboBox_OnSelectionChanged" />
+            <controls:EntryFilterMenu
                 x:Name="SimpleWorkTypeComboBox"
                 Width="180"
                 MinWidth="0"
-                MaxWidth="{Binding $parent[WrapPanel].Bounds.Width}"
-                AutomationProperties.Name="{I18N {x:Static pixeval:HomePageResources+Source+SimpleWorkTypeTextBlock.Text}}"
-                IconMode="False"
+                Label="{I18N {x:Static pixeval:HomePageResources+Source+SimpleWorkTypeTextBlock.Text}}"
                 ItemsSource="{markup1:EnumResources x:TypeArguments=enum:SimpleWorkType}"
                 SelectedValue="{x:Static views:PixevalSettings.SimpleWorkType}"
-                SelectionChanged="WorkTypeComboBox_OnSelectionChanged">
-                <controls:SymbolComboBox.TextItemTemplate>
-                    <DataTemplate x:DataType="{x:Type controls:SymbolComboBoxItem}">
-                        <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
-                    </DataTemplate>
-                </controls:SymbolComboBox.TextItemTemplate>
-            </controls:SymbolComboBox>
-        </work:WorkContainer.CommandBarElements>
+                SelectionChanged="WorkTypeComboBox_OnSelectionChanged" />
+        </work:WorkContainer.Filters>
     </work:WorkContainer>
 </views:IconContentPage>

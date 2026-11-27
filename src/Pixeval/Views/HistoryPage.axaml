@@ -14,23 +14,15 @@
     d:DesignHeight="450"
     d:DesignWidth="800">
     <work:WorkContainer x:Name="WorkContainer" RefreshRequested="WorkContainer_OnRefreshRequested">
-        <work:WorkContainer.CommandBarElements>
-            <controls:SymbolComboBox
+        <work:WorkContainer.Filters>
+            <controls:EntryFilterMenu
                 x:Name="SimpleWorkTypeComboBox"
                 Width="180"
                 MinWidth="0"
-                MaxWidth="{Binding $parent[WrapPanel].Bounds.Width}"
-                AutomationProperties.Name="{I18N {x:Static pixeval:HomePageResources+Source+WorkTypeTextBlock.Text}}"
-                IconMode="False"
+                Label="{I18N {x:Static pixeval:HomePageResources+Source+WorkTypeTextBlock.Text}}"
                 ItemsSource="{markup1:EnumResources x:TypeArguments=enum:SimpleWorkType}"
                 SelectedValue="{x:Static views:PixevalSettings.SimpleWorkType}"
-                SelectionChanged="SimpleWorkTypeComboBox_OnSelectionChanged">
-                <controls:SymbolComboBox.TextItemTemplate>
-                    <DataTemplate x:DataType="{x:Type controls:SymbolComboBoxItem}">
-                        <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
-                    </DataTemplate>
-                </controls:SymbolComboBox.TextItemTemplate>
-            </controls:SymbolComboBox>
-        </work:WorkContainer.CommandBarElements>
+                SelectionChanged="SimpleWorkTypeComboBox_OnSelectionChanged" />
+        </work:WorkContainer.Filters>
     </work:WorkContainer>
 </views:IconContentPage>

@@ -14,12 +14,12 @@
     d:DesignHeight="450"
     d:DesignWidth="800">
     <entry:UserContainer x:Name="UserContainer" RefreshRequested="UserContainer_OnRefreshRequested">
-        <entry:UserContainer.CommandBarElements>
-            <controls:SymbolComboBox
+        <entry:UserContainer.Filters>
+            <controls:EntryFilterMenu
                 x:Name="PrivacyPolicyComboBox"
-                AutomationProperties.Name="{I18N {x:Static pixeval:HomePageResources+Source+PrivacyPolicyTextBlock.Text}}"
+                Label="{I18N {x:Static pixeval:HomePageResources+Source+PrivacyPolicyTextBlock.Text}}"
                 ItemsSource="{markup1:EnumResources x:TypeArguments=enum:PrivacyPolicy}"
                 SelectionChanged="WorkTypeComboBox_OnSelectionChanged" />
-        </entry:UserContainer.CommandBarElements>
+        </entry:UserContainer.Filters>
     </entry:UserContainer>
 </views:IconContentPage>

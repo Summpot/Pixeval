@@ -5,7 +5,6 @@
     xmlns:controls="using:Pixeval.Controls"
     xmlns:converters="using:Pixeval.Views.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:fluent="using:FluentIcons.Avalonia"
     xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
     xmlns:markup="using:FluentIcons.Avalonia.Markup"
     xmlns:markup1="using:Pixeval.Views.Markup"
@@ -16,10 +15,11 @@
     xmlns:work="using:Pixeval.Views.Work"
     x:DataType="{x:Type viewModels:IllustrationItemViewModel}"
     AutomationProperties.Name="{Binding Entry.Title}"
-    Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerLow}}"
+    ContainerColor="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerLow}}"
     Design.DataContext="{x:Static utilities:DesignHelper.DesignIllustrationViewModel}"
     RenderTransformOrigin="50%,50%"
-    Theme="{StaticResource WorkCardButtonTheme}"
+    Padding="0"
+    Theme="{StaticResource ContentCardTheme}"
     ToolTip.Tip="{Binding Tooltip}"
     mc:Ignorable="d"
     d:DesignHeight="250"
@@ -132,13 +132,14 @@
                     Padding="5"
                     HorizontalAlignment="Right"
                     VerticalAlignment="Top"
-                    Background="{DynamicResource ControlOnImageFillColorDefaultBrush}"
-                    CornerRadius="{StaticResource ControlCornerRadius}"
+                    Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerHigh}}"
+                    CornerRadius="{m3:Token {x:Static m3:MaterialTokens+Sys+Shape.Small}}"
                     IsVisible="{Binding HasSeries}">
-                    <fluent:SymbolIcon
-                        FontSize="{StaticResource SmallIconFontSize}"
-                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                        Symbol="SquareMultiple" />
+                    <m3:MaterialSymbol
+                        Width="18"
+                        Height="18"
+                        Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurface}}"
+                        Symbol="LibraryBooks" />
                 </Border>
                 <DockPanel
                     Margin="10"
@@ -159,17 +160,18 @@
                     Padding="5"
                     HorizontalAlignment="Right"
                     VerticalAlignment="Bottom"
-                    Background="{DynamicResource ControlOnImageFillColorDefaultBrush}"
-                    CornerRadius="{StaticResource ControlCornerRadius}"
+                    Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerHigh}}"
+                    CornerRadius="{m3:Token {x:Static m3:MaterialTokens+Sys+Shape.Small}}"
                     IsVisible="{Binding !IsPicOne}">
                     <Panel>
                         <controls:IconText
-                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                            Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurface}}"
                             IsVisible="{Binding IsPicSet}"
                             Symbol="Collections"
                             Text="{Binding PageCount}" />
-                        <fluent:SymbolIcon
-                            FontSize="{StaticResource SmallIconFontSize}"
+                        <m3:MaterialSymbol
+                            Width="18"
+                        Height="18"
                             IsVisible="{Binding IsPicGif}"
                             Symbol="Gif" />
                     </Panel>

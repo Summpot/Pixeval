@@ -33,7 +33,7 @@ public abstract partial class WorkTypeWorksPage : IconContentPage
             ChangeSource();
     }
 
-    private void WorkTypeComboBox_OnSelectionChanged(SymbolComboBox sender, EventArgs e)
+    private void WorkTypeComboBox_OnSelectionChanged(EntryFilterMenu sender, EventArgs e)
     {
         ChangeSource();
     }

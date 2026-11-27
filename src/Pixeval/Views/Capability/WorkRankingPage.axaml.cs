@@ -55,7 +55,7 @@ public partial class WorkRankingPage : IconContentPage
             I18NManager.GetResource(WorkRankingPageResources.InvalidDate.Title),
             I18NManager.GetResource(WorkRankingPageResources.InvalidDate.Content, MaxDate.ToString("d")));
 
-    private void SimpleWorkTypeComboBox_OnSelectionChanged(SymbolComboBox sender, EventArgs e)
+    private void SimpleWorkTypeComboBox_OnSelectionChanged(EntryFilterMenu sender, EventArgs e)
     {
         var oldRankOption = RankOptionComboBox.SelectedValue;
         ChangeEnumSource();
@@ -75,7 +75,7 @@ public partial class WorkRankingPage : IconContentPage
             ? App.AppViewModel.AppSettings.SearchSettings.RankOptions.IllustrationRankOption
             : App.AppViewModel.AppSettings.SearchSettings.RankOptions.NovelRankOption;
 
-    private void RankOptionComboBox_OnSelectionChanged(SymbolComboBox sender, EventArgs e)
+    private void RankOptionComboBox_OnSelectionChanged(EntryFilterMenu sender, EventArgs e)
     {
         if (RankOptionComboBox.SelectedValue is not null)
             ChangeSource();

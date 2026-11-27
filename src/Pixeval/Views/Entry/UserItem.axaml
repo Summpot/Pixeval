@@ -15,7 +15,7 @@
     x:DataType="{x:Type viewModels:UserItemViewModel}"
     Padding="0"
     AutomationProperties.Name="{Binding Username}"
-    Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerLow}}"
+    ContainerColor="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerLow}}"
     Design.DataContext="{x:Static utilities:DesignHelper.DesignUserViewModel}"
     Theme="{StaticResource ContentCardTheme}"
     ToolTip.Tip="{Binding Username}"
@@ -47,7 +47,7 @@
                 Text="{Binding Username}"
                 TextTrimming="CharacterEllipsis"
                 TextWrapping="Wrap"
-                Theme="{StaticResource SubtitleTextBlockStyle}" />
+                m3:MaterialText.Style="{m3:Typography TitleMedium}" />
             <StackPanel Orientation="Horizontal" Spacing="5">
                 <ContentControl
                     VerticalAlignment="Center"
@@ -58,7 +58,7 @@
                     VerticalAlignment="Center"
                     Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                     Text="{Binding UserId}"
-                    Theme="{StaticResource CaptionStrongTextBlockStyle}" />
+                    m3:MaterialText.Style="{m3:Typography LabelMedium}" />
                 <m3:Badge
                     IsVisible="{Binding IsFollowed}"
                     Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.PrimaryContainer}}"

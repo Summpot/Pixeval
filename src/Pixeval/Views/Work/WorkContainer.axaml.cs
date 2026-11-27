@@ -3,12 +3,10 @@
 
 using System;
 using System.Collections.Generic;
-using System.Collections.Specialized;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
-using Avalonia.Collections;
 using Avalonia.Controls;
 using Avalonia.Controls.Selection;
 using Avalonia.Data.Converters;
@@ -131,38 +129,14 @@ public partial class WorkContainer : UserControl
     public bool IsRefreshEnabled
     {
         get;
-        set
-        {
-            if (field == value)
-                return;
-
-            _ = SetAndRaise(IsRefreshEnabledProperty, ref field, value);
-            UpdateRefreshButton();
-            return;
-
-            void UpdateRefreshButton()
-            {
-                if (IsRefreshEnabled)
-                {
-                    if (!RightToolBar.SecondaryCommands.Contains(RefreshButton))
-                        RightToolBar.SecondaryCommands.Insert(0, RefreshButton);
-
-                    return;
-                }
-
-                _ = RightToolBar.SecondaryCommands.Remove(RefreshButton);
-            }
-        }
+        set => SetAndRaise(IsRefreshEnabledProperty, ref field, value);
     } = true;
 
     public event EventHandler<RoutedEventArgs>? RefreshRequested;
 
-    /// <summary>
-    /// The command elements that will appear at the left of the TopCommandBar
-    /// </summary>
-    public AvaloniaList<Control> CommandBarElements { get; } = [];
+    public Avalonia.Controls.Controls Filters => PageFilters.Children;
 
-    public AvaloniaList<ICommandBarElement> CommandBarSubElements { get; } = [];
+    public Avalonia.Controls.Controls Actions => PageActions.Children;
 
     public WorkContainer()
     {
@@ -171,24 +145,12 @@ public partial class WorkContainer : UserControl
         _openInBrowserChannel = new(value => IsOpenInBrowserBatchPending = value);
         _batchChannels = [_bookmarkChannel, _saveChannel, _openInBrowserChannel];
         InitializeComponent();
+    }
 
-        CommandBarElements.CollectionChanged += (_, e) =>
-        {
-            if (e is { Action: NotifyCollectionChangedAction.Add, NewItems: { } newItems })
-                foreach (Control argsNewItem in newItems)
-                    ExtraCommandsBar.Children.Insert(0, argsNewItem);
-            else
-                throw new ArgumentException("This collection does not support operations except the Add");
-        };
-
-        CommandBarSubElements.CollectionChanged += (_, e) =>
-        {
-            if (e is { Action: NotifyCollectionChangedAction.Add, NewItems: { } newItems })
-                foreach (ICommandBarElement argsNewItem in newItems)
-                    RightToolBar.SecondaryCommands.Add(argsNewItem);
-            else
-                throw new ArgumentException("This collection does not support operations except the Add");
-        };
+    private void OnToggleSelection(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is IOperableViewViewModel vm)
+            vm.IsSelecting = !vm.IsSelecting;
     }
 
     private void SelectAllToggleButton_OnClicked(object? sender, RoutedEventArgs e)
@@ -209,7 +171,7 @@ public partial class WorkContainer : UserControl
         }
     }
 
-    private void SortOptionComboBox_OnSelectionChanged(SymbolComboBox sender, EventArgs e) => SetSortOption();
+    private void SortOptionComboBox_OnSelectionChanged(EntryFilterMenu sender, EventArgs e) => SetSortOption();
 
     private void WorkView_OnDataContextChanged(object? sender, EventArgs args)
     {
@@ -295,7 +257,7 @@ public partial class WorkContainer : UserControl
         && accountState is { } state && ReferenceEquals(_accountState, state)
         && Volatile.Read(ref state.Epoch) == accountEpoch;
 
-    private void RestoreBatchFocus(CommandBarButton button)
+    private void RestoreBatchFocus(Button button)
     {
         if (!IsLoaded)
             return;
@@ -306,8 +268,6 @@ public partial class WorkContainer : UserControl
             return;
         }
 
-        if (SelectionToolBar.IsOpen)
-            SelectionToolBar.IsOpen = false;
         if (SelectionToggleButton.IsEffectivelyVisible && SelectionToggleButton.IsEffectivelyEnabled)
             SelectionToggleButton.Focus();
     }
@@ -370,7 +330,7 @@ public partial class WorkContainer : UserControl
     private async Task RunBatchAsync(
         BatchChannelState channel,
         Action<bool> setPending,
-        CommandBarButton button,
+        Button button,
         int confirmThresholdInclusive,
         string confirmTitleKey,
         string confirmContentKey,
@@ -547,15 +507,8 @@ public partial class WorkContainer : UserControl
 
     private void CancelSelectionButton_OnClicked(object? sender, RoutedEventArgs e)
     {
-        var wasOpen = SelectionToolBar.IsOpen;
         WorkView.WorkListBox.UnselectAll();
-        if (wasOpen)
-        {
-            // Clearing disables the focused overflow command and every following
-            // action. Close the menu and keep keyboard focus on a live control.
-            SelectionToolBar.IsOpen = false;
-            SelectionToggleButton.Focus();
-        }
+        SelectionToggleButton.Focus();
     }
 
     private void WorkFilterAutoSuggestBox_OnSearchRequested(object? sender, WorkFilterSearchRequestedEventArgs e)

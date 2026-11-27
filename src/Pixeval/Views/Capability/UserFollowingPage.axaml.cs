@@ -34,7 +34,7 @@ public partial class UserFollowingPage : IconContentPage
         }
     }
 
-    private void WorkTypeComboBox_OnSelectionChanged(SymbolComboBox sender, EventArgs e)
+    private void WorkTypeComboBox_OnSelectionChanged(EntryFilterMenu sender, EventArgs e)
     {
         ChangeSource();
     }

@@ -15,12 +15,11 @@
     d:DesignHeight="450"
     d:DesignWidth="800">
     <work:WorkContainer x:Name="WorkContainer" RefreshRequested="WorkContainer_OnRefreshRequested">
-        <work:WorkContainer.CommandBarElements>
+        <work:WorkContainer.Filters>
             <CalendarDatePicker
                 x:Name="RankDateTimeCalendarDatePicker"
                 Width="240"
                 MinWidth="0"
-                MaxWidth="{Binding $parent[WrapPanel].Bounds.Width}"
                 AutomationProperties.Name="{I18N {x:Static pixeval:HomePageResources+Source+RankingDateTextBlock.Text}}"
                 DateValidationError="RankDateTimeCalendarDatePicker_OnDateValidationError"
                 DisplayDateEnd="{x:Static capability:WorkRankingPage.MaxDate}"
@@ -28,26 +27,18 @@
                 SelectedDateChanged="CalendarDatePicker_OnSelectedDateChanged"
                 SelectedDateFormat="Short"
                 TemplateApplied="RankDateTimeCalendarDatePicker_OnTemplateApplied" />
-            <controls:SymbolComboBox
+            <controls:EntryFilterMenu
                 x:Name="RankOptionComboBox"
                 Width="240"
                 MinWidth="0"
-                MaxWidth="{Binding $parent[WrapPanel].Bounds.Width}"
-                AutomationProperties.Name="{I18N {x:Static pixeval:HomePageResources+Source+RankOptionTextBlock.Text}}"
-                IconMode="False"
-                SelectionChanged="RankOptionComboBox_OnSelectionChanged">
-                <controls:SymbolComboBox.TextItemTemplate>
-                    <DataTemplate x:DataType="{x:Type controls:SymbolComboBoxItem}">
-                        <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
-                    </DataTemplate>
-                </controls:SymbolComboBox.TextItemTemplate>
-            </controls:SymbolComboBox>
-            <controls:SymbolComboBox
+                Label="{I18N {x:Static pixeval:HomePageResources+Source+RankOptionTextBlock.Text}}"
+                SelectionChanged="RankOptionComboBox_OnSelectionChanged" />
+            <controls:EntryFilterMenu
                 x:Name="SimpleWorkTypeComboBox"
-                AutomationProperties.Name="{I18N {x:Static pixeval:HomePageResources+Source+SimpleWorkTypeTextBlock.Text}}"
+                Label="{I18N {x:Static pixeval:HomePageResources+Source+SimpleWorkTypeTextBlock.Text}}"
                 ItemsSource="{markup1:EnumResources x:TypeArguments=enum:SimpleWorkType}"
                 SelectedValue="{x:Static views:PixevalSettings.SimpleWorkType}"
                 SelectionChanged="SimpleWorkTypeComboBox_OnSelectionChanged" />
-        </work:WorkContainer.CommandBarElements>
+        </work:WorkContainer.Filters>
     </work:WorkContainer>
 </views:IconContentPage>
