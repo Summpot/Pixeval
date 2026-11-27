@@ -118,13 +118,7 @@ public class TokenizingBoxPanel : Panel
         var count = CountElement;
 
         foreach (var child in Children)
-        {
-            var childWidth = ReferenceEquals(child, input) && !double.IsInfinity(availableWidth)
-                ? availableWidth
-                : double.PositiveInfinity;
-
-            child.Measure(new Size(childWidth, measureHeight));
-        }
+            child.Measure(new Size(availableWidth, measureHeight));
 
         var x = 0d;
         var lineHeight = 0d;

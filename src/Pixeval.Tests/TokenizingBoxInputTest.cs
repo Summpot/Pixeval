@@ -3,7 +3,10 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Raw;
@@ -12,6 +15,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Pixeval.Controls;
+using Pixeval.I18N;
 
 namespace Pixeval.Tests;
 
@@ -96,6 +100,53 @@ public sealed class TokenizingBoxInputTest
     }
 
     [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task FullFieldKeepsLongTokensAndTheirRemoveActionsKeyboardReachable(bool dark)
+    {
+        await RunAsync(dark, (window, tokens, box, input, items) =>
+        {
+            tokens.Width = 240;
+            tokens.MaxCount = 2;
+            var longName = string.Concat(Enumerable.Repeat("长标签🌸", 24));
+            items.Add(longName);
+            items.Add("fixed");
+            var removals = new List<object?>();
+            tokens.TokenRemoving += (_, args) => args.Cancel = Equals(args.Item, "fixed");
+            tokens.TokenRemoved += (_, args) => removals.Add(args.Item);
+            Render(window);
+            Assert.IsFalse(box.IsEffectivelyVisible);
+
+            var buttons = tokens.GetVisualDescendants().OfType<Button>()
+                .Where(button => button.Classes.Contains("tokenizing-token-remove")).ToArray();
+            var rightEdge = buttons[0].TranslatePoint(new Point(buttons[0].Bounds.Width, 0), tokens)!.Value.X;
+            Assert.IsTrue(rightEdge <= tokens.Bounds.Width, "The long label must leave space for its remove action.");
+            Assert.AreEqual(I18NManager.GetResource(DownloadPageResources.DeleteButton.Label), AutomationProperties.GetName(buttons[0]));
+            Assert.AreEqual(longName, AutomationProperties.GetHelpText(buttons[0]));
+            Assert.IsTrue(tokens.Focus(NavigationMethod.Tab));
+            Render(window);
+            Press(window, Key.Tab, PhysicalKey.Tab);
+            Assert.AreSame(buttons[0], window.FocusManager!.GetFocusedElement());
+            Press(window, Key.Tab, PhysicalKey.Tab);
+            Assert.AreSame(buttons[1], window.FocusManager.GetFocusedElement());
+            Press(window, Key.Space, PhysicalKey.Space);
+            CollectionAssert.AreEqual(new[] { longName, "fixed" }, items);
+            Assert.IsEmpty(removals);
+            window.KeyPress(Key.Tab, RawInputModifiers.Shift, PhysicalKey.Tab, null);
+            window.KeyRelease(Key.Tab, RawInputModifiers.Shift, PhysicalKey.Tab, null);
+            Render(window);
+            Assert.AreSame(buttons[0], window.FocusManager.GetFocusedElement());
+            Press(window, Key.Enter, PhysicalKey.Enter);
+            CollectionAssert.AreEqual(new[] { "fixed" }, items);
+            CollectionAssert.AreEqual(new object[] { longName }, removals);
+            Assert.AreSame(input, window.FocusManager.GetFocusedElement());
+            window.KeyTextInput("replacement");
+            Press(window, Key.Enter, PhysicalKey.Enter);
+            CollectionAssert.AreEqual(new[] { "fixed", "replacement" }, items);
+        });
+    }
+
+    [TestMethod]
     public async Task ReadOnlyAndFixedSizeSourcesNeverConsumeRejectedInput()
     {
         await RunAsync(false, (window, tokens, box, input, items) =>
@@ -172,6 +223,55 @@ public sealed class TokenizingBoxInputTest
             Assert.AreEqual("", input.Text);
             Assert.IsNull(box.SelectedItem);
             Assert.IsFalse(box.IsDropDownOpen);
+        });
+    }
+
+    [TestMethod]
+    public async Task ClickingSuggestionCommitsTheClickedObjectOnceAndRespectsVeto()
+    {
+        await RunAsync(false, (window, tokens, box, input, items) =>
+        {
+            var first = new Suggestion("first");
+            var second = new Suggestion("second");
+            tokens.SuggestionItemsSource = new[] { first, second };
+            tokens.ItemSelector = (_, item) => ((Suggestion) item).Label;
+            tokens.FilterMode = AutoCompleteFilterMode.None;
+            window.KeyTextInput("draft");
+            Render(window);
+            box.IsDropDownOpen = true;
+            Render(window);
+            var calls = new List<object?>();
+            tokens.TokenAdding += (_, args) =>
+            {
+                calls.Add(args.Item);
+                args.Cancel = ReferenceEquals(args.Item, first);
+                args.Item = ((Suggestion) args.Item!).Label;
+            };
+            Click(first, MouseButton.Right);
+            Assert.IsEmpty(calls, "Secondary clicks must not submit a suggestion.");
+            Click(first, MouseButton.Left);
+            CollectionAssert.AreEqual(new object[] { first }, calls);
+            Assert.IsEmpty(items);
+            Assert.IsTrue(box.IsDropDownOpen, "The rejected suggestion stays available for correction.");
+            Click(second, MouseButton.Left);
+            CollectionAssert.AreEqual(new object[] { first, second }, calls);
+            CollectionAssert.AreEqual(new[] { second.Label }, items);
+            Assert.AreEqual("", input.Text);
+            Assert.IsFalse(box.IsDropDownOpen);
+            Assert.AreSame(input, window.FocusManager!.GetFocusedElement());
+
+            void Click(Suggestion suggestion, MouseButton button)
+            {
+                var popup = box.GetVisualDescendants().OfType<Popup>().Single();
+                var row = popup.Child!.GetVisualDescendants().OfType<ListBoxItem>()
+                    .Single(item => ReferenceEquals(item.DataContext, suggestion));
+                var topLevel = TopLevel.GetTopLevel(row)!;
+                var point = row.TranslatePoint(new Rect(row.Bounds.Size).Center, topLevel)!.Value;
+                topLevel.MouseMove(point);
+                topLevel.MouseDown(point, button);
+                topLevel.MouseUp(point, button);
+                Render(window);
+            }
         });
     }
 

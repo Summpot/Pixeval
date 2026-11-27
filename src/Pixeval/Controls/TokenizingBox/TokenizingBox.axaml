@@ -3,7 +3,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:Pixeval.Controls"
     xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
-    xmlns:markup="using:FluentIcons.Avalonia.Markup">
+    xmlns:markup="using:FluentIcons.Avalonia.Markup"
+    xmlns:pixeval="using:Pixeval">
 
     <Design.PreviewWith>
         <StackPanel
@@ -26,15 +27,17 @@
             VerticalAlignment="Stretch"
             Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SecondaryContainer}}"
             Classes="tokenizing-token"
-            CornerRadius="8"
-            Focusable="True">
-            <StackPanel Orientation="Horizontal" Spacing="4">
+            CornerRadius="8">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
                 <ContentControl
                     VerticalAlignment="Center"
+                    ClipToBounds="True"
                     Content="{Binding Item}"
                     ContentTemplate="{Binding $parent[local:TokenizingBox].ItemTemplate}"
-                    Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSecondaryContainer}}" />
+                    Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSecondaryContainer}}"
+                    ToolTip.Tip="{Binding Item, StringFormat={}{0}}" />
                 <Button
+                    Grid.Column="1"
                     Width="24"
                     Height="24"
                     MinWidth="0"
@@ -43,6 +46,8 @@
                     VerticalAlignment="Center"
                     HorizontalContentAlignment="Center"
                     VerticalContentAlignment="Center"
+                    AutomationProperties.HelpText="{Binding Item, StringFormat={}{0}}"
+                    AutomationProperties.Name="{I18N {x:Static pixeval:DownloadPageResources+DeleteButton.Label}}"
                     Background="Transparent"
                     BorderBrush="Transparent"
                     BorderThickness="0"
@@ -51,11 +56,9 @@
                     Content="{markup:SymbolIcon Dismiss,
                                                 FontSize=16}"
                     CornerRadius="12"
-                    Focusable="False"
                     Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSecondaryContainer}}"
-                    IsTabStop="False"
                     Theme="{StaticResource TransparentButtonStyle}" />
-            </StackPanel>
+            </Grid>
         </Border>
     </DataTemplate>
 

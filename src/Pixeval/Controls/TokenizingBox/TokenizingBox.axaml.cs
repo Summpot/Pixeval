@@ -463,22 +463,39 @@ public class TokenizingBox : TemplatedControl
         _textBox = e.NameScope.Find<TextBox>("PART_TextBox")
                    ?? _autoCompleteBox?.GetVisualDescendants().OfType<TextBox>().FirstOrDefault();
         _suggestionItemsControl = e.NameScope.Find<SelectingItemsControl>(PartSuggestionItemsControl);
-        _suggestionItemsControl?.PointerReleased += SuggestionItemsControlOnPointerReleased;
+        _suggestionItemsControl?.GettingFocus += SuggestionItemsControlOnGettingFocus;
+        _suggestionItemsControl?.AddHandler(PointerReleasedEvent, SuggestionItemsControlOnPointerReleased, RoutingStrategies.Tunnel);
     }
 
     private void DetachSuggestionItemsControl()
     {
-        _suggestionItemsControl?.PointerReleased -= SuggestionItemsControlOnPointerReleased;
+        _suggestionItemsControl?.GettingFocus -= SuggestionItemsControlOnGettingFocus;
+        _suggestionItemsControl?.RemoveHandler(PointerReleasedEvent, SuggestionItemsControlOnPointerReleased);
         _suggestionItemsControl = null;
+    }
+
+    private void SuggestionItemsControlOnGettingFocus(object? sender, FocusChangingEventArgs e)
+    {
+        // AutoCompleteBox redirects row focus to its editor, dismissing the popup before release.
+        if (e.NavigationMethod is NavigationMethod.Pointer && e.OldFocusedElement == _textBox)
+            _ = e.TryCancel();
     }
 
     private void SuggestionItemsControlOnPointerReleased(object? sender, PointerReleasedEventArgs e)
     {
-        Dispatcher.UIThread.Post(() =>
-        {
-            if (_autoCompleteBox is not null)
-                CommitSuggestion(_autoCompleteBox.SelectedItem ?? _suggestionItemsControl?.SelectedItem);
-        });
+        if (e.InitialPressMouseButton is not MouseButton.Left || e.Source is not Visual source
+            || sender is not SelectingItemsControl suggestions)
+            return;
+
+        var row = source.GetSelfAndVisualAncestors().OfType<Control>()
+            .FirstOrDefault(control => ItemsControl.ItemsControlFromItemContainer(control) == suggestions);
+        if (row is null || !new Rect(row.Bounds.Size).Contains(e.GetPosition(row))
+            || suggestions.ItemFromContainer(row) is not { } item)
+            return;
+
+        // The adapter closes the popup on release. Give TokenAdding the same veto as Enter.
+        e.Handled = true;
+        _ = CommitSuggestion(item);
     }
 
     private void AutoCompleteBoxOnKeyDown(object? sender, KeyEventArgs e)
