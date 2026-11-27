@@ -6,10 +6,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using AutoSettingsPage.Models;
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
-using CommunityToolkit.Avalonia.Controls;
 using Material3Expressive.Components;
 using Pixeval.AppManagement;
 using Pixeval.AppManagement.Settings;
@@ -37,12 +35,9 @@ public partial class SettingsMainView : ContentPage
     private bool _isNavigating;
     private bool _isConfirmingBrowseHistoryClear;
 
-    internal Func<CancellationToken, Task<bool>>? PurgeCacheAsyncHook { get; set; }
-
     public SettingsMainView()
     {
         InitializeComponent();
-        AddHandler(KeyDownEvent, OnSettingsCardKeyDown);
         RefreshUpdateStatus();
     }
 
@@ -71,25 +66,6 @@ public partial class SettingsMainView : ContentPage
         _isConfirmingBrowseHistoryClear = false;
         _isNavigating = false;
         base.OnUnloaded(e);
-    }
-
-    /// <inheritdoc />
-    protected override void OnSizeChanged(SizeChangedEventArgs e)
-    {
-        base.OnSizeChanged(e);
-        Classes.Set("narrow", e.NewSize.Width <= 480);
-    }
-
-    private void OnSettingsCardKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (!e.Handled
-            && e.KeyModifiers is KeyModifiers.None
-            && e.Key is Key.Enter or Key.Space
-            && e.Source is SettingsCard { IsClickEnabled: true, IsEffectivelyEnabled: true } card)
-        {
-            e.Handled = true;
-            card.RaiseEvent(new RoutedEventArgs(SettingsCard.ClickEvent, card));
-        }
     }
 
     private ViewLifetime? CaptureLifetime()
@@ -548,8 +524,7 @@ public partial class SettingsMainView : ContentPage
         DeleteFileCacheCard.IsEnabled = false;
         try
         {
-            var purge = PurgeCacheAsyncHook ?? App.AppViewModel.FileCache.TryPurgeAsync;
-            var cleared = await purge(lifetime.Token);
+            var cleared = await App.AppViewModel.FileCache.TryPurgeAsync(lifetime.Token);
             if (!IsCurrentLifetime(lifetime))
                 return;
 
@@ -594,7 +569,7 @@ public partial class SettingsMainView : ContentPage
         _isConfirmingBrowseHistoryClear = true;
         try
         {
-            var confirmed = await viewContainer.ConfirmAsync(DeleteBrowseHistoriesCard.Header,
+            var confirmed = await viewContainer.ConfirmAsync(DeleteBrowseHistoriesCard.Content,
                 I18NManager.GetResource(SettingsMainViewResources.ResetSettingConfirmationDialogContent), lifetime.Token);
             if (!confirmed || !IsCurrentLifetime(lifetime))
                 return;

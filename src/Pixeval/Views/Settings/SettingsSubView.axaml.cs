@@ -3,8 +3,8 @@
 
 using AutoSettingsPage.Models;
 using Avalonia.Controls;
-using FluentIcons.Avalonia;
-using FluentIcons.Common;
+using Material3Expressive.Foundation.Rendering;
+using Pixeval.Utilities;
 
 namespace Pixeval.Views.Settings;
 
@@ -14,12 +14,7 @@ public partial class SettingsSubView : ContentPage
 
     public SettingsSubView(ISettingsGroup group) : this()
     {
-        Icon = new SymbolIcon
-        {
-            Symbol = group.Icon,
-            FontSize = 16,
-            IconVariant = IconVariant.Color
-        };
+        Icon = new MaterialSymbol { Symbol = MaterialIconMap.FromLegacy(group.Icon) };
         Header = group.Header;
         ItemsControl.ItemsSource = group;
     }

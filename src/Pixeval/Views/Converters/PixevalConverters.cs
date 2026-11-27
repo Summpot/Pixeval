@@ -82,6 +82,9 @@ public static partial class PixevalConverters
     public static readonly FuncValueConverter<Symbol, SymbolIcon> SymbolIconConverter =
         new(value => new SymbolIcon { Symbol = value });
 
+    public static readonly FuncValueConverter<Symbol, MaterialSymbol> SettingsIconConverter =
+        new(value => new MaterialSymbol { Symbol = MaterialIconMap.FromLegacy(value) });
+
     public static readonly FuncValueConverter<MaterialSymbolCodepoint, MaterialSymbol> MaterialIconConverter =
         new(value => new MaterialSymbol { Symbol = value });
 

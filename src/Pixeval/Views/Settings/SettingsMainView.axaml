@@ -3,12 +3,10 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:appManagement="using:Pixeval.AppManagement"
-    xmlns:controls="using:CommunityToolkit.Avalonia.Controls"
+    xmlns:converters="using:Pixeval.Views.Converters"
+    xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:extensions="using:Pixeval.Models.Extensions"
-    xmlns:fluent="using:FluentIcons.Avalonia"
-    xmlns:markup="using:FluentIcons.Avalonia.Markup"
-    xmlns:markup1="using:Pixeval.Views.Markup"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:models="using:AutoSettingsPage.Models"
     xmlns:pixeval="using:Pixeval"
@@ -20,306 +18,280 @@
     mc:Ignorable="d"
     d:DesignHeight="800"
     d:DesignWidth="800">
-    <ContentPage.Styles>
-        <Style Selector="controls|SettingsCard[IsClickEnabled=True]">
-            <Setter Property="Focusable" Value="True" />
-        </Style>
-        <Style Selector=".narrow controls|SettingsCard">
-            <Setter Property="Padding" Value="12" />
-        </Style>
-        <Style Selector=".narrow controls|SettingsCard /template/ Grid#PART_RootGrid.wrapped ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Grid.Column" Value="0" />
-            <Setter Property="Grid.ColumnSpan" Value="3" />
-        </Style>
-    </ContentPage.Styles>
     <ScrollViewer>
-        <StackPanel Margin="20" Spacing="{StaticResource SettingStackPanelSpacing}">
-            <controls:SettingsExpander HeaderIcon="{markup:SymbolIcon ArrowSync}">
-                <controls:SettingsExpander.Header>
-                    <HyperlinkButton
-                        x:Name="ReleaseNotesHyperlink"
-                        Padding="0"
-                        Click="ReleaseNotesHyperlink_OnClicked"
-                        Content="{Binding CurrentVersion, Mode=OneTime}"
-                        Theme="{StaticResource InlineHyperlinkTheme}" />
-                </controls:SettingsExpander.Header>
-                <controls:SettingsExpander.Description>
-                    <StackPanel Spacing="3">
-                        <TextBlock TextWrapping="Wrap">
-                            <Run Text="{I18N {x:Static pixeval:SettingsMainViewResources.LastCheckedPrefix}}" />
-                            <Run Text="{Binding LastCheckedUpdate}" />
-                        </TextBlock>
-                    </StackPanel>
-                </controls:SettingsExpander.Description>
-                <controls:SettingsExpander.Content>
-                    <Button
-                        x:Name="CheckForUpdateButton"
-                        Click="CheckForUpdateButton_OnClicked"
-                        Content="{I18N {x:Static pixeval:SettingsMainViewResources+CheckForUpdatesButton.Content}}" />
-                </controls:SettingsExpander.Content>
-                <controls:SettingsExpander.Items>
-                    <controls:SettingsCard
-                        ActionIcon="{markup:SymbolIcon Open}"
-                        Click="{x:Static utilities:AvaloniaHelper.LaunchUriTagInWebBrowser}"
-                        Description="{I18N {x:Static pixeval:SettingsMainViewResources+OpenTempEntry.Description}}"
-                        Header="{I18N {x:Static pixeval:SettingsMainViewResources+OpenTempEntry.Header}}"
-                        HeaderIcon="{markup:SymbolIcon FolderLightning}"
-                        IsClickEnabled="True"
-                        Tag="{x:Static appManagement:AppInfo.TempFolder}" />
-                    <controls:SettingsCard
-                        ActionIcon="{markup:SymbolIcon ChevronRight}"
-                        Click="{x:Static utilities:AvaloniaHelper.LaunchUriTagInWebBrowser}"
-                        Description="ms-windows-store://pdp/?ProductId=9P1RZL9Z8454"
-                        Header="{I18N {x:Static pixeval:SettingsMainViewResources+MsStoreCheckForUpdatesEntry.Header}}"
-                        HeaderIcon="{markup:SymbolIcon StoreMicrosoft}"
-                        IsClickEnabled="True"
-                        Tag="ms-windows-store://pdp/?ProductId=9P1RZL9Z8454" />
-                    <controls:SettingsCard
-                        ActionIcon="{markup:SymbolIcon ChevronRight}"
-                        Click="{x:Static utilities:AvaloniaHelper.LaunchUriTagInWebBrowser}"
-                        Description="https://github.com/Pixeval/Pixeval/releases"
-                        Header="{I18N {x:Static pixeval:SettingsMainViewResources+GitHubCheckForUpdatesEntry.Header}}"
-                        IsClickEnabled="True"
-                        Tag="https://github.com/Pixeval/Pixeval/releases">
-                        <controls:SettingsCard.HeaderIcon>
-                            <PathIcon Data="{markup1:SvgPath {x:Static pixeval:SvgResources.GitHub}}" />
-                        </controls:SettingsCard.HeaderIcon>
-                    </controls:SettingsCard>
-                </controls:SettingsExpander.Items>
-            </controls:SettingsExpander>
-            <pixevalControls:StatusCard
-                x:Name="UpdateStatusInfoBar"
-                Severity="Info"
-                Text="{I18N {x:Static pixeval:SettingsMainViewResources+UpdateAvailable.Unknown}}" />
-
-            <controls:SettingsExpander
-                Description="{I18N {x:Static pixeval:SettingsMainViewResources+BugReportEntry.Description}}"
-                Header="{I18N {x:Static pixeval:SettingsMainViewResources+BugReportEntry.Header}}"
-                HeaderIcon="{markup:SymbolIcon Bug}">
-                <controls:SettingsExpander.Items>
-                    <controls:SettingsCard
-                        Description="{I18N {x:Static pixeval:SettingsMainViewResources+BugReportChannelsEntry.Description}}"
-                        Header="{I18N {x:Static pixeval:SettingsMainViewResources+BugReportChannelsEntry.Header}}"
-                        HeaderIcon="{markup:SymbolIcon Send}">
-                        <CommandBar
-                            Background="Transparent"
-                            DefaultLabelPosition="Collapsed"
-                            IsDynamicOverflowEnabled="True">
-                            <CommandBarButton
-                                Click="{x:Static utilities:AvaloniaHelper.LaunchUriTagInWebBrowser}"
-                                Tag="https://github.com/Pixeval/Pixeval/issues/new/choose"
-                                ToolTip.Tip="{I18N {x:Static pixeval:SettingsMainViewResources+GitHubBugReportEntry.ToolTip}}">
-                                <CommandBarButton.Icon>
-                                    <PathIcon Data="{markup1:SvgPath {x:Static pixeval:SvgResources.GitHub}}" />
-                                </CommandBarButton.Icon>
-                            </CommandBarButton>
-                            <CommandBarButton
-                                Click="{x:Static utilities:AvaloniaHelper.LaunchUriTagInWebBrowser}"
-                                Icon="{markup:SymbolIcon Mail}"
-                                Tag="mailto:poker_sang@outlook.com"
-                                ToolTip.Tip="{I18N {x:Static pixeval:SettingsMainViewResources+EMailBugReportEntry.ToolTip}}" />
-                            <CommandBarButton
-                                Click="{x:Static utilities:AvaloniaHelper.LaunchUriTagInWebBrowser}"
-                                Tag="https://jq.qq.com/?_wv=1027&amp;k=trDeCrog"
-                                ToolTip.Tip="{I18N {x:Static pixeval:SettingsMainViewResources+QQBugReportEntry.ToolTip}}">
-                                <CommandBarButton.Icon>
-                                    <PathIcon Data="{markup1:SvgPath {x:Static pixeval:SvgResources.QQ}}" />
-                                </CommandBarButton.Icon>
-                            </CommandBarButton>
-                        </CommandBar>
-                    </controls:SettingsCard>
-                    <controls:SettingsCard
-                        ActionIcon="{markup:SymbolIcon Open}"
-                        Click="{x:Static utilities:AvaloniaHelper.LaunchUriTagInWebBrowser}"
-                        Description="{I18N {x:Static pixeval:SettingsMainViewResources+OpenLogEntry.Description}}"
-                        Header="{I18N {x:Static pixeval:SettingsMainViewResources+OpenLogEntry.Header}}"
-                        HeaderIcon="{markup:SymbolIcon FolderList}"
-                        IsClickEnabled="True"
-                        Tag="{x:Static appManagement:AppInfo.LogsFolder}" />
-                    <controls:SettingsCard
-                        ActionIcon="{markup:SymbolIcon Open}"
-                        Click="{x:Static utilities:AvaloniaHelper.LaunchUriTagInWebBrowser}"
-                        Description="{I18N {x:Static pixeval:SettingsMainViewResources+OpenTempEntry.Description}}"
-                        Header="{I18N {x:Static pixeval:SettingsMainViewResources+OpenTempEntry.Header}}"
-                        HeaderIcon="{markup:SymbolIcon FolderLightning}"
-                        IsClickEnabled="True"
-                        Tag="{x:Static appManagement:AppInfo.TempFolder}" />
-                    <controls:SettingsCard
-                        ActionIcon="{markup:SymbolIcon Open}"
-                        Click="{x:Static utilities:AvaloniaHelper.LaunchUriTagInWebBrowser}"
-                        Description="{I18N {x:Static pixeval:SettingsMainViewResources+OpenLocalEntry.Description}}"
-                        Header="{I18N {x:Static pixeval:SettingsMainViewResources+OpenLocalEntry.Header}}"
-                        HeaderIcon="{markup:SymbolIcon FolderBriefcase}"
-                        IsClickEnabled="True"
-                        Tag="{x:Static appManagement:AppInfo.ApplicationFolderPath}" />
-                    <controls:SettingsCard
-                        ActionIcon="{markup:SymbolIcon Open}"
-                        Click="{x:Static utilities:AvaloniaHelper.LaunchUriTagInWebBrowser}"
-                        Description="{I18N {x:Static pixeval:SettingsMainViewResources+OpenExtensionsEntry.Description}}"
-                        Header="{I18N {x:Static pixeval:SettingsMainViewResources+OpenExtensionsEntry.Header}}"
-                        HeaderIcon="{markup:SymbolIcon FolderAdd}"
-                        IsClickEnabled="True"
-                        Tag="{x:Static appManagement:AppInfo.ExtensionsFolder}" />
-                    <controls:SettingsCard
-                        ActionIcon="{markup:SymbolIcon Open}"
-                        Click="{x:Static utilities:AvaloniaHelper.LaunchUriTagInWebBrowser}"
-                        Description="{I18N {x:Static pixeval:SettingsMainViewResources+OpenSettingsEntry.Description}}"
-                        Header="{I18N {x:Static pixeval:SettingsMainViewResources+OpenSettingsEntry.Header}}"
-                        HeaderIcon="{markup:SymbolIcon FolderPerson}"
-                        IsClickEnabled="True"
-                        Tag="{x:Static appManagement:AppInfo.SettingsFolder}" />
-                </controls:SettingsExpander.Items>
-            </controls:SettingsExpander>
-
-            <controls:SettingsCard
-                ActionIcon="{markup:SymbolIcon Open}"
-                Click="{x:Static utilities:AvaloniaHelper.LaunchUriTagInWebBrowser}"
-                Description="{I18N {x:Static pixeval:SettingsMainViewResources+RateEntry.Description}}"
-                Header="{I18N {x:Static pixeval:SettingsMainViewResources+RateEntry.Header}}"
-                HeaderIcon="{markup:SymbolIcon Star}"
-                IsClickEnabled="True"
-                Tag="ms-windows-store://pdp/?ProductId=9P1RZL9Z8454" />
-
-            <controls:SettingsCard
-                x:Name="SwitchAccountCard"
-                ActionIcon="{markup:SymbolIcon ChevronRight}"
-                Click="SwitchAccountButton_OnClicked"
-                Description="{I18N {x:Static pixeval:SettingsMainViewResources+SwitchAccountEntry.Description}}"
-                Header="{I18N {x:Static pixeval:SettingsMainViewResources+SwitchAccountEntry.Header}}"
-                HeaderIcon="{markup:SymbolIcon PersonSwap}"
-                IsClickEnabled="True" />
-
-            <controls:SettingsCard
-                x:Name="ResetDefaultSettingsCard"
-                ActionIcon="{markup:SymbolIcon ArrowReset}"
-                Click="ResetDefaultSettings_OnClicked"
-                Description="{I18N {x:Static pixeval:SettingsMainViewResources+ResetDefaultSettingsEntry.Description}}"
-                Header="{I18N {x:Static pixeval:SettingsMainViewResources+ResetDefaultSettingsEntry.Header}}"
-                HeaderIcon="{markup:SymbolIcon Apps}"
-                IsClickEnabled="True" />
-
-            <controls:SettingsExpander
-                Description="{I18N {x:Static pixeval:SettingsMainViewResources+BackupSettingsEntry.Description}}"
-                Header="{I18N {x:Static pixeval:SettingsMainViewResources+BackupSettingsEntry.Header}}"
-                HeaderIcon="{markup:SymbolIcon ClipboardSettings}">
-                <controls:SettingsExpander.Items>
-                    <controls:SettingsCard
-                        ActionIcon="{markup:SymbolIcon Open}"
-                        Click="{x:Static utilities:AvaloniaHelper.LaunchUriTagInWebBrowser}"
-                        Description="{I18N {x:Static pixeval:SettingsMainViewResources+OpenSettingsEntry.Description}}"
-                        Header="{I18N {x:Static pixeval:SettingsMainViewResources+OpenSettingsEntry.Header}}"
-                        HeaderIcon="{markup:SymbolIcon FolderPerson}"
-                        IsClickEnabled="True"
-                        Tag="{x:Static appManagement:AppInfo.SettingsFolder}" />
-                    <controls:SettingsCard
-                        x:Name="ExportSettingsPlainTextCard"
-                        ActionIcon="{markup:SymbolIcon Open}"
-                        Click="ExportSettingsPlainText_OnClicked"
-                        Description="{I18N {x:Static pixeval:SettingsMainViewResources+ExportSettingsPlaintextEntry.Description}}"
-                        Header="{I18N {x:Static pixeval:SettingsMainViewResources+ExportSettingsPlaintextEntry.Header}}"
-                        HeaderIcon="{markup:SymbolIcon ArrowExport}"
-                        IsClickEnabled="True" />
-                    <controls:SettingsCard
-                        x:Name="ImportSettingsPlaintextCard"
-                        ActionIcon="{markup:SymbolIcon Open}"
-                        Click="ImportSettingsPlaintext_OnClicked"
-                        Description="{I18N {x:Static pixeval:SettingsMainViewResources+ImportSettingsPlaintextEntry.Description}}"
-                        Header="{I18N {x:Static pixeval:SettingsMainViewResources+ImportSettingsPlaintextEntry.Header}}"
-                        HeaderIcon="{markup:SymbolIcon ArrowImport}"
-                        IsClickEnabled="True" />
-                </controls:SettingsExpander.Items>
-            </controls:SettingsExpander>
-
-            <controls:SettingsExpander Header="{I18N {x:Static pixeval:SettingsMainViewResources+DeleteHistoriesEntry.Header}}" HeaderIcon="{markup:SymbolIcon HistoryDismiss}">
-                <controls:SettingsExpander.Items>
-                    <controls:SettingsCard
-                        x:Name="DeleteFileCacheCard"
-                        ActionIcon="{markup:SymbolIcon ChevronRight}"
-                        Click="DeleteFileCacheEntryButton_OnClicked"
-                        Description="{I18N {x:Static pixeval:SettingsMainViewResources+DeleteFileCacheEntry.Description}}"
-                        Header="{I18N {x:Static pixeval:SettingsMainViewResources+DeleteFileCacheEntry.Header}}"
-                        HeaderIcon="{markup:SymbolIcon HistoryDismiss}"
-                        IsClickEnabled="True" />
-                    <controls:SettingsCard
-                        x:Name="DeleteSearchHistoriesCard"
-                        ActionIcon="{markup:SymbolIcon ChevronRight}"
-                        Click="DeleteSearchHistoriesButton_OnClicked"
-                        Description="{I18N {x:Static pixeval:SettingsMainViewResources+DeleteSearchHistoriesEntry.Description}}"
-                        Header="{I18N {x:Static pixeval:SettingsMainViewResources+DeleteSearchHistoriesEntry.Header}}"
-                        HeaderIcon="{markup:SymbolIcon HistoryDismiss}"
-                        IsClickEnabled="True" />
-                    <controls:SettingsCard
-                        x:Name="DeleteBrowseHistoriesCard"
-                        ActionIcon="{markup:SymbolIcon ChevronRight}"
-                        Click="DeleteBrowseHistoriesButton_OnClicked"
-                        Description="{I18N {x:Static pixeval:SettingsMainViewResources+DeleteBrowseHistoriesEntry.Description}}"
-                        Header="{I18N {x:Static pixeval:SettingsMainViewResources+DeleteBrowseHistoriesEntry.Header}}"
-                        HeaderIcon="{markup:SymbolIcon HistoryDismiss}"
-                        IsClickEnabled="True" />
-                    <controls:SettingsCard
-                        x:Name="DeleteDownloadHistoriesCard"
-                        ActionIcon="{markup:SymbolIcon ChevronRight}"
-                        Click="DeleteDownloadHistoriesButton_OnClicked"
-                        Description="{I18N {x:Static pixeval:SettingsMainViewResources+DeleteDownloadHistoriesEntry.Description}}"
-                        Header="{I18N {x:Static pixeval:SettingsMainViewResources+DeleteDownloadHistoriesEntry.Header}}"
-                        HeaderIcon="{markup:SymbolIcon HistoryDismiss}"
-                        IsClickEnabled="True" />
-                </controls:SettingsExpander.Items>
-            </controls:SettingsExpander>
-            <controls:SettingsCard
-                x:Name="AboutPageCard"
-                ActionIcon="{markup:SymbolIcon ChevronRight}"
-                Click="AboutPageButton_OnClicked"
-                Header="{I18N {x:Static pixeval:MainPageResources+Tab.About}}"
-                HeaderIcon="{markup:SymbolIcon PersonStarburst,
-                                               IconVariant=Color}"
-                IsClickEnabled="True" />
-            <controls:SettingsCard
-                x:Name="HelpPageCard"
-                ActionIcon="{markup:SymbolIcon ChevronRight}"
-                Click="HelpPageButton_OnClicked"
-                Header="{I18N {x:Static pixeval:MainPageResources+Tab.Help}}"
-                HeaderIcon="{markup:SymbolIcon ChatBubblesQuestion,
-                                               IconVariant=Color}"
-                IsClickEnabled="True" />
-            <controls:SettingsCard
-                x:Name="NavigationSettingsCard"
-                ActionIcon="{markup:SymbolIcon ChevronRight}"
-                Click="NavigationSettingsButton_OnClicked"
-                Header="{I18N {x:Static pixeval:MainPageResources+Tab.NavigationSettings}}"
-                HeaderIcon="{markup:SymbolIcon LocationRipple,
-                                               IconVariant=Color}"
-                IsClickEnabled="True" />
+        <StackPanel Margin="16" Spacing="12">
             <ItemsControl ItemsSource="{Binding Groups}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <StackPanel Spacing="{StaticResource SettingStackPanelSpacing}" />
+                        <StackPanel Spacing="2" />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.DataTemplates>
                     <DataTemplate x:DataType="{x:Type extensions:ExtensionSettingsGroup}">
-                        <controls:SettingsCard
-                            ActionIcon="{markup:SymbolIcon ChevronRight}"
+                        <m3:ListItem
                             Click="SettingsCard_OnClick"
-                            Description="{Binding Description}"
-                            Header="{Binding Header}"
-                            HeaderIcon="{Binding Icon}"
-                            IsClickEnabled="True" />
+                            Content="{Binding Header}"
+                            InteractionMode="Click"
+                            LeadingContent="{Binding Icon}"
+                            SupportingContent="{Binding Description}"
+                            TrailingContent="{m3:Symbol ChevronRight}" />
                     </DataTemplate>
                     <DataTemplate x:DataType="{x:Type models:ISettingsGroup}">
-                        <controls:SettingsCard
-                            ActionIcon="{markup:SymbolIcon ChevronRight}"
+                        <m3:ListItem
                             Click="SettingsCard_OnClick"
-                            Description="{Binding Description}"
-                            Header="{Binding Header}"
-                            IsClickEnabled="True">
-                            <controls:SettingsCard.HeaderIcon>
-                                <fluent:SymbolIcon IconVariant="Color" Symbol="{Binding Icon}" />
-                            </controls:SettingsCard.HeaderIcon>
-                        </controls:SettingsCard>
+                            Content="{Binding Header}"
+                            InteractionMode="Click"
+                            LeadingContent="{Binding Icon, Converter={x:Static converters:PixevalConverters.SettingsIconConverter}}"
+                            SupportingContent="{Binding Description}"
+                            TrailingContent="{m3:Symbol ChevronRight}" />
                     </DataTemplate>
                 </ItemsControl.DataTemplates>
             </ItemsControl>
+            <m3:OutlinedCard HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                <StackPanel>
+                    <m3:ListItem
+                        x:Name="NavigationSettingsCard"
+                        Click="NavigationSettingsButton_OnClicked"
+                        Content="{I18N {x:Static pixeval:MainPageResources+Tab.NavigationSettings}}"
+                        InteractionMode="Click"
+                        LeadingContent="{m3:Symbol Explore}"
+                        TrailingContent="{m3:Symbol ChevronRight}" />
+                    <m3:ListItem
+                        x:Name="HelpPageCard"
+                        Click="HelpPageButton_OnClicked"
+                        Content="{I18N {x:Static pixeval:MainPageResources+Tab.Help}}"
+                        InteractionMode="Click"
+                        LeadingContent="{m3:Symbol Help}"
+                        TrailingContent="{m3:Symbol ChevronRight}" />
+                    <m3:ListItem
+                        x:Name="AboutPageCard"
+                        Click="AboutPageButton_OnClicked"
+                        Content="{I18N {x:Static pixeval:MainPageResources+Tab.About}}"
+                        InteractionMode="Click"
+                        LeadingContent="{m3:Symbol Info}"
+                        TrailingContent="{m3:Symbol ChevronRight}" />
+                </StackPanel>
+            </m3:OutlinedCard>
+            <m3:OutlinedCard HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                <StackPanel>
+                    <WrapPanel Margin="12,4" ItemSpacing="8">
+                        <HyperlinkButton
+                            x:Name="ReleaseNotesHyperlink"
+                            Click="ReleaseNotesHyperlink_OnClicked"
+                            Content="{Binding CurrentVersion, Mode=OneTime}" />
+                        <m3:AssistChip
+                            x:Name="CheckForUpdateButton"
+                            Click="CheckForUpdateButton_OnClicked"
+                            Content="{I18N {x:Static pixeval:SettingsMainViewResources+CheckForUpdatesButton.Content}}"
+                            LeadingIcon="{m3:Symbol Sync}" />
+                    </WrapPanel>
+                    <TextBlock Margin="16,0,16,4" m3:MaterialText.Style="{m3:Typography BodySmall}" TextWrapping="Wrap">
+                        <Run Text="{I18N {x:Static pixeval:SettingsMainViewResources.LastCheckedPrefix}}" />
+                        <Run Text="{Binding LastCheckedUpdate}" />
+                    </TextBlock>
+                    <pixevalControls:StatusCard
+                        x:Name="UpdateStatusInfoBar"
+                        Margin="12,4"
+                        Severity="Info"
+                        Text="{I18N {x:Static pixeval:SettingsMainViewResources+UpdateAvailable.Unknown}}" />
+                    <m3:ListItem
+                        Click="{x:Static utilities:AvaloniaHelper.LaunchUriTagInWebBrowser}"
+                        Content="{I18N {x:Static pixeval:SettingsMainViewResources+OpenTempEntry.Header}}"
+                        InteractionMode="Click"
+                        LeadingContent="{m3:Symbol Folder}"
+                        SupportingContent="{I18N {x:Static pixeval:SettingsMainViewResources+OpenTempEntry.Description}}"
+                        Tag="{x:Static appManagement:AppInfo.TempFolder}"
+                        TrailingContent="{m3:Symbol OpenInNew}" />
+                    <m3:ListItem
+                        Click="{x:Static utilities:AvaloniaHelper.LaunchUriTagInWebBrowser}"
+                        Content="{I18N {x:Static pixeval:SettingsMainViewResources+MsStoreCheckForUpdatesEntry.Header}}"
+                        InteractionMode="Click"
+                        LeadingContent="{m3:Symbol Store}"
+                        SupportingContent="ms-windows-store://pdp/?ProductId=9P1RZL9Z8454"
+                        Tag="ms-windows-store://pdp/?ProductId=9P1RZL9Z8454"
+                        TrailingContent="{m3:Symbol ChevronRight}" />
+                    <m3:ListItem
+                        Click="{x:Static utilities:AvaloniaHelper.LaunchUriTagInWebBrowser}"
+                        Content="{I18N {x:Static pixeval:SettingsMainViewResources+GitHubCheckForUpdatesEntry.Header}}"
+                        InteractionMode="Click"
+                        LeadingContent="{m3:Symbol Code}"
+                        SupportingContent="https://github.com/Pixeval/Pixeval/releases"
+                        Tag="https://github.com/Pixeval/Pixeval/releases"
+                        TrailingContent="{m3:Symbol ChevronRight}" />
+                </StackPanel>
+            </m3:OutlinedCard>
+            <m3:OutlinedCard HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                <StackPanel>
+                    <Expander>
+                        <Expander.Header>
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="{I18N {x:Static pixeval:SettingsMainViewResources+BugReportEntry.Header}}" TextWrapping="Wrap" />
+                                <TextBlock m3:MaterialText.Style="{m3:Typography BodySmall}" Text="{I18N {x:Static pixeval:SettingsMainViewResources+BugReportEntry.Description}}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Expander.Header>
+                        <StackPanel>
+                            <TextBlock Margin="16,4" m3:MaterialText.Style="{m3:Typography TitleSmall}" Text="{I18N {x:Static pixeval:SettingsMainViewResources+BugReportChannelsEntry.Header}}" TextWrapping="Wrap" />
+                            <TextBlock Margin="16,0" Text="{I18N {x:Static pixeval:SettingsMainViewResources+BugReportChannelsEntry.Description}}" TextWrapping="Wrap" />
+                            <WrapPanel Margin="12,4" ItemSpacing="6">
+                                <m3:AssistChip
+                                    Click="{x:Static utilities:AvaloniaHelper.LaunchUriTagInWebBrowser}"
+                                    Content="{I18N {x:Static pixeval:SettingsMainViewResources+GitHubBugReportEntry.ToolTip}}"
+                                    LeadingIcon="{m3:Symbol Code}"
+                                    Tag="https://github.com/Pixeval/Pixeval/issues/new/choose" />
+                                <m3:AssistChip
+                                    Click="{x:Static utilities:AvaloniaHelper.LaunchUriTagInWebBrowser}"
+                                    Content="{I18N {x:Static pixeval:SettingsMainViewResources+EMailBugReportEntry.ToolTip}}"
+                                    LeadingIcon="{m3:Symbol Mail}"
+                                    Tag="mailto:poker_sang@outlook.com" />
+                                <m3:AssistChip
+                                    Click="{x:Static utilities:AvaloniaHelper.LaunchUriTagInWebBrowser}"
+                                    Content="{I18N {x:Static pixeval:SettingsMainViewResources+QQBugReportEntry.ToolTip}}"
+                                    LeadingIcon="{m3:Symbol Chat}"
+                                    Tag="https://jq.qq.com/?_wv=1027&amp;k=trDeCrog" />
+                            </WrapPanel>
+                            <m3:ListItem
+                                Click="{x:Static utilities:AvaloniaHelper.LaunchUriTagInWebBrowser}"
+                                Content="{I18N {x:Static pixeval:SettingsMainViewResources+OpenLogEntry.Header}}"
+                                InteractionMode="Click"
+                                LeadingContent="{m3:Symbol FolderOpen}"
+                                SupportingContent="{I18N {x:Static pixeval:SettingsMainViewResources+OpenLogEntry.Description}}"
+                                Tag="{x:Static appManagement:AppInfo.LogsFolder}"
+                                TrailingContent="{m3:Symbol OpenInNew}" />
+                            <m3:ListItem
+                                Click="{x:Static utilities:AvaloniaHelper.LaunchUriTagInWebBrowser}"
+                                Content="{I18N {x:Static pixeval:SettingsMainViewResources+OpenTempEntry.Header}}"
+                                InteractionMode="Click"
+                                LeadingContent="{m3:Symbol Folder}"
+                                SupportingContent="{I18N {x:Static pixeval:SettingsMainViewResources+OpenTempEntry.Description}}"
+                                Tag="{x:Static appManagement:AppInfo.TempFolder}"
+                                TrailingContent="{m3:Symbol OpenInNew}" />
+                            <m3:ListItem
+                                Click="{x:Static utilities:AvaloniaHelper.LaunchUriTagInWebBrowser}"
+                                Content="{I18N {x:Static pixeval:SettingsMainViewResources+OpenLocalEntry.Header}}"
+                                InteractionMode="Click"
+                                LeadingContent="{m3:Symbol FolderOpen}"
+                                SupportingContent="{I18N {x:Static pixeval:SettingsMainViewResources+OpenLocalEntry.Description}}"
+                                Tag="{x:Static appManagement:AppInfo.ApplicationFolderPath}"
+                                TrailingContent="{m3:Symbol OpenInNew}" />
+                            <m3:ListItem
+                                Click="{x:Static utilities:AvaloniaHelper.LaunchUriTagInWebBrowser}"
+                                Content="{I18N {x:Static pixeval:SettingsMainViewResources+OpenExtensionsEntry.Header}}"
+                                InteractionMode="Click"
+                                LeadingContent="{m3:Symbol Extension}"
+                                SupportingContent="{I18N {x:Static pixeval:SettingsMainViewResources+OpenExtensionsEntry.Description}}"
+                                Tag="{x:Static appManagement:AppInfo.ExtensionsFolder}"
+                                TrailingContent="{m3:Symbol OpenInNew}" />
+                            <m3:ListItem
+                                Click="{x:Static utilities:AvaloniaHelper.LaunchUriTagInWebBrowser}"
+                                Content="{I18N {x:Static pixeval:SettingsMainViewResources+OpenSettingsEntry.Header}}"
+                                InteractionMode="Click"
+                                LeadingContent="{m3:Symbol Settings}"
+                                SupportingContent="{I18N {x:Static pixeval:SettingsMainViewResources+OpenSettingsEntry.Description}}"
+                                Tag="{x:Static appManagement:AppInfo.SettingsFolder}"
+                                TrailingContent="{m3:Symbol OpenInNew}" />
+                        </StackPanel>
+                    </Expander>
+                    <Expander>
+                        <Expander.Header>
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="{I18N {x:Static pixeval:SettingsMainViewResources+BackupSettingsEntry.Header}}" TextWrapping="Wrap" />
+                                <TextBlock m3:MaterialText.Style="{m3:Typography BodySmall}" Text="{I18N {x:Static pixeval:SettingsMainViewResources+BackupSettingsEntry.Description}}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Expander.Header>
+                        <StackPanel>
+                            <m3:ListItem
+                                Click="{x:Static utilities:AvaloniaHelper.LaunchUriTagInWebBrowser}"
+                                Content="{I18N {x:Static pixeval:SettingsMainViewResources+OpenSettingsEntry.Header}}"
+                                InteractionMode="Click"
+                                LeadingContent="{m3:Symbol Settings}"
+                                SupportingContent="{I18N {x:Static pixeval:SettingsMainViewResources+OpenSettingsEntry.Description}}"
+                                Tag="{x:Static appManagement:AppInfo.SettingsFolder}"
+                                TrailingContent="{m3:Symbol OpenInNew}" />
+                            <m3:ListItem
+                                x:Name="ExportSettingsPlainTextCard"
+                                Click="ExportSettingsPlainText_OnClicked"
+                                Content="{I18N {x:Static pixeval:SettingsMainViewResources+ExportSettingsPlaintextEntry.Header}}"
+                                InteractionMode="Click"
+                                LeadingContent="{m3:Symbol Upload}"
+                                SupportingContent="{I18N {x:Static pixeval:SettingsMainViewResources+ExportSettingsPlaintextEntry.Description}}"
+                                TrailingContent="{m3:Symbol OpenInNew}" />
+                            <m3:ListItem
+                                x:Name="ImportSettingsPlaintextCard"
+                                Click="ImportSettingsPlaintext_OnClicked"
+                                Content="{I18N {x:Static pixeval:SettingsMainViewResources+ImportSettingsPlaintextEntry.Header}}"
+                                InteractionMode="Click"
+                                LeadingContent="{m3:Symbol Download}"
+                                SupportingContent="{I18N {x:Static pixeval:SettingsMainViewResources+ImportSettingsPlaintextEntry.Description}}"
+                                TrailingContent="{m3:Symbol OpenInNew}" />
+                        </StackPanel>
+                    </Expander>
+                    <Expander>
+                        <Expander.Header>
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="{I18N {x:Static pixeval:SettingsMainViewResources+DeleteHistoriesEntry.Header}}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Expander.Header>
+                        <StackPanel>
+                            <m3:ListItem
+                                x:Name="DeleteFileCacheCard"
+                                Click="DeleteFileCacheEntryButton_OnClicked"
+                                Content="{I18N {x:Static pixeval:SettingsMainViewResources+DeleteFileCacheEntry.Header}}"
+                                InteractionMode="Click"
+                                LeadingContent="{m3:Symbol History}"
+                                SupportingContent="{I18N {x:Static pixeval:SettingsMainViewResources+DeleteFileCacheEntry.Description}}"
+                                TrailingContent="{m3:Symbol ChevronRight}" />
+                            <m3:ListItem
+                                x:Name="DeleteSearchHistoriesCard"
+                                Click="DeleteSearchHistoriesButton_OnClicked"
+                                Content="{I18N {x:Static pixeval:SettingsMainViewResources+DeleteSearchHistoriesEntry.Header}}"
+                                InteractionMode="Click"
+                                LeadingContent="{m3:Symbol History}"
+                                SupportingContent="{I18N {x:Static pixeval:SettingsMainViewResources+DeleteSearchHistoriesEntry.Description}}"
+                                TrailingContent="{m3:Symbol ChevronRight}" />
+                            <m3:ListItem
+                                x:Name="DeleteBrowseHistoriesCard"
+                                Click="DeleteBrowseHistoriesButton_OnClicked"
+                                Content="{I18N {x:Static pixeval:SettingsMainViewResources+DeleteBrowseHistoriesEntry.Header}}"
+                                InteractionMode="Click"
+                                LeadingContent="{m3:Symbol History}"
+                                SupportingContent="{I18N {x:Static pixeval:SettingsMainViewResources+DeleteBrowseHistoriesEntry.Description}}"
+                                TrailingContent="{m3:Symbol ChevronRight}" />
+                            <m3:ListItem
+                                x:Name="DeleteDownloadHistoriesCard"
+                                Click="DeleteDownloadHistoriesButton_OnClicked"
+                                Content="{I18N {x:Static pixeval:SettingsMainViewResources+DeleteDownloadHistoriesEntry.Header}}"
+                                InteractionMode="Click"
+                                LeadingContent="{m3:Symbol History}"
+                                SupportingContent="{I18N {x:Static pixeval:SettingsMainViewResources+DeleteDownloadHistoriesEntry.Description}}"
+                                TrailingContent="{m3:Symbol ChevronRight}" />
+                        </StackPanel>
+                    </Expander>
+                    <m3:ListItem
+                        Click="{x:Static utilities:AvaloniaHelper.LaunchUriTagInWebBrowser}"
+                        Content="{I18N {x:Static pixeval:SettingsMainViewResources+RateEntry.Header}}"
+                        InteractionMode="Click"
+                        LeadingContent="{m3:Symbol Star}"
+                        SupportingContent="{I18N {x:Static pixeval:SettingsMainViewResources+RateEntry.Description}}"
+                        Tag="ms-windows-store://pdp/?ProductId=9P1RZL9Z8454"
+                        TrailingContent="{m3:Symbol OpenInNew}" />
+                    <m3:ListItem
+                        x:Name="SwitchAccountCard"
+                        Click="SwitchAccountButton_OnClicked"
+                        Content="{I18N {x:Static pixeval:SettingsMainViewResources+SwitchAccountEntry.Header}}"
+                        InteractionMode="Click"
+                        LeadingContent="{m3:Symbol SwitchAccount}"
+                        SupportingContent="{I18N {x:Static pixeval:SettingsMainViewResources+SwitchAccountEntry.Description}}"
+                        TrailingContent="{m3:Symbol ChevronRight}" />
+                    <m3:ListItem
+                        x:Name="ResetDefaultSettingsCard"
+                        Click="ResetDefaultSettings_OnClicked"
+                        Content="{I18N {x:Static pixeval:SettingsMainViewResources+ResetDefaultSettingsEntry.Header}}"
+                        InteractionMode="Click"
+                        LeadingContent="{m3:Symbol RestartAlt}"
+                        SupportingContent="{I18N {x:Static pixeval:SettingsMainViewResources+ResetDefaultSettingsEntry.Description}}"
+                        TrailingContent="{m3:Symbol RestartAlt}" />
+                </StackPanel>
+            </m3:OutlinedCard>
         </StackPanel>
     </ScrollViewer>
 </ContentPage>

@@ -116,6 +116,7 @@
   - [x] 导航 YAML 与下载宏编辑器的 M3E 表面、操作与引用列表。
   - [x] 关于与帮助页的内容分组、许可证、帮助章节与 MCP 工具说明。
   - [x] 扩展管理页的动作菜单、启用开关、优先级和卸载状态。
+  - [x] 设置首页的分组导航、更新、反馈、备份与维护操作。
 
 ### Phase 7：旧资源清零与收尾验收
 - [ ] 移除 `Themes/Colors.axaml`、`Themes/Brushes.axaml`、`Themes/MaterialResources.axaml`、`Themes/MaterialCompatibility.axaml`、`Themes/PixevalFluentTheme.cs` 及所有零引用的旧控件/图标包（如 `FluentIcons`、`TabView.Avalonia` 若已替换）。
