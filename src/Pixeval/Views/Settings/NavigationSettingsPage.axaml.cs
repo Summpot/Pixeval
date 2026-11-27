@@ -84,7 +84,7 @@ public sealed partial class NavigationSettingsPage : ContentPage
             $"""
 
                - folder: "${NavigationSettingsPageResources.DefaultFolderTitle}"
-                 icon: DocumentFolder
+                 icon: Folder
                  children:
                    - page: Home
 

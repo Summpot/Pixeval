@@ -1,92 +1,89 @@
-<controls:SettingsExpander
+<Expander
     x:Class="Pixeval.Views.Settings.DownloadMacroSettingsExpander"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:avalonia="using:AutoSettingsPage.Avalonia"
-    xmlns:controls="using:CommunityToolkit.Avalonia.Controls"
     xmlns:controls2="using:Pixeval.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:edit="using:AvaloniaEdit"
     xmlns:entries="using:Pixeval.Models.Settings.Entries"
-    xmlns:fluent="using:FluentIcons.Avalonia"
     xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:pixeval="using:Pixeval"
     xmlns:utilities="using:Pixeval.Utilities"
     x:DataType="{x:Type entries:DownloadMacroSettingsEntry}"
-    Description="{Binding Converter={x:Static avalonia:SettingsEntryHelper.DescriptionConverter}}"
-    Header="{Binding Header}"
+    Theme="{StaticResource {x:Type Expander}}"
     mc:Ignorable="d"
     d:DesignHeight="520"
     d:DesignWidth="900">
-    <controls:SettingsExpander.HeaderIcon>
-        <fluent:SymbolIcon Symbol="{Binding Icon}" />
-    </controls:SettingsExpander.HeaderIcon>
-    <controls:SettingsExpander.Items>
-        <controls:SettingsCard ContentAlignment="Left">
-            <StackPanel Spacing="6">
-                <StackPanel.Resources>
-                    <ItemsPanelTemplate x:Key="WrapPanelTemplate">
-                        <WrapPanel ItemSpacing="5" LineSpacing="5" />
-                    </ItemsPanelTemplate>
-                </StackPanel.Resources>
-                <StackPanel.DataTemplates>
-                    <DataTemplate x:DataType="{x:Type controls2:SymbolComboBoxItem}">
-                        <m3:AssistChip
-                            Click="{x:Static utilities:AvaloniaHelper.CopyTagToClipboard}"
-                            Content="{Binding Value}"
-                            Tag="{Binding Value}"
-                            ToolTip.Tip="{Binding Description}" />
-                    </DataTemplate>
-                </StackPanel.DataTemplates>
-                <ItemsControl ItemsPanel="{StaticResource WrapPanelTemplate}" ItemsSource="{x:Static entries:DownloadMacroSettingsEntry.AvailableTransducerMacros}" />
-                <TextBlock Text="{I18N {x:Static pixeval:SettingsMainViewResources.PredicateMacroHeader}}" TextWrapping="Wrap" />
-                <ItemsControl ItemsPanel="{StaticResource WrapPanelTemplate}" ItemsSource="{x:Static entries:DownloadMacroSettingsEntry.AvailablePredicateMacros}" />
-            </StackPanel>
-        </controls:SettingsCard>
-        <controls:SettingsCard HorizontalContentAlignment="Stretch" ContentAlignment="Vertical">
-            <StackPanel HorizontalAlignment="Stretch" Spacing="6">
-                <TextBlock
-                    Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
-                    Text="{I18N {x:Static pixeval:SettingsMainViewResources+DownloadPathMacroTextBox.PlaceholderText}}"
-                    TextWrapping="Wrap" />
-                <Border
-                    Padding="8,6"
-                    Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerLowest}}"
-                    BorderBrush="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OutlineVariant}}"
-                    BorderThickness="1"
-                    CornerRadius="{StaticResource ControlCornerRadius}">
-                    <edit:TextEditor
-                        x:Name="DownloadPathMacroTextBox"
-                        MinHeight="44"
-                        AutomationProperties.Name="{Binding Header}"
-                        Background="Transparent"
-                        BorderThickness="0"
-                        FontSize="14"
-                        HorizontalScrollBarVisibility="Hidden"
-                        ShowLineNumbers="False"
-                        TextChanged="DownloadPathMacroTextBox_OnTextChanged"
-                        VerticalScrollBarVisibility="Auto" />
-                </Border>
-                <TextBlock TextWrapping="Wrap">
-                    <Run Text="{I18N {x:Static pixeval:SettingsMainViewResources+SinglePathBlock.Text}}" />
-                    <Run x:Name="SinglePathBlock" />
-                    <LineBreak />
-                    <Run Text="{I18N {x:Static pixeval:SettingsMainViewResources+AnimatedPathBlock.Text}}" />
-                    <Run x:Name="AnimatedPathBlock" />
-                    <LineBreak />
-                    <Run Text="{I18N {x:Static pixeval:SettingsMainViewResources+SetPathBlock.Text}}" />
-                    <Run x:Name="SetPathBlock" />
-                    <LineBreak />
-                    <Run Text="{I18N {x:Static pixeval:SettingsMainViewResources+NovelPathBlock.Text}}" />
-                    <Run x:Name="NovelPathBlock" />
-                    <LineBreak />
-                </TextBlock>
-                <controls2:StatusCard
-                    x:Name="DownloadMacroInvalidInfoBar"
-                    IsVisible="False"
-                    Severity="Error" />
-            </StackPanel>
-        </controls:SettingsCard>
-    </controls:SettingsExpander.Items>
-</controls:SettingsExpander>
+    <Expander.Header>
+        <StackPanel Spacing="2">
+            <TextBlock Text="{Binding Header}" TextWrapping="Wrap" />
+            <TextBlock
+                m3:MaterialText.Style="{m3:Typography BodyMedium}"
+                Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
+                Text="{Binding Description}"
+                TextWrapping="Wrap" />
+        </StackPanel>
+    </Expander.Header>
+    <StackPanel Margin="0,0,0,12" Spacing="12">
+        <StackPanel Spacing="6">
+            <StackPanel.Resources>
+                <ItemsPanelTemplate x:Key="WrapPanelTemplate">
+                    <WrapPanel ItemSpacing="5" LineSpacing="5" />
+                </ItemsPanelTemplate>
+            </StackPanel.Resources>
+            <StackPanel.DataTemplates>
+                <DataTemplate x:DataType="{x:Type controls2:SymbolComboBoxItem}">
+                    <m3:AssistChip
+                        Click="{x:Static utilities:AvaloniaHelper.CopyTagToClipboard}"
+                        Content="{Binding Value}"
+                        Tag="{Binding Value}"
+                        ToolTip.Tip="{Binding Description}" />
+                </DataTemplate>
+            </StackPanel.DataTemplates>
+            <ItemsControl ItemsPanel="{StaticResource WrapPanelTemplate}" ItemsSource="{x:Static entries:DownloadMacroSettingsEntry.AvailableTransducerMacros}" />
+            <TextBlock Text="{I18N {x:Static pixeval:SettingsMainViewResources.PredicateMacroHeader}}" TextWrapping="Wrap" />
+            <ItemsControl ItemsPanel="{StaticResource WrapPanelTemplate}" ItemsSource="{x:Static entries:DownloadMacroSettingsEntry.AvailablePredicateMacros}" />
+        </StackPanel>
+        <StackPanel HorizontalAlignment="Stretch" Spacing="6">
+            <TextBlock
+                Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
+                Text="{I18N {x:Static pixeval:SettingsMainViewResources+DownloadPathMacroTextBox.PlaceholderText}}"
+                TextWrapping="Wrap" />
+            <m3:OutlinedCard
+                Padding="8,6"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Stretch">
+                <edit:TextEditor
+                    x:Name="DownloadPathMacroTextBox"
+                    MinHeight="44"
+                    AutomationProperties.Name="{Binding Header}"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    FontSize="14"
+                    HorizontalScrollBarVisibility="Hidden"
+                    ShowLineNumbers="False"
+                    TextChanged="DownloadPathMacroTextBox_OnTextChanged"
+                    VerticalScrollBarVisibility="Auto" />
+            </m3:OutlinedCard>
+            <TextBlock TextWrapping="Wrap">
+                <Run Text="{I18N {x:Static pixeval:SettingsMainViewResources+SinglePathBlock.Text}}" />
+                <Run x:Name="SinglePathBlock" />
+                <LineBreak />
+                <Run Text="{I18N {x:Static pixeval:SettingsMainViewResources+AnimatedPathBlock.Text}}" />
+                <Run x:Name="AnimatedPathBlock" />
+                <LineBreak />
+                <Run Text="{I18N {x:Static pixeval:SettingsMainViewResources+SetPathBlock.Text}}" />
+                <Run x:Name="SetPathBlock" />
+                <LineBreak />
+                <Run Text="{I18N {x:Static pixeval:SettingsMainViewResources+NovelPathBlock.Text}}" />
+                <Run x:Name="NovelPathBlock" />
+                <LineBreak />
+            </TextBlock>
+            <controls2:StatusCard
+                x:Name="DownloadMacroInvalidInfoBar"
+                IsVisible="False"
+                Severity="Error" />
+        </StackPanel>
+    </StackPanel>
+</Expander>

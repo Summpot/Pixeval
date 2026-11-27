@@ -113,6 +113,7 @@
 - [x] **登录页**：M3E 居中 `Card` + `SecureTextField` + 已保存账号 `ListItem` + WebView OAuth 弹窗。
 - [x] **下载与订阅**：`ListItem` + 线性/波浪 `ProgressIndicator` + `FilterChip` 状态筛选 + `FloatingToolbar` 批量操作。
 - [ ] **设置、扩展、关于与帮助**：以 `ListItem`、`GroupBox`、`Expander`、`Switch`、`SegmentedButton` 统一设置页面视觉（与 `AutoSettingsPage` 整合或改用 M3E 模板），重构扩展管理、关于/帮助页；YAML 导航与下载宏编辑器保留 `AvaloniaEdit` 并套用 M3E 边框与表面。
+  - [x] 导航 YAML 与下载宏编辑器的 M3E 表面、操作与引用列表。
 
 ### Phase 7：旧资源清零与收尾验收
 - [ ] 移除 `Themes/Colors.axaml`、`Themes/Brushes.axaml`、`Themes/MaterialResources.axaml`、`Themes/MaterialCompatibility.axaml`、`Themes/PixevalFluentTheme.cs` 及所有零引用的旧控件/图标包（如 `FluentIcons`、`TabView.Avalonia` 若已替换）。
