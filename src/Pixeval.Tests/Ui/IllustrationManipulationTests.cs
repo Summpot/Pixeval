@@ -171,9 +171,15 @@ public sealed class IllustrationManipulationTests
                 var visible = new Rect(viewer.TranslatePoint(default, window)!.Value, viewer.Bounds.Size)
                     .Intersect(new Rect(wrapper.TranslatePoint(default, window)!.Value, wrapper.Bounds.Size));
                 Require(visible.Width > 20 && visible.Height > 20, "The current image has a visible target for its menu");
-                window.MouseMove(visible.Center);
-                window.MouseDown(visible.Center, MouseButton.Right);
-                window.MouseUp(visible.Center, MouseButton.Right);
+                // At narrow widths the floating information pane can cover the image center.
+                var targets = new[] { visible.Center, new Point(visible.Center.X, visible.Bottom - 12),
+                    new Point(visible.Right - 12, visible.Center.Y), new Point(visible.Left + 12, visible.Center.Y) };
+                var target = targets.Where(point => window.InputHitTest(point) is Visual hit && (hit == viewer || viewer.IsVisualAncestorOf(hit)))
+                    .Select(point => (Point?) point).FirstOrDefault()
+                    ?? throw new InvalidOperationException("No exposed part of the current image receives pointer input");
+                window.MouseMove(target);
+                window.MouseDown(target, MouseButton.Right);
+                window.MouseUp(target, MouseButton.Right);
                 await RenderAsync(window);
                 var item = viewer.ContextMenu!.Items.OfType<MenuItem>().Single(item => item.Header?.ToString() == I18NManager.GetResource(resource));
                 Require(viewer.ContextMenu.IsOpen && item.IsEffectivelyEnabled && item.Focus(NavigationMethod.Tab),

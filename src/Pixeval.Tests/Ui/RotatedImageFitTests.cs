@@ -65,11 +65,15 @@ public sealed class RotatedImageFitTests
             var viewer = page.GetVisualDescendants().OfType<SingleImageViewer>().Single(control => ReferenceEquals(control.DataContext, image));
             var bar = page.FindControl<CommandBar>("ZoomPane")!;
             var scroll = viewer.ViewerScrollView!;
-            var expected = Math.Min(scroll.Viewport.Width / height, scroll.Viewport.Height / width);
+            double ExpectedFit() => Math.Min(scroll.Viewport.Width / height, scroll.Viewport.Height / width);
+            bool HasFitted() => Math.Abs(scroll.ZoomFactor - ExpectedFit()) < 0.001
+                && Math.Abs(image.ZoomFactor - ExpectedFit()) < 0.001 && viewer.ImageViewer!.Opacity == 1;
             if (retainedRotation)
             {
-                Require(Math.Abs(scroll.ZoomFactor - expected) < 0.001 && Math.Abs(image.ZoomFactor - expected) < 0.001,
-                    "Initial attachment fits the model's retained rotation without a command");
+                var deadline = DateTime.UtcNow.AddSeconds(5);
+                while (!HasFitted() && DateTime.UtcNow < deadline)
+                    await RenderAsync(window);
+                Require(HasFitted(), $"Initial rotated fit uses the measured viewport {scroll.Viewport}, zoom={scroll.ZoomFactor}/{image.ZoomFactor}, expected={ExpectedFit()}");
                 CheckCorners("initial-rotated-fit");
             }
             else await ActionAsync(clockwise ? EntryViewerPageResources.RotateClockwise : EntryViewerPageResources.RotateCounterclockwise);
@@ -78,6 +82,7 @@ public sealed class RotatedImageFitTests
             await HideOverflowAsync();
             await RenderAsync(window);
             Save(window, directory, "rotated-fit");
+            var expected = ExpectedFit();
             report.Add($"source={width}x{height}; angle={image.RotationDegree}; viewport={scroll.Viewport}; zoom={scroll.ZoomFactor}; expected={expected}");
             Require(Math.Abs(scroll.ZoomFactor - expected) < 0.001 && Math.Abs(image.ZoomFactor - expected) < 0.001,
                 "Fit uses the rotated width/height in both the actual viewport and the displayed percentage: " + report[^1]);

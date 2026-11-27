@@ -36,12 +36,13 @@ namespace Pixeval.Tests;
 public sealed class ImageViewerRenderingTest
 {
     [TestMethod]
-    [DataRow(false, false, false)]
-    [DataRow(true, false, false)]
-    [DataRow(true, true, false)]
-    [DataRow(true, false, true)]
+    [DataRow(false, false, false, false)]
+    [DataRow(true, false, false, false)]
+    [DataRow(true, true, false, false)]
+    [DataRow(true, true, false, true)]
+    [DataRow(true, false, true, false)]
     public async Task ViewerFitsPagesAndPreservesSizeAcrossSourceUpdates(
-        bool sourceReadyBeforeAttachment, bool replaceDuringFit, bool detachDuringReplacement)
+        bool sourceReadyBeforeAttachment, bool replaceDuringFit, bool detachDuringReplacement, bool changeAspectRatio)
     {
         await using var session = HeadlessUnitTestSession.StartNew(typeof(ViewerTestApplication));
         _ = await session.Dispatch<bool>(async () =>
@@ -77,7 +78,8 @@ public sealed class ImageViewerRenderingTest
                     window.Content = viewer;
                     viewer.Measure(new(800, 600));
                     var displayedSize = size;
-                    using var earlyReplacement = CreateSource(size * SingleImageViewer.GetPixelScale(new(800, 600), size));
+                    using var earlyReplacement = CreateSource(changeAspectRatio ? new(300, 600)
+                        : size * SingleImageViewer.GetPixelScale(new(800, 600), size));
                     var replacedDuringFit = false;
                     // Retarget to 100% while the first fit is still in flight. Equality alone must not finish the new target.
                     if (replaceDuringFit)

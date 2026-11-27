@@ -15,6 +15,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Input.Raw;
 using Avalonia.Layout;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
@@ -70,6 +71,8 @@ public sealed class IllustrationRapidPageTests
         };
         var model = new IllustrationViewerPageViewModel(new IllustrationItemViewModel(work), false);
         var page = new IllustrationViewerPage(model);
+        IInputRoot? pageInputRoot = null;
+        page.AttachedToVisualTree += (_, args) => pageInputRoot = args.PresentationSource as IInputRoot;
         var host = new PageTestHost { Content = page };
         var window = new Window
         {
@@ -98,17 +101,26 @@ public sealed class IllustrationRapidPageTests
                     interruptedTransitions++;
             };
             Require(slider.Focus(NavigationMethod.Tab), "The production page selector owns the rapid page keys");
+            // The headless KeyPress/KeyRelease helpers can drain ten render ticks before
+            // and after each event. Dispatch the burst through the window input pipeline
+            // so an incoming key can interrupt a real slide before those frames drain.
+            var input = window.PlatformImpl?.Input ?? throw new InvalidOperationException("Missing window input pipeline");
+            var keyboard = AvaloniaLocator.Current.GetRequiredService<IKeyboardDevice>();
+            var root = pageInputRoot ?? throw new InvalidOperationException("The reader has no window input root");
+            void PageKey(Key key, PhysicalKey physicalKey)
+            {
+                input(new RawKeyEventArgs(keyboard, (ulong) Environment.TickCount64, root, RawKeyEventType.KeyDown, key, RawInputModifiers.None, physicalKey, null, KeyDeviceType.Keyboard));
+                input(new RawKeyEventArgs(keyboard, (ulong) Environment.TickCount64, root, RawKeyEventType.KeyUp, key, RawInputModifiers.None, physicalKey, null, KeyDeviceType.Keyboard));
+                window.UpdateLayout();
+            }
             var burst = Stopwatch.StartNew();
-            Press(window, Key.Right, PhysicalKey.ArrowRight);
+            PageKey(Key.Right, PhysicalKey.ArrowRight);
             Require(model.CurrentPageIndex == 1, "The first key selects page two exactly once");
-            window.UpdateLayout();
-            Press(window, Key.Right, PhysicalKey.ArrowRight);
+            PageKey(Key.Right, PhysicalKey.ArrowRight);
             Require(model.CurrentPageIndex == 2, "The second key selects page three without waiting for its image or the slide");
-            window.UpdateLayout();
-            Press(window, Key.Home, PhysicalKey.Home);
+            PageKey(Key.Home, PhysicalKey.Home);
             Require(model.CurrentPageIndex == 0, "Home interrupts the previous page selection");
-            window.UpdateLayout();
-            Press(window, Key.End, PhysicalKey.End);
+            PageKey(Key.End, PhysicalKey.End);
             Require(model.CurrentPageIndex == 2 && slider.SelectedIndex == 2, "End leaves the final page selected after the burst");
             var burstMilliseconds = burst.Elapsed.TotalMilliseconds;
             await UntilAsync(() => interruptedTransitions > 0);

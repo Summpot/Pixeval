@@ -142,7 +142,7 @@ public partial class SingleImageViewer : UserControl
     private void ImageViewerOnSourceSizeChanged(object? sender, SourceSizeChangedEventArgs e)
     {
         NotifyCommandCanExecuteChanged();
-        if ((InitialFitApplied || _pendingView is not null) && ViewerScrollView is { } scrollView
+        if (InitialFitApplied && ViewerScrollView is { } scrollView
             && e.OldSize is { Width: > 0, Height: > 0 }
             && e.NewSize is { Width: > 0, Height: > 0 })
         {
@@ -153,13 +153,10 @@ public partial class SingleImageViewer : UserControl
                     GetViewportAnchor(GetDisplaySize(e.OldSize), scrollView.Viewport, scrollView.Offset, scrollView.ZoomFactor),
                     GetReplacementZoomFactor(scrollView.ZoomFactor, e.OldSize, e.NewSize));
         }
-        else
+        else if (e.NewSize is not { Width: > 0, Height: > 0 })
         {
-            if (e.NewSize is not { Width: > 0, Height: > 0 })
-            {
-                _pendingView = null;
-                InitialFitApplied = false;
-            }
+            _pendingView = null;
+            InitialFitApplied = false;
         }
 
         QueueViewUpdate();
@@ -264,8 +261,21 @@ public partial class SingleImageViewer : UserControl
 
     private void ViewerScrollViewOnPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        if (e.Property == ScrollView.ZoomFactorProperty && _pendingView is null && InitialFitApplied)
+        if (_pendingView is not null || !InitialFitApplied)
+            return;
+        if (e.Property == ScrollView.ZoomFactorProperty)
             PublishZoomFactor();
+        else if (e.Property == ScrollView.ViewportProperty && sender is ScrollView scrollView
+            && scrollView.State != ScrollingInteractionState.Interaction
+            && e.GetOldValue<Size>() is { Width: > 0, Height: > 0 } previous
+            && e.GetNewValue<Size>() is { Width: > 0, Height: > 0 } viewport
+            && ImageViewer?.Source is { IsInitialized: true, Size: { Width: > 0, Height: > 0 } size }
+            && Math.Abs(scrollView.ZoomFactor - GetFitZoomFactor(previous, size)) < 0.000001)
+        {
+            // Scrollbar layout can change the viewport just after the first zoom completes.
+            _pendingView = new(size, new(0.5, 0.5), GetFitZoomFactor(viewport, size));
+            QueueViewUpdate();
+        }
     }
 
     private void ViewerScrollViewOnZoomStarting(object? sender, ScrollingZoomStartingEventArgs e)
@@ -304,8 +314,13 @@ public partial class SingleImageViewer : UserControl
             })
             return;
 
-        if (!InitialFitApplied && _pendingView is null)
-            _pendingView = new(size, new(0.5, 0.5), GetFitZoomFactor(viewport, size));
+        if (!InitialFitApplied)
+        {
+            // A different aspect ratio or viewport can arrive while the first compositor zoom is in flight.
+            var fit = GetFitZoomFactor(viewport, size);
+            if (_pendingView is not { } first || first.Size != size || first.ZoomFactor != fit)
+                _pendingView = new(size, new(0.5, 0.5), fit, _pendingView?.Animated ?? false);
+        }
         if (_pendingView is not { } pending || pending.Size != size || _zoomOperation is not null)
             return;
 
