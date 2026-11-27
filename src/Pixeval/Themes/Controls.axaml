@@ -27,16 +27,6 @@
     <x:Double x:Key="SettingStackPanelSpacing">8</x:Double>
 
     <ControlTheme
-        x:Key="UserInfoExpanderTheme"
-        BasedOn="{StaticResource {x:Type Expander}}"
-        TargetType="{x:Type Expander}">
-        <!--  Keep the profile header readable independently of the cover image.  -->
-        <Style Selector="^ /template/ ToggleButton#ExpanderHeader">
-            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
-        </Style>
-    </ControlTheme>
-
-    <ControlTheme
         x:Key="{x:Type CommandBar}"
         BasedOn="{StaticResource {x:Type CommandBar}}"
         TargetType="{x:Type CommandBar}">
@@ -142,7 +132,7 @@
                         MinHeight="{TemplateBinding EffectiveBarHeight}"
                         VerticalAlignment="Top"
                         Background="{TemplateBinding Background}"
-                        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                        BorderBrush="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OutlineVariant}}"
                         BorderThickness="0,0,0,1">
 
                         <!--  导航栏内部布局  -->
@@ -298,7 +288,7 @@
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurface}}" />
         <Setter Property="Padding" Value="0" />
 
         <Style Selector="^:pointerover /template/ ContentPresenter#PART_ContentPresenter">
@@ -339,7 +329,7 @@
         x:Key="InlineHyperlinkTheme"
         BasedOn="{StaticResource TransparentButtonStyle}"
         TargetType="{x:Type HyperlinkButton}">
-        <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+        <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.Primary}}" />
         <Setter Property="m3:MaterialText.Style" Value="{m3:Typography BodyMedium}" />
         <Setter Property="TextBlock.TextDecorations">
             <TextDecorationCollection>
@@ -354,7 +344,7 @@
         TargetType="{x:Type ToggleButton}">
         <Style Selector="^:checked /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+            <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.Primary}}" />
         </Style>
         <Style Selector="^:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="Transparent" />

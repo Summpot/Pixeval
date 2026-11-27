@@ -9,11 +9,11 @@
     <Style Selector=".Markdown_Avalonia_MarkdownViewer ctxt|CTextBlock">
         <Setter Property="LineSpacing" Value="3" />
         <Setter Property="Margin" Value="0,5" />
-        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurface}}" />
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer TextBlock">
-        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurface}}" />
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer ctxt|CTextBlock.Paragraph">
@@ -51,36 +51,36 @@
         <Setter Property="Margin" Value="0,10,0,4" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}" />
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer ctxt|CTextBlock.Heading6">
         <Setter Property="Margin" Value="0,10,0,4" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}" />
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer ctxt|CHyperlink">
-        <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorSecondaryBrush}" />
+        <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.Primary}}" />
         <Setter Property="IsUnderline" Value="False" />
         <Setter Property="HoverForeground" Value="{x:Null}" />
         <Setter Property="HoverBackground" Value="{x:Null}" />
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer ctxt|CHyperlink:pointerover">
-        <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+        <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.Primary}}" />
         <Setter Property="IsUnderline" Value="True" />
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer ctxt|CHyperlink:pressed">
-        <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorTertiaryBrush}" />
+        <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.Tertiary}}" />
         <Setter Property="IsUnderline" Value="True" />
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer ctxt|CCode">
         <Setter Property="MonospaceFontFamily" Value="{DynamicResource PixevalMonospaceFontFamily}" />
-        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurface}}" />
         <Setter Property="Background" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerHighest}}" />
         <Setter Property="Padding" Value="3,1" />
         <Setter Property="CornerRadius" Value="4" />
@@ -91,7 +91,7 @@
         <Setter Property="Padding" Value="12,10" />
         <Setter Property="CornerRadius" Value="12" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+        <Setter Property="BorderBrush" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OutlineVariant}}" />
         <Setter Property="Background" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerLow}}" />
     </Style>
 
@@ -105,9 +105,9 @@
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-        <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+        <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}" />
+        <Setter Property="Background" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainer}}" />
+        <Setter Property="BorderBrush" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OutlineVariant}}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="4" />
     </Style>
@@ -116,7 +116,7 @@
         <Setter Property="FontFamily" Value="{DynamicResource PixevalMonospaceFontFamily}" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="LineHeight" Value="20" />
-        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurface}}" />
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer ctxt|CTextBlock.CodeBlock">
@@ -125,19 +125,19 @@
         <Setter Property="LineHeight" Value="20" />
         <Setter Property="LineSpacing" Value="0" />
         <Setter Property="Margin" Value="0" />
-        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurface}}" />
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer Border.Blockquote">
         <Setter Property="Margin" Value="0,8" />
         <Setter Property="Padding" Value="12,2,0,2" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ControlStrongStrokeColorDefaultBrush}" />
+        <Setter Property="BorderBrush" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.Outline}}" />
         <Setter Property="BorderThickness" Value="4,0,0,0" />
         <Setter Property="Background" Value="Transparent" />
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer Border.Blockquote ctxt|CTextBlock">
-        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}" />
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer StackPanel.Blockquote">
@@ -150,13 +150,13 @@
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer ctxt|CTextBlock.ListMarker">
         <Setter Property="Margin" Value="0,5,6,5" />
-        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}" />
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer Border.Table">
         <Setter Property="Margin" Value="0,10" />
         <Setter Property="BorderThickness" Value="0,0,1,1" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+        <Setter Property="BorderBrush" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OutlineVariant}}" />
         <Setter Property="CornerRadius" Value="6" />
         <Setter Property="ClipToBounds" Value="True" />
     </Style>
@@ -173,11 +173,11 @@
         <Setter Property="Margin" Value="0" />
         <Setter Property="Padding" Value="10,6" />
         <Setter Property="BorderThickness" Value="1,1,0,0" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+        <Setter Property="BorderBrush" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OutlineVariant}}" />
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer Border.TableHeader">
-        <Setter Property="Background" Value="{DynamicResource LayerOnMicaBaseAltFillColorSecondaryBrush}" />
+        <Setter Property="Background" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerHigh}}" />
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer Border.TableHeader ctxt|CTextBlock">
@@ -185,7 +185,7 @@
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer Border.EvenTableRow">
-        <Setter Property="Background" Value="{DynamicResource LayerFillColorAltBrush}" />
+        <Setter Property="Background" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.Surface}}" />
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer Border.MarkdownAlert">
@@ -196,33 +196,33 @@
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer Border.MarkdownAlertNote">
-        <Setter Property="BorderBrush" Value="{DynamicResource SystemFillColorAttentionBrush}" />
-        <Setter Property="Background" Value="{DynamicResource SystemFillColorAttentionBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnPrimaryContainer}}" />
+        <Setter Property="Background" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.PrimaryContainer}}" />
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer Border.MarkdownAlertInfo">
-        <Setter Property="BorderBrush" Value="{DynamicResource SystemFillColorAttentionBrush}" />
-        <Setter Property="Background" Value="{DynamicResource SystemFillColorAttentionBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnPrimaryContainer}}" />
+        <Setter Property="Background" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.PrimaryContainer}}" />
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer Border.MarkdownAlertTip">
-        <Setter Property="BorderBrush" Value="{DynamicResource SystemFillColorSuccessBrush}" />
-        <Setter Property="Background" Value="{DynamicResource SystemFillColorSuccessBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSecondaryContainer}}" />
+        <Setter Property="Background" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SecondaryContainer}}" />
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer Border.MarkdownAlertImportant">
-        <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-        <Setter Property="Background" Value="{DynamicResource SystemFillColorAttentionBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.Primary}}" />
+        <Setter Property="Background" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.PrimaryContainer}}" />
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer Border.MarkdownAlertWarning">
-        <Setter Property="BorderBrush" Value="{DynamicResource SystemFillColorCautionBrush}" />
-        <Setter Property="Background" Value="{DynamicResource SystemFillColorCautionBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnTertiaryContainer}}" />
+        <Setter Property="Background" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.TertiaryContainer}}" />
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer Border.MarkdownAlertCaution">
-        <Setter Property="BorderBrush" Value="{DynamicResource SystemFillColorCriticalBrush}" />
-        <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnErrorContainer}}" />
+        <Setter Property="Background" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.ErrorContainer}}" />
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer ctxt|CTextBlock.MarkdownAlertTitle">
@@ -232,27 +232,27 @@
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer ctxt|CTextBlock.MarkdownAlertTitleNote">
-        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorAttentionBrush}" />
+        <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnPrimaryContainer}}" />
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer ctxt|CTextBlock.MarkdownAlertTitleInfo">
-        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorAttentionBrush}" />
+        <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnPrimaryContainer}}" />
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer ctxt|CTextBlock.MarkdownAlertTitleTip">
-        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+        <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSecondaryContainer}}" />
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer ctxt|CTextBlock.MarkdownAlertTitleImportant">
-        <Setter Property="Foreground" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+        <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.Primary}}" />
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer ctxt|CTextBlock.MarkdownAlertTitleWarning">
-        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+        <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnTertiaryContainer}}" />
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer ctxt|CTextBlock.MarkdownAlertTitleCaution">
-        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+        <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnErrorContainer}}" />
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer Border.MarkdownAnchor">

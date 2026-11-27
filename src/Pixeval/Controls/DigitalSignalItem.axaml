@@ -1,11 +1,12 @@
 <ResourceDictionary
     xmlns="https://github.com/avaloniaui"
+    xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Pixeval.Controls">
 
     <Design.PreviewWith>
         <StackPanel Width="400" Spacing="10">
-            <StackPanel Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
+            <StackPanel Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.Surface}}">
                 <controls:DigitalSignalItem />
             </StackPanel>
         </StackPanel>
@@ -20,7 +21,7 @@
                         Height="7"
                         Fill="{TemplateBinding Fill}" />
                     <TextBlock
-                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
                         Text="{TemplateBinding Text}"
                         Theme="{StaticResource CaptionTextBlockStyle}" />
                 </DockPanel>

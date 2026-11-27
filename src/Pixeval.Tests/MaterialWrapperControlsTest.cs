@@ -23,6 +23,7 @@ using CommunityToolkit.Avalonia.Controls;
 using FluentIcons.Common;
 using Material3Expressive.Components;
 using Material3Expressive.Foundation.Rendering;
+using Material3Expressive.Tokens;
 using MaterialSymbols;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Pixeval.Controls;
@@ -201,61 +202,10 @@ public sealed class MaterialWrapperControlsTest
             {
                 window.Show();
                 Render(window);
-                Assert.AreEqual(ResourceColor(page, "TextFillColorPrimaryBrush"), ColorOf(page.Foreground));
+                Assert.IsTrue(page.TryFindResource(MaterialTokens.Sys.Color.OnSurface, page.ActualThemeVariant, out var foreground));
+                Assert.AreEqual(foreground, ColorOf(page.Foreground));
                 Assert.AreEqual(100, page.Bounds.Width);
 
-            }
-            finally
-            {
-                window.Close();
-            }
-        }, CancellationToken.None);
-    }
-
-    [TestMethod]
-    [DataRow(false)]
-    [DataRow(true)]
-    public async Task ProfileHeaderAndTypographyUseMaterialSurfacesAndLineHeights(bool dark)
-    {
-        await using var session = HeadlessUnitTestSession.StartNew(typeof(MaterialThemeIntegrationTest.MaterialTestApplication));
-        await session.Dispatch(() =>
-        {
-            Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
-            var window = new Window { Width = 500, Height = 500 };
-            var title = new TextBlock { Text = "用户名 / Navigation", Theme = (ControlTheme) window.FindResource("TitleTextBlockStyle")! };
-            var subtitle = new TextBlock { Text = "用户名", Theme = (ControlTheme) window.FindResource("SubtitleTextBlockStyle")! };
-            var expander = new Expander
-            {
-                Header = title,
-                Content = subtitle,
-                ExpandDirection = ExpandDirection.Up,
-                Background = Brushes.Magenta,
-                Theme = (ControlTheme) window.FindResource("UserInfoExpanderTheme")!
-            };
-            var navigation = new NavigationPage { Height = 100 };
-            window.Content = new StackPanel { Children = { expander, navigation } };
-            try
-            {
-                window.Show();
-                Render(window);
-                var header = expander.GetVisualDescendants().OfType<ToggleButton>().Single(button => button.Name is "ExpanderHeader");
-                Assert.AreEqual(ResourceColor(expander, "CardBackgroundFillColorDefaultBrush"), ColorOf(header.Background));
-                Assert.AreEqual(255, ColorOf(header.Background).A);
-                Assert.AreEqual(22, title.FontSize);
-                Assert.AreEqual(28, title.LineHeight);
-                Assert.IsTrue(title.Bounds.Height >= title.LineHeight);
-                var navigationHeader = navigation.GetVisualDescendants().OfType<ContentPresenter>().Single(presenter => presenter.Name is "PART_Header");
-                Assert.AreEqual(22, navigationHeader.FontSize);
-                Assert.AreEqual(28, navigationHeader.GetValue(TextBlock.LineHeightProperty));
-                expander.IsExpanded = true;
-                Render(window);
-                Assert.IsTrue(header.IsChecked);
-                Assert.AreEqual(16, subtitle.FontSize);
-                Assert.AreEqual(24, subtitle.LineHeight);
-                Application.Current.RequestedThemeVariant = dark ? ThemeVariant.Light : ThemeVariant.Dark;
-                Render(window);
-                Assert.AreEqual(ResourceColor(expander, "CardBackgroundFillColorDefaultBrush"), ColorOf(header.Background));
-                Assert.AreEqual(ResourceColor(expander, "AccentFillColorDefaultBrush"), ResourceColor(expander, "SystemFillColorAttentionBrush"));
             }
             finally
             {
@@ -291,12 +241,6 @@ public sealed class MaterialWrapperControlsTest
                 window.Close();
             }
         }, CancellationToken.None);
-    }
-
-    private static Color ResourceColor(Control control, string key)
-    {
-        Assert.IsTrue(control.TryFindResource(key, control.ActualThemeVariant, out var resource));
-        return ColorOf(Assert.IsInstanceOfType<IBrush>(resource));
     }
 
     private static Color ColorOf(IBrush? brush) => Assert.IsInstanceOfType<ISolidColorBrush>(brush).Color;

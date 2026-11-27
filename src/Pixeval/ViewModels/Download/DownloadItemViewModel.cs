@@ -86,13 +86,6 @@ public sealed class DownloadItemViewModel : ThumbnailEntryViewModel<IArtworkInfo
 
     public bool IsCancelItemEnabled => !DownloadTask.IsProcessing && CurrentState is DownloadState.Running or DownloadState.Queued or DownloadState.Paused;
 
-    public string StateBrushKey => CurrentState switch
-    {
-        DownloadState.Paused => "SystemFillColorCautionBrush",
-        DownloadState.Cancelled => "SystemFillColorNeutralBrush",
-        _ => "SystemFillColorAttentionBrush",
-    };
-
     public void ExecutePrimaryAction()
     {
         switch (ActionButtonSymbol)
@@ -151,7 +144,6 @@ public sealed class DownloadItemViewModel : ThumbnailEntryViewModel<IArtworkInfo
             OnPropertyChanged(nameof(IsError));
             OnPropertyChanged(nameof(IsPaused));
             OnPropertyChanged(nameof(ShowGroupStats));
-            OnPropertyChanged(nameof(StateBrushKey));
             OnPropertyChanged(nameof(ActionButtonSymbol));
             OnPropertyChanged(nameof(ActionButtonContent));
         }

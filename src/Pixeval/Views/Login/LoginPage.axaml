@@ -38,7 +38,7 @@
                         Height="29"
                         HorizontalAlignment="Left"
                         Data="{markup1:SvgPath {x:Static pixeval:SvgResources.Pixiv}}"
-                        Foreground="{DynamicResource PixivLogo}" />
+                        Foreground="#0096FA" />
                     <TextBlock
                         VerticalAlignment="Center"
                         m3:MaterialText.Style="{m3:Typography HeadlineSmall}"

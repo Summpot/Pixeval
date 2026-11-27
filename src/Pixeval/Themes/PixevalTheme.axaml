@@ -1,7 +1,6 @@
 <Styles
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:autoSettingsPage="using:AutoSettingsPage.Avalonia"
     xmlns:edit="using:AvaloniaEdit"
     xmlns:local="using:Pixeval.Themes"
     xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
@@ -11,7 +10,6 @@
 
     <!--  Fluent supplies controls that Material has not implemented yet.  -->
     <local:PixevalFluentTheme />
-    <autoSettingsPage:AutoSettingsPageTheme />
     <StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml" />
     <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
     <smoothScroll:ScrollViewDefaultTheme />
@@ -38,12 +36,9 @@
             <FontFamily x:Key="{x:Static m3:MaterialTokens+Ref+Typeface.Plain}">$Default</FontFamily>
             <FontFamily x:Key="PixevalMonospaceFontFamily">Cascadia Code,Cascadia Mono,SF Mono,Menlo,Monaco,Consolas,Liberation Mono,DejaVu Sans Mono,monospace</FontFamily>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceInclude Source="/Themes/Colors.axaml" />
-                <ResourceInclude Source="/Themes/Brushes.axaml" />
                 <m3:MaterialResource>
                     <m3:ColorScheme Seed="{DynamicResource SystemAccentColor}" />
                 </m3:MaterialResource>
-                <ResourceInclude Source="/Themes/MaterialResources.axaml" />
                 <MergeResourceInclude Source="/Themes/Controls.axaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>

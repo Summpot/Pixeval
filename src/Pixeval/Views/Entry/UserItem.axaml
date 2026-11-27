@@ -53,10 +53,10 @@
                     VerticalAlignment="Center"
                     Content="{markup:SymbolIcon Symbol=Guest,
                                                 FontSize=12}"
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}" />
                 <TextBlock
                     VerticalAlignment="Center"
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                    Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
                     Text="{Binding UserId}"
                     m3:MaterialText.Style="{m3:Typography LabelMedium}" />
                 <m3:Badge

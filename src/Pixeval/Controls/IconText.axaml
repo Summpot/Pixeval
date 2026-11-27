@@ -5,10 +5,10 @@
     xmlns:local="using:Pixeval.Controls">
 
     <Design.PreviewWith>
-        <StackPanel Background="{DynamicResource SolidBackgroundFillColorBaseBrush}" Spacing="5">
+        <StackPanel Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.Surface}}" Spacing="5">
             <local:IconText Symbol="Accessibility" Text="123" />
             <local:IconText
-                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
                 IconSize="{StaticResource SmallIconFontSize}"
                 Symbol="Accessibility"
                 Text="123"

@@ -74,7 +74,7 @@ public sealed class MaterialContentControlsTest
                 SelectedIndex = 0
             };
             var open = new IconButton { Symbol = MaterialSymbolCodepoint.OpenInNew };
-            var dependency = new SettingsExpander { Header = "dotnet", Description = "CommunityToolkit", Content = open };
+            var dependency = new StackPanel { Children = { open } };
             var blocked = new BlockedUsersSettingsExpander { Header = "全局屏蔽用户", IsExpanded = true };
             var constrained = new IconText { Width = 120, HorizontalAlignment = HorizontalAlignment.Left, Text = "A very long label that should be ellipsized", Symbol = MaterialSymbolCodepoint.Person };
             window.Content = new StackPanel { Spacing = 12, Margin = new Thickness(16), Children = { blocked, dependency, tabs, card, constrained } };

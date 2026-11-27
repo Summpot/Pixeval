@@ -73,12 +73,11 @@ public sealed class MaterialThemeIntegrationTest
 
                 var lightForeground = GetColor(button.Foreground);
                 var lightSurface = GetColor(window.Background);
-                var lightCard = GetResourceColor(window, "CardBackgroundFillColorDefaultBrush");
+
                 Application.Current.RequestedThemeVariant = ThemeVariant.Dark;
                 Render(window);
                 Assert.AreNotEqual(lightForeground, GetColor(button.Foreground));
                 Assert.AreNotEqual(lightSurface, GetColor(window.Background));
-                Assert.AreNotEqual(lightCard, GetResourceColor(window, "CardBackgroundFillColorDefaultBrush"));
 
                 Assert.IsTrue(textBox.Focus());
                 textBox.SelectAll();
@@ -164,7 +163,7 @@ public sealed class MaterialThemeIntegrationTest
     }
 
     [TestMethod]
-    public async Task SettingsCardsRespectLocalDarkThemeWithinLightApplication()
+    public async Task CardsRespectLocalDarkThemeWithinLightApplication()
     {
         await using var session = HeadlessUnitTestSession.StartNew(typeof(MaterialTestApplication));
         await session.Dispatch(() =>
@@ -173,8 +172,8 @@ public sealed class MaterialThemeIntegrationTest
             Application.Current!.RequestedThemeVariant = ThemeVariant.Light;
             var lightToggle = new ToggleSwitch();
             var darkToggle = new ToggleSwitch();
-            var lightCard = new SettingsCard { Header = "Setting", Description = "Description", Content = lightToggle };
-            var darkCard = new SettingsCard { Header = "Setting", Description = "Description", Content = darkToggle };
+            var lightCard = new OutlinedCard { Content = lightToggle };
+            var darkCard = new OutlinedCard { Content = darkToggle };
             window.Content = new StackPanel
             {
                 Children =
@@ -452,12 +451,6 @@ public sealed class MaterialThemeIntegrationTest
     }
 
     private static Color GetColor(IBrush? brush) => Assert.IsInstanceOfType<ISolidColorBrush>(brush).Color;
-
-    private static Color GetResourceColor(Control control, string key)
-    {
-        Assert.IsTrue(control.TryFindResource(key, control.ActualThemeVariant, out var resource));
-        return GetColor(Assert.IsInstanceOfType<IBrush>(resource));
-    }
 
     private static void Render(Window window)
     {

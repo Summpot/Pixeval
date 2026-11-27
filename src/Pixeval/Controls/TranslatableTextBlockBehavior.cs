@@ -14,6 +14,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Material3Expressive.Components;
 using Material3Expressive.Foundation.Rendering;
 using MaterialSymbols;
 using Microsoft.Extensions.DependencyInjection;
@@ -43,16 +44,10 @@ public static class TranslatableTextBlockBehavior
                 contentPresenter.Bind(ContentPresenter.ContentTemplateProperty,
                     presenter.GetObservable(ContentControl.ContentTemplateProperty));
 
-                return new Border
+                return new OutlinedCard
                 {
-                    Padding = new Thickness(0),
-                    [!Border.BackgroundProperty] =
-                        presenter.GetResourceObservable("LayerFillColorDefaultBrush").ToBinding(),
-                    [!Border.BorderBrushProperty] =
-                        presenter.GetResourceObservable("SurfaceStrokeColorFlyoutBrush").ToBinding(),
-                    BorderThickness = new Thickness(1),
-                    CornerRadius = new CornerRadius(6),
-                    Child = contentPresenter
+                    HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                    Content = contentPresenter
                 };
             }))
         }

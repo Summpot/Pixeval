@@ -83,13 +83,6 @@ public sealed partial class DownloadFolderViewModel(WorkSubscriptionEntry subscr
         ? 100
         : Items.Average(t => t.DownloadTask.ProgressPercentage);
 
-    public string StateBrushKey => CurrentState switch
-    {
-        DownloadState.Paused => "SystemFillColorCautionBrush",
-        DownloadState.Cancelled => "SystemFillColorNeutralBrush",
-        _ => "SystemFillColorAttentionBrush",
-    };
-
     public bool MatchesSearch(string key) =>
         Title.Contains(key, StringComparison.OrdinalIgnoreCase)
         || Items.Any(t => t.MatchesSearch(key));
@@ -174,7 +167,6 @@ public sealed partial class DownloadFolderViewModel(WorkSubscriptionEntry subscr
         if (e.PropertyName is nameof(IDownloadTaskBase.CurrentState))
         {
             OnPropertyChanged(nameof(CurrentState));
-            OnPropertyChanged(nameof(StateBrushKey));
         }
 
         if (e.PropertyName is nameof(IDownloadTaskBase.CurrentState)
@@ -200,7 +192,6 @@ public sealed partial class DownloadFolderViewModel(WorkSubscriptionEntry subscr
         OnPropertyChanged(nameof(Subtitle));
         OnPropertyChanged(nameof(HasItems));
         OnPropertyChanged(nameof(CurrentState));
-        OnPropertyChanged(nameof(StateBrushKey));
         OnPropertyChanged(nameof(ActiveCount));
         OnPropertyChanged(nameof(CompletedCount));
         OnPropertyChanged(nameof(ErrorCount));

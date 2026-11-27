@@ -77,7 +77,7 @@
                 Theme="{StaticResource MaterialTextButtonTheme}"
                 ToolTip.Tip="{Binding Entry.User.Name}">
                 <TextBlock
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                    Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
                     MaxLines="1"
                     Text="{Binding Entry.User.Name}"
                     TextTrimming="CharacterEllipsis"
@@ -88,14 +88,14 @@
                 ColumnDefinitions="Auto,*"
                 ColumnSpacing="8">
                 <controls:IconText
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                    Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
                     Symbol="FilterNone"
                     Text="{Binding Entry.PublishedContentCount}" />
                 <TextBlock
                     Grid.Column="1"
                     HorizontalAlignment="Right"
                     VerticalAlignment="Center"
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                    Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
                     Text="{Binding Entry.LastPublishedContentDatetime, Converter={x:Static converters:PixevalConverters.DateTimeShortDate}}"
                     TextTrimming="CharacterEllipsis"
                     m3:MaterialText.Style="{m3:Typography BodySmall}" />

@@ -37,7 +37,7 @@
                     <StackPanel Orientation="Horizontal" Spacing="5">
                         <TextBlock
                             VerticalAlignment="Center"
-                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
                             Text="{Binding Id}" />
                         <Button
                             MinWidth="40"
@@ -150,7 +150,7 @@
                         </ScrollViewer>
 
                         <StackPanel Orientation="Horizontal" Spacing="5">
-                            <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                            <TextBlock VerticalAlignment="Center" Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}">
                                 <Run Text="ID " />
                                 <Run Text="{Binding Id}" />
                             </TextBlock>
