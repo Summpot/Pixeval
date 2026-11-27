@@ -7,11 +7,11 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
-using Avalonia.Collections;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Mako.Global.Enum;
-using Mako.Model;
+using Material3Expressive.Components;
 using Pixeval.Utilities;
 
 namespace Pixeval.Views.Work;
@@ -24,24 +24,8 @@ public partial class TagSelector : UserControl
 
     public long WorkId { get; init; }
 
-    public static readonly DirectProperty<TagSelector, AvaloniaList<BookmarkTag>> TagsSourceProperty =
-        AvaloniaProperty.RegisterDirect<TagSelector, AvaloniaList<BookmarkTag>>(nameof(TagsSource), t => t.TagsSource,
-            (t, v) => t.TagsSource = v);
-
-    public AvaloniaList<BookmarkTag> TagsSource
-    {
-        get;
-        set => SetAndRaise(TagsSourceProperty, ref field, value);
-    } = [];
-
-    public AvaloniaList<BookmarkTag> SelectedTags { get; } = new()
-    {
-        Validate = t =>
-        {
-            if (t is AddNewBookmarkTag)
-                throw new ArgumentException();
-        }
-    };
+    private readonly Dictionary<string, FilterChip> _chips = new(StringComparer.Ordinal);
+    private readonly List<FilterChip> _selected = [];
 
     public static readonly DirectProperty<TagSelector, bool> IsLoadingProperty =
         AvaloniaProperty.RegisterDirect<TagSelector, bool>(nameof(IsLoading), t => t.IsLoading, (t, v) => t.IsLoading = v);
@@ -52,30 +36,63 @@ public partial class TagSelector : UserControl
         set => SetAndRaise(IsLoadingProperty, ref field, value);
     }
 
-    public static readonly DirectProperty<TagSelector, bool> IsPrivateProperty =
-        AvaloniaProperty.RegisterDirect<TagSelector, bool>(nameof(IsPrivate), t => t.IsPrivate, (t, v) => t.IsPrivate = v);
+    public TagSelector() => InitializeComponent();
 
-    public bool IsPrivate
+    private void TogglePrivacy(object? sender, RoutedEventArgs e) => PrivateChip.IsSelected = !PrivateChip.IsSelected;
+
+    private void OnConfirmClick(object? sender, RoutedEventArgs e) =>
+        TagsSelected?.Invoke(this, (PrivateChip.IsSelected, [.. _selected.Select(chip => (string) chip.Content!)]));
+
+    private void OnTagKeyDown(object? sender, KeyEventArgs e)
     {
-        get;
-        set => SetAndRaise(IsPrivateProperty, ref field, value);
+        if (e.Key == Key.Enter)
+        {
+            AddTypedTag(sender, e);
+            e.Handled = true;
+        }
     }
 
-    public TagSelector()
+    private void AddTypedTag(object? sender, RoutedEventArgs e)
     {
-        InitializeComponent();
+        if (TagName.Text?.Trim() is not { Length: > 0 } name)
+            return;
+        Select(GetOrAddChip(name));
+        TagName.Clear();
     }
 
-    private void OnConfirmClick(object? sender, RoutedEventArgs e)
+    private FilterChip GetOrAddChip(string name)
     {
-        TagsSelected?.Invoke(this, (IsPrivate, [.. SelectedTags.Select(t => t.Name)]));
+        if (_chips.TryGetValue(name, out var existing))
+            return existing;
+
+        var chip = new FilterChip { Content = name };
+        chip.Click += ToggleTag;
+        _chips.Add(name, chip);
+        Tags.Children.Add(chip);
+        return chip;
     }
 
-    private void OnListBoxSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    private void ToggleTag(object? sender, RoutedEventArgs e)
     {
-        // 最多10个，递归删除
-        if (sender is ListBox { SelectedItems: { Count: > 10 } items })
-            items.RemoveAt(0);
+        if (sender is not FilterChip chip)
+            return;
+        if (_selected.Remove(chip))
+            chip.IsSelected = false;
+        else
+            Select(chip);
+    }
+
+    private void Select(FilterChip chip)
+    {
+        if (chip.IsSelected)
+            return;
+        if (_selected.Count == 10)
+        {
+            _selected[0].IsSelected = false;
+            _selected.RemoveAt(0);
+        }
+        chip.IsSelected = true;
+        _selected.Add(chip);
     }
 
     public async Task ResetSourceAsync(CancellationToken token = default)
@@ -84,65 +101,39 @@ public partial class TagSelector : UserControl
             return;
 
         IsLoading = true;
-        SelectedTags.Clear();
-        TagsSource = [];
-
+        _selected.Clear();
+        _chips.Clear();
+        Tags.Children.Clear();
+        TagName.Clear();
+        PrivateChip.IsSelected = false;
         try
         {
-            if (WorkId is 0)
+            var client = App.AppViewModel.MakoClient;
+            if (WorkId == 0)
             {
-                var publicTagsTask = GetTagsAsync(PrivacyPolicy.Public);
-                var privateTagsTask = GetTagsAsync(PrivacyPolicy.Private);
-                await Task.WhenAll(publicTagsTask, privateTagsTask);
+                var publicTags = client.WorkBookmarkTags(WorkType, PixevalSettings.MyId, PrivacyPolicy.Public).ToListAsync(token).AsTask();
+                var privateTags = client.WorkBookmarkTags(WorkType, PixevalSettings.MyId, PrivacyPolicy.Private).ToListAsync(token).AsTask();
+                var groups = await Task.WhenAll(publicTags, privateTags);
                 token.ThrowIfCancellationRequested();
-                var tagSource = publicTagsTask.Result;
-                tagSource.AddRange(privateTagsTask.Result);
-                tagSource.Add(GetAddTag());
-                TagsSource = tagSource;
+                foreach (var tag in groups.SelectMany(group => group))
+                    GetOrAddChip(tag.Name);
             }
             else
             {
-                var bookmarkDetail = await App.AppViewModel.MakoClient.GetWorkBookmarkDetailAsync(WorkType, WorkId, token);
+                var detail = await client.GetWorkBookmarkDetailAsync(WorkType, WorkId, token);
                 token.ThrowIfCancellationRequested();
-                IsPrivate = bookmarkDetail.Restrict is PrivacyPolicy.Private;
-                var tags = bookmarkDetail.Tags.Select(BookmarkDetailBookmarkTag.Create).ToArray();
-                TagsSource = [.. tags, GetAddTag()];
-                SelectedTags.AddRange(tags.Where(t => t.IsRegistered));
+                PrivateChip.IsSelected = detail.Restrict == PrivacyPolicy.Private;
+                foreach (var tag in detail.Tags)
+                {
+                    var chip = GetOrAddChip(tag.Name);
+                    if (tag.IsRegistered)
+                        Select(chip);
+                }
             }
         }
         finally
         {
             IsLoading = false;
-        }
-
-        return;
-
-        async Task<AvaloniaList<BookmarkTag>> GetTagsAsync(PrivacyPolicy policy) => [.. await App.AppViewModel.MakoClient.WorkBookmarkTags(WorkType, PixevalSettings.MyId, policy).ToListAsync(token)];
-    }
-
-    private AddNewBookmarkTag GetAddTag()
-    {
-        return new AddNewBookmarkTag
-        {
-            Name = "",
-            Count = 0,
-            TagAdded = (_, tagName) => AddTag(tagName)
-        };
-
-        void AddTag(string name)
-        {
-            var tagsSource = TagsSource;
-            var selectedTags = SelectedTags;
-            if (tagsSource.Any(t => t.Name == name))
-                return;
-
-            var newTag = new BookmarkTag
-            {
-                Name = name,
-                Count = 0
-            };
-            tagsSource.Insert(tagsSource.Count - 1, newTag);
-            selectedTags.Add(newTag);
         }
     }
 }

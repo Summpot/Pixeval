@@ -59,10 +59,10 @@
                     Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                     Text="{Binding UserId}"
                     Theme="{StaticResource CaptionStrongTextBlockStyle}" />
-                <controls:PixevalBadge
+                <m3:Badge
                     IsVisible="{Binding IsFollowed}"
-                    Mode="Following"
-                    UseSmall="True" />
+                    Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.PrimaryContainer}}"
+                    Content="{I18N {x:Static pixeval:MiscResources+PixevalBadge.Following}}" />
             </StackPanel>
         </StackPanel>
         <Button

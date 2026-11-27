@@ -189,107 +189,19 @@ public sealed class MaterialWrapperControlsTest
     [TestMethod]
     [DataRow(false)]
     [DataRow(true)]
-    public async Task IpEditorUsesMaterialValidationAndDisabledColors(bool dark)
-    {
-        await using var session = HeadlessUnitTestSession.StartNew(typeof(MaterialThemeIntegrationTest.MaterialTestApplication));
-        await session.Dispatch(() =>
-        {
-            Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
-            var address = new IPBox { Text = "192.168.1.1", Width = 320 };
-            var reference = new TextBox { Text = "Reference", Width = 320 };
-            var window = new Window { Width = 500, Height = 400, Content = new StackPanel { Children = { address, reference } } };
-            try
-            {
-                window.Show();
-                Render(window);
-                var input = address.GetVisualDescendants().OfType<TextBox>().Single();
-                Assert.AreEqual(ColorOf(reference.Background), ColorOf(input.Background));
-                Assert.AreEqual(reference.Padding, input.Padding);
-                Assert.AreEqual(reference.CornerRadius, input.CornerRadius);
-                Assert.AreEqual(IPAddress.Parse("192.168.1.1"), address.IPAddress);
-                Assert.IsFalse(MaterialTextField.GetIsError(input));
-                var normalBorder = ColorOf(input.BorderBrush);
-
-                input.Text = "invalid";
-                Render(window);
-                Assert.IsFalse(address.IsValid);
-                Assert.IsNull(address.IPAddress);
-                Assert.IsTrue(MaterialTextField.GetIsError(input));
-                Assert.AreNotEqual(normalBorder, ColorOf(input.BorderBrush));
-
-                address.IsEnabled = reference.IsEnabled = false;
-                Render(window);
-                Assert.AreEqual(ColorOf(reference.Background), ColorOf(input.Background));
-                Assert.AreEqual(ColorOf(reference.Foreground), ColorOf(input.Foreground));
-                Assert.AreEqual(ColorOf(reference.BorderBrush), ColorOf(input.BorderBrush));
-
-                address.IsEnabled = true;
-                input.Text = "2001:db8::1";
-                Render(window);
-                Assert.IsTrue(address.IsValid);
-                Assert.IsFalse(MaterialTextField.GetIsError(input));
-                Assert.AreEqual(IPAddress.Parse("2001:db8::1"), address.IPAddress);
-            }
-            finally
-            {
-                window.Close();
-            }
-        }, CancellationToken.None);
-    }
-
-    [TestMethod]
-    [DataRow(false)]
-    [DataRow(true)]
     public async Task CompactWrappersKeepContentAndThemeColors(bool dark)
     {
         await using var session = HeadlessUnitTestSession.StartNew(typeof(MaterialThemeIntegrationTest.MaterialTestApplication));
         await session.Dispatch(() =>
         {
             Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
-            var items = new ObservableCollection<string> { "First", "Second" };
-            var tokens = new TokenizingBox { ItemsSource = items, Width = 320, PlaceholderText = "Add another item" };
-            var heart = new HeartButton { Width = 30, Height = 30 };
             var slider = new PagePreviewSlider { ItemsSource = new object[] { "One", "Two", "Three" }, Width = 320 };
             var page = new PageButton { ToolTipText = "Next", Height = 100 };
-            var window = new Window { Width = 500, Height = 400, Content = new StackPanel { Children = { tokens, heart, slider, page } } };
+            var window = new Window { Width = 500, Height = 400, Content = new StackPanel { Children = { slider, page } } };
             try
             {
                 window.Show();
                 Render(window);
-                Assert.IsTrue(tokens.Bounds.Height <= 56, $"Token input grew to {tokens.Bounds.Height}.");
-                var input = tokens.GetVisualDescendants().OfType<TextBox>().Single();
-                Assert.IsTrue(input.Bounds.Height < 40);
-                var inputBorder = input.GetVisualDescendants().OfType<Border>().Single(border => border.Name is "PART_BorderElement");
-                Assert.AreEqual(0, ColorOf(inputBorder.Background).A);
-                var inputPoint = input.TranslatePoint(new Rect(input.Bounds.Size).Center, window)
-                    ?? throw new AssertFailedException("The token editor is detached from its window.");
-                window.MouseMove(inputPoint);
-                Render(window);
-                Assert.IsTrue(input.IsPointerOver);
-                Assert.AreEqual(0, ColorOf(inputBorder.Background).A, "Hover must not paint a separate input surface over the token field.");
-                var remove = tokens.GetVisualDescendants().OfType<Button>().First(button => button.Classes.Contains("tokenizing-token-remove"));
-                Assert.AreEqual(24, remove.Bounds.Width);
-                var editorScroll = input.GetVisualDescendants().OfType<ScrollViewer>().Single();
-                Assert.IsTrue(editorScroll.Extent.Height <= editorScroll.Viewport.Height);
-                Assert.IsFalse(input.GetVisualDescendants().OfType<ScrollBar>().Any(bar => bar.IsVisible && bar.Orientation is Orientation.Vertical));
-                Assert.IsTrue(input.Focus());
-                window.KeyTextInput("A long token that scrolls horizontally while editing");
-                Render(window);
-                Assert.AreEqual(input.Text, tokens.Text);
-                Assert.IsTrue(editorScroll.Extent.Height <= editorScroll.Viewport.Height);
-                remove.Command!.Execute(remove.CommandParameter);
-                Render(window);
-                Assert.AreEqual(1, items.Count);
-                Assert.AreEqual(1, tokens.TokenCount);
-                input.Focus();
-                Render(window);
-                var root = tokens.GetVisualDescendants().OfType<Border>().Single(border => border.Name is "PART_Root");
-                Assert.AreEqual(ResourceColor(tokens, "AccentFillColorDefaultBrush"), ColorOf(root.BorderBrush));
-
-                Assert.AreEqual(30, heart.Bounds.Width);
-                Assert.AreEqual(30, heart.Bounds.Height);
-                Assert.AreEqual(0, ColorOf(heart.Background).A);
-                Assert.AreEqual(2, heart.GetVisualDescendants().OfType<WaveProgressHeart>().Count());
                 Assert.AreEqual(ResourceColor(page, "TextFillColorPrimaryBrush"), ColorOf(page.Foreground));
                 Assert.AreEqual(100, page.Bounds.Width);
 
@@ -302,7 +214,6 @@ public sealed class MaterialWrapperControlsTest
 
                 Application.Current.RequestedThemeVariant = dark ? ThemeVariant.Light : ThemeVariant.Dark;
                 Render(window);
-                Assert.AreEqual(ResourceColor(tokens, "ControlFillColorSecondaryBrush"), ColorOf(root.Background));
                 Assert.AreEqual(ResourceColor(slider, "AccentFillColorDefaultBrush"), ColorOf(selected.Background));
             }
             finally
@@ -374,7 +285,7 @@ public sealed class MaterialWrapperControlsTest
         {
             Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
             var settings = new PixivDomainFrontingSettings { PixivAppApiNameResolver = ["104.18.42.239", "172.64.145.17"] };
-            var addresses = new IPListInput { Entry = new IPSetSettingsEntry<PixivDomainFrontingSettings>(settings, value => value.PixivAppApiNameResolver), Width = 360 };
+            var addresses = new StringListSettingsValue(StringListKind.Address) { Entry = new IPSetSettingsEntry<PixivDomainFrontingSettings>(settings, value => value.PixivAppApiNameResolver), Width = 360 };
             var window = new Window { Width = 500, Height = 320, Content = addresses };
             try
             {
@@ -385,8 +296,6 @@ public sealed class MaterialWrapperControlsTest
                 remove.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 Render(window);
                 CollectionAssert.AreEqual(new[] { "172.64.145.17" }, settings.PixivAppApiNameResolver);
-                var remaining = addresses.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Text is "172.64.145.17");
-                Assert.AreEqual(ResourceColor(addresses, "TextFillColorPrimaryBrush"), ColorOf(remaining.Foreground));
             }
             finally
             {

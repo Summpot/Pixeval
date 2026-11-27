@@ -97,7 +97,7 @@
 - [x] 用基于 `AlertDialog` / `BottomSheet` 的异步弹窗服务替代自定义 `ContentDialog`。
 - [x] 用 `Snackbar` 与 M3E 内联提示卡片替代 `NotificationCard` 与 `InfoBar`。
 - [x] 用 `LoadingIndicator` / `ProgressIndicator` 与统一空/错状态组件替代 `Skeleton` 与旧 `ViewerStateOverlay`。
-- [ ] 重构 `PixevalBadge`、`HeartButton`/`WaveProgressHeart`、`IPBox` 等常用控件，用 `Chip` 族替换 `TokenizingBox` 与 `TagSelector`，清理冗余 `Controls/` 文件与对应旧测试。
+- [x] 重构 `PixevalBadge`、`HeartButton`/`WaveProgressHeart`、`IPBox` 等常用控件，用 `Chip` 族替换 `TokenizingBox` 与 `TagSelector`，清理冗余 `Controls/` 文件与对应旧测试。
 
 ### Phase 4：核心浏览与发现体验（首页、搜索、列表与卡片）
 - [ ] **首页**：用 M3E `Card`、Expressive 预览布局及 `BottomSheet`/`AlertDialog` 参数编辑器重构首页与卡片编辑体验。

@@ -1,0 +1,57 @@
+<StackPanel
+    x:Class="Pixeval.Views.Settings.StringListSettingsValue"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Pixeval.Views.Settings"
+    xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
+    xmlns:models="using:AutoSettingsPage.Models"
+    xmlns:pixeval="using:Pixeval"
+    xmlns:sco="using:System.Collections.ObjectModel"
+    x:DataType="{x:Type models:ISingleValueSettingsEntry, x:TypeArguments=sco:ObservableCollection(x:String)}"
+    Spacing="8">
+    <ComboBox
+        x:Name="FontPicker"
+        HorizontalAlignment="Stretch"
+        AutomationProperties.Name="{Binding Header}"
+        IsVisible="False"
+        PlaceholderText="{Binding Header}"
+        SelectionChanged="OnFontSelected">
+        <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="{x:Type FontFamily}">
+                <TextBlock FontFamily="{Binding}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+            </DataTemplate>
+        </ComboBox.ItemTemplate>
+    </ComboBox>
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <TextBox
+            x:Name="Input"
+            m3:MaterialTextField.Label="{Binding Header}"
+            AutomationProperties.Name="{Binding Header}"
+            KeyDown="OnInputKeyDown"
+            PlaceholderText="{Binding Placeholder}"
+            Theme="{StaticResource MaterialOutlinedTextFieldTheme}" />
+        <m3:IconButton
+            Grid.Column="1"
+            VerticalAlignment="Center"
+            AutomationProperties.Name="{I18N {x:Static pixeval:ContentDialogResources.OkButtonContent}}"
+            Click="OnAdd"
+            Symbol="Add"
+            Theme="{StaticResource MaterialTonalIconButtonTheme}" />
+    </Grid>
+    <ItemsControl x:Name="Chips" ItemsSource="{Binding Value}">
+        <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+                <WrapPanel ItemSpacing="8" LineSpacing="4" />
+            </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="x:String">
+                <m3:InputChip
+                    AutomationProperties.Name="{Binding Converter={x:Static local:StringListSettingsValue.RemoveLabel}}"
+                    Click="OnRemove"
+                    Content="{Binding}"
+                    TrailingIcon="{m3:Symbol Close}" />
+            </DataTemplate>
+        </ItemsControl.ItemTemplate>
+    </ItemsControl>
+</StackPanel>

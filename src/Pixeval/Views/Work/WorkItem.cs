@@ -52,7 +52,7 @@ public class WorkItem : EntryItem, IWorkAnimatable
     {
         // A command disables its button while awaiting the service. Its surrounding
         // hit target must not turn that second click into a click on the artwork.
-        if (sender is Border { Child: HeartButton { IsEffectivelyEnabled: false } })
+        if (sender is Border { Child: Button { IsEffectivelyEnabled: false } })
             e.Handled = true;
     }
 

@@ -6,6 +6,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:markup="using:FluentIcons.Avalonia.Markup"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
     xmlns:pixeval="using:Pixeval"
     xmlns:utilities="using:Pixeval.Utilities"
     xmlns:viewers="using:Pixeval.ViewModels.Viewers"
@@ -170,10 +171,11 @@
                                 CornerRadius="16">
                                 <StackPanel Spacing="6">
                                     <DockPanel HorizontalSpacing="8">
-                                        <controls:PixevalBadge
+                                        <m3:Badge
                                             DockPanel.Dock="Right"
                                             IsVisible="{Binding UserDetail.UserProfile.IsPremium, FallbackValue={x:Null}}"
-                                            Mode="Premium" />
+                                            Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.TertiaryContainer}}"
+                                            Content="Premium" />
                                         <TextBlock
                                             x:Name="ProfileName"
                                             Text="{Binding UserDetail.UserEntity.Name, FallbackValue={x:Null}}"

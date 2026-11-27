@@ -9,7 +9,6 @@ using AutoSettingsPage;
 using AutoSettingsPage.Avalonia;
 using AutoSettingsPage.Models;
 using Avalonia.Controls.Templates;
-using Avalonia.Data;
 using Avalonia.Layout;
 using Avalonia.Media;
 using FluentIcons.Common;
@@ -39,21 +38,13 @@ public static class LocalSettingsEntryHelper
         new FuncDataTemplate<ISingleValueSettingsEntry<string>>(static (entry, _) => new LanguageSettingsValue { Entry = entry });
 
     private static IDataTemplate IPSetValueTemplate { get; } =
-        new FuncDataTemplate<ISingleValueSettingsEntry<ObservableCollection<string>>>(static (entry, _) => new IPListInput { Entry = entry });
+        new FuncDataTemplate<ISingleValueSettingsEntry<ObservableCollection<string>>>(static (entry, _) => new StringListSettingsValue(StringListKind.Address) { Entry = entry });
 
     private static IDataTemplate FontValueTemplate { get; } =
-        new FuncDataTemplate<ISingleValueSettingsEntry<ObservableCollection<string>>>(static (entry, _) => new FontSettingsValue { Entry = entry });
+        new FuncDataTemplate<ISingleValueSettingsEntry<ObservableCollection<string>>>(static (entry, _) => new StringListSettingsValue(StringListKind.Font) { Entry = entry });
 
     private static IDataTemplate StringCollectionValueTemplate { get; } =
-        new FuncDataTemplate<ISingleValueSettingsEntry<ObservableCollection<string>>>(static (entry, _) => new TokenizingBox
-        {
-            AllowDuplicateTokens = false,
-            PlaceholderText = entry.Placeholder,
-            TokenSeparator = ",",
-            [!TokenizingBox.ItemsSourceProperty] = CompiledBinding.Create<ISingleValueSettingsEntry<ObservableCollection<string>>, ObservableCollection<string>>(
-                value => value.Value,
-                entry)
-        });
+        new FuncDataTemplate<ISingleValueSettingsEntry<ObservableCollection<string>>>(static (entry, _) => new StringListSettingsValue { Entry = entry });
 
     public static void Initialize()
     {

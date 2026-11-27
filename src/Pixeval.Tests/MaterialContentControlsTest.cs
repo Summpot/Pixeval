@@ -131,9 +131,8 @@ public sealed class MaterialContentControlsTest
             var large = new TextBlock { Text = "标题 Ag\n第二行", FontSize = 32 };
             var title = new TextBlock { Text = "选择图片\n或者", Theme = (ControlTheme) Application.Current!.FindResource("TitleTextBlockStyle")! };
             var link = new HyperlinkButton { Content = "5.0.13.0", Theme = (ControlTheme) Application.Current!.FindResource("InlineHyperlinkTheme")! };
-            var badge = new PixevalBadge { Mode = BadgeMode.R18 };
             var card = new Card { Theme = (ControlTheme) Application.Current!.FindResource("ContentCardTheme")!, Content = title };
-            var window = new Window { Width = 420, Height = 500, Content = new StackPanel { Children = { large, card, link, badge } } };
+            var window = new Window { Width = 420, Height = 500, Content = new StackPanel { Children = { large, card, link } } };
             try
             {
                 window.Show();
@@ -144,9 +143,6 @@ public sealed class MaterialContentControlsTest
                 Assert.AreEqual(28, title.LineHeight);
                 Assert.IsTrue(title.Bounds.Height >= 56);
                 Assert.IsTrue(link.Bounds.Height < 40, "An inline version link must not reserve the Material button height.");
-                var badgeText = badge.GetVisualDescendants().OfType<TextBlock>().Single();
-                Assert.IsTrue(double.IsNaN(badgeText.LineHeight));
-                Assert.IsTrue(badgeText.Bounds.Height < 20);
             }
             finally
             {

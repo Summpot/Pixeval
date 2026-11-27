@@ -39,6 +39,8 @@ public static partial class PixevalConverters
 
     public static readonly FuncValueConverter<bool, IconVariant> BoolToIconVariant = new(value => value ? IconVariant.Color : IconVariant.Regular);
 
+    public static readonly FuncValueConverter<HeartButtonState, bool> IsBookmarked = new(value => (value & HeartButtonState.Checked) != 0);
+
     public static readonly FuncValueConverter<HeartButtonState, IconVariant> StateToIconVariant = new(value => value switch
     {
         _ when (value & HeartButtonState.Pending) is not 0 => IconVariant.Filled,
@@ -52,20 +54,20 @@ public static partial class PixevalConverters
 
     public static readonly FuncValueConverter<ISettingsEntry, Control?> SettingsEntryConverter = new(value => value is null ? null : SettingsEntryHelper.GetControl(value));
 
-    public static readonly FuncValueConverter<SafeRating, BadgeMode> SafeBadgeModeConverter = new(value =>
+    public static readonly FuncValueConverter<SafeRating, string?> SafeRatingLabel = new(value =>
         value switch
         {
-            { IsR18G: true } => BadgeMode.R18G,
-            { IsR18: true } => BadgeMode.R18,
-            _ => BadgeMode.None
+            { IsR18G: true } => "R18G",
+            { IsR18: true } => "R18",
+            _ => null
         });
 
-    public static readonly FuncValueConverter<XRestrict, BadgeMode> RestrictBadgeModeConverter = new(value =>
+    public static readonly FuncValueConverter<XRestrict, string?> RestrictLabel = new(value =>
         value switch
         {
-            XRestrict.R18G => BadgeMode.R18G,
-            XRestrict.R18 => BadgeMode.R18,
-            _ => BadgeMode.None
+            XRestrict.R18G => "R18G",
+            XRestrict.R18 => "R18",
+            _ => null
         });
 
     public static readonly StringFormatConverter StringFormatConverter = StringFormatConverter.Instance;

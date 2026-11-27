@@ -188,8 +188,11 @@
                             ItemsSource="{Binding Uploaders}" />
 
                         <StackPanel Orientation="Horizontal" Spacing="5">
-                            <controls:PixevalBadge IsVisible="{Binding IsAiGenerated}" Mode="Ai" />
-                            <controls:PixevalBadge Mode="{Binding SafeRating, Converter={x:Static converters:PixevalConverters.SafeBadgeModeConverter}}" />
+                            <m3:Badge IsVisible="{Binding IsAiGenerated}" Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SecondaryContainer}}"
+                                Content="AI" />
+                            <m3:Badge
+                                IsVisible="{Binding $self.Content, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                Content="{Binding SafeRating, Converter={x:Static converters:PixevalConverters.SafeRatingLabel}}" />
                         </StackPanel>
 
                         <ItemsControl ItemsPanel="{StaticResource StackLayout}" ItemsSource="{Binding Tags}">
@@ -314,8 +317,11 @@
                             ItemsSource="{Binding Uploaders}" />
 
                         <StackPanel Orientation="Horizontal" Spacing="5">
-                            <controls:PixevalBadge IsVisible="{Binding IsAiGenerated}" Mode="Ai" />
-                            <controls:PixevalBadge Mode="{Binding SafeRating, Converter={x:Static converters:PixevalConverters.SafeBadgeModeConverter}}" />
+                            <m3:Badge IsVisible="{Binding IsAiGenerated}" Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SecondaryContainer}}"
+                                Content="AI" />
+                            <m3:Badge
+                                IsVisible="{Binding $self.Content, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                Content="{Binding SafeRating, Converter={x:Static converters:PixevalConverters.SafeRatingLabel}}" />
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>

@@ -161,11 +161,6 @@ public static class MakoHelper
     }
 }
 
-public class AddNewBookmarkTag : BookmarkTag
-{
-    public required EventHandler<AddNewBookmarkTag, string> TagAdded;
-}
-
 public class AllBookmarkTag : BookmarkTag
 {
     public static AllBookmarkTag Instance { get; } = new()
@@ -192,19 +187,4 @@ public class UncategorizedBookmarkTag : BookmarkTag
 
     /// <inheritdoc />
     public override string ToString() => _TagNameUncategorized;
-}
-
-public class BookmarkDetailBookmarkTag : BookmarkTag
-{
-    public bool IsRegistered { get; private init; }
-
-    public static BookmarkDetailBookmarkTag Create(BookmarkDetailTag tag) => new()
-    {
-        Name = tag.Name,
-        Count = 0,
-        IsRegistered = tag.IsRegistered
-    };
-
-    /// <inheritdoc />
-    public override string ToString() => Name;
 }

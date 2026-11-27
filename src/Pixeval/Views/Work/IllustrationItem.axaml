@@ -116,24 +116,16 @@
                     IsVisible="{Binding IsBookmarkSupported}"
                     PointerPressed="BookmarkButtonHost_OnPointerPressed"
                     Tapped="BookmarkButtonHost_OnTapped">
-                    <controls:HeartButton
-                        Width="40"
-                        Height="40"
+                    <m3:IconToggleButton
                         HorizontalAlignment="Left"
                         VerticalAlignment="Top"
                         AutomationProperties.Name="{I18N {x:Static pixeval:EntryItemResources.AddToBookmark}}"
                         Command="{Binding BookmarkCommand}"
                         CommandParameter="{Binding $self, Mode=OneTime}"
-                        FocusAdorner="{StaticResource WorkCardFocusAdorner}"
-                        IsVisible="{Binding IsBookmarkSupported}"
-                        State="{Binding IsBookmarkedDisplay}"
-                        Theme="{StaticResource TransparentButtonStyle}"
-                        ToolTip.Tip="{I18N {x:Static pixeval:EntryItemResources.AddToBookmark}}">
-
-                        <controls:HeartButton.CacheMode>
-                            <BitmapCache RenderAtScale="1" SnapsToDevicePixels="False" />
-                        </controls:HeartButton.CacheMode>
-                    </controls:HeartButton>
+                        IsChecked="{Binding IsBookmarkedDisplay, Converter={x:Static converters:PixevalConverters.IsBookmarked}}"
+                        Symbol="Favorite"
+                        Theme="{StaticResource MaterialTonalIconToggleButtonTheme}"
+                        ToolTip.Tip="{I18N {x:Static pixeval:EntryItemResources.AddToBookmark}}" />
                 </Border>
                 <Border
                     Margin="5"
@@ -153,11 +145,14 @@
                     VerticalAlignment="Bottom"
                     HorizontalSpacing="3"
                     LastChildFill="False">
-                    <controls:PixevalBadge
+                    <m3:Badge
                         DockPanel.Dock="Left"
                         IsVisible="{Binding Entry.IsAiGenerated}"
-                        Mode="Ai" />
-                    <controls:PixevalBadge DockPanel.Dock="Left" Mode="{Binding Entry.SafeRating, Converter={x:Static converters:PixevalConverters.SafeBadgeModeConverter}}" />
+                        Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SecondaryContainer}}"
+                        Content="AI" />
+                    <m3:Badge DockPanel.Dock="Left"
+                        IsVisible="{Binding $self.Content, Converter={x:Static ObjectConverters.IsNotNull}}"
+                        Content="{Binding Entry.SafeRating, Converter={x:Static converters:PixevalConverters.SafeRatingLabel}}" />
                 </DockPanel>
                 <Border
                     Margin="5"

@@ -281,7 +281,7 @@ public sealed class MaterialThemeIntegrationTest
     }
 
     [TestMethod]
-    public async Task ExistingCompactControlsKeepVisibleEditableContent()
+    public async Task TransparentButtonKeepsVisibleContent()
     {
         await using var session = HeadlessUnitTestSession.StartNew(typeof(MaterialTestApplication));
         await session.Dispatch(() =>
@@ -292,8 +292,7 @@ public sealed class MaterialThemeIntegrationTest
                 Content = "Artwork action",
                 Theme = (ControlTheme) window.FindResource("TransparentButtonStyle")!
             };
-            var tokens = new TokenizingBox { Width = 320 };
-            window.Content = new StackPanel { Children = { button, tokens } };
+            window.Content = button;
             try
             {
                 window.Show();
@@ -301,11 +300,6 @@ public sealed class MaterialThemeIntegrationTest
                 var buttonContent = button.GetVisualDescendants().OfType<ContentPresenter>()
                     .Single(presenter => presenter.Name is "PART_ContentPresenter");
                 Assert.IsTrue(buttonContent.Bounds.Width > 0 && buttonContent.Bounds.Height > 0);
-                var editor = tokens.GetVisualDescendants().OfType<TextBox>().Single();
-                Assert.IsTrue(editor.Bounds.Height <= tokens.Bounds.Height);
-                Assert.IsTrue(editor.Focus());
-                window.KeyTextInput("tag");
-                Assert.AreEqual("tag", tokens.Text);
                 Assert.IsEmpty(animationFailures);
             }
             finally
