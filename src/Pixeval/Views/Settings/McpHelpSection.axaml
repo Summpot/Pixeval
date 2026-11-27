@@ -9,7 +9,7 @@
     xmlns:pixeval="using:Pixeval"
     xmlns:settings="using:Pixeval.Views.Settings">
     <StackPanel Spacing="10">
-        <Expander Classes="documentation-section">
+        <Expander>
             <Expander.Header>
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
                     <m3:MaterialSymbol Symbol="SmartToy" />
@@ -21,7 +21,7 @@
             </Expander.Header>
             <local:MarkdownBox Markdown="{I18N {x:Static pixeval:MarkdownResources.McpHelp}}" />
         </Expander>
-        <m3:MaterialSurface Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" CornerRadius="16">
+        <m3:OutlinedCard HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
             <Grid ColumnDefinitions="*,Auto">
                 <m3:IconButton
                     x:Name="RefreshMcpToolsButton"
@@ -39,16 +39,16 @@
                             <StackPanel Grid.Column="1" Spacing="4">
                                 <TextBlock Text="{I18N {x:Static pixeval:HelpPageResources+McpToolsExpander.Header}}" TextWrapping="Wrap" />
                                 <TextBlock
-                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                    Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
                                     Text="{I18N {x:Static pixeval:HelpPageResources+McpToolsExpander.Description}}"
                                     TextWrapping="Wrap"
-                                    Theme="{StaticResource CaptionTextBlockStyle}" />
+                                    m3:MaterialText.Style="{m3:Typography BodySmall}" />
                             </StackPanel>
                         </Grid>
                     </Expander.Header>
                     <StackPanel Spacing="10">
                         <TextBlock
-                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
                             Text="{Binding $parent[settings:McpHelpSection].McpToolsStatus}"
                             TextWrapping="Wrap" />
                         <ItemsControl ItemsSource="{Binding $parent[settings:McpHelpSection].McpTools}">
@@ -59,10 +59,7 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="{x:Type mcpServer:McpToolItemViewModel}">
-                                    <m3:MaterialSurface
-                                        Padding="16"
-                                        Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}"
-                                        CornerRadius="12">
+                                    <m3:Card Padding="16" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
                                         <Grid RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="3">
                                             <TextBlock
                                                 FontFamily="{DynamicResource PixevalMonospaceFontFamily}"
@@ -71,13 +68,13 @@
                                                 TextWrapping="Wrap" />
                                             <TextBlock
                                                 Grid.Row="1"
-                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
                                                 IsVisible="{Binding HasTitle}"
                                                 Text="{Binding TitleText}"
                                                 TextWrapping="Wrap" />
                                             <TextBlock
                                                 Grid.Row="2"
-                                                Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                                Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
                                                 IsVisible="{Binding HasDescription}"
                                                 Text="{Binding DescriptionText}"
                                                 TextWrapping="Wrap" />
@@ -91,13 +88,13 @@
                                                             <Grid Margin="0,0,0,4" RowDefinitions="Auto,Auto">
                                                                 <TextBlock
                                                                     FontFamily="{DynamicResource PixevalMonospaceFontFamily}"
-                                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                                    Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
                                                                     Text="{Binding Signature}"
                                                                     TextWrapping="Wrap" />
                                                                 <TextBlock
                                                                     Grid.Row="1"
                                                                     Margin="12,1,0,0"
-                                                                    Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                                                    Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
                                                                     IsVisible="{Binding HasDescription}"
                                                                     Text="{Binding DescriptionText}"
                                                                     TextWrapping="Wrap" />
@@ -106,19 +103,19 @@
                                                     </ItemsControl.ItemTemplate>
                                                 </ItemsControl>
                                                 <TextBlock
-                                                    Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                                    Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
                                                     IsVisible="{Binding HasNoParameters}"
                                                     Text="{I18N {x:Static pixeval:HelpPageResources+McpToolsParameters.Empty}}"
                                                     TextWrapping="Wrap" />
                                             </StackPanel>
                                         </Grid>
-                                    </m3:MaterialSurface>
+                                    </m3:Card>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </StackPanel>
                 </Expander>
             </Grid>
-        </m3:MaterialSurface>
+        </m3:OutlinedCard>
     </StackPanel>
 </UserControl>

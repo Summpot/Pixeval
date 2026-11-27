@@ -12,79 +12,71 @@
     mc:Ignorable="d"
     d:DesignHeight="800"
     d:DesignWidth="600">
-    <views:IconContentPage.Styles>
-        <Style Selector="Expander.documentation-section">
-            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
-            <Setter Property="CornerRadius" Value="16" />
-        </Style>
-        <Style Selector="Expander.documentation-section /template/ ToggleButton#ExpanderHeader">
-            <Setter Property="CornerRadius" Value="16" />
-        </Style>
-        <Style Selector="Expander.documentation-section:expanded /template/ ToggleButton#ExpanderHeader">
-            <Setter Property="CornerRadius" Value="16,16,0,0" />
-        </Style>
-    </views:IconContentPage.Styles>
     <ScrollViewer>
-        <StackPanel Margin="20" Spacing="{StaticResource SettingStackPanelSpacing}">
-            <Expander Classes="documentation-section">
-                <Expander.Header>
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                        <m3:MaterialSymbol Symbol="Edit" />
-                        <TextBlock
-                            Grid.Column="1"
-                            Text="{I18N {x:Static pixeval:HelpPageResources+DownloadMacroHelpExpander.Header}}"
-                            TextWrapping="Wrap" />
-                    </Grid>
-                </Expander.Header>
-                <local:MarkdownBox Markdown="{I18N {x:Static pixeval:MarkdownResources.DownloadMacroHelp}}" />
-            </Expander>
-            <Expander Classes="documentation-section">
-                <Expander.Header>
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                        <m3:MaterialSymbol Symbol="FilterAlt" />
-                        <TextBlock
-                            Grid.Column="1"
-                            Text="{I18N {x:Static pixeval:HelpPageResources+QueryFilterHelpExpander.Header}}"
-                            TextWrapping="Wrap" />
-                    </Grid>
-                </Expander.Header>
-                <StackPanel Spacing="12">
-                    <TextBlock
-                        Text="{I18N {x:Static pixeval:HelpPageResources+QueryFilterSimpleHelpHeader.Text}}"
-                        TextWrapping="Wrap"
-                        Theme="{StaticResource SubtitleTextBlockStyle}" />
-                    <local:MarkdownBox Markdown="{I18N {x:Static pixeval:MarkdownResources.QueryFilterSimpleHelp}}" />
-                    <TextBlock
-                        Text="{I18N {x:Static pixeval:HelpPageResources+QueryFilterHelpHeader.Text}}"
-                        TextWrapping="Wrap"
-                        Theme="{StaticResource SubtitleTextBlockStyle}" />
-                    <local:MarkdownBox Markdown="{I18N {x:Static pixeval:MarkdownResources.QueryFilterHelp}}" />
+        <StackPanel Margin="20" Spacing="8">
+            <m3:OutlinedCard HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                <StackPanel>
+                    <Expander>
+                        <Expander.Header>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                <m3:MaterialSymbol Symbol="Edit" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    Text="{I18N {x:Static pixeval:HelpPageResources+DownloadMacroHelpExpander.Header}}"
+                                    TextWrapping="Wrap" />
+                            </Grid>
+                        </Expander.Header>
+                        <local:MarkdownBox Markdown="{I18N {x:Static pixeval:MarkdownResources.DownloadMacroHelp}}" />
+                    </Expander>
+                    <Expander>
+                        <Expander.Header>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                <m3:MaterialSymbol Symbol="FilterAlt" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    Text="{I18N {x:Static pixeval:HelpPageResources+QueryFilterHelpExpander.Header}}"
+                                    TextWrapping="Wrap" />
+                            </Grid>
+                        </Expander.Header>
+                        <StackPanel Spacing="12">
+                            <TextBlock
+                                Text="{I18N {x:Static pixeval:HelpPageResources+QueryFilterSimpleHelpHeader.Text}}"
+                                TextWrapping="Wrap"
+                                m3:MaterialText.Style="{m3:Typography TitleMedium}" />
+                            <local:MarkdownBox Markdown="{I18N {x:Static pixeval:MarkdownResources.QueryFilterSimpleHelp}}" />
+                            <TextBlock
+                                Text="{I18N {x:Static pixeval:HelpPageResources+QueryFilterHelpHeader.Text}}"
+                                TextWrapping="Wrap"
+                                m3:MaterialText.Style="{m3:Typography TitleMedium}" />
+                            <local:MarkdownBox Markdown="{I18N {x:Static pixeval:MarkdownResources.QueryFilterHelp}}" />
+                        </StackPanel>
+                    </Expander>
+                    <Expander>
+                        <Expander.Header>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                <m3:MaterialSymbol Symbol="Notifications" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    Text="{I18N {x:Static pixeval:HelpPageResources+WorkSubscriptionsHelpExpander.Header}}"
+                                    TextWrapping="Wrap" />
+                            </Grid>
+                        </Expander.Header>
+                        <local:MarkdownBox Markdown="{I18N {x:Static pixeval:MarkdownResources.WorkSubscriptionsHelp}}" />
+                    </Expander>
+                    <Expander>
+                        <Expander.Header>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                <m3:MaterialSymbol Symbol="Extension" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    Text="{I18N {x:Static pixeval:HelpPageResources+ExtensionsHelpExpander.Header}}"
+                                    TextWrapping="Wrap" />
+                            </Grid>
+                        </Expander.Header>
+                        <local:MarkdownBox Markdown="{I18N {x:Static pixeval:MarkdownResources.ExtensionsHelp}}" />
+                    </Expander>
                 </StackPanel>
-            </Expander>
-            <Expander Classes="documentation-section">
-                <Expander.Header>
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                        <m3:MaterialSymbol Symbol="Notifications" />
-                        <TextBlock
-                            Grid.Column="1"
-                            Text="{I18N {x:Static pixeval:HelpPageResources+WorkSubscriptionsHelpExpander.Header}}"
-                            TextWrapping="Wrap" />
-                    </Grid>
-                </Expander.Header>
-                <local:MarkdownBox Markdown="{I18N {x:Static pixeval:MarkdownResources.WorkSubscriptionsHelp}}" />
-            </Expander>
-            <Expander Classes="documentation-section">
-                <Expander.Header>
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                        <m3:MaterialSymbol Symbol="Extension" />
-                        <TextBlock
-                            Grid.Column="1"
-                            Text="{I18N {x:Static pixeval:HelpPageResources+ExtensionsHelpExpander.Header}}"
-                            TextWrapping="Wrap" />
-                    </Grid>
-                </Expander.Header>
-                <local:MarkdownBox Markdown="{I18N {x:Static pixeval:MarkdownResources.ExtensionsHelp}}" />
-            </Expander>
+            </m3:OutlinedCard>
             <settings:McpHelpSection />
         </StackPanel>
     </ScrollViewer>
