@@ -61,9 +61,6 @@
                         HorizontalAlignment="Stretch"
                         VerticalAlignment="Stretch"
                         Classes.named="{Binding (AutomationProperties.Name), RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                        ItemsSource="{TemplateBinding ItemsSource}"
-                        SelectedValue="{TemplateBinding SelectedValue,
-                                                        Mode=TwoWay}"
                         SelectedValueBinding="{Binding Value}">
                         <ComboBox.Styles>
                             <!--  Use the public selection template, not a theme-specific presenter.  -->

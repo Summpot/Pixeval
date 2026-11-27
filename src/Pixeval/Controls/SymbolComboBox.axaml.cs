@@ -182,92 +182,76 @@ public class SymbolComboBox : TemplatedControl
             _innerComboBox.Classes.Set("text", !IconMode);
         }
 
-        SyncSelection();
+        ApplySelection(SelectedIndex, SelectedValue, SelectedValue);
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
 
-        if (change.Property == SelectedValueProperty)
-        {
-            if (_isSynchronizingSelection)
-                return;
-
-            _preferSelectedValue = true;
-            SyncSelectionFromValue();
-            return;
-        }
-
-        if (change.Property == SelectedIndexProperty)
-        {
-            if (_isSynchronizingSelection)
-                return;
-
-            _preferSelectedValue = false;
-            SyncSelectionFromIndex();
-            return;
-        }
-
-        if (change.Property == ItemsSourceProperty)
-        {
-            if (change.NewValue is null)
-                return;
-            SyncSelection();
-            return;
-        }
-
         if (change.Property == IconModeProperty)
         {
             PseudoClasses.Set(":text", !IconMode);
             _innerComboBox?.Classes.Set("text", !IconMode);
         }
+        if (_isSynchronizingSelection)
+            return;
+
+        if (change.Property == SelectedValueProperty)
+        {
+            _preferSelectedValue = true;
+            ApplySelection(FindIndexByValue(SelectedValue), SelectedValue, InnerSelectedValue);
+        }
+        else if (change.Property == SelectedIndexProperty)
+        {
+            _preferSelectedValue = false;
+            ApplySelection(SelectedIndex, ValueAt(SelectedIndex), InnerSelectedValue);
+        }
+        else if (change.Property == ItemsSourceProperty)
+        {
+            var index = _preferSelectedValue ? FindIndexByValue(SelectedValue) : SelectedIndex;
+            var value = ValueAt(index);
+            ApplySelection(value is null ? -1 : index, value, InnerSelectedValue);
+        }
     }
 
     private void OnInnerSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (_innerComboBox is null)
+        if (_isSynchronizingSelection || _innerComboBox is null || e.Source != _innerComboBox)
             return;
 
-        SyncSelectionFromInnerComboBox();
-
-        if (IsLoaded)
-            SelectionChanged?.Invoke(this, EventArgs.Empty);
+        _preferSelectedValue = true;
+        ApplySelection(_innerComboBox.SelectedIndex, InnerSelectedValue, SelectedValue);
     }
 
-    private void SyncSelection()
-    {
-        if (_preferSelectedValue)
-            SyncSelectionFromValue();
-        else
-            SyncSelectionFromIndex();
-    }
+    private object? InnerSelectedValue => (_innerComboBox?.SelectedItem as SymbolComboBoxItem)?.Value;
 
-    private void SyncSelectionFromValue()
-    {
-        var index = FindIndexByValue(SelectedValue);
-        SetSelectedIndexCore(index);
-    }
+    private object? ValueAt(int index) =>
+        ItemsSource is { } items && index >= 0 && index < items.Count ? items[index].Value : null;
 
-    private void SyncSelectionFromIndex()
+    private void ApplySelection(int index, object? value, object? previousValue)
     {
-        if (ItemsSource is null || SelectedIndex < 0 || SelectedIndex >= ItemsSource.Count)
+        // Replacing the options clears Avalonia's inner selection synchronously.
+        // Publish only the final choice after its new item and index are in place.
+        _isSynchronizingSelection = true;
+        try
         {
-            SetSelectedValueCore(null);
-            return;
+            if (_innerComboBox is { } inner)
+            {
+                if (!ReferenceEquals(inner.ItemsSource, ItemsSource))
+                    inner.ItemsSource = ItemsSource;
+                inner.SelectedIndex = index;
+            }
+            SetCurrentValue(SelectedIndexProperty, index);
+            SelectedValue = value;
+        }
+        finally
+        {
+            _isSynchronizingSelection = false;
         }
 
-        var item = ItemsSource[SelectedIndex];
-        SetSelectedValueCore(item.Value);
-    }
-
-    private void SyncSelectionFromInnerComboBox()
-    {
-        if (_innerComboBox is null)
-            return;
-
-        SetSelectedIndexCore(_innerComboBox.SelectedIndex);
-        SetSelectedValueCore((_innerComboBox.SelectedItem as SymbolComboBoxItem)?.Value);
+        if (IsLoaded && !Equals(previousValue, InnerSelectedValue))
+            SelectionChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private int FindIndexByValue(object? value)
@@ -280,37 +264,5 @@ public class SymbolComboBox : TemplatedControl
                 return i;
 
         return -1;
-    }
-
-    private void SetSelectedIndexCore(int value)
-    {
-        if (SelectedIndex == value)
-            return;
-
-        _isSynchronizingSelection = true;
-        try
-        {
-            SetCurrentValue(SelectedIndexProperty, value);
-        }
-        finally
-        {
-            _isSynchronizingSelection = false;
-        }
-    }
-
-    private void SetSelectedValueCore(object? value)
-    {
-        if (Equals(SelectedValue, value))
-            return;
-
-        _isSynchronizingSelection = true;
-        try
-        {
-            SelectedValue = value;
-        }
-        finally
-        {
-            _isSynchronizingSelection = false;
-        }
     }
 }

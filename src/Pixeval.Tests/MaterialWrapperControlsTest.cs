@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
@@ -112,6 +113,70 @@ public sealed class MaterialWrapperControlsTest
                 Render(window);
                 Assert.AreEqual(Symbol.Image, inner.GetVisualDescendants().OfType<SymbolIcon>().Single().Symbol);
                 Assert.IsTrue(selector.Bounds.Width <= 120);
+            }
+            finally
+            {
+                window.Close();
+            }
+        }, CancellationToken.None);
+    }
+
+    [TestMethod]
+    public async Task SymbolSelectorPreservesTheChosenValueWhenOptionsAreRebuilt()
+    {
+        await using var session = HeadlessUnitTestSession.StartNew(typeof(MaterialThemeIntegrationTest.MaterialTestApplication));
+        await session.Dispatch(() =>
+        {
+            var selector = new SymbolComboBox
+            {
+                ItemsSource = [new(1, "First", Symbol.Image), new(2, "Second", Symbol.Book)]
+            };
+            var window = new Window { Width = 400, Height = 240, Content = selector };
+            try
+            {
+                window.Show();
+                Render(window);
+                var inner = selector.GetVisualDescendants().OfType<ComboBox>().Single();
+                var changes = new List<object?>();
+                selector.SelectionChanged += (sender, _) => changes.Add(sender.SelectedValue);
+                Assert.IsTrue(inner.Focus(NavigationMethod.Tab));
+                window.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, "");
+                window.KeyRelease(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, "");
+                Render(window);
+                CollectionAssert.AreEqual(new object[] { 2 }, changes);
+
+                selector.ItemsSource = [new(2, "Updated second", Symbol.Book), new(1, "Updated first", Symbol.Image)];
+                Render(window);
+                Assert.AreEqual(2, selector.SelectedValue);
+                Assert.AreEqual(0, selector.SelectedIndex);
+                Assert.AreEqual(0, inner.SelectedIndex);
+                Assert.AreEqual("Updated second", AutomationProperties.GetName(inner));
+                CollectionAssert.AreEqual(new object[] { 2 }, changes, "Reordering the same choices must not issue a second filter request.");
+
+                selector.ItemsSource = [new(3, "Third", Symbol.Image)];
+                Render(window);
+                Assert.IsNull(selector.SelectedValue);
+                Assert.AreEqual(-1, selector.SelectedIndex);
+                Assert.AreEqual(-1, inner.SelectedIndex);
+                CollectionAssert.AreEqual(new object?[] { 2, null }, changes);
+
+                selector.SelectedIndex = 0;
+                Render(window);
+                Assert.AreEqual(3, selector.SelectedValue);
+                CollectionAssert.AreEqual(new object?[] { 2, null, 3 }, changes);
+
+                selector.ItemsSource = null;
+                Render(window);
+                Assert.IsNull(selector.SelectedValue);
+                Assert.AreEqual(-1, inner.SelectedIndex);
+                selector.SelectedValue = 4;
+                CollectionAssert.AreEqual(new object?[] { 2, null, 3, null }, changes, "A pending value has no matching choice yet.");
+                selector.ItemsSource = [new(3, "Third", Symbol.Image), new(4, "Fourth", Symbol.Book)];
+                Render(window);
+                Assert.AreEqual(4, selector.SelectedValue);
+                Assert.AreEqual(1, inner.SelectedIndex);
+                Assert.AreEqual("Fourth", AutomationProperties.GetName(inner));
+                CollectionAssert.AreEqual(new object?[] { 2, null, 3, null, 4 }, changes);
             }
             finally
             {
