@@ -43,7 +43,7 @@ public partial class WorkBookmarksPage : IconContentPage
         _user = user;
         SimpleWorkTypeComboBox.SelectedValue = simpleWorkType;
         PrivacyPolicyComboBox.SelectedValue = privacyPolicy;
-        if (_user.Id != PixevalSettings.MyId)
+        if (_user.Id != App.AppViewModel.MakoClient.Me?.Id)
             PrivacyPolicyComboBox.IsEnabled = PrivacyPolicyComboBox.IsVisible = false;
 
         if (tag is not null)

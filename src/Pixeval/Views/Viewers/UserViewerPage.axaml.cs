@@ -3,6 +3,7 @@
 
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Material3Expressive.Components;
 using Pixeval.Utilities;
 using Pixeval.ViewModels.Viewers;
 
@@ -21,6 +22,9 @@ public partial class UserViewerPage : ContentPage
         DataContext = viewModel;
         InitializeComponent();
     }
+
+    private void ToggleDetails(object? sender, IconCheckedChangeEventArgs e) =>
+        DetailsToggle.SetCurrentValue(IconToggleButton.IsCheckedProperty, e.Value);
 
     #region Disposal
 

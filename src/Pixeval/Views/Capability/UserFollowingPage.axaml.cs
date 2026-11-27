@@ -24,7 +24,7 @@ public partial class UserFollowingPage : IconContentPage
         InitializeComponent();
         _userId = id;
         PrivacyPolicyComboBox.SelectedValue = privacyPolicy;
-        if (id != PixevalSettings.MyId)
+        if (id != App.AppViewModel.MakoClient.Me?.Id)
             PrivacyPolicyComboBox.IsEnabled = PrivacyPolicyComboBox.IsVisible = false;
         if (viewModel is not null)
             UserContainer.UserView.SetViewModel(viewModel);
