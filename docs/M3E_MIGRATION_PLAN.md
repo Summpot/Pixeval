@@ -42,8 +42,8 @@
 ### 2.3 过渡性主题桥接（随重构推进逐步清空）
 
 以下文件属于“用 M3E Token 模拟 WinUI 笔刷名”的过渡层，重构过程中禁止新增映射，Phase 7 统一清零：
-- [Colors.axaml](../src/Pixeval/Themes/Colors.axaml)、[Brushes.axaml](../src/Pixeval/Themes/Brushes.axaml)、[MaterialResources.axaml](../src/Pixeval/Themes/MaterialResources.axaml)
-- [MaterialCompatibility.axaml](../src/Pixeval/Themes/MaterialCompatibility.axaml)、[PixevalFluentTheme.cs](../src/Pixeval/Themes/PixevalFluentTheme.cs)
+- `Colors.axaml`、`Brushes.axaml`、`MaterialResources.axaml`
+- `MaterialCompatibility.axaml`、`PixevalFluentTheme.cs`
 - Phase 1 已移除 `FluentAvalonia`。专用编辑器及旧输入控件所需的 Avalonia Fluent 基础模板随相应控件迁移清理。
 
 ---
@@ -124,7 +124,7 @@
   - [x] 删除旧颜色、画刷与 MaterialResources 三份字典，将页面、阅读组件和浮层直接接到 M3E 色彩角色。
   - [x] 移除 MaterialCompatibility、PixevalFluentTheme、旧 CommandBar 与无引用的选择器、浮窗和翻页控件。
   - [x] 剩余菜单图标使用 MaterialSymbols，删除未引用的 FluentAvalonia 工程。FluentIcons.Common 仍用于扩展、设置和旧导航图标的枚举，AutoSettingsPage 仍间接依赖 FluentIcons.Avalonia。
-- [ ] 核验 `Material3Expressive.Avalonia` 是否可由源码子模块转为 NuGet 包。
+- [x] 已切换到 NuGet 包 `Shirasagi0012.Material3Expressive.Avalonia` 0.1.0。发布提交 `d5db6b14` 相比固定子模块 `859a69e5` 仅更新包版本，保留子模块供查阅组件文档。
 - [ ] 执行 `Debug`/`Release` 构建、全部保留单元测试，并通过一次性 headless 验证检查浅/深色、窄/宽窗及核心浏览/阅读/下载页面渲染与基础交互（验证完成后清理临时代码与产物，不提交持久 UI 测试）。
 
 ---
