@@ -9,7 +9,6 @@ using Mako;
 using Microsoft.Extensions.DependencyInjection;
 using Mako.Global.Enum;
 using Mako.Model;
-using Pixeval.Collections;
 using Pixeval.Models.Database;
 using Pixeval.ViewModels.Search;
 
@@ -65,11 +64,9 @@ public partial class SearchPageViewModel : ViewModelBase
 
     public NovelSearchFormViewModel NovelForm { get; } = new NovelSearchFormViewModel();
 
-    private static ObservableCollection<SearchHistoryEntry> SearchHistories => App.AppViewModel.HistoryPersistHelper.SearchHistoryEntries;
+    public ObservableCollection<SearchHistoryEntry> SearchHistories => App.AppViewModel.HistoryPersistHelper.SearchHistoryEntries;
 
-    private static ObservableCollection<string> PinnedTags => App.AppViewModel.AppSettings.BrowsingExperienceSettings.PinnedTags;
-
-    public CompositeObservableCollection<object> SearchTags { get; } = new(PinnedTags, SearchHistories);
+    public ObservableCollection<string> PinnedTags => App.AppViewModel.AppSettings.BrowsingExperienceSettings.PinnedTags;
 
     private async Task RefreshSearchOptionsAsync()
     {

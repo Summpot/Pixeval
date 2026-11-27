@@ -16,6 +16,11 @@
     mc:Ignorable="d"
     d:DesignHeight="450"
     d:DesignWidth="800">
+    <ContentPage.Resources>
+        <DataTemplate x:Key="ChoiceLabel" x:DataType="controls:SymbolComboBoxItem">
+            <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
+        </DataTemplate>
+    </ContentPage.Resources>
     <ContentPage.Styles>
         <Style Selector="CalendarDatePicker">
             <Setter Property="MinWidth" Value="0" />
@@ -24,11 +29,11 @@
     </ContentPage.Styles>
     <m3:MaterialSurface
         MaxWidth="760"
-        Margin="12"
-        Padding="16"
+        Margin="0,8,0,0"
+        Padding="12"
         HorizontalAlignment="Stretch"
         Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerLow}}"
-        CornerRadius="16">
+        CornerRadius="{m3:Token {x:Static m3:MaterialTokens+Sys+Shape.Large}}">
         <StackPanel Spacing="16">
             <TextBlock
                 m3:MaterialText.Style="{m3:Typography TitleMedium}"
@@ -39,10 +44,11 @@
                     VerticalAlignment="Center"
                     Text="{I18N {x:Static pixeval:SearchResources+Common.SortOption}}"
                     TextWrapping="Wrap" />
-                <controls:SymbolComboBox
+                <ComboBox
                     Grid.Row="1"
                     AutomationProperties.Name="{I18N {x:Static pixeval:SearchResources+Common.SortOption}}"
-                    IconMode="False"
+                    ItemTemplate="{StaticResource ChoiceLabel}"
+                    SelectedValueBinding="{Binding Value, DataType={x:Type controls:SymbolComboBoxItem}}"
                     ItemsSource="{markup:EnumResources x:TypeArguments=enum:WorkSortOption}"
                     SelectedValue="{Binding SortOption, Mode=TwoWay}" />
             </Grid>
@@ -142,10 +148,11 @@
                     VerticalAlignment="Center"
                     Text="{I18N {x:Static pixeval:SearchResources+Illustration.MatchOption}}"
                     TextWrapping="Wrap" />
-                <controls:SymbolComboBox
+                <ComboBox
                     Grid.Row="1"
                     AutomationProperties.Name="{I18N {x:Static pixeval:SearchResources+Illustration.MatchOption}}"
-                    IconMode="False"
+                    ItemTemplate="{StaticResource ChoiceLabel}"
+                    SelectedValueBinding="{Binding Value, DataType={x:Type controls:SymbolComboBoxItem}}"
                     ItemsSource="{markup:EnumResources x:TypeArguments=enum:SearchIllustrationTagMatchOption}"
                     SelectedValue="{Binding MatchOption, Mode=TwoWay}" />
             </Grid>
@@ -154,10 +161,11 @@
                     VerticalAlignment="Center"
                     Text="{I18N {x:Static pixeval:SearchResources+Illustration.ContentType}}"
                     TextWrapping="Wrap" />
-                <controls:SymbolComboBox
+                <ComboBox
                     Grid.Row="1"
                     AutomationProperties.Name="{I18N {x:Static pixeval:SearchResources+Illustration.ContentType}}"
-                    IconMode="False"
+                    ItemTemplate="{StaticResource ChoiceLabel}"
+                    SelectedValueBinding="{Binding Value, DataType={x:Type controls:SymbolComboBoxItem}}"
                     ItemsSource="{markup:EnumResources x:TypeArguments=enum:SearchIllustrationContentType}"
                     SelectedValue="{Binding ContentType, Mode=TwoWay}" />
             </Grid>
@@ -166,10 +174,11 @@
                     VerticalAlignment="Center"
                     Text="{I18N {x:Static pixeval:SearchResources+Illustration.RatioPattern}}"
                     TextWrapping="Wrap" />
-                <controls:SymbolComboBox
+                <ComboBox
                     Grid.Row="1"
                     AutomationProperties.Name="{I18N {x:Static pixeval:SearchResources+Illustration.RatioPattern}}"
-                    IconMode="False"
+                    ItemTemplate="{StaticResource ChoiceLabel}"
+                    SelectedValueBinding="{Binding Value, DataType={x:Type controls:SymbolComboBoxItem}}"
                     ItemsSource="{markup:EnumResources x:TypeArguments=enum:SearchIllustrationRatioPattern}"
                     SelectedValue="{Binding RatioPattern, Mode=TwoWay}" />
             </Grid>

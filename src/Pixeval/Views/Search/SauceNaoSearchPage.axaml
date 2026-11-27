@@ -10,6 +10,7 @@
     xmlns:pixeval="using:Pixeval"
     xmlns:viewModels="using:Pixeval.ViewModels.Search"
     x:DataType="{x:Type viewModels:SauceNaoSearchPageViewModel}"
+    KeyDown="OnSearchKeyDown"
     Header="{I18N {x:Static pixeval:SearchResources+AdvancedOptions.SauceNaoTab}}"
     mc:Ignorable="d"
     d:DesignHeight="450"
@@ -19,7 +20,7 @@
     </ContentPage.DataContext>
     <Grid
         MaxWidth="720"
-        Margin="16"
+        Margin="0,8,0,0"
         VerticalAlignment="Top"
         RowDefinitions="*,Auto"
         RowSpacing="12">
@@ -39,6 +40,7 @@
                         x:Name="SearchButton"
                         HorizontalAlignment="Stretch"
                         HorizontalContentAlignment="Center"
+                        Theme="{StaticResource MaterialFilledButtonTheme}"
                         Click="SearchButton_OnClick"
                         Content="{I18N {x:Static pixeval:SearchResources+SauceNAO.Search}}"
                         IsEnabled="{Binding CanSearch}" />
@@ -49,7 +51,7 @@
                         VerticalAlignment="Stretch"
                         AutomationProperties.Name="{I18N {x:Static pixeval:SearchResources+SauceNAO.ProvideImage}}"
                         Click="OpenFileButton_OnClick"
-                        Theme="{StaticResource ContentCardTheme}">
+                        IsClickable="True">
                         <Panel Margin="20">
                             <StackPanel
                                 VerticalAlignment="Center"
@@ -68,9 +70,9 @@
                             <Image Source="{Binding Image}" Stretch="Uniform" />
                         </Panel>
                     </m3:Card>
-                    <ProgressBar
+                    <m3:LinearWavyProgressIndicator
+                        IsIndeterminate="{Binding IsLoading}"
                         AutomationProperties.Name="{I18N {x:Static pixeval:EntryViewerPageResources+LoadingTextBlock.Text}}"
-                        IsIndeterminate="True"
                         IsVisible="{Binding IsLoading}" />
                 </StackPanel>
             </StackPanel>
@@ -81,6 +83,7 @@
             HorizontalAlignment="Stretch"
             HorizontalContentAlignment="Center"
             AutomationProperties.Name="{I18N {x:Static pixeval:SearchResources+SauceNAO.PasteFromClipboard}}"
+            Theme="{StaticResource MaterialTonalButtonTheme}"
             Command="{Binding PasteCommand}"
             CommandParameter="{Binding $self}"
             IsEnabled="{Binding IsApiKeyExisted}">

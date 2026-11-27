@@ -1,0 +1,39 @@
+<UserControl
+    x:Class="Pixeval.Views.Search.SearchOptionsSheet"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
+    xmlns:pixeval="using:Pixeval"
+    xmlns:search="using:Pixeval.Views.Search"
+    xmlns:viewModels="using:Pixeval.ViewModels"
+    x:DataType="viewModels:SearchPageViewModel">
+    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
+        <TextBox
+            m3:MaterialTextField.Label="{I18N {x:Static pixeval:SearchResources+SearchBox.PlaceholderText}}"
+            AutomationProperties.Name="{I18N {x:Static pixeval:SearchResources+SearchBox.PlaceholderText}}"
+            Text="{Binding SearchText, Mode=TwoWay}"
+            Theme="{StaticResource MaterialOutlinedTextFieldTheme}" />
+        <TabControl
+            x:Name="Options"
+            Grid.Row="1"
+            m3:TabRowAppearance.Variant="Secondary"
+            SelectedIndex="{Binding SelectedAdvancedOptionsType, Mode=TwoWay}">
+            <TabItem Header="{I18N {x:Static pixeval:SearchResources+AdvancedOptions.IllustrationTab}}">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <search:IllustrationSearchOptionsPage DataContext="{Binding IllustrationForm}" />
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="{I18N {x:Static pixeval:SearchResources+AdvancedOptions.NovelTab}}">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <search:NovelSearchOptionsPage DataContext="{Binding NovelForm}" />
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+        <Button
+            x:Name="Submit"
+            Grid.Row="2"
+            HorizontalAlignment="Right"
+            Content="{I18N {x:Static pixeval:MainPageResources+Tab.Search}}"
+            Theme="{StaticResource MaterialFilledButtonTheme}" />
+    </Grid>
+</UserControl>

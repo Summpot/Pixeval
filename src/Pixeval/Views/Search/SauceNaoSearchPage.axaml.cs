@@ -1,5 +1,6 @@
 using System;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Pixeval.I18N;
@@ -16,6 +17,13 @@ public partial class SauceNaoSearchPage : ContentPage
     public SauceNaoSearchPage()
     {
         InitializeComponent();
+    }
+
+    private void OnSearchKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (!KeyboardShortcut.IsEditableTextInput(e.Source) && SauceNaoSearchPageViewModel.IsApiKeyExisted
+            && DataContext is SauceNaoSearchPageViewModel viewModel)
+            KeyboardShortcut.TryExecutePaste(e, viewModel.PasteCommand, this);
     }
 
     private async void OpenFileButton_OnClick(object? sender, RoutedEventArgs e)
@@ -68,10 +76,7 @@ public partial class SauceNaoSearchPage : ContentPage
         base.OnLoaded(e);
 
         if (DataContext is SauceNaoSearchPageViewModel vm)
-        {
             vm.RefreshApiKeyState();
-            RaiseEvent(new ViewModelDisposalEventArgs(ViewModelDisposal.ViewModelDisposalEvent, vm));
-        }
     }
 
     protected override void OnUnloaded(RoutedEventArgs e)
