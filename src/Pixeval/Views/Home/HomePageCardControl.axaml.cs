@@ -129,6 +129,12 @@ public sealed partial class HomePageCardControl : UserControl, IDisposable
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
+        if (!e.Handled && e.Key is Key.Escape && e.KeyModifiers is KeyModifiers.None && _pointerEditState is not null)
+        {
+            CompleteEdit(commit: false);
+            e.Handled = true;
+            return;
+        }
         if (_isDisposed || !IsEditing || !ReferenceEquals(e.Source, this)
             || e.Key is not (Key.Enter or Key.Space) || e.KeyModifiers != KeyModifiers.None)
             return;
@@ -181,7 +187,7 @@ public sealed partial class HomePageCardControl : UserControl, IDisposable
         _openRequestVersion++;
         OpenPreviewItemCommand.NotifyCanExecuteChanged();
         OpenCardPageCommand.NotifyCanExecuteChanged();
-        CompleteEdit(false);
+        CompleteEdit(commit: false);
         CardSelected = null;
         EditPreview = null;
         EditCompleted = null;

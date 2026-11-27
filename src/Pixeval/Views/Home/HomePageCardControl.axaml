@@ -38,8 +38,8 @@
         <Style Selector="Panel#ResizeHandlesLayer &gt; Border">
             <Setter Property="CornerRadius" Value="5" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Background" Value="{DynamicResource ControlOnImageFillColorDefaultBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+            <Setter Property="Background" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerHigh}}" />
+            <Setter Property="BorderBrush" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.Primary}}" />
             <Setter Property="BoxShadow" Value="0 2 8 0 #40000000" />
             <Setter Property="Opacity" Value="0.86" />
             <Setter Property="RenderTransformOrigin" Value="50%,50%" />
@@ -88,15 +88,15 @@
         </Style>
 
         <Style Selector="Panel#ResizeHandlesLayer &gt; Border:pointerover">
-            <Setter Property="Background" Value="{DynamicResource AccentFillColorSecondaryBrush}" />
+            <Setter Property="Background" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.PrimaryContainer}}" />
             <Setter Property="BoxShadow" Value="0 3 12 0 #66000000" />
             <Setter Property="Opacity" Value="1" />
             <Setter Property="RenderTransform" Value="scale(1.05)" />
         </Style>
 
         <Style Selector="Panel#ResizeHandlesLayer &gt; Border.pressed">
-            <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+            <Setter Property="Background" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.Primary}}" />
+            <Setter Property="BorderBrush" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnPrimary}}" />
             <Setter Property="BoxShadow" Value="0 1 5 0 #73000000" />
             <Setter Property="Opacity" Value="1" />
             <Setter Property="RenderTransform" Value="scale(0.95)" />
@@ -277,10 +277,7 @@
             </DockPanel>
         </Border>
 
-        <Panel
-            x:Name="ResizeHandlesLayer"
-            IsVisible="{Binding #Root.IsEditing}"
-            PointerPressed="ResizeHandle_OnPointerPressed">
+        <Panel x:Name="ResizeHandlesLayer" IsVisible="{Binding #Root.IsEditing}">
             <Border Classes="corner top left" Tag="{x:Static local:HomeCardEditAction.ResizeTopLeft}" />
             <Border Classes="horizontal top" Tag="{x:Static local:HomeCardEditAction.ResizeTop}" />
             <Border Classes="corner top right" Tag="{x:Static local:HomeCardEditAction.ResizeTopRight}" />
