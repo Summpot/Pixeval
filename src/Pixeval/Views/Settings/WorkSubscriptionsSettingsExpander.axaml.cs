@@ -259,7 +259,7 @@ public partial class WorkSubscriptionsSettingsExpander : SettingsExpander, IEntr
                 item.Entry.HistoryEntryId == subscription.HistoryEntryId)
             ?.UpdateSubscription(subscription);
 
-    private void SubscriptionTypeComboBox_OnSelectionChanged(SymbolComboBox sender, EventArgs e)
+    private void SubscriptionTypeComboBox_OnSelectionChanged(EntryFilterMenu sender, EventArgs e)
     {
         UpdateWorkKindItems();
     }

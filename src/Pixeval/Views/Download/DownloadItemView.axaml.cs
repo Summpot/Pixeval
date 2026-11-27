@@ -177,7 +177,6 @@ public partial class DownloadItemView : ContentPage, IDisposable
         }
 
         UnselectAll();
-        BulkCommands.IsOpen = false;
         var container = TopLevel.GetTopLevel(this)?.ViewContainer;
         var title = I18NManager.GetResource(DownloadPageResources.DeleteDownloadHistoryRecordsFormatted, removed);
         if (failedDeletes > 0)
@@ -211,14 +210,14 @@ public partial class DownloadItemView : ContentPage, IDisposable
 
     private void CancelSelectButton_OnClicked(object? sender, RoutedEventArgs e) => UnselectAll();
 
-    private void FilterGrid_OnSizeChanged(object? sender, SizeChangedEventArgs e)
+    private void ChooseStatus(object? sender, RoutedEventArgs e)
     {
-        var compact = e.NewSize.Width < 760;
-        FilterGrid.ColumnDefinitions = new ColumnDefinitions(compact ? "*" : "180,*,Auto");
-        Grid.SetColumn(FilterTextBox, compact ? 0 : 1);
-        Grid.SetRow(FilterTextBox, compact ? 1 : 0);
-        Grid.SetColumn(DeleteLocalFilesCheckBox, compact ? 0 : 2);
-        Grid.SetRow(DeleteLocalFilesCheckBox, compact ? 2 : 0);
+        if (sender is Control { Tag: DownloadListOption option } && DataContext is DownloadItemPageViewModel vm)
+        {
+            vm.CurrentOption = option;
+            if (option == DownloadListOption.CustomSearch)
+                FilterTextBox.Focus();
+        }
     }
 
     private void UpdateItemsSourceSubscription() =>

@@ -8,6 +8,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using FluentIcons.Common;
+using Material3Expressive.Foundation.Overlays;
 using Pixeval.I18N;
 using Pixeval.Utilities;
 using Pixeval.ViewModels;
@@ -21,6 +22,10 @@ public partial class DownloadItem : UserControl
     public DownloadItem() => InitializeComponent();
 
     private DownloadItemViewModel? ViewModel => DataContext as DownloadItemViewModel;
+
+    private void OpenItemCommands(object? sender, RoutedEventArgs e) => ItemCommands.IsOpen = true;
+
+    private void DismissItemCommands(object? sender, DismissRequestedEventArgs e) => ItemCommands.IsOpen = false;
 
     private async void ActionButton_OnClicked(object? sender, RoutedEventArgs e)
     {
