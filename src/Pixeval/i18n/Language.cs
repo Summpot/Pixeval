@@ -459,6 +459,7 @@ namespace Pixeval
         public const string DeleteDownloadHistoryRecordsFormatted = "DownloadPage.DeleteDownloadHistoryRecordsFormatted";
         public const string FetchingFolderSubtitleFormatted = "DownloadPage.FetchingFolderSubtitleFormatted";
         public const string FolderSubtitleFormatted = "DownloadPage.FolderSubtitleFormatted";
+        public const string LocalFileRemovalFailedFormatted = "DownloadPage.LocalFileRemovalFailedFormatted";
         public const string RateLimitedFolderSubtitleFormatted = "DownloadPage.RateLimitedFolderSubtitleFormatted";
         public const string SelectedCountFormatted = "DownloadPage.SelectedCountFormatted";
         public const string StatusFilter = "DownloadPage.StatusFilter";

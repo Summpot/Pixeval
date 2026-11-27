@@ -49,6 +49,22 @@ public class ListBoxItemCheckBox : CheckBox
         base.OnClick();
     }
 
+    protected override void Toggle()
+    {
+        if (TemplatedParent is ListBoxItem item && ItemsControl.ItemsControlFromItemContainer(item) is ListBox list
+            && list.IndexFromContainer(item) is var index and >= 0)
+        {
+            // The selection belongs to the list. Writing IsSelected on a recycled
+            // container can otherwise overwrite the next item's selection during preparation.
+            if (list.Selection.IsSelected(index))
+                list.Selection.Deselect(index);
+            else
+                list.Selection.Select(index);
+            return;
+        }
+        base.Toggle();
+    }
+
     private void ForwardRangeSelection(PointerEventArgs e)
     {
         if (!e.KeyModifiers.HasFlag(KeyModifiers.Shift)

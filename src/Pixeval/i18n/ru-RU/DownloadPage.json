@@ -1,7 +1,8 @@
 {
   "CancelSelectionButtonDefaultLabel": "Снять выделение",
   "CancelSelectionButtonFormatted": "Снять выделение ({0})",
-  "DeleteDownloadHistoryRecordsFormatted": "Удалить записей из истории: {0}",
+  "DeleteDownloadHistoryRecordsFormatted": "Удалено записей из истории: {0}",
+  "LocalFileRemovalFailedFormatted": "Не удалось удалить все локальные файлы для загрузок: {0}.",
   "FolderSubtitleFormatted": "Задач скачивания: {0}",
   "OrdinaryDownloadsButton": {
     "Label": "Обычные загрузки"

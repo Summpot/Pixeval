@@ -50,8 +50,7 @@
                                 Margin="1"
                                 HorizontalAlignment="Right"
                                 VerticalAlignment="Top"
-                                IsChecked="{TemplateBinding IsSelected,
-                                                            Mode=TwoWay}"
+                                IsChecked="{TemplateBinding IsSelected}"
                                 IsVisible="False">
                                 <controls:ListBoxItemCheckBox.Resources>
                                     <ResourceDictionary>

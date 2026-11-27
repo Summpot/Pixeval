@@ -1,4 +1,6 @@
 {
+  "DeleteDownloadHistoryRecordsFormatted": "Nombre d’entrées supprimées de l’historique : {0}",
+  "LocalFileRemovalFailedFormatted": "Téléchargements dont certains fichiers locaux n’ont pas pu être supprimés : {0}",
   "StatusFilter": "État du téléchargement",
   "SelectedCountFormatted": "Sélection : {0}"
 }

@@ -1,7 +1,8 @@
 {
   "CancelSelectionButtonDefaultLabel": "Cancel selection",
   "CancelSelectionButtonFormatted": "Cancel selection ({0})",
-  "DeleteDownloadHistoryRecordsFormatted": "Delete {0} history records",
+  "DeleteDownloadHistoryRecordsFormatted": "History records removed: {0}",
+  "LocalFileRemovalFailedFormatted": "Downloads with local files that could not be removed: {0}",
   "FetchingFolderSubtitleFormatted": "Fetching illustrations, {0} done",
   "FolderSubtitleFormatted": "{0} Download tasks",
   "OrdinaryDownloadsButton": {

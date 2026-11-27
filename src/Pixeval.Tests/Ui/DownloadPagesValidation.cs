@@ -11,6 +11,7 @@ using System.Threading.Channels;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Notifications;
 using Avalonia.Automation;
 using Avalonia.Input;
 using Avalonia.Styling;
@@ -22,6 +23,7 @@ using Mako.Model;
 using Microsoft.Extensions.DependencyInjection;
 using Pixeval.Download;
 using Pixeval.Controls;
+using Pixeval.I18N;
 using Pixeval.Models.Options;
 using Pixeval.Models.Database;
 using Pixeval.Models.Database.Managers;
@@ -56,7 +58,7 @@ internal static class DownloadPagesValidation
                     Path.Combine(downloadDirectory, $"{theme}-{width}-{i}.txt"), 999001 + i,
                     i == 3 ? "Unrelated work" : "Fixed download / 很长的作品标题 / Un très long titre pour vérifier la largeur disponible " + i)).ToArray();
                 foreach (var item in tasks) manager.QueueTask(item);
-                using var listModel = new DownloadItemPageViewModel(pageModel);
+                var listModel = new DownloadItemPageViewModel(pageModel);
                 var page = new DownloadItemView(listModel);
                 var host = new PageTestHost { Content = page };
                 var window = new Window { Width = width, Height = 1000, Content = host.Shell, RequestedThemeVariant = theme };
@@ -72,6 +74,15 @@ internal static class DownloadPagesValidation
                     Require(!string.IsNullOrWhiteSpace(AutomationProperties.GetName(status)) && !string.IsNullOrWhiteSpace(AutomationProperties.GetName(filter)), "Download fields have localized names");
                     Require(list.Items.Count == 4 && !page.HasNoDownloadItem, "Initial real download list contains the queue");
                     var firstContainer = list.GetVisualDescendants().OfType<ListBoxItem>().First();
+                    var checkbox = firstContainer.GetVisualDescendants().OfType<ListBoxItemCheckBox>().Single();
+                    Require(checkbox.Focus(NavigationMethod.Tab), "The row checkbox accepts keyboard focus");
+                    Press(window, Key.Space, PhysicalKey.Space);
+                    Require(checkbox.IsChecked == true && firstContainer.IsSelected && page.SelectedCount == 1,
+                        "Space selects the row through the owning list");
+                    var checkboxPoint = checkbox.TranslatePoint(new Rect(checkbox.Bounds.Size).Center, window)!.Value;
+                    window.MouseMove(checkboxPoint); window.MouseDown(checkboxPoint, MouseButton.Left); window.MouseUp(checkboxPoint, MouseButton.Left);
+                    Require(checkbox.IsChecked != true && !firstContainer.IsSelected && page.SelectedCount == 0,
+                        "Clicking the checked row removes only that selection");
                     var firstAction = firstContainer.GetVisualDescendants().OfType<CommandBarButton>().Single(button => button.Name == "PrimaryActionButton");
                     Require(firstContainer.Focus(), "Task list item receives keyboard focus");
                     for (var tab = 0; tab < 4 && !ReferenceEquals(window.FocusManager!.GetFocusedElement(), firstAction); tab++)
@@ -125,21 +136,49 @@ internal static class DownloadPagesValidation
                     for (var deleteLocal = 0; deleteLocal < 2; deleteLocal++)
                     {
                         var victim = tasks[deleteLocal]; File.WriteAllText(victim.Destination, "isolated validation file");
-                        list.UnselectAll(); list.SelectedItem = pageModel.OrdinaryItems.Single(item => item.DownloadTask == victim);
-                        deleteFiles.IsChecked = deleteLocal == 1; await RenderAsync(window);
+                        list.UnselectAll();
+                        var row = pageModel.OrdinaryItems.Single(item => item.DownloadTask == victim);
+                        var rowIndex = list.Items.IndexOf(row);
+                        Require(rowIndex >= 0, "The record to remove is present in the current filter");
+                        list.Selection.Select(rowIndex);
+                        if (deleteLocal == 1)
+                        {
+                            Require(deleteFiles.Focus(NavigationMethod.Tab), "The local-file checkbox is reachable");
+                            Press(window, Key.Space, PhysicalKey.Space);
+                        }
+                        await RenderAsync(window);
+                        Require(page.DeleteLocalFiles == (deleteLocal == 1) && page.SelectedCount == 1 && ReferenceEquals(list.SelectedItem, row),
+                            $"The removal choice for {theme}/{width} targets row {rowIndex}, requested={deleteLocal}, checked={deleteFiles.IsChecked}, delete={page.DeleteLocalFiles}, selected={page.SelectedCount}/{list.SelectedItems?.Count}, index={list.SelectedIndex}, option={listModel.CurrentOption}");
                         await ActivateAsync(window, bulk, (CommandBarButton) bulk.PrimaryCommands[7]);
-                        Require(!manager.QueuedTasks.Contains(victim) && File.Exists(victim.Destination) == (deleteLocal == 0), "Record removal respects delete-local-files choice");
+                        Require(!manager.QueuedTasks.Contains(victim) && File.Exists(victim.Destination) == (deleteLocal == 0),
+                            $"Record removal respects the local-file choice for {theme}/{width}, delete={page.DeleteLocalFiles}, queued={manager.QueuedTasks.Contains(victim)}, file={File.Exists(victim.Destination)}");
                         Require(victim.Calls.Count(call => call == "delete") == deleteLocal, "Local deletion is invoked only by explicit checkbox choice");
                     }
                     page.DataContext = null; await RenderAsync(window);
                     Require(page.DownloadItemsSource is null && page.HasNoDownloadItem, "Removing page context clears old task rows");
                     page.DataContext = listModel; await RenderAsync(window);
                     Require(list.Items.Count == 2, "Restoring the same context restores the remaining task identities");
+                    var locked = tasks[2];
+                    var removable = tasks[3];
+                    File.WriteAllText(locked.Destination, "held by another application");
+                    File.WriteAllText(removable.Destination, "removable");
+                    locked.FailDelete = true;
+                    await ActivateAsync(window, bulk, (CommandBarButton) bulk.PrimaryCommands[0]);
+                    Require(page.SelectedCount == 2 && page.DeleteLocalFiles, "Both remaining records are selected for local cleanup");
+                    await ActivateAsync(window, bulk, (CommandBarButton) bulk.PrimaryCommands[7]);
+                    Require(page.SelectedCount == 0 && list.Items.Count == 0 && !manager.QueuedTasks.Contains(locked) && !manager.QueuedTasks.Contains(removable),
+                        "A locked local file still allows both history records to be removed");
+                    Require(File.Exists(locked.Destination) && !File.Exists(removable.Destination),
+                        "A failed deletion preserves its file and the remaining selected task is cleaned up");
+                    Require(host.Notifications.Any(notification => notification.Type == NotificationType.Warning
+                        && notification.Title == I18NManager.GetResource(DownloadPageResources.DeleteDownloadHistoryRecordsFormatted, 2)
+                        && notification.Message == I18NManager.GetResource(DownloadPageResources.LocalFileRemovalFailedFormatted, 1)),
+                        "The page reports incomplete local cleanup after removing both records");
                     report.Add($"PASS {theme}/{width}: layout, keyboard search, live new/removal/status filters, empty/reattach/context, selected bulk commands, delete-file choices");
                 }
                 finally
                 {
-                    page.Dispose(); host.Content = null; window.Close();
+                    host.Shell.ClosePage(page); window.Close();
                     foreach (var item in tasks) manager.TryRemoveTask(item);
                 }
             }
@@ -231,12 +270,16 @@ internal static class DownloadPagesValidation
         manager.QueueTask(task);
         for (var i = 0; i < 3; i++)
         {
-            using var page = new DownloadPage();
+            var page = new DownloadPage();
             var host = new PageTestHost { Content = page };
             var window = new Window { Width = 360, Height = 720, Content = host.Shell };
             window.Show(); await RenderAsync(window);
             Require(page.GetVisualDescendants().OfType<DownloadItem>().Any(item => item.DataContext is DownloadItemViewModel model && ReferenceEquals(model.DownloadTask, task)), "Recreated full download page displays the original task");
-            host.Content = null; window.Close(); page.Dispose();
+            var pageModel = (DownloadPageViewModel) page.DataContext!;
+            host.Shell.ClosePage(page);
+            Require(!host.Shell.Pages.Contains(page) && pageModel.OrdinaryItems.Count == 0,
+                "Closing the download tab releases its queue subscriptions and rows");
+            window.Close();
             Require(task.CurrentState == DownloadState.Running && !token.IsCancellationRequested && !running.IsCompleted, "Repeated UI teardown neither restarts nor cancels a real pending HTTP download");
         }
         byte[] bytes = [1, 2, 3, 4, 5, 6];
@@ -266,7 +309,11 @@ internal static class DownloadPagesValidation
         }
         InWindow(window, button);
         var point = button.TranslatePoint(new Rect(button.Bounds.Size).Center, window)!.Value;
-        window.MouseMove(point); window.MouseDown(point, MouseButton.Left); window.MouseUp(point, MouseButton.Left); await RenderAsync(window);
+        window.MouseMove(point);
+        var hit = window.InputHitTest(point) as Visual;
+        Require(ReferenceEquals(hit, button) || hit is not null && button.IsVisualAncestorOf(hit),
+            $"Pointer reaches {button.Label} at {point}, received by {hit}");
+        window.MouseDown(point, MouseButton.Left); window.MouseUp(point, MouseButton.Left); await RenderAsync(window);
         if (bar.IsOpen)
         {
             // Removing the last selected row disables its command and releases focus.
@@ -334,6 +381,7 @@ internal static class DownloadPagesValidation
         internal int Subscribers { get; private set; }
         internal int Subscriptions { get; private set; }
         internal int Disposals { get; private set; }
+        internal bool FailDelete { get; set; }
         internal List<string> Calls { get; } = [];
         public event PropertyChangedEventHandler? PropertyChanged
         {
@@ -354,7 +402,13 @@ internal static class DownloadPagesValidation
         public void Pause() { Calls.Add("pause"); if (CurrentState is DownloadState.Queued or DownloadState.Running) SetState(DownloadState.Paused); }
         public void Resume() { Calls.Add("resume"); if (CurrentState is DownloadState.Paused) SetState(DownloadState.Queued); }
         public void Cancel() { Calls.Add("cancel"); if (CurrentState is DownloadState.Queued or DownloadState.Running or DownloadState.Paused or DownloadState.Pending) SetState(DownloadState.Cancelled); }
-        public void Delete() { Calls.Add("delete"); File.Delete(Destination); }
+        public void Delete()
+        {
+            Calls.Add("delete");
+            if (FailDelete)
+                throw new IOException("Fixture file is locked");
+            File.Delete(Destination);
+        }
         public void Dispose() => Disposals++;
         public IEnumerator<ISingleDownloadTaskBase> GetEnumerator() => ((IEnumerable<ISingleDownloadTaskBase>) []).GetEnumerator();
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();

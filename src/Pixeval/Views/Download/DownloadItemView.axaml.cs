@@ -151,30 +151,39 @@ public partial class DownloadItemView : ContentPage, IDisposable
 
     private void DeleteAllButton_OnClicked(object? sender, RoutedEventArgs e)
     {
-        if (SelectedCount is var count and not 0)
+        var tasks = GetSelectedEntries().SelectMany(entry => entry.DownloadItems).Select(item => item.DownloadTask).ToArray();
+        if (tasks.Length == 0)
+            return;
+
+        var removed = 0;
+        var failedDeletes = 0;
+        var manager = App.AppViewModel.HistoryPersistHelper.DownloadManager;
+        foreach (var task in tasks)
         {
-            foreach (var item in GetSelectedEntries().SelectMany(entry => entry.DownloadItems))
+            if (DeleteLocalFiles)
             {
-                if (DeleteLocalFiles)
+                try
                 {
-                    try
-                    {
-                        item.DownloadTask.Delete();
-                    }
-                    catch
-                    {
-                        // A missing or locked local file does not prevent history removal.
-                    }
+                    task.Delete();
                 }
-
-                _ = App.AppViewModel.HistoryPersistHelper.DownloadManager.TryRemoveTask(item.DownloadTask);
+                catch
+                {
+                    // Keep removing the requested records even if a task's local files are locked.
+                    failedDeletes++;
+                }
             }
-
-            UnselectAll();
-            BulkCommands.IsOpen = false;
-            TopLevel.GetTopLevel(this)?.ViewContainer?.ShowSuccess(
-                I18NManager.GetResource(DownloadPageResources.DeleteDownloadHistoryRecordsFormatted, count));
+            if (manager.TryRemoveTask(task))
+                removed++;
         }
+
+        UnselectAll();
+        BulkCommands.IsOpen = false;
+        var container = TopLevel.GetTopLevel(this)?.ViewContainer;
+        var title = I18NManager.GetResource(DownloadPageResources.DeleteDownloadHistoryRecordsFormatted, removed);
+        if (failedDeletes > 0)
+            container?.ShowWarning(title, I18NManager.GetResource(DownloadPageResources.LocalFileRemovalFailedFormatted, failedDeletes));
+        else
+            container?.ShowSuccess(title);
     }
 
     private void SelectAllButton_OnClicked(object? sender, RoutedEventArgs e) => SelectAll();
