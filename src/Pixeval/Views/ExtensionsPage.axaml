@@ -2,125 +2,122 @@
     x:Class="Pixeval.Views.ExtensionsPage"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:controls="using:CommunityToolkit.Avalonia.Controls"
     xmlns:converters="using:Pixeval.Views.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:extensions="using:Pixeval.Models.Extensions"
     xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
-    xmlns:markup="using:FluentIcons.Avalonia.Markup"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:pixeval="using:Pixeval"
     xmlns:views="using:Pixeval.Views"
     mc:Ignorable="d"
     d:DesignHeight="800"
     d:DesignWidth="600">
-    <DockPanel>
-        <WrapPanel
-            Margin="20"
-            DockPanel.Dock="Top"
-            ItemSpacing="20"
-            LineSpacing="8"
-            Orientation="Horizontal">
+    <ScrollViewer>
+        <StackPanel Margin="20" Spacing="12">
             <TextBlock
-                MaxWidth="{Binding $parent[WrapPanel].Bounds.Width}"
+                m3:MaterialText.Style="{m3:Typography HeadlineMedium}"
                 Text="{I18N {x:Static pixeval:ExtensionsPageResources+TitleTextBlock.Text}}"
-                TextWrapping="Wrap"
-                Theme="{StaticResource TitleTextBlockStyle}" />
-            <TextBlock VerticalAlignment="Bottom" Theme="{StaticResource SubtitleTextBlockStyle}">
+                TextWrapping="Wrap" />
+            <TextBlock m3:MaterialText.Style="{m3:Typography BodyMedium}" TextWrapping="Wrap">
                 <Run Text="{I18N {x:Static pixeval:ExtensionsPageResources+SubtitleTextBlock.Text}}" />
                 <Run Text="{x:Static extensions:ExtensionService.CurrentVersion}" />
             </TextBlock>
-        </WrapPanel>
-        <CommandBar
-            x:Name="ManagementCommandBar"
-            DefaultLabelPosition="Right"
-            DockPanel.Dock="Top"
-            IsDynamicOverflowEnabled="True"
-            ItemWidthRight="320">
-            <CommandBarButton
-                x:Name="AddExtensionsButton"
-                Click="AddExtensionsOnClick"
-                Icon="{markup:SymbolIcon PlugConnectedAdd}"
-                IsEnabled="{Binding !$parent[views:ExtensionsPage].IsInstallingExtensions}"
-                Label="{I18N {x:Static pixeval:ExtensionsPageResources+AddExtensionsButton.Label}}" />
-            <CommandBarButton
-                Click="OpenExtensionsOnClick"
-                Icon="{markup:SymbolIcon FolderAdd}"
-                Label="{I18N {x:Static pixeval:ExtensionsPageResources+OpenExtensionsButton.Label}}" />
-            <CommandBarButton
-                Click="UninstallAllExtensionsOnClick"
-                Icon="{markup:SymbolIcon Delete}"
-                Label="{I18N {x:Static pixeval:ExtensionsPageResources+UninstallAllExtensionsButton.Label}}" />
-            <CommandBarButton
-                Click="UninstallOutdatedExtensionsOnClick"
-                Icon="{markup:SymbolIcon Alert}"
-                Label="{I18N {x:Static pixeval:ExtensionsPageResources+UninstallOutdatedExtensionsButton.Label}}" />
-        </CommandBar>
-        <ScrollViewer Margin="20,10,20,20">
+            <WrapPanel ItemSpacing="8" LineSpacing="4">
+                <m3:AssistChip
+                    x:Name="AddExtensionsButton"
+                    Click="AddExtensionsOnClick"
+                    Content="{I18N {x:Static pixeval:ExtensionsPageResources+AddExtensionsButton.Label}}"
+                    IsEnabled="{Binding !$parent[views:ExtensionsPage].IsInstallingExtensions}"
+                    LeadingIcon="{m3:Symbol Add}" />
+                <m3:AssistChip
+                    Click="OpenExtensionsOnClick"
+                    Content="{I18N {x:Static pixeval:ExtensionsPageResources+OpenExtensionsButton.Label}}"
+                    LeadingIcon="{m3:Symbol FolderOpen}" />
+                <m3:IconButton
+                    AutomationProperties.Name="{I18N {x:Static pixeval:MiscResources.MoreCommands}}"
+                    Symbol="MoreVert"
+                    ToolTip.Tip="{I18N {x:Static pixeval:MiscResources.MoreCommands}}">
+                    <Button.Flyout>
+                        <MenuFlyout>
+                            <MenuItem
+                                Click="UninstallOutdatedExtensionsOnClick"
+                                Header="{I18N {x:Static pixeval:ExtensionsPageResources+UninstallOutdatedExtensionsButton.Label}}"
+                                Icon="{m3:Symbol Update}" />
+                            <MenuItem
+                                Click="UninstallAllExtensionsOnClick"
+                                Header="{I18N {x:Static pixeval:ExtensionsPageResources+UninstallAllExtensionsButton.Label}}"
+                                Icon="{m3:Symbol Delete}" />
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </m3:IconButton>
+            </WrapPanel>
             <ItemsControl ItemsSource="{Binding $parent[views:ExtensionsPage].Models}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="8" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="{x:Type extensions:ExtensionsHostModel}">
-                        <controls:SettingsCard
-                            Margin="0,0,0,8"
-                            Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerLow}}"
-                            BorderBrush="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OutlineVariant}}"
-                            CornerRadius="16"
-                            Description="{Binding Description}"
-                            HeaderIcon="{Binding Icon}">
-                            <controls:SettingsCard.Header>
-                                <StackPanel Spacing="4">
-                                    <HyperlinkButton
-                                        Padding="4,2"
-                                        HorizontalContentAlignment="Left"
-                                        Content="{Binding Name}"
-                                        CornerRadius="4"
-                                        FontWeight="Bold"
-                                        NavigateUri="{Binding Link}" />
-                                    <TextBlock
-                                        Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
-                                        Text="{Binding Author}"
-                                        TextWrapping="Wrap" />
-                                </StackPanel>
-                            </controls:SettingsCard.Header>
-                            <StackPanel Orientation="Horizontal" Spacing="10">
-                                <ToggleSwitch AutomationProperties.Name="{Binding Name}" IsChecked="{Binding IsActive, Mode=TwoWay}" />
-                                <CommandBar DefaultLabelPosition="Collapsed">
-                                    <CommandBarButton
+                        <m3:OutlinedCard HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                            <StackPanel>
+                                <m3:ListItem OverlineContent="{Binding Author}">
+                                    <m3:ListItem.LeadingContent>
+                                        <ContentPresenter Width="40" Height="40" Content="{Binding Icon}" />
+                                    </m3:ListItem.LeadingContent>
+                                    <HyperlinkButton Content="{Binding Name}" NavigateUri="{Binding Link}" />
+                                    <m3:ListItem.SupportingContent>
+                                        <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
+                                    </m3:ListItem.SupportingContent>
+                                </m3:ListItem>
+                                <WrapPanel Margin="12,0,12,4" HorizontalAlignment="Right" ItemSpacing="4">
+                                    <ToggleSwitch
+                                        AutomationProperties.Name="{Binding Name}"
+                                        IsChecked="{Binding IsActive, Mode=TwoWay}"
+                                        Theme="{StaticResource MaterialToggleSwitchTheme}" />
+                                    <m3:IconButton
+                                        AutomationProperties.Name="{I18N {x:Static pixeval:ExtensionsPageResources+ExtensionsPriorityUpButton.Label}}"
                                         Click="ExtensionsPriorityUpOnClick"
-                                        Icon="{markup:SymbolIcon ChevronUp}"
-                                        Label="{I18N {x:Static pixeval:ExtensionsPageResources+ExtensionsPriorityUpButton.Label}}"
+                                        Symbol="KeyboardArrowUp"
                                         ToolTip.Tip="{I18N {x:Static pixeval:ExtensionsPageResources+ExtensionsPriorityUpButton.Label}}" />
-                                    <CommandBarButton
+                                    <m3:IconButton
+                                        AutomationProperties.Name="{I18N {x:Static pixeval:ExtensionsPageResources+ExtensionsPriorityDownButton.Label}}"
                                         Click="ExtensionsPriorityDownOnClick"
-                                        Icon="{markup:SymbolIcon ChevronDown}"
-                                        Label="{I18N {x:Static pixeval:ExtensionsPageResources+ExtensionsPriorityDownButton.Label}}"
+                                        Symbol="KeyboardArrowDown"
                                         ToolTip.Tip="{I18N {x:Static pixeval:ExtensionsPageResources+ExtensionsPriorityDownButton.Label}}" />
-                                    <CommandBar.SecondaryCommands>
-                                        <CommandBarButton
-                                            Click="ExtensionsHelpOnClick"
-                                            Icon="{markup:SymbolIcon BookQuestionMark}"
-                                            IsVisible="{Binding HelpLink, Converter={x:Static ObjectConverters.IsNotNull}}"
-                                            Label="{I18N {x:Static pixeval:ExtensionsPageResources+ExtensionsHelpButton.Label}}"
-                                            Tag="{Binding HelpLink}" />
-                                        <CommandBarButton
-                                            Click="ExtensionsPriorityTopOnClick"
-                                            Icon="{markup:SymbolIcon ChevronDoubleUp}"
-                                            Label="{I18N {x:Static pixeval:ExtensionsPageResources+ExtensionsPriorityTopButton.Label}}" />
-                                        <CommandBarButton
-                                            Click="ExtensionsPriorityBottomOnClick"
-                                            Icon="{markup:SymbolIcon ChevronDoubleDown}"
-                                            Label="{I18N {x:Static pixeval:ExtensionsPageResources+ExtensionsPriorityBottomButton.Label}}" />
-                                        <CommandBarButton
-                                            Click="UninstallHostOnClick"
-                                            Icon="{Binding UninstallCommandIcon, Converter={x:Static converters:PixevalConverters.SymbolIconConverter}}"
-                                            Label="{Binding UninstallCommandLabel}" />
-                                    </CommandBar.SecondaryCommands>
-                                </CommandBar>
+                                    <m3:IconButton
+                                        AutomationProperties.Name="{I18N {x:Static pixeval:MiscResources.MoreCommands}}"
+                                        Symbol="MoreVert"
+                                        ToolTip.Tip="{I18N {x:Static pixeval:MiscResources.MoreCommands}}">
+                                        <Button.Flyout>
+                                            <MenuFlyout>
+                                                <MenuItem
+                                                    Click="ExtensionsHelpOnClick"
+                                                    Header="{I18N {x:Static pixeval:ExtensionsPageResources+ExtensionsHelpButton.Label}}"
+                                                    Icon="{m3:Symbol Help}"
+                                                    IsVisible="{Binding HelpLink, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                                    Tag="{Binding HelpLink}" />
+                                                <MenuItem
+                                                    Click="ExtensionsPriorityTopOnClick"
+                                                    Header="{I18N {x:Static pixeval:ExtensionsPageResources+ExtensionsPriorityTopButton.Label}}"
+                                                    Icon="{m3:Symbol VerticalAlignTop}" />
+                                                <MenuItem
+                                                    Click="ExtensionsPriorityBottomOnClick"
+                                                    Header="{I18N {x:Static pixeval:ExtensionsPageResources+ExtensionsPriorityBottomButton.Label}}"
+                                                    Icon="{m3:Symbol VerticalAlignBottom}" />
+                                                <MenuItem
+                                                    Click="UninstallHostOnClick"
+                                                    Header="{Binding UninstallCommandLabel}"
+                                                    Icon="{Binding UninstallCommandIcon, Converter={x:Static converters:PixevalConverters.MaterialIconConverter}}" />
+                                            </MenuFlyout>
+                                        </Button.Flyout>
+                                    </m3:IconButton>
+                                </WrapPanel>
                             </StackPanel>
-                        </controls:SettingsCard>
+                        </m3:OutlinedCard>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
-        </ScrollViewer>
-    </DockPanel>
+        </StackPanel>
+    </ScrollViewer>
 </views:IconContentPage>
