@@ -1203,3 +1203,30 @@ XAML Styler、C# whitespace、UTF-8 无 BOM/CRLF、XAML 解析、文档链接、
 - **Run B**（`TestCategory=UI`）：**38/38 通过、0 失败、0 跳过**（耗时 `7m 12s 770ms`，TRX `artifacts/m3e/2026-11-18-batch-p06-p16/run-b/Pixeval.Tests_net11.0_x64.trx`），覆盖 `SettingsCoreGroupsTests`（4/4）、`SettingsNetworkGroupTests`（4/4）、`SettingsDownloadAndMcpTests`（4/4）、`ShellAndWindowDecorationsTests`（4/4）、`SettingsMaintenanceTests`（6/6）、`ProductionShellTests`（7/7）、`AccountSettingsLifetimeTests`（6/6）、`UiSessionIsolationTests`（1/1）、`PageContractTests`（2/2：`NavigationEditor`、`NativeExtension`）。
 
 边界、未覆盖与下一步：同步主计划 `P06.02a`、`P06.03a`、`P06.04a`、`P16.01a`、`P16.04a`、`§10.1` 与验收用例 `F06.1`、`F06.2`、`F23.1`、`F27.1`。`P06.02`–`P06.04` 与 `P16.01`/`P16.04` 父项仍不勾选；原生 IME、系统字体与文件选择器、真实 Pixiv/MCP/GitHub 服务与完整进程重启、系统窗口管理器拖放/标签分离与多屏 DPI 仍待人工环境验收。下一步建议：`P16.02`/`P16.03` `TabsView` 后台关闭触发活动内容重载容器审计、`P01.01`–`P01.03` 全局主题与排版资源审计，以及 `P08.05` 历史记录清空确认对话框迁移。
+
+## 2026-11-27 至 28 日无人值守批次 · 设置清理、输入、首页、阅读器与下载
+
+当地时间 11 月 27 日 22:37 至 28 日 00:34（Asia/Shanghai，约 117 分钟）。在 `feat/material3expressive-migration` 从 `eaccde68` 开始，核对工程指引、§3.2–3.4、最近提交及台账后，选取可由正式页面、固定数据与 headless 输入验证的单元。保留启动时已修改的主计划、`AutoSettingsPage` 工作副本（`545d6749`，gitlink `37e66864`）及未跟踪的 `.gradle/`、`build/`、`target/`。沿用启动时已有的 Imouto/Mako 归档源码。本轮无子模块提交、推送或桌面控制。
+
+| 计划项 | 本地提交 | 实现与实测 |
+| --- | --- | --- |
+| P08.05 / P06.05，F25/F23 | `020228c4` | 从正式设置卡片确认清空浏览历史。默认关闭、重复点击及页面卸载均保护数据，确认后同 ID 的稍后再看记录保留。通过正式关页及 125 条历史分页验证，`history` 3/3，`history-dialog-final` 1/1。 |
+| P03.04，F03 | `94ebd466` | 长令牌为删除按钮留出 24 DIP，满额仍可键盘删除。用真实鼠标释放提交命中的候选，验证否决、一次提交、左右键、焦点和读屏名称。控件 16/16，关联设置 8/8。 |
+| P10.03–04，F13 | `102c329f` | 首页卡片拖动、八方向缩放在预览中进行，释放时检查所有权和布局冲突再写回。Escape 撤回，其他指针不能代为提交。Release 手势及页面契约 10/10。 |
+| P06.05，F23 | `54c277d4` | 缓存逐项清理，部分失败有本地化反馈并支持重试。关闭设置页取消清理，迟到结果不污染重新打开的页面。缓存与维护 5/5。 |
+| P03.02 | `aa3629fb` | `SymbolComboBox` 在替换选项集合时按实际值保留选择并刷新标签、索引，仅对有效选择变化发事件。组件 3/3，搜索参数、订阅编辑、作品流和排行在同一进程 4/4。 |
+| P09.06，F12 | `513870ba` | SauceNAO 矮窗中粘贴按钮独立于滚动预览。离开期间的旧系统文件选择结果不能读取文件、替换新图或解锁新请求，嵌入搜索经实际关页释放。修前重现按钮超出 340 DIP 窗口及拾取器所有权问题，修后 5/5。 |
+| P15.02–04，F21/F22 | `eea7df07` | 四次键入在窗口输入管道打断真实滑动。首次缩放期间出现新宽高比时重新适配，滚动条改变已适配视口后校正比例。复现旧值 66.67% 而应为 100%，以及旋转后 79.25% 而应为 78.25%。旋转、乱序加载、真实关闭及视口主题 21/21。俄语窄窗上下文菜单经命中检查使用图片露出的部分。 |
+| P12.01–02，F16 | `bf87f3de` | 复用列表行时，旧复选框状态曾在自动滚动中清除新选区（`download-selection-trace` 调用栈）。现在通过列表选择模型勾选，删除前固定所选任务，分开报告记录移除数及本地文件清理失败的任务数。其余任务继续处理，正式关闭下载标签后原网络请求完成一次。下载页、文件夹、作品多选同进程 3/3，四语资源已核对。 |
+
+证据根目录为 `artifacts/m3e/2026-11-27-history-input/`，各定向运行保留 TRX、离线请求和相应截图。Windows x64、SDK `11.0.100`、runtime `11.0.0`、Avalonia `12.1.6`。真实 C++ 扩展夹具来自 `20c900a7`，SHA-256 为 `CF253E4EF473015F12C8FD26B4C17972770F555A3631A43979648878EB3240E2`，见 `artifacts/m3e/2026-11-27-fixture/fixture.json`。
+
+- 阶段完整回归在第四个功能提交 `54c277d4` 冻结默认输出，通过 `scripts/verify-m3e.ps1 -OutputDirectory artifacts/m3e/2026-11-27-verify -ExtensionFixture <fixture.json 中的 library>` 执行。Desktop Debug 构建 11 警告、0 错误，Tests Release 构建 207 警告、0 错误。完整套件 852 项，833 通过、19 失败、0 跳过。TRX 和 `commit.txt` 在 `artifacts/m3e/2026-11-27-verify/`。后续修复使用独立输出目录，保留了本次完整运行的原始结果。
+- 最终功能提交 `bf87f3de` 对应的 Release 测试程序集用 `--filter "TestCategory!=UI"` 通过 **498/498**，0 跳过。完整回归包含的后续修复项分别在上表验证。程序集 PDB 的 24 个变更 C# 文件校验和与最终源码匹配，另从程序集元数据核对 T4 生成的常量（`final-source-checksums.txt`）。抽查了 SauceNAO 矮窗粘贴按钮、深色窄宽下载列表和快速翻页的最终图像。
+- `dotnet publish src/Pixeval.Desktop/Pixeval.Desktop.csproj -c Release -r win-x64 -p:PublishAot=true --self-contained` 产出最终 NativeAOT 可执行文件，PE32+ x64、123453440 字节，CLR 目录为零，SHA-256 `370b7b95edae43ea69074d276d112a77c16eb38c7f32f982295d15e787bce9b4`。四语 `SettingsMainView.json` 与 `DownloadPage.json` 共八个文件逐字节匹配源码。仍有裁剪、动态代码及两个 Win32 DirectComposition COM 入口的不可直接封送参数警告。详见 `native-aot-bf87f3de.log` 和 `native-aot-bf87f3de-verification.txt`。没有启动原生 EXE。
+
+完整回归中的 SauceNAO 矮窗、下载删除、三条快速翻页、俄语连续阅读图片菜单和保留旋转的首次适配，已由后续提交和相应定向用例覆盖。逐失败项与分组复验的对应关系见 `full-vs-targeted.txt`。仍有以下边界：
+
+- 窄栏与嵌套对话框各一次在渲染循环初始化时违反 Dispatcher 线程所有权。在隔离的诊断程序集内记录到 10 次线程池回调经 `FrameClock.DispatcherHop.UnsafeOnCompleted` 获取全局 `Dispatcher.UIThread`（`dispatcher-probe/dispatchers.txt`）。最终组件分组通过；跨 headless 会话的上游归属/结束顺序仍需修复。
+- GIF、WebP、ugoira 在 Swipe/Continuous 的六个完整运行数据行，均在第二次关闭时报告页面、模型或显示控件仍存活，各解码帧弱引用均已释放。在独立进程组合首页手势与动画验证为 10/10，另在关闭分层编译、加入视口前置场景的诊断进程为 8/8，未触发保留条件，尚无可靠 GC 引用链。两种导航编辑器场景及顺序启动应用隔离用例的保存快捷键均未写入预期 YAML，另有法语阅读器焦点工具栏断言失败。导航编辑器单跑曾通过。最终代码另将俄语导航编辑器与顺序应用隔离放在同一新进程，两项均通过（`navigation-shared-final`）。
+- 下一轮优先按照全量失败顺序缩减前置组合，捕获动画第二次关闭的强引用根，以及保存快捷键的实际焦点和路由；单独跟进动画时钟回调的 Dispatcher 归属。原生 IME、系统焦点和文件选择器、触控板/触摸、多屏 DPI、GPU、其他操作系统以及真实远端服务仍待相应环境验收。
