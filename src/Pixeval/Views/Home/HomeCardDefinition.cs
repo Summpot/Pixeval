@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
-using FluentIcons.Common;
+using MaterialSymbols;
 using Mako.Global.Enum;
 using Pixeval.Controls;
 using Pixeval.I18N;
@@ -32,7 +32,31 @@ public sealed class HomeCardDefinition(
 {
     public HomePageCardSourceKind SourceKind { get; } = sourceKind;
 
-    public Symbol Symbol => AvaloniaHelper.GetHomeCardHeader(SourceKind).Symbol;
+    private (MaterialSymbolCodepoint Icon, string TitleKey) Header => SourceKind switch
+    {
+        HomePageCardSourceKind.WorkRecommended => (MaterialSymbolCodepoint.AutoAwesome, MainPageResources.Tab.WorkRecommended),
+        HomePageCardSourceKind.WorkBookmarks => (MaterialSymbolCodepoint.Bookmarks, MainPageResources.Tab.WorkBookmarks),
+        HomePageCardSourceKind.WorkRanking => (MaterialSymbolCodepoint.TrendingUp, MainPageResources.Tab.WorkRanking),
+        HomePageCardSourceKind.WorkNew => (MaterialSymbolCodepoint.NewReleases, MainPageResources.Tab.WorkNew),
+        HomePageCardSourceKind.WorkFollowing => (MaterialSymbolCodepoint.NotificationsActive, MainPageResources.Tab.WorkFollowing),
+        HomePageCardSourceKind.WorkMyPixiv => (MaterialSymbolCodepoint.Groups, MainPageResources.Tab.WorkMyPixiv),
+        HomePageCardSourceKind.WorkRelated => (MaterialSymbolCodepoint.EmojiObjects, MainPageResources.Tab.WorkRelated),
+        HomePageCardSourceKind.WorkPosts => (MaterialSymbolCodepoint.Image, MainPageResources.Tab.WorkPosts),
+        HomePageCardSourceKind.WorkSearch => (MaterialSymbolCodepoint.Search, MainPageResources.Tab.WorkSearchResult),
+        HomePageCardSourceKind.UserRecommended => (MaterialSymbolCodepoint.Group, MainPageResources.Tab.UserRecommended),
+        HomePageCardSourceKind.UserSearch => (MaterialSymbolCodepoint.PersonSearch, MainPageResources.Tab.UserSearchResult),
+        HomePageCardSourceKind.UserFollowing => (MaterialSymbolCodepoint.PersonAdd, MainPageResources.Tab.UserFollowing),
+        HomePageCardSourceKind.UserFollower => (MaterialSymbolCodepoint.People, MainPageResources.Tab.UserFollower),
+        HomePageCardSourceKind.UserMyPixiv => (MaterialSymbolCodepoint.Groups, MainPageResources.Tab.UserMyPixiv),
+        HomePageCardSourceKind.Spotlight => (MaterialSymbolCodepoint.Collections, MainPageResources.Tab.Spotlight),
+        HomePageCardSourceKind.SingleSeries => (MaterialSymbolCodepoint.ViewList, MainPageResources.Tab.SingleSeries),
+        HomePageCardSourceKind.SingleImage => (MaterialSymbolCodepoint.Image, MainPageResources.Tab.SingleImage),
+        HomePageCardSourceKind.SingleNovel => (MaterialSymbolCodepoint.MenuBook, MainPageResources.Tab.SingleNovel),
+        HomePageCardSourceKind.SingleUser => (MaterialSymbolCodepoint.Person, MainPageResources.Tab.SingleUser),
+        _ => throw new ArgumentOutOfRangeException(nameof(SourceKind))
+    };
+
+    public MaterialSymbolCodepoint Symbol => Header.Icon;
 
     public HomeCardParameterKinds Parameters { get; } = parameters;
 
@@ -48,7 +72,7 @@ public sealed class HomeCardDefinition(
 
     public bool UseCurrentUserAsDefault { get; } = useCurrentUserAsDefault;
 
-    public string Title => AvaloniaHelper.GetHomeCardHeader(SourceKind).Header;
+    public string Title => I18NManager.GetResource(Header.TitleKey);
 
     public string Description => SymbolComboBoxItem.GetResource(SourceKind, nameof(Description));
 

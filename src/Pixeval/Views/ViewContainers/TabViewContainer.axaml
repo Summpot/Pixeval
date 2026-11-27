@@ -122,7 +122,11 @@
                         </Button>
                     </m3:TopAppBar>
                 </m3:Scaffold.TopBar>
-                <Border Padding="{Binding #Screen.ContentPadding}" m3:MaterialWindowInsets.ConsumePadding="{Binding #Screen.ContentPadding}">
+                <Border
+                    Width="{Binding #Screen.Bounds.Width}"
+                    Height="{Binding #Screen.Bounds.Height}"
+                    Padding="{Binding #Screen.ContentPadding}"
+                    m3:MaterialWindowInsets.ConsumePadding="{Binding #Screen.ContentPadding}">
                     <Grid RowDefinitions="Auto,*">
                         <m3:TabRow
                             x:Name="Tabs"

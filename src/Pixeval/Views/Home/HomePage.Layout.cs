@@ -4,19 +4,46 @@
 using System.Collections.Generic;
 using System.Linq;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Pixeval.Models.Home;
 
 namespace Pixeval.Views.Home;
 
 public sealed partial class HomePage
 {
+    private const double CompactWidth = 600;
+
+    private void ArrangeCards()
+    {
+        var cards = HomeGrid.Children.OfType<HomePageCardControl>();
+        if (Bounds.Width >= CompactWidth || ViewModel.IsEditMode)
+        {
+            CardScroll.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
+            EnsureGridDefinitions(HomeGrid);
+            foreach (var control in cards)
+                ApplyCardLayout(control);
+            return;
+        }
+
+        CardScroll.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+        HomeGrid.ColumnDefinitions.Clear();
+        HomeGrid.RowDefinitions.Clear();
+        foreach (var control in cards.OrderBy(c => c.Card.Row).ThenBy(c => c.Card.Column))
+        {
+            Grid.SetRow(control, HomeGrid.RowDefinitions.Count);
+            Grid.SetColumn(control, 0);
+            Grid.SetRowSpan(control, 1);
+            Grid.SetColumnSpan(control, 1);
+            HomeGrid.RowDefinitions.Add(new(224, GridUnitType.Pixel));
+        }
+    }
+
     private void RefreshGrid()
     {
         _isRefreshingGrid = true;
         try
         {
             NormalizeCards();
-            EnsureGridDefinitions(HomeGrid);
             EnsureGuideGrid();
             foreach (var child in HomeGrid.Children.OfType<HomePageCardControl>())
                 DisposeCardControl(child);
@@ -25,6 +52,7 @@ public sealed partial class HomePage
 
             foreach (var card in _cards)
                 AddCardControl(card);
+            ArrangeCards();
         }
         finally
         {
@@ -40,9 +68,9 @@ public sealed partial class HomePage
             _activeCardControl?.CancelEdit();
             _activeCardControl = null;
             NormalizeCards();
-            EnsureGridDefinitions(HomeGrid);
             EnsureGuideGrid();
             SyncCardControls();
+            ArrangeCards();
         }
         finally
         {
@@ -63,6 +91,7 @@ public sealed partial class HomePage
         var isEditing = ViewModel.IsEditMode;
         foreach (var control in HomeGrid.Children.OfType<HomePageCardControl>())
             control.IsEditing = isEditing;
+        ArrangeCards();
     }
 
     private void AddCardControl(HomePageCardLayout card)
@@ -76,10 +105,6 @@ public sealed partial class HomePage
         control.EditPreview += HomeCardControl_OnEditPreview;
         control.EditCompleted += HomeCardControl_OnEditCompleted;
         control.DeleteRequested += HomeCardControl_OnDeleteRequested;
-        Grid.SetColumn(control, card.Column);
-        Grid.SetRow(control, card.Row);
-        Grid.SetColumnSpan(control, card.ColumnSpan);
-        Grid.SetRowSpan(control, card.RowSpan);
         HomeGrid.Children.Add(control);
     }
 
@@ -100,7 +125,6 @@ public sealed partial class HomePage
                 control.UpdateBackground();
                 control.IsEditing = ViewModel.IsEditMode;
                 control.IsSelected = card == _selectedCard;
-                ApplyCardLayout(control);
             }
             else
             {
@@ -129,7 +153,7 @@ public sealed partial class HomePage
         if (TryGetCardControl(card, out var control))
         {
             control.UpdateBackground();
-            ApplyCardLayout(control);
+            ArrangeCards();
         }
     }
 

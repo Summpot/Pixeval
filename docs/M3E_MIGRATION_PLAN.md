@@ -100,7 +100,7 @@
 - [x] 重构 `PixevalBadge`、`HeartButton`/`WaveProgressHeart`、`IPBox` 等常用控件，用 `Chip` 族替换 `TokenizingBox` 与 `TagSelector`，清理冗余 `Controls/` 文件与对应旧测试。
 
 ### Phase 4：核心浏览与发现体验（首页、搜索、列表与卡片）
-- [ ] **首页**：用 M3E `Card`、Expressive 预览布局及 `BottomSheet`/`AlertDialog` 参数编辑器重构首页与卡片编辑体验。
+- [x] **首页**：用 M3E `Card`、Expressive 预览布局及 `BottomSheet`/`AlertDialog` 参数编辑器重构首页与卡片编辑体验。
 - [ ] **搜索**：用原生 `SearchBar` + `SuggestionChip`/`FilterChip` + `BottomSheet`/`TabRow` 重构搜索首页、插画/小说高级选项与 SauceNao 搜图入口。
 - [ ] **列表、卡片与历史**：统一作品/用户/系列/特辑/历史页顶部筛选栏（`SegmentedButton`/`FilterChip`/`ExposedDropdownMenu`），重构卡片视觉与选中态，多选批量操作改用 `FloatingToolbar`；保留底层虚拟化面板。
 

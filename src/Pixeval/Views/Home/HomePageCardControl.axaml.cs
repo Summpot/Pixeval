@@ -9,7 +9,7 @@ using Avalonia.Interactivity;
 using Avalonia.Input;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.Input;
-using FluentIcons.Common;
+using MaterialSymbols;
 using Pixeval.Models.Home;
 using Pixeval.Utilities;
 using Pixeval.ViewModels.Home;
@@ -74,7 +74,7 @@ public sealed partial class HomePageCardControl : UserControl, IDisposable
 
     public string CardTitle => Definition.BuildTitle(Card);
 
-    public Symbol CardSymbol => Definition.Symbol;
+    public MaterialSymbolCodepoint CardSymbol => Definition.Symbol;
 
     public bool IsEditing
     {
@@ -100,7 +100,10 @@ public sealed partial class HomePageCardControl : UserControl, IDisposable
 
     public void UpdateBackground()
     {
-        CardBorder.Background = new SolidColorBrush(Color.FromUInt32(Card.BackgroundColor));
+        if (Card.BackgroundColor == 0)
+            CardSurface.ClearValue(Material3Expressive.Components.Card.ContainerColorProperty);
+        else
+            CardSurface.ContainerColor = Color.FromUInt32(Card.BackgroundColor);
     }
 
     protected override async void OnLoaded(RoutedEventArgs e)

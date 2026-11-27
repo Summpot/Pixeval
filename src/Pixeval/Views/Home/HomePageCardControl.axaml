@@ -4,7 +4,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Pixeval.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:fluent="using:FluentIcons.Avalonia"
     xmlns:homeViewModels="using:Pixeval.ViewModels.Home"
     xmlns:local="using:Pixeval.Views.Home"
     xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
@@ -28,26 +27,17 @@
     d:DesignHeight="240"
     d:DesignWidth="320">
     <UserControl.Styles>
-        <Style Selector="Button.preview-item">
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Theme" Value="{StaticResource TransparentButtonStyle}" />
-            <Setter Property="FocusAdorner" Value="{StaticResource WorkCardFocusAdorner}" />
-        </Style>
-
         <Style Selector="Panel#ResizeHandlesLayer &gt; Border">
             <Setter Property="CornerRadius" Value="5" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Background" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerHigh}}" />
             <Setter Property="BorderBrush" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.Primary}}" />
-            <Setter Property="BoxShadow" Value="0 2 8 0 #40000000" />
             <Setter Property="Opacity" Value="0.86" />
             <Setter Property="RenderTransformOrigin" Value="50%,50%" />
             <Setter Property="Transitions">
                 <Transitions>
                     <DoubleTransition Property="Opacity" Duration="0:0:0.12" />
                     <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.12" />
-                    <BoxShadowsTransition Property="BoxShadow" Duration="0:0:0.12" />
                 </Transitions>
             </Setter>
         </Style>
@@ -89,7 +79,6 @@
 
         <Style Selector="Panel#ResizeHandlesLayer &gt; Border:pointerover">
             <Setter Property="Background" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.PrimaryContainer}}" />
-            <Setter Property="BoxShadow" Value="0 3 12 0 #66000000" />
             <Setter Property="Opacity" Value="1" />
             <Setter Property="RenderTransform" Value="scale(1.05)" />
         </Style>
@@ -97,13 +86,13 @@
         <Style Selector="Panel#ResizeHandlesLayer &gt; Border.pressed">
             <Setter Property="Background" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.Primary}}" />
             <Setter Property="BorderBrush" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnPrimary}}" />
-            <Setter Property="BoxShadow" Value="0 1 5 0 #73000000" />
             <Setter Property="Opacity" Value="1" />
             <Setter Property="RenderTransform" Value="scale(0.95)" />
         </Style>
 
-        <Style Selector="local|HomePageCardControl.editing.selected Border#CardBorder">
-            <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+        <Style Selector="local|HomePageCardControl.editing.selected m3|OutlinedCard#CardSurface">
+            <Setter Property="BorderBrush" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.Primary}}" />
+            <Setter Property="BorderThickness" Value="2" />
         </Style>
     </UserControl.Styles>
 
@@ -114,43 +103,27 @@
         PointerMoved="Card_OnPointerMoved"
         PointerPressed="Card_OnPointerPressed"
         PointerReleased="Card_OnPointerReleased">
-        <Border
-            x:Name="CardBorder"
-            Padding="16"
-            BorderBrush="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OutlineVariant}}"
-            BorderThickness="2"
-            ClipToBounds="True"
-            CornerRadius="16">
-            <DockPanel VerticalSpacing="16">
-                <Border
-                    x:Name="TitleBar"
-                    Padding="8,0,0,0"
-                    Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerLow}}"
-                    CornerRadius="8"
-                    DockPanel.Dock="Bottom"
-                    IsVisible="{Binding !HideHomePageCardTitle, Source={x:Static views:PixevalSettings.Instance}}">
-                    <DockPanel>
-                        <m3:IconButton
-                            x:Name="OpenCardButton"
-                            Padding="0"
-                            HorizontalAlignment="Right"
-                            VerticalAlignment="Center"
-                            AutomationProperties.Name="{I18N {x:Static pixeval:HomePageResources+OpenCardPageButton.ToolTip}}"
-                            Command="{Binding $parent[local:HomePageCardControl].OpenCardPageCommand}"
-                            DockPanel.Dock="Right"
-                            Symbol="OpenInNew"
-                            ToolTip.Tip="{I18N {x:Static pixeval:HomePageResources+OpenCardPageButton.ToolTip}}" />
-                        <TextBlock
-                            VerticalAlignment="Center"
-                            FontSize="16"
-                            FontWeight="SemiBold"
-                            Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurface}}"
-                            MaxLines="1"
-                            Text="{Binding #Root.CardTitle}"
-                            TextTrimming="CharacterEllipsis"
-                            ToolTip.Tip="{Binding #Root.CardTitle}" />
-                    </DockPanel>
-                </Border>
+        <m3:OutlinedCard x:Name="CardSurface" Padding="8" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+            <DockPanel VerticalSpacing="6">
+                <DockPanel DockPanel.Dock="Top" HorizontalSpacing="8">
+                    <m3:IconButton
+                        DockPanel.Dock="Right"
+                        AutomationProperties.Name="{I18N {x:Static pixeval:HomePageResources+OpenCardPageButton.ToolTip}}"
+                        Command="{Binding #Root.OpenCardPageCommand}"
+                        Symbol="OpenInNew"
+                        ToolTip.Tip="{I18N {x:Static pixeval:HomePageResources+OpenCardPageButton.ToolTip}}" />
+                    <m3:MaterialSymbol
+                        Margin="6,0,0,0"
+                        DockPanel.Dock="Left"
+                        Symbol="{Binding #Root.CardSymbol}" />
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        m3:MaterialText.Style="{m3:Typography TitleMedium}"
+                        IsVisible="{Binding !HideHomePageCardTitle, Source={x:Static views:PixevalSettings.Instance}}"
+                        Text="{Binding #Root.CardTitle}"
+                        TextTrimming="CharacterEllipsis"
+                        ToolTip.Tip="{Binding #Root.CardTitle}" />
+                </DockPanel>
 
                 <Panel>
                     <ItemsControl
@@ -178,22 +151,26 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.DataTemplates>
                             <DataTemplate x:DataType="{x:Type viewModels:IllustrationItemViewModel}">
-                                <Button
+                                <m3:Card
+                                    HorizontalAlignment="Stretch"
+                                    VerticalAlignment="Stretch"
+                                    IsClickable="True"
                                     AutomationProperties.Name="{Binding Entry.Title}"
-                                    Classes="preview-item"
                                     Command="{Binding $parent[local:HomePageCardControl].OpenPreviewItemCommand}"
                                     CommandParameter="{Binding $self}"
                                     ToolTip.Tip="{Binding Entry.Title}">
-                                    <Border ClipToBounds="True" CornerRadius="{StaticResource ControlCornerRadius}">
+                                    <Border ClipToBounds="True" CornerRadius="{m3:Token {x:Static m3:MaterialTokens+Sys+Shape.Medium}}">
                                         <Image controls:Source.Cache="{Binding ThumbnailUrl}" Stretch="UniformToFill" />
                                     </Border>
-                                </Button>
+                                </m3:Card>
                             </DataTemplate>
 
                             <DataTemplate x:DataType="{x:Type viewModels:NovelItemViewModel}">
-                                <Button
+                                <m3:Card
+                                    HorizontalAlignment="Stretch"
+                                    VerticalAlignment="Stretch"
+                                    IsClickable="True"
                                     AutomationProperties.Name="{Binding Entry.Title}"
-                                    Classes="preview-item"
                                     Command="{Binding $parent[local:HomePageCardControl].OpenPreviewItemCommand}"
                                     CommandParameter="{Binding $self}"
                                     ToolTip.Tip="{Binding Entry.Title}">
@@ -204,29 +181,33 @@
                                             Text="{Binding Entry.Title}"
                                             TextTrimming="CharacterEllipsis"
                                             TextWrapping="Wrap"
-                                            Theme="{StaticResource CaptionTextBlockStyle}" />
-                                        <Border ClipToBounds="True" CornerRadius="{StaticResource ControlCornerRadius}">
+                                            m3:MaterialText.Style="{m3:Typography LabelMedium}" />
+                                        <Border ClipToBounds="True" CornerRadius="{m3:Token {x:Static m3:MaterialTokens+Sys+Shape.Medium}}">
                                             <Image controls:Source.Cache="{Binding ThumbnailUrl}" Stretch="UniformToFill" />
                                         </Border>
                                     </DockPanel>
-                                </Button>
+                                </m3:Card>
                             </DataTemplate>
 
                             <DataTemplate x:DataType="{x:Type viewModels:UserItemViewModel}">
-                                <Button
+                                <m3:Card
+                                    HorizontalAlignment="Stretch"
+                                    VerticalAlignment="Stretch"
+                                    IsClickable="True"
                                     AutomationProperties.Name="{Binding Username}"
-                                    Classes="preview-item"
                                     Command="{Binding $parent[local:HomePageCardControl].OpenPreviewItemCommand}"
                                     CommandParameter="{Binding $self}"
                                     ToolTip.Tip="{Binding Username}">
                                     <controls:AvatarImage controls:Source.Cache="{Binding AvatarUrl}" />
-                                </Button>
+                                </m3:Card>
                             </DataTemplate>
 
                             <DataTemplate x:DataType="{x:Type viewModels:SpotlightItemViewModel}">
-                                <Button
+                                <m3:Card
+                                    HorizontalAlignment="Stretch"
+                                    VerticalAlignment="Stretch"
+                                    IsClickable="True"
                                     AutomationProperties.Name="{Binding Entry.PureTitle}"
-                                    Classes="preview-item"
                                     Command="{Binding $parent[local:HomePageCardControl].OpenPreviewItemCommand}"
                                     CommandParameter="{Binding $self}"
                                     ToolTip.Tip="{Binding Entry.PureTitle}">
@@ -237,12 +218,12 @@
                                             Text="{Binding Entry.PureTitle}"
                                             TextTrimming="CharacterEllipsis"
                                             TextWrapping="Wrap"
-                                            Theme="{StaticResource CaptionTextBlockStyle}" />
-                                        <Border ClipToBounds="True" CornerRadius="{StaticResource ControlCornerRadius}">
+                                            m3:MaterialText.Style="{m3:Typography LabelMedium}" />
+                                        <Border ClipToBounds="True" CornerRadius="{m3:Token {x:Static m3:MaterialTokens+Sys+Shape.Medium}}">
                                             <Image controls:Source.Cache="{Binding ThumbnailUrl}" Stretch="UniformToFill" />
                                         </Border>
                                     </DockPanel>
-                                </Button>
+                                </m3:Card>
                             </DataTemplate>
                         </ItemsControl.DataTemplates>
                     </ItemsControl>
@@ -259,11 +240,9 @@
                         IsHitTestVisible="{Binding !#Root.IsEditing}"
                         IsVisible="{Binding !Items.Count}">
                         <StackPanel Spacing="8">
-                            <fluent:SymbolIcon
+                            <m3:MaterialSymbol
+                                Width="32" Height="32"
                                 HorizontalAlignment="Center"
-                                FontSize="32"
-                                IconVariant="Color"
-                                Opacity="0.92"
                                 Symbol="{Binding #Root.CardSymbol}" />
                             <TextBlock
                                 x:Name="PlaceholderTextBlock"
@@ -275,7 +254,7 @@
                     </Border>
                 </Panel>
             </DockPanel>
-        </Border>
+        </m3:OutlinedCard>
 
         <Panel x:Name="ResizeHandlesLayer" IsVisible="{Binding #Root.IsEditing}">
             <Border Classes="corner top left" Tag="{x:Static local:HomeCardEditAction.ResizeTopLeft}" />
@@ -293,7 +272,7 @@
             HorizontalAlignment="Center"
             VerticalAlignment="Center"
             AutomationProperties.Name="{I18N {x:Static pixeval:HomePageResources+DeleteSelectedCardButton.Content}}"
-            Background="{DynamicResource ControlOnImageFillColorDefault}"
+            Theme="{StaticResource MaterialTonalIconButtonTheme}"
             Click="QuickDeleteButton_OnClick"
             IsVisible="{Binding #Root.IsEditing}"
             Symbol="Delete"
