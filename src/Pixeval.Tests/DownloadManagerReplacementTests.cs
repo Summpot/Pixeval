@@ -7,25 +7,28 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
+using Avalonia.Headless;
 using Avalonia.Threading;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Pixeval.Download;
-using Pixeval.Tests.Ui;
 
 namespace Pixeval.Tests;
 
 [TestClass]
 [DoNotParallelize]
-[TestCategory("UI")]
 public sealed class DownloadManagerReplacementTests
 {
-    public TestContext TestContext { get; set; } = null!;
+    private static async Task RunAsync(Func<Task> test)
+    {
+        await using var session = HeadlessUnitTestSession.StartNew(typeof(ImageViewerRenderingTest.ViewerTestApplication));
+        await session.DispatchAsync(test);
+    }
 
     [TestMethod]
     [DataRow(false)]
     [DataRow(true)]
     public Task ReaddingFromRemovalNotificationPreservesTheNewIdentity(bool clear) =>
-        UiTestSession.RunAsync(TestContext, async _ =>
+        RunAsync(async () =>
         {
             using var client = new HttpClient();
             using var manager = new DownloadManager(client, 2);
@@ -74,7 +77,7 @@ public sealed class DownloadManagerReplacementTests
     [DataRow(true, false)]
     [DataRow(true, true)]
     public Task RemovedTaskRetainsItsStopBarrierAcrossReaddition(bool clear, bool restore) =>
-        UiTestSession.RunAsync(TestContext, async _ =>
+        RunAsync(async () =>
         {
             using var client = new HttpClient();
             using var manager = new DownloadManager(client, 2);
@@ -128,7 +131,7 @@ public sealed class DownloadManagerReplacementTests
     [DataRow(true, false)]
     [DataRow(true, true)]
     public Task DisposingManagerDetachesRemovedPredecessorWait(bool clear, bool readd) =>
-        UiTestSession.RunAsync(TestContext, async _ =>
+        RunAsync(async () =>
         {
             using var client = new HttpClient();
             using var manager = new DownloadManager(client, 2);
@@ -166,7 +169,7 @@ public sealed class DownloadManagerReplacementTests
     [DataRow(false)]
     [DataRow(true)]
     public Task InitializationReturningAfterReplacementOrDisposalCannotStartOldChildren(bool dispose) =>
-        UiTestSession.RunAsync(TestContext, async _ =>
+        RunAsync(async () =>
         {
             using var client = new HttpClient();
             using var manager = new DownloadManager(client, 2);
@@ -202,7 +205,7 @@ public sealed class DownloadManagerReplacementTests
 
     [TestMethod]
     public Task DisposingManagerDetachesPredecessorWaitAndCannotReviveReplacement() =>
-        UiTestSession.RunAsync(TestContext, async _ =>
+        RunAsync(async () =>
         {
             using var client = new HttpClient();
             using var manager = new DownloadManager(client, 2);

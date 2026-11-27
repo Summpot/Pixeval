@@ -68,10 +68,10 @@
 ## 4. 分阶段实施路线
 
 ### Phase 0：清理历史验证与过渡包袱
-- [ ] 删除 `docs/m3e/`、`tools/Pixeval.MigrationValidation/` 及 `scripts/verify-m3e.ps1`、`scripts/build-m3e-extension-fixture.ps1`。
-- [ ] 精简 `.github/workflows/build.yml` 为标准构建与 `dotnet test`。
-- [ ] 删除 `src/Pixeval.Tests/Ui/` 与 `src/Pixeval.Tests/AGENTS.md`，移除 `VersioningTestSeam` 及仅服务于测试宿主的入侵性钩子；保留后端/底层修复及核心单元测试。
-- [ ] 确认 `Pixeval.Desktop` 构建与保留的单元测试全部通过。
+- [x] 删除 `docs/m3e/`、`tools/Pixeval.MigrationValidation/` 及 `scripts/verify-m3e.ps1`、`scripts/build-m3e-extension-fixture.ps1`。
+- [x] 精简 `.github/workflows/build.yml` 为标准构建与 `dotnet test`。
+- [x] 删除 `src/Pixeval.Tests/Ui/` 与 `src/Pixeval.Tests/AGENTS.md`，移除 `VersioningTestSeam` 及仅服务于测试宿主的入侵性钩子；保留后端/底层修复及核心单元测试。
+- [x] 确认 `Pixeval.Desktop` 构建与保留的单元测试全部通过。
 
 ### Phase 1：纯 M3E 主题底座与图标体系
 - [ ] 从 `Pixeval.csproj` 与 `PixevalTheme.axaml` 移除 `FluentAvalonia` 引用及残留样式。

@@ -32,7 +32,7 @@ using TabView.Avalonia;
 
 namespace Pixeval.Views.ViewContainers;
 
-public sealed partial class TabViewContainer : ViewContainerBase
+public partial class TabViewContainer : ViewContainerBase
 {
     public static readonly DirectProperty<TabViewContainer, bool> CanCreateNewTabProperty =
         AvaloniaProperty.RegisterDirect<TabViewContainer, bool>(
@@ -143,9 +143,6 @@ public sealed partial class TabViewContainer : ViewContainerBase
         await _activationService.ActivateAsync(this);
     }
 
-    /// <summary>Raised after a page has been added, selected and any replaced page closed.</summary>
-    public event EventHandler<Page>? PageOpened;
-
     /// <inheritdoc />
     public override void NavigateTo(
         Page page,
@@ -164,7 +161,6 @@ public sealed partial class TabViewContainer : ViewContainerBase
             {
                 ClosePage(selected);
             }
-        PageOpened?.Invoke(this, page);
     }
 
     private void OnWindowClosed(object? sender, EventArgs args)

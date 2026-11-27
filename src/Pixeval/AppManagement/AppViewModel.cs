@@ -77,7 +77,7 @@ public sealed class AppViewModel(App app, FileLogger logger) : IAsyncDisposable
 
     private ServiceProvider CreateServiceProvider()
     {
-        var makoClient = App.CreateMakoClient(AppSettings.ToMakoConfiguration(), logger);
+        var makoClient = new MakoClient(AppSettings.ToMakoConfiguration(), logger);
         makoClient.TokenRefreshed += MakoClientOnTokenRefreshed;
 
         var services = new ServiceCollection()
@@ -116,7 +116,6 @@ public sealed class AppViewModel(App app, FileLogger logger) : IAsyncDisposable
                 new PixevalMcpService(this, t.GetRequiredService<FileLogger>()))
 #endif
             ;
-        App.ConfigureServices(services);
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
 
         void MakoClientOnTokenRefreshed(MakoClient sender, TokenResponse? tokenResponse)

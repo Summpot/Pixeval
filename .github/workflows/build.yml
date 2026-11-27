@@ -35,22 +35,8 @@ jobs:
         with:
           global-json-file: global.json
 
-      - name: Build pinned native extension fixture
-        shell: pwsh
-        run: ./scripts/build-m3e-extension-fixture.ps1 -OutputDirectory artifacts/m3e/extension-fixture
+      - name: Build desktop
+        run: dotnet build src/Pixeval.Desktop/Pixeval.Desktop.csproj -c Debug
 
-      - name: Build desktop and run unit and UI tests
-        shell: pwsh
-        run: |
-          $fixture = Get-Content artifacts/m3e/extension-fixture/fixture.json -Raw | ConvertFrom-Json
-          ./scripts/verify-m3e.ps1 -OutputDirectory artifacts/m3e/ci -ExtensionFixture $fixture.library
-
-      - name: Upload validation evidence
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: m3e-validation-${{ matrix.os }}
-          path: |
-            artifacts/m3e/ci
-            artifacts/m3e/extension-fixture/*.log
-            artifacts/m3e/extension-fixture/fixture.json
+      - name: Run unit tests
+        run: dotnet test src/Pixeval.Tests/Pixeval.Tests.csproj -c Release

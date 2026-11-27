@@ -70,19 +70,6 @@ public class App : Application, IAsyncDisposable
 #endif
     }
 
-    /// <summary>Configure external services before any view resolves them.</summary>
-    protected internal virtual void ConfigureServices(IServiceCollection services) { }
-
-    protected internal virtual MakoClient CreateMakoClient(MakoConfiguration configuration, FileLogger logger) =>
-        new(configuration, logger);
-
-    public static TabViewContainer CreateViewContainer(bool enableTabTearOff = false)
-    {
-        var container = new TabViewContainer();
-        container.SetInterTabController(enableTabTearOff);
-        return container;
-    }
-
     public static AppViewModel AppViewModel { get; private set; } = null!;
 
     public static void ApplyAppFontFamily(IEnumerable<string> fontFamilies)
@@ -142,14 +129,13 @@ public class App : Application, IAsyncDisposable
 
     public override void OnFrameworkInitializationCompleted()
     {
-        // A UI platform owns window creation. Headless consumers initialize the same App
-        // and explicitly open views without triggering login or platform startup work.
         if (ApplicationLifetime is not (IClassicDesktopStyleApplicationLifetime or ISingleViewApplicationLifetime))
         {
             base.OnFrameworkInitializationCompleted();
             return;
         }
-        var viewContainer = CreateViewContainer(ApplicationLifetime is IClassicDesktopStyleApplicationLifetime);
+        var viewContainer = new TabViewContainer();
+        viewContainer.SetInterTabController(ApplicationLifetime is IClassicDesktopStyleApplicationLifetime);
 
         switch (ApplicationLifetime)
         {
@@ -188,7 +174,7 @@ public class App : Application, IAsyncDisposable
         base.OnFrameworkInitializationCompleted();
     }
 
-    public static async Task OpenInitialPageAsync(ViewContainerBase viewContainer)
+    private static async Task OpenInitialPageAsync(ViewContainerBase viewContainer)
     {
         Exception? loginError = null;
         try

@@ -80,23 +80,11 @@ public class Versioning
 
     public IReadOnlyList<AppReleaseModel>? AppReleaseModels { get; private set; }
 
-    public bool UsesVelopack => TestSeam?.UsesVelopack ?? StoreDataMigration.IsVelopackInstallation;
+    public bool UsesVelopack => StoreDataMigration.IsVelopackInstallation;
 
-    public bool CanApplyUpdate => UsesVelopack && (TestSeam?.PendingUpdateVersion is not null || _velopackUpdateManager?.UpdatePendingRestart is not null);
+    public bool CanApplyUpdate => UsesVelopack && PendingUpdateVersion is not null;
 
-    public Version? PendingUpdateVersion => TestSeam?.PendingUpdateVersion ?? _velopackUpdateManager?.UpdatePendingRestart?.Version.Version;
-
-    internal VersioningTestSeam? TestSeam { get; set; }
-
-    internal void ResetTestState()
-    {
-        TestSeam = null;
-        AppReleaseModels = null;
-        _velopackUpdateInfo = null;
-        _velopackUpdateReleaseModel = null;
-        UpdateState = UpdateState.Unknown;
-        _updateApplyRequested = false;
-    }
+    public Version? PendingUpdateVersion => _velopackUpdateManager?.UpdatePendingRestart?.Version.Version;
 
     public Task CheckForUpdateAsync() => CheckForUpdateAsync(CancellationToken.None);
 
@@ -134,9 +122,6 @@ public class Versioning
         {
             if (!UsesVelopack)
                 return false;
-
-            if (TestSeam?.DownloadUpdateAsync is { } downloadUpdateAsync)
-                return await downloadUpdateAsync(progress ?? (static _ => { }), cancelToken).ConfigureAwait(false);
 
             var manager = GetVelopackUpdateManager();
             if (manager is null)
@@ -223,25 +208,6 @@ public class Versioning
             return;
         }
 
-        if (TestSeam?.CheckVelopackUpdateAsync is { } checkVelopackUpdateAsync)
-        {
-            if (await checkVelopackUpdateAsync(cancelToken).ConfigureAwait(false) is not { } seamRelease)
-            {
-                _velopackUpdateReleaseModel = null;
-                AppReleaseModels = [];
-                UpdateState = UpdateState.UpToDate;
-            }
-            else
-            {
-                _velopackUpdateReleaseModel = seamRelease;
-                AppReleaseModels = [seamRelease];
-                UpdateState = CompareUpdateState(CurrentVersion, seamRelease.Version);
-            }
-
-            App.AppViewModel.AppSettings.ApplicationSettings.LastCheckedUpdate = DateTime.UtcNow;
-            return;
-        }
-
         var manager = GetVelopackUpdateManager();
         if (manager is null)
         {
@@ -303,9 +269,6 @@ public class Versioning
 
     private async Task<IReadOnlyList<AppReleaseModel>?> GetVelopackReleaseModelsAsync(CancellationToken cancelToken)
     {
-        if (TestSeam?.GetReleaseModelsAsync is { } getReleaseModelsAsync)
-            return await getReleaseModelsAsync(cancelToken).ConfigureAwait(false);
-
         var feed = await GetVelopackSource()
             .GetReleaseFeed(
                 NullVelopackLogger.Instance,
@@ -347,18 +310,6 @@ public class Versioning
             new UpdateOptions { MaximumDeltasBeforeFallback = 10 });
     }
 
-    internal sealed class VersioningTestSeam
-    {
-        public bool? UsesVelopack { get; init; }
-
-        public Version? PendingUpdateVersion { get; init; }
-
-        public Func<CancellationToken, Task<IReadOnlyList<AppReleaseModel>?>>? GetReleaseModelsAsync { get; init; }
-
-        public Func<CancellationToken, Task<AppReleaseModel?>>? CheckVelopackUpdateAsync { get; init; }
-
-        public Func<Action<int>, CancellationToken, Task<bool>>? DownloadUpdateAsync { get; init; }
-    }
 }
 
 public record AppReleaseModel(
