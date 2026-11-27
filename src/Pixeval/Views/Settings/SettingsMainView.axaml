@@ -87,9 +87,9 @@
                     </controls:SettingsCard>
                 </controls:SettingsExpander.Items>
             </controls:SettingsExpander>
-            <pixevalControls:InfoBar
+            <pixevalControls:StatusCard
                 x:Name="UpdateStatusInfoBar"
-                Mode="Info"
+                Severity="Info"
                 Text="{I18N {x:Static pixeval:SettingsMainViewResources+UpdateAvailable.Unknown}}" />
 
             <controls:SettingsExpander

@@ -34,15 +34,15 @@
             HorizontalAlignment="Stretch"
             AutomationProperties.Name="{Binding Placeholder, FallbackValue={I18N {x:Static pixeval:AppSettingsResources+PixivNameResolverEntry.Header}}, TargetNullValue={I18N {x:Static pixeval:AppSettingsResources+PixivNameResolverEntry.Header}}}" />
     </DockPanel>
-    <controls:InfoBar
+    <controls:StatusCard
         x:Name="InvalidFormatInfoBar"
         IsVisible="{Binding #IPBox.IsValid, Converter={x:Static BoolConverters.Not}}"
-        Mode="Error"
+        Severity="Error"
         Text="{I18N {x:Static pixeval:IPListInputResources.InvalidIPFormat}}" />
-    <controls:InfoBar
+    <controls:StatusCard
         x:Name="DuplicatesInfoBar"
         IsVisible="False"
-        Mode="Error"
+        Severity="Error"
         Text="{I18N {x:Static pixeval:IPListInputResources.DuplicatesWithExistingIP}}" />
     <ItemsControl ItemsSource="{Binding Value, Mode=OneWay}">
         <ItemsControl.ItemsPanel>

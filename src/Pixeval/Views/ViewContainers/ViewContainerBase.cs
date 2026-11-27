@@ -1,49 +1,57 @@
 // Copyright (c) Pixeval.
 // Licensed under the GPL-3.0 License.
 
-using System.Collections.Generic;
+using System;
+using System.Threading;
+using System.Threading.Tasks;
 using Avalonia.Controls;
-using Avalonia.Controls.Notifications;
+using Material3Expressive.Components;
+using Pixeval.I18N;
 
 namespace Pixeval.Views.ViewContainers;
 
 public abstract partial class ViewContainerBase : ContentControl
 {
-    private readonly Queue<INotification> _pendingNotifications = [];
-    protected WindowNotificationManager? Manager;
+    private readonly CancellationTokenSource _notificationLifetime = new();
+    public SnackbarHostState Messages { get; } = new();
     protected abstract Panel DialogPanel { get; }
 
     public abstract void NavigateTo(Page page, bool removeCurrentPage = false);
 
-    public void ShowNotification(INotification notification)
+    public void ShowInformation(string title, string? content = null) =>
+        _ = ShowMessageAsync(title, content, SnackbarDuration.Short);
+
+    public void ShowSuccess(string title, string? content = null) => ShowInformation(title, content);
+
+    public void ShowWarning(string title, string? content = null) =>
+        _ = ShowMessageAsync(title, content, SnackbarDuration.Long);
+
+    public void ShowError(string title, string? content = null) =>
+        _ = ShowMessageAsync(title, content, SnackbarDuration.Long, showErrorDetails: true);
+
+    private async Task ShowMessageAsync(string title, string? content, SnackbarDuration duration, bool showErrorDetails = false)
     {
-        if (Manager is null)
+        if (_notificationLifetime.IsCancellationRequested)
+            return;
+
+        var token = _notificationLifetime.Token;
+        var hasDetails = showErrorDetails && !string.IsNullOrWhiteSpace(content);
+        var message = hasDetails || string.IsNullOrWhiteSpace(content) ? title : $"{title}\n{content}";
+        var action = hasDetails ? I18NManager.GetResource(DownloadItemResources.CheckErrorMessageInDetailItem.Label) : null;
+        try
         {
-            _pendingNotifications.Enqueue(notification);
-            return;
+            if (await Messages.ShowSnackbarAsync(message, action, withDismissAction: true, duration: duration, cancellationToken: token)
+                is SnackbarResult.ActionPerformed && !token.IsCancellationRequested)
+                await AcknowledgeAsync(title, content);
         }
-
-        Manager.Show(notification);
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+        }
     }
 
-    protected void FlushPendingNotifications()
+    protected void CloseNotifications()
     {
-        if (Manager is null)
-            return;
-        while (_pendingNotifications.TryDequeue(out var notification))
-            Manager.Show(notification);
+        _notificationLifetime.Cancel();
+        _notificationLifetime.Dispose();
     }
-
-    public void ShowNotification(NotificationType type, string title, string? content = null)
-    {
-        ShowNotification(new Notification(title, content, type));
-    }
-
-    public void ShowInformation(string title, string? content = null) => ShowNotification(NotificationType.Information, title, content);
-
-    public void ShowSuccess(string title, string? content = null) => ShowNotification(NotificationType.Success, title, content);
-
-    public void ShowWarning(string title, string? content = null) => ShowNotification(NotificationType.Warning, title, content);
-
-    public void ShowError(string title, string? content = null) => ShowNotification(NotificationType.Error, title, content);
 }

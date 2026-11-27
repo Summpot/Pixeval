@@ -82,10 +82,10 @@
                     <Run x:Name="NovelPathBlock" />
                     <LineBreak />
                 </TextBlock>
-                <controls2:InfoBar
+                <controls2:StatusCard
                     x:Name="DownloadMacroInvalidInfoBar"
                     IsVisible="False"
-                    Mode="Error" />
+                    Severity="Error" />
             </StackPanel>
         </controls:SettingsCard>
     </controls:SettingsExpander.Items>

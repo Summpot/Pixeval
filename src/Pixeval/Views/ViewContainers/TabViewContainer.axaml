@@ -37,6 +37,9 @@
                 <m3:NavigationRail x:Name="Rail" HorizontalAlignment="Stretch" Background="Transparent" />
             </ScrollViewer>
             <m3:Scaffold x:Name="Screen" Grid.Column="1">
+                <m3:Scaffold.SnackbarHost>
+                    <m3:SnackbarHost State="{Binding #Root.Messages, Mode=OneTime}" />
+                </m3:Scaffold.SnackbarHost>
                 <m3:Scaffold.TopBar>
                     <m3:TopAppBar Title="{Binding #Root.SelectedPage.Header}">
                         <m3:TopAppBar.NavigationIcon>

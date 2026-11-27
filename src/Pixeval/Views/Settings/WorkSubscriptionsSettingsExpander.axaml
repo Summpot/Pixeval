@@ -76,13 +76,13 @@
                     Symbol="Add"
                     Theme="{StaticResource MaterialTonalIconButtonTheme}"
                     ToolTip.Tip="{I18N {x:Static pixeval:WorkSubscriptionsSettingsExpanderResources+AddSubscriptionButton.Label}}" />
-                <controls1:InfoBar
+                <controls1:StatusCard
                     x:Name="ErrorTextBlock"
                     Grid.Row="3"
                     Grid.Column="0"
                     Grid.ColumnSpan="4"
                     IsVisible="False"
-                    Mode="Error" />
+                    Severity="Error" />
                 <ProgressBar
                     x:Name="AddProgress"
                     Grid.Row="4"

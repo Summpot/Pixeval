@@ -263,7 +263,7 @@ public partial class SettingsMainView : ContentPage
         var operation = new object();
         _activeUpdateOperation = operation;
         CheckForUpdateButton.IsEnabled = false;
-        UpdateStatusInfoBar.Mode = InfoBarMode.Info;
+        UpdateStatusInfoBar.Severity = StatusSeverity.Info;
         UpdateStatusInfoBar.Text = I18NManager.GetResource(SettingsMainViewResources.CheckingForUpdate);
         var downloadCompleted = false;
         try
@@ -289,7 +289,7 @@ public partial class SettingsMainView : ContentPage
                 return;
             }
 
-            UpdateStatusInfoBar.Mode = InfoBarMode.Info;
+            UpdateStatusInfoBar.Severity = StatusSeverity.Info;
             UpdateStatusInfoBar.Text = I18NManager.GetResource(
                 SettingsMainViewResources.UpdateDownloadProgressFormatted,
                 0);
@@ -309,7 +309,7 @@ public partial class SettingsMainView : ContentPage
                             || !ReferenceEquals(_activeUpdateOperation, operation))
                             return;
 
-                        UpdateStatusInfoBar.Mode = InfoBarMode.Info;
+                        UpdateStatusInfoBar.Severity = StatusSeverity.Info;
                         UpdateStatusInfoBar.Text = I18NManager.GetResource(
                             SettingsMainViewResources.UpdateDownloadProgressFormatted,
                             value);
@@ -337,7 +337,7 @@ public partial class SettingsMainView : ContentPage
                 if (!IsCurrentLifetime(lifetime) || !ReferenceEquals(_activeUpdateOperation, operation))
                     return;
 
-                UpdateStatusInfoBar.Mode = InfoBarMode.Error;
+                UpdateStatusInfoBar.Severity = StatusSeverity.Error;
                 UpdateStatusInfoBar.Text = I18NManager.GetResource(SettingsMainViewResources.UpdateDownloadFailed);
                 TopLevel.GetTopLevel(this)?.ViewContainer?.ShowError(
                     I18NManager.GetResource(SettingsMainViewResources.UpdateDownloadFailed),
@@ -348,7 +348,7 @@ public partial class SettingsMainView : ContentPage
             if (TopLevel.GetTopLevel(this)?.ViewContainer is not { } currentViewContainer)
                 return;
 
-            UpdateStatusInfoBar.Mode = InfoBarMode.Success;
+            UpdateStatusInfoBar.Severity = StatusSeverity.Success;
             var readyVersion = AppInfo.AppVersion.PendingUpdateVersion ?? release.Version;
             var readyMessage = I18NManager.GetResource(
                 SettingsMainViewResources.UpdateDownloadReadyFormatted,
@@ -378,15 +378,15 @@ public partial class SettingsMainView : ContentPage
         var updateState = AppInfo.AppVersion.UpdateState;
         var (mode, resource) = updateState switch
         {
-            UpdateState.UpToDate => (InfoBarMode.Success, SettingsMainViewResources.IsUpToDate),
-            UpdateState.MajorUpdate => (InfoBarMode.Warning, SettingsMainViewResources.UpdateAvailable.Major),
-            UpdateState.MinorUpdate => (InfoBarMode.Warning, SettingsMainViewResources.UpdateAvailable.Minor),
-            UpdateState.BuildUpdate => (InfoBarMode.Warning, SettingsMainViewResources.UpdateAvailable.Build),
-            UpdateState.Insider => (InfoBarMode.Info, SettingsMainViewResources.IsInsider),
-            UpdateState.Unknown => (InfoBarMode.Info, SettingsMainViewResources.UpdateAvailable.Unknown),
+            UpdateState.UpToDate => (StatusSeverity.Success, SettingsMainViewResources.IsUpToDate),
+            UpdateState.MajorUpdate => (StatusSeverity.Warning, SettingsMainViewResources.UpdateAvailable.Major),
+            UpdateState.MinorUpdate => (StatusSeverity.Warning, SettingsMainViewResources.UpdateAvailable.Minor),
+            UpdateState.BuildUpdate => (StatusSeverity.Warning, SettingsMainViewResources.UpdateAvailable.Build),
+            UpdateState.Insider => (StatusSeverity.Info, SettingsMainViewResources.IsInsider),
+            UpdateState.Unknown => (StatusSeverity.Info, SettingsMainViewResources.UpdateAvailable.Unknown),
             _ => throw new ArgumentOutOfRangeException(nameof(updateState), updateState, null)
         };
-        UpdateStatusInfoBar.Mode = mode;
+        UpdateStatusInfoBar.Severity = mode;
         UpdateStatusInfoBar.Text = I18NManager.GetResource(resource);
     }
 

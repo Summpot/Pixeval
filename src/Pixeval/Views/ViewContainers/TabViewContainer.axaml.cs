@@ -9,7 +9,6 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Controls.Notifications;
 using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
@@ -38,7 +37,6 @@ public partial class TabViewContainer : ViewContainerBase
     private readonly List<(Control Control, NavigationMenuItem Item)> _destinations = [];
     private NavigationPageDefinition? _newTabPage;
     private TopLevel? _host;
-    private TopLevel? _registeredHost;
     private bool _activated;
 
     protected override Panel DialogPanel => DialogDeclarations;
@@ -81,12 +79,6 @@ public partial class TabViewContainer : ViewContainerBase
         PixevalSettings.Instance.PropertyChanged += OnSettingsChanged;
         App.AppViewModel.NavigationMenuChanged += ReloadNavigation;
         ReloadNavigation();
-        if (!ReferenceEquals(_registeredHost, _host))
-        {
-            _registeredHost = _host;
-            Manager = new WindowNotificationManager(_host) { MaxItems = 3, Position = NotificationPosition.BottomRight };
-            FlushPendingNotifications();
-        }
         if (!_activated)
         {
             _activated = true;
@@ -108,6 +100,7 @@ public partial class TabViewContainer : ViewContainerBase
     {
         if (sender is Window window)
             window.Closed -= OnWindowClosed;
+        CloseNotifications();
         foreach (var page in _recentPages.ToArray())
             DisposePage(page);
         SelectedPage = null;

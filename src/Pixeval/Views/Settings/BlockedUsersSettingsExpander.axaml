@@ -56,13 +56,13 @@
                     Symbol="Add"
                     Theme="{StaticResource MaterialTonalIconButtonTheme}"
                     ToolTip.Tip="{I18N {x:Static pixeval:BlockedUsersSettingsExpanderResources+AddUserButton.Label}}" />
-                <controls1:InfoBar
+                <controls1:StatusCard
                     x:Name="ErrorTextBlock"
                     Grid.Row="1"
                     Grid.Column="0"
                     Grid.ColumnSpan="2"
                     IsVisible="False"
-                    Mode="Error" />
+                    Severity="Error" />
             </Grid>
         </controls:SettingsCard>
         <controls:SettingsCard

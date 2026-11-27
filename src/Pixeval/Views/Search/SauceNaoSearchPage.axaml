@@ -25,14 +25,14 @@
         RowSpacing="12">
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
             <StackPanel Spacing="16">
-                <controls:InfoBar
+                <controls:StatusCard
                     IsVisible="{Binding !IsApiKeyExisted}"
-                    Mode="Warning"
+                    Severity="Warning"
                     Text="{I18N {x:Static pixeval:SearchResources+SauceNAO.ProvideApiKey}}" />
-                <controls:InfoBar
+                <controls:StatusCard
                     x:Name="ImageError"
                     IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                    Mode="Error"
+                    Severity="Error"
                     Text="{Binding ErrorMessage}" />
                 <StackPanel IsEnabled="{Binding IsApiKeyExisted}" Spacing="12">
                     <Button

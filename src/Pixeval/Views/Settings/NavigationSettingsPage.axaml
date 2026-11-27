@@ -1,4 +1,4 @@
-﻿<ContentPage
+<ContentPage
     x:Class="Pixeval.Views.Settings.NavigationSettingsPage"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -175,10 +175,10 @@
             Focusable="True"
             HorizontalScrollBarVisibility="Disabled"
             IsVisible="{Binding #StatusInfoBar.IsVisible}">
-            <controls1:InfoBar
+            <controls1:StatusCard
                 x:Name="StatusInfoBar"
                 IsVisible="False"
-                Mode="Error" />
+                Severity="Error" />
         </ScrollViewer>
     </Grid>
 </ContentPage>

@@ -1,4 +1,4 @@
-﻿<ContentPage
+<ContentPage
     x:Class="Pixeval.Views.Work.ArtworkSauceNaoSearchResultPage"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -24,7 +24,7 @@
             DockPanel.Dock="Top"
             IsVisible="False"
             Spacing="8">
-            <controls:InfoBar x:Name="SearchError" Mode="Error" />
+            <controls:StatusCard x:Name="SearchError" Severity="Error" />
             <Button
                 x:Name="RetryButton"
                 HorizontalAlignment="Left"

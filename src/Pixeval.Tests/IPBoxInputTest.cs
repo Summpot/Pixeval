@@ -55,8 +55,8 @@ public sealed class IPBoxInputTest
                 Render();
                 var address = list.GetVisualDescendants().OfType<IPBox>().Single();
                 var add = list.Children.OfType<DockPanel>().Single().Children.OfType<Button>().Single();
-                var invalid = list.GetVisualDescendants().OfType<InfoBar>().Single(control => control.Name is "InvalidFormatInfoBar");
-                var duplicate = list.GetVisualDescendants().OfType<InfoBar>().Single(control => control.Name is "DuplicatesInfoBar");
+                var invalid = list.GetVisualDescendants().OfType<StatusCard>().Single(control => control.Name is "InvalidFormatInfoBar");
+                var duplicate = list.GetVisualDescendants().OfType<StatusCard>().Single(control => control.Name is "DuplicatesInfoBar");
                 Type("2001:db8::invalid");
                 Activate(add);
                 Assert.HasCount(1, settings.PixivAppApiNameResolver);
