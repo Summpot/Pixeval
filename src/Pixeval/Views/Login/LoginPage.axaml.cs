@@ -117,7 +117,7 @@ public partial class LoginPage : IconContentPage
     public void LoginNavigate()
     {
         var viewContainer = TopLevel.GetTopLevel(this)?.ViewContainer;
-        viewContainer?.NavigateTo(new HomePage(), true);
+        viewContainer?.NavigateTo(NavigationPageRegistry.CreateDestination<HomePage>(), true);
         App.AppViewModel.QueueWorkSubscriptionSyncAll();
     }
 

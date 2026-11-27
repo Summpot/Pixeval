@@ -6,6 +6,8 @@ using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using Avalonia;
+using Avalonia.Controls;
 using MaterialSymbols;
 using Pixeval.Models.Navigation;
 
@@ -13,6 +15,9 @@ namespace Pixeval.Utilities;
 
 public static class NavigationPageRegistry
 {
+    private static readonly AttachedProperty<bool> _IsDestinationProperty =
+        AvaloniaProperty.RegisterAttached<Page, bool>("IsNavigationDestination", typeof(NavigationPageRegistry));
+
     static NavigationPageRegistry()
     {
         AvaloniaHelper.Init();
@@ -26,6 +31,16 @@ public static class NavigationPageRegistry
 
     public static bool TryGetPage(string key, [NotNullWhen(true)] out NavigationPageDefinition? definition) =>
         PagesByKey.TryGetValue(key, out definition);
+
+    internal static TPage CreateDestination<TPage>() where TPage : Page, new()
+    {
+        var page = new TPage();
+        page.SetValue(_IsDestinationProperty, true);
+        return page;
+    }
+
+    internal static bool IsDestination(Page? page, Type type) =>
+        page?.GetType() == type && page.GetValue(_IsDestinationProperty);
 
     public static IReadOnlyList<MaterialSymbolCodepoint> Symbols => field ??= Pages.Select(page => page.Icon)
         .Concat([MaterialSymbolCodepoint.Folder, MaterialSymbolCodepoint.FolderOpen, MaterialSymbolCodepoint.Favorite,

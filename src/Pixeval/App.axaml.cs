@@ -185,7 +185,7 @@ public class App : Application, IAsyncDisposable
             {
                 await AppViewModel.MakoClient.SetTokenAsync(refreshToken);
                 await AppViewModel.MakoClient.ValidateTokenAsync();
-                viewContainer.NavigateTo(new HomePage());
+                viewContainer.NavigateTo(NavigationPageRegistry.CreateDestination<HomePage>());
                 AppViewModel.QueueWorkSubscriptionSyncAll();
                 return;
             }
@@ -195,7 +195,7 @@ public class App : Application, IAsyncDisposable
             loginError = e;
         }
 
-        var loginPage = new LoginPage();
+        var loginPage = NavigationPageRegistry.CreateDestination<LoginPage>();
         viewContainer.NavigateTo(loginPage);
         if (loginError is not null)
             loginPage.ShowLoginError(loginError);

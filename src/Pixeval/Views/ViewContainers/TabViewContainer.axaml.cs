@@ -36,7 +36,7 @@ public partial class TabViewContainer : ViewContainerBase
 
     private readonly List<Page> _recentPages = [];
     private readonly List<(Control Control, NavigationMenuItem Item)> _destinations = [];
-    private NavigationConfiguration _navigation = null!;
+    private NavigationPageDefinition? _newTabPage;
     private TopLevel? _host;
     private TopLevel? _registeredHost;
     private bool _activated;
@@ -50,7 +50,6 @@ public partial class TabViewContainer : ViewContainerBase
     public TabViewContainer()
     {
         InitializeComponent();
-        ReloadNavigation();
         SizeChanged += (_, args) => UpdateLayoutMode(args.NewSize.Width);
         UpdateLayoutMode(Bounds.Width);
         AddHandler(ViewModelDisposal.ViewModelDisposalEvent, OnViewModelDisposal, handledEventsToo: true);
@@ -78,7 +77,8 @@ public partial class TabViewContainer : ViewContainerBase
             window.Closed += OnWindowClosed;
         }
         PixevalSettings.Instance.PropertyChanged += OnSettingsChanged;
-        UpdateNavigationState();
+        App.AppViewModel.NavigationMenuChanged += ReloadNavigation;
+        ReloadNavigation();
         if (!ReferenceEquals(_registeredHost, _host))
         {
             _registeredHost = _host;
@@ -96,6 +96,7 @@ public partial class TabViewContainer : ViewContainerBase
     protected override void OnUnloaded(RoutedEventArgs e)
     {
         PixevalSettings.Instance.PropertyChanged -= OnSettingsChanged;
+        App.AppViewModel.NavigationMenuChanged -= ReloadNavigation;
         if (_host is not null)
             _host.BackRequested -= OnBackRequested;
         _host = null;
@@ -119,11 +120,17 @@ public partial class TabViewContainer : ViewContainerBase
         if (e.Handled || DialogHost is { IsOpen: true } || Drawer.State.TargetValue is DrawerValue.Open || SelectedPage is not { } page)
             return;
         var frame = page.GetVisualDescendants().Prepend(page).OfType<NavigationPage>()
-            .LastOrDefault(candidate => candidate.IsEffectivelyVisible && candidate.NavigationStack.Count > 1);
+            .LastOrDefault(candidate => candidate.IsEffectivelyVisible
+                && (candidate.IsNavigating || candidate.ModalStack.Count > 0 || candidate.CanGoBack));
         if (frame is not null)
         {
             e.Handled = true;
-            await frame.PopAsync();
+            if (frame.IsNavigating)
+                return;
+            if (frame.ModalStack.Count > 0)
+                await frame.PopModalAsync();
+            else
+                await frame.PopAsync();
         }
         else if (_recentPages.Count > 1)
         {
@@ -239,13 +246,14 @@ public partial class TabViewContainer : ViewContainerBase
         }
     }
 
-    public void ReloadNavigation()
+    private void ReloadNavigation()
     {
-        _navigation = NavigationYamlParser.ParseOrDefault(App.AppViewModel.NavigationMenuYamlText);
+        var navigation = NavigationYamlParser.ParseOrDefault(App.AppViewModel.NavigationMenuYamlText);
+        _newTabPage = navigation.NewTabPage;
         Rail.Items.Clear();
         DrawerItems.Children.Clear();
         _destinations.Clear();
-        foreach (var item in _navigation.HeaderItems.Concat(_navigation.FooterItems))
+        foreach (var item in navigation.HeaderItems.Concat(navigation.FooterItems))
         {
             var button = new NavigationRailItem { Icon = Icon(item), Label = item.Header, Width = 88 };
             AutomationProperties.SetName(button, item.Header);
@@ -303,7 +311,7 @@ public partial class TabViewContainer : ViewContainerBase
     {
         if (item.NeedLogin && !PixevalSettings.Instance.IsLoggedIn)
             return;
-        if (_recentPages.LastOrDefault(page => page.GetType() == item.PageType) is { } existing)
+        if (_recentPages.LastOrDefault(page => NavigationPageRegistry.IsDestination(page, item.PageType)) is { } existing)
             SelectPage(existing);
         else if (NavigationPageRegistry.TryGetPage(item.PageKey, out var definition))
             NavigateTo(definition.CreatePage());
@@ -312,7 +320,7 @@ public partial class TabViewContainer : ViewContainerBase
     private void UpdateNavigationState()
     {
         var loggedIn = PixevalSettings.Instance.IsLoggedIn;
-        NewTabButton.IsVisible = _navigation.NewTabPage is { } target && (!target.NeedLogin || loggedIn);
+        NewTabButton.IsVisible = _newTabPage is { } target && (!target.NeedLogin || loggedIn);
         foreach (var (control, item) in _destinations)
         {
             control.IsEnabled = !item.NeedLogin || loggedIn;
@@ -324,7 +332,7 @@ public partial class TabViewContainer : ViewContainerBase
     }
 
     private bool ContainsPage(NavigationMenuItem item) => item is NavigationPageItem page
-        ? page.PageType == SelectedPage?.GetType()
+        ? NavigationPageRegistry.IsDestination(SelectedPage, page.PageType)
         : item.Children.Any(ContainsPage);
 
     private void OnSettingsChanged(object? sender, PropertyChangedEventArgs e)
@@ -351,7 +359,7 @@ public partial class TabViewContainer : ViewContainerBase
 
     private void OpenNewTab(object? sender, RoutedEventArgs e)
     {
-        if (_navigation.NewTabPage is { } target && (!target.NeedLogin || PixevalSettings.Instance.IsLoggedIn))
+        if (_newTabPage is { } target && (!target.NeedLogin || PixevalSettings.Instance.IsLoggedIn))
             NavigateTo(target.CreatePage());
     }
 
@@ -363,7 +371,8 @@ public partial class TabViewContainer : ViewContainerBase
 
     private void OpenMyPage_OnClick(object? sender, RoutedEventArgs e) => this.CreateUserPage(PixevalSettings.MyId);
 
-    private void SwitchAccount_OnClicked(object? sender, RoutedEventArgs e) => NavigateTo(new LoginPage());
+    private void SwitchAccount_OnClicked(object? sender, RoutedEventArgs e) =>
+        NavigateTo(NavigationPageRegistry.CreateDestination<LoginPage>());
 
     private void OnViewModelDisposal(object? sender, ViewModelDisposalEventArgs e)
     {

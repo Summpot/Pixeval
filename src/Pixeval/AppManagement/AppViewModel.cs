@@ -55,8 +55,19 @@ public sealed class AppViewModel(App app, FileLogger logger) : IAsyncDisposable
 
     public ObservableCollection<HomePageCardLayout> HomePageCards { get; } = AppInfo.LoadHomePageCards(logger) ?? HomePageCardsSettings.CreateDefaultCards();
 
-    public string NavigationMenuYamlText { get; set; } =
-        AppInfo.LoadNavigationMenuYaml(logger) ?? NavigationMenuYaml.DefaultYaml;
+    public event Action? NavigationMenuChanged;
+
+    public string NavigationMenuYamlText
+    {
+        get;
+        set
+        {
+            if (field == value)
+                return;
+            field = value;
+            NavigationMenuChanged?.Invoke();
+        }
+    } = AppInfo.LoadNavigationMenuYaml(logger) ?? NavigationMenuYaml.DefaultYaml;
 
     public void ResetHomePageCards()
     {

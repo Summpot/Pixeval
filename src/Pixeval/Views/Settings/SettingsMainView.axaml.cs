@@ -20,7 +20,6 @@ using Pixeval.Models.Settings;
 using Pixeval.Utilities;
 using Pixeval.ViewModels;
 using Pixeval.Views.Login;
-using Pixeval.Views.ViewContainers;
 using SharpYaml;
 
 namespace Pixeval.Views.Settings;
@@ -145,7 +144,7 @@ public partial class SettingsMainView : ContentPage
         if (!IsLoaded)
             return;
 
-        TopLevel.GetTopLevel(this)?.ViewContainer?.NavigateTo(new LoginPage());
+        TopLevel.GetTopLevel(this)?.ViewContainer?.NavigateTo(NavigationPageRegistry.CreateDestination<LoginPage>());
     }
 
     private async void ResetDefaultSettings_OnClicked(object? sender, RoutedEventArgs e)
@@ -183,9 +182,6 @@ public partial class SettingsMainView : ContentPage
             foreach (var extensionGroup in vm.ExtensionGroups)
                 foreach (var settingsEntry in extensionGroup)
                     settingsEntry.ValueReset();
-
-            if (TopLevel.GetTopLevel(this)?.ViewContainer is TabViewContainer container)
-                container.ReloadNavigation();
         }
         finally
         {

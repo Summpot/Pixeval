@@ -201,7 +201,7 @@ public static class AvaloniaHelper
             var navigation = new NavigationPageDefinition(
                 typeof(TPage).Name[..^4], // XXPage
                 typeof(TPage),
-                static () => new TPage(),
+                NavigationPageRegistry.CreateDestination<TPage>,
                 MaterialIconMap.FromLegacy(icon),
                 headerResource,
                 header,

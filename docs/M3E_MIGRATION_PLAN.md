@@ -91,7 +91,7 @@
 ### Phase 2：应用外壳、导航与窗口重塑
 - [x] 使用 `Scaffold` + `NavigationRail`/`WideNavigationRail`（窄窗自适应 `NavigationBar`/`NavigationDrawer`）+ `AppBar` 重构主框架。
 - [x] 重新设计多标签体验：评估以 M3E `TabRow` 构建轻量标签栏（或对 `TabsView` 做彻底的 M3E 表面与交互简化），重构账号菜单与 `WindowDrawnDecorations`。
-- [ ] 走通全部注册页面在新外壳中的导航、返回与窗口生命周期。待桌面走查登录后的 YAML 目的地、嵌套页面返回、标签移窗和最后一个窗口关闭。
+- [x] 走通全部注册页面在新外壳中的导航、返回与窗口生命周期。一次性 Headless 检查覆盖 22 个 YAML 目的地的登录门控和页面挂载、宽窗导航轨与窄窗抽屉、嵌套返回、标签移窗、跨窗口菜单同步及最后一个窗口关闭。
 
 ### Phase 3：通用弹层、反馈与共享控件库重构
 - [ ] 用基于 `AlertDialog` / `BottomSheet` 的异步弹窗服务替代自定义 `ContentDialog`。
