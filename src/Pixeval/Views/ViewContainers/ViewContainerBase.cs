@@ -1,68 +1,19 @@
 // Copyright (c) Pixeval.
 // Licensed under the GPL-3.0 License.
 
-using System;
 using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Controls.Notifications;
-using Pixeval.Controls;
-using Pixeval.I18N;
 
 namespace Pixeval.Views.ViewContainers;
 
-public abstract class ViewContainerBase : ContentControl
+public abstract partial class ViewContainerBase : ContentControl
 {
     private readonly Queue<INotification> _pendingNotifications = [];
     protected WindowNotificationManager? Manager;
-    protected ContentDialogHost DialogHost = null!;
+    protected abstract Panel DialogPanel { get; }
 
     public abstract void NavigateTo(Page page, bool removeCurrentPage = false);
-
-    protected void RegisterContentDialogHost(TopLevel? topLevel)
-    {
-        if (topLevel is not null)
-            DialogHost = new(topLevel);
-    }
-
-    public Task<ContentDialogResult> ShowContentDialogAsync(ContentDialog dialog, CancellationToken token = default) =>
-        DialogHost.ShowAsync(dialog, token);
-
-    public Task<ContentDialogResult> CreateOkCancelAsync(string title, object? content, CancellationToken token = default) =>
-        ShowContentDialogAsync(new()
-        {
-            Title = title,
-            Content = content,
-            PrimaryButtonText = I18NManager.GetResource(ContentDialogResources.OkButtonContent),
-            CloseButtonText = I18NManager.GetResource(ContentDialogResources.CancelButtonContent),
-            DefaultButton = ContentDialogButton.Primary
-        }, token);
-
-    public Task<ContentDialogResult> CreateAcknowledgementAsync(string title, object? content) =>
-        ShowContentDialogAsync(new()
-        {
-            Title = title,
-            Content = content,
-            PrimaryButtonText = I18NManager.GetResource(ContentDialogResources.OkButtonContent),
-            DefaultButton = ContentDialogButton.Primary
-        });
-
-    public Task<ContentDialogResult> CreateAcknowledgementTaskAsync(string title, Func<ContentDialog, Task> updateAsync)
-    {
-        var contentDialog = new ContentDialog
-        {
-            Title = title,
-            Content = new ProgressBar
-            {
-                IsIndeterminate = true
-            },
-            PrimaryButtonText = I18NManager.GetResource(ContentDialogResources.OkButtonContent),
-            DefaultButton = ContentDialogButton.Primary
-        };
-        _ = updateAsync(contentDialog);
-        return ShowContentDialogAsync(contentDialog);
-    }
 
     public void ShowNotification(INotification notification)
     {

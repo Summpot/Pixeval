@@ -20,7 +20,6 @@
         <MergeResourceInclude Source="/Controls/ViewerStateOverlay.axaml" />
         <MergeResourceInclude Source="/Controls/IPBox.axaml" />
         <MergeResourceInclude Source="/Controls/InfoBar/InfoBar.axaml" />
-        <MergeResourceInclude Source="/Controls/ContentDialog/ContentDialog.axaml" />
         <MergeResourceInclude Source="/Controls/TokenizingBox/TokenizingBox.axaml" />
         <MergeResourceInclude Source="/Controls/NotificationCard.axaml" />
         <MergeResourceInclude Source="/Views/Entry/EntryView.axaml" />

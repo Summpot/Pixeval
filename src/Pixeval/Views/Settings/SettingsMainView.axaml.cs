@@ -10,6 +10,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using CommunityToolkit.Avalonia.Controls;
+using Material3Expressive.Components;
 using Pixeval.AppManagement;
 using Pixeval.AppManagement.Settings;
 using Pixeval.Controls;
@@ -160,14 +161,14 @@ public partial class SettingsMainView : ContentPage
         var restoreFocus = false;
         try
         {
-            var result = await viewContainer.CreateOkCancelAsync(
+            var confirmed = await viewContainer.ConfirmAsync(
                 I18NManager.GetResource(SettingsMainViewResources.ResetSettingConfirmationDialogTitle),
                 I18NManager.GetResource(SettingsMainViewResources.ResetSettingConfirmationDialogContent),
                 lifetime.Token);
             if (!IsCurrentLifetime(lifetime) || !ReferenceEquals(_activeResetOperation, operation))
                 return;
 
-            if (result is not ContentDialogResult.Primary)
+            if (!confirmed)
             {
                 restoreFocus = true;
                 return;
@@ -206,21 +207,12 @@ public partial class SettingsMainView : ContentPage
         var operation = new object();
         _activeReleaseNotesOperation = operation;
         var dialogCts = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
-        var dialog = new ContentDialog
-        {
-            Title = I18NManager.GetResource(SettingsMainViewResources.ReleaseNoteDialog.Title),
-            Content = new ProgressBar
-            {
-                IsIndeterminate = true
-            },
-            PrimaryButtonText = I18NManager.GetResource(ContentDialogResources.OkButtonContent),
-            DefaultButton = ContentDialogButton.Primary
-        };
+        var body = new ContentControl { Content = new LoadingIndicator() };
 
         try
         {
-            _ = PopulateReleaseNotesAsync(dialog, lifetime, operation, dialogCts.Token);
-            _ = await viewContainer.ShowContentDialogAsync(dialog, lifetime.Token);
+            _ = PopulateReleaseNotesAsync(body, lifetime, operation, dialogCts.Token);
+            await viewContainer.ShowReadingSheetAsync(SettingsPage.ReleaseTitle, body, lifetime.Token);
         }
         finally
         {
@@ -232,7 +224,7 @@ public partial class SettingsMainView : ContentPage
     }
 
     private async Task PopulateReleaseNotesAsync(
-        ContentDialog dialog,
+        ContentControl body,
         ViewLifetime lifetime,
         object operation,
         CancellationToken dialogToken)
@@ -246,8 +238,7 @@ public partial class SettingsMainView : ContentPage
                 return;
 
             RefreshUpdateStatus();
-            dialog.Title = SettingsPage.ReleaseTitle;
-            dialog.Content = control;
+            body.Content = control;
         }
         catch (OperationCanceledException) when (dialogToken.IsCancellationRequested)
         {
@@ -258,8 +249,7 @@ public partial class SettingsMainView : ContentPage
                 && IsCurrentLifetime(lifetime)
                 && ReferenceEquals(_activeReleaseNotesOperation, operation))
             {
-                dialog.Title = SettingsPage.ReleaseTitle;
-                dialog.Content = SettingsPage.CreateReleaseNotes(null);
+                body.Content = SettingsPage.CreateReleaseNotes(null);
             }
         }
     }
@@ -294,13 +284,8 @@ public partial class SettingsMainView : ContentPage
 
             if (!AppInfo.AppVersion.UsesVelopack)
             {
-                _ = await viewContainer.ShowContentDialogAsync(new()
-                {
-                    Title = SettingsPage.GetReleaseTitle(release.Version),
-                    Content = SettingsPage.CreateReleaseNotes(release),
-                    PrimaryButtonText = I18NManager.GetResource(ContentDialogResources.OkButtonContent),
-                    DefaultButton = ContentDialogButton.Primary
-                }, lifetime.Token);
+                await viewContainer.ShowReadingSheetAsync(SettingsPage.GetReleaseTitle(release.Version),
+                    SettingsPage.CreateReleaseNotes(release), lifetime.Token);
                 return;
             }
 
@@ -609,15 +594,9 @@ public partial class SettingsMainView : ContentPage
         _isConfirmingBrowseHistoryClear = true;
         try
         {
-            var result = await viewContainer.ShowContentDialogAsync(new()
-            {
-                Title = DeleteBrowseHistoriesCard.Header,
-                Content = I18NManager.GetResource(SettingsMainViewResources.ResetSettingConfirmationDialogContent),
-                PrimaryButtonText = I18NManager.GetResource(ContentDialogResources.OkButtonContent),
-                CloseButtonText = I18NManager.GetResource(ContentDialogResources.CancelButtonContent),
-                DefaultButton = ContentDialogButton.Close
-            }, lifetime.Token);
-            if (result is not ContentDialogResult.Primary || !IsCurrentLifetime(lifetime))
+            var confirmed = await viewContainer.ConfirmAsync(DeleteBrowseHistoriesCard.Header,
+                I18NManager.GetResource(SettingsMainViewResources.ResetSettingConfirmationDialogContent), lifetime.Token);
+            if (!confirmed || !IsCurrentLifetime(lifetime))
                 return;
 
             App.AppViewModel.HistoryPersistHelper.ClearBrowseHistory();

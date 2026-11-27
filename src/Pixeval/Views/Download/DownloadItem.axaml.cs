@@ -73,7 +73,7 @@ public partial class DownloadItem : UserControl
             return;
 
         if (TopLevel.GetTopLevel(this)?.ViewContainer is { } viewContainer)
-            _ = await viewContainer.CreateAcknowledgementAsync(
+            await viewContainer.AcknowledgeAsync(
                 I18NManager.GetResource(DownloadItemResources.ErrorMessageDialogTitle),
                 vm.DownloadTask.ErrorMessage);
     }

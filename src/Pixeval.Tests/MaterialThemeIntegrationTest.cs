@@ -316,49 +316,6 @@ public sealed class MaterialThemeIntegrationTest
     }
 
     [TestMethod]
-    [DataRow(false)]
-    [DataRow(true)]
-    public async Task ExistingDialogCompletesItsPrimaryAction(bool dark)
-    {
-        await using var session = HeadlessUnitTestSession.StartNew(typeof(MaterialTestApplication));
-        await session.DispatchAsync(async () =>
-        {
-            var window = CreateWindow(out var animationFailures);
-            Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
-            window.Content = new Border();
-            try
-            {
-                window.Show();
-                Render(window);
-                var host = new ContentDialogHost(window);
-                var dialog = new ContentDialog
-                {
-                    Title = "Existing dialog",
-                    Content = "Keep Pixeval's dialog lifecycle.",
-                    PrimaryButtonText = "Confirm",
-                    CloseButtonText = "Cancel",
-                    DefaultButton = ContentDialogButton.Primary
-                };
-                var completion = dialog.ShowAsync(host);
-                Render(window);
-                Assert.IsTrue(host.IsOpen);
-                Assert.IsTrue(dialog.Bounds.Width > 0 && dialog.Bounds.Height > 0);
-                var primary = dialog.GetVisualDescendants().OfType<Button>()
-                    .Single(candidate => candidate.Name is "PART_PrimaryButton");
-                primary.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                Assert.AreEqual(ContentDialogResult.Primary, await completion.WaitAsync(TimeSpan.FromSeconds(5)));
-                Assert.IsFalse(host.IsOpen);
-                Assert.IsEmpty(host.Dialogs);
-                Assert.IsEmpty(animationFailures);
-            }
-            finally
-            {
-                window.Close();
-            }
-        }, CancellationToken.None);
-    }
-
-    [TestMethod]
     public async Task MaterialScrollViewerAndImageScrollViewRetainProgrammaticScrolling()
     {
         await using var session = HeadlessUnitTestSession.StartNew(typeof(MaterialTestApplication));

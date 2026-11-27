@@ -41,6 +41,8 @@ public partial class TabViewContainer : ViewContainerBase
     private TopLevel? _registeredHost;
     private bool _activated;
 
+    protected override Panel DialogPanel => DialogDeclarations;
+
     public Page? SelectedPage
     {
         get;
@@ -84,7 +86,6 @@ public partial class TabViewContainer : ViewContainerBase
             _registeredHost = _host;
             Manager = new WindowNotificationManager(_host) { MaxItems = 3, Position = NotificationPosition.BottomRight };
             FlushPendingNotifications();
-            RegisterContentDialogHost(_host);
         }
         if (!_activated)
         {
@@ -117,7 +118,7 @@ public partial class TabViewContainer : ViewContainerBase
 
     private async void OnBackRequested(object? sender, RoutedEventArgs e)
     {
-        if (e.Handled || DialogHost is { IsOpen: true } || Drawer.State.TargetValue is DrawerValue.Open || SelectedPage is not { } page)
+        if (e.Handled || DialogPanel.Children.Count > 0 || Drawer.State.TargetValue is DrawerValue.Open || SelectedPage is not { } page)
             return;
         var frame = page.GetVisualDescendants().Prepend(page).OfType<NavigationPage>()
             .LastOrDefault(candidate => candidate.IsEffectivelyVisible

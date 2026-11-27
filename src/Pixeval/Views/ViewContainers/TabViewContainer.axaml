@@ -137,6 +137,7 @@
                             HorizontalContentAlignment="Stretch"
                             VerticalContentAlignment="Stretch"
                             Content="{Binding #Root.SelectedPage}" />
+                        <Panel x:Name="DialogDeclarations" Grid.RowSpan="2" />
                     </Grid>
                 </Border>
             </m3:Scaffold>

@@ -81,7 +81,7 @@ public partial class PixivReplyBar : UserControl
             if (TopLevel.GetTopLevel(this)?.ViewContainer is not { } viewContainer)
                 return;
 
-            _ = viewContainer.CreateAcknowledgementAsync(
+            _ = viewContainer.AcknowledgeAsync(
                 I18NManager.GetResource(PixivReplyBarResources.CommentIsTooShortOrTooLongToastTitle),
                 I18NManager.GetResource(PixivReplyBarResources.CommentIsTooShortOrTooLongToastContentFormatted,
                     content?.Length ?? 0));

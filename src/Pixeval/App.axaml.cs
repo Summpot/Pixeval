@@ -105,10 +105,10 @@ public class App : Application, IAsyncDisposable
             _isExitConfirmationOpen = true;
             try
             {
-                var result = await viewContainer.CreateOkCancelAsync(
+                var confirmed = await viewContainer.ConfirmAsync(
                     I18NManager.GetResource(WorkSubscriptionsSettingsExpanderResources.ExitConfirmation.Title),
                     I18NManager.GetResource(WorkSubscriptionsSettingsExpanderResources.ExitConfirmation.Content));
-                if (result is not Controls.ContentDialogResult.Primary)
+                if (!confirmed)
                     return;
 
                 await service.CancelAndWaitAsync();

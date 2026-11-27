@@ -330,9 +330,9 @@ public partial class WorkContainer : UserControl
         {
             if (TopLevel.GetTopLevel(this)?.ViewContainer is { } viewContainer
                 && targets.Count >= 20
-                && await viewContainer.CreateOkCancelAsync(
+                && !await viewContainer.ConfirmAsync(
                     I18NManager.GetResource(WorkContainerResources.SelectedTooManyItems.ForBookmarkTitle),
-                    I18NManager.GetResource(WorkContainerResources.SelectedTooManyItems.Content), token) is not ContentDialogResult.Primary)
+                    I18NManager.GetResource(WorkContainerResources.SelectedTooManyItems.Content), token))
             {
                 restoreConfirmationFocus = !token.IsCancellationRequested;
                 return;
@@ -396,10 +396,10 @@ public partial class WorkContainer : UserControl
         {
             if (targets.Length >= confirmThresholdInclusive
                 && TopLevel.GetTopLevel(this)?.ViewContainer is { } viewContainer
-                && await viewContainer.CreateOkCancelAsync(
+                && !await viewContainer.ConfirmAsync(
                     I18NManager.GetResource(confirmTitleKey),
                     I18NManager.GetResource(confirmContentKey),
-                    token) is not ContentDialogResult.Primary)
+                    token))
             {
                 restoreConfirmationFocus = !token.IsCancellationRequested;
                 return;
