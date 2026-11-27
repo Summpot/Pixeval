@@ -2,54 +2,18 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:SmoothScroll.Avalonia.Controls"
-    xmlns:fluent="using:FluentIcons.Avalonia"
     xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia">
 
     <ResourceDictionary.MergedDictionaries>
         <MergeResourceInclude Source="/Controls/AvatarImage.axaml" />
         <MergeResourceInclude Source="/Controls/UserBasicInfoPresenter.axaml" />
         <MergeResourceInclude Source="/Controls/IconText.axaml" />
-        <MergeResourceInclude Source="/Controls/SymbolComboBox.axaml" />
-        <MergeResourceInclude Source="/Controls/DigitalSignalItem.axaml" />
-        <MergeResourceInclude Source="/Controls/PageButton.axaml" />
-        <MergeResourceInclude Source="/Controls/FloatingPaneView.axaml" />
         <MergeResourceInclude Source="/Controls/ContentStateView.axaml" />
         <MergeResourceInclude Source="/Views/Entry/EntryView.axaml" />
         <MergeResourceInclude Source="/Views/Viewers/WorkInfoPane.axaml" />
     </ResourceDictionary.MergedDictionaries>
 
     <CornerRadius x:Key="ControlCornerRadius">4</CornerRadius>
-    <CornerRadius x:Key="ControlTopCornerRadius">4,4,0,0</CornerRadius>
-    <CornerRadius x:Key="ControlBottomCornerRadius">0,0,4,4</CornerRadius>
-    <CornerRadius x:Key="ControlLeftCornerRadius">4,0,0,4</CornerRadius>
-    <CornerRadius x:Key="ControlRightCornerRadius">0,4,4,0</CornerRadius>
-
-    <x:Double x:Key="SettingStackPanelSpacing">8</x:Double>
-
-    <ControlTheme
-        x:Key="{x:Type CommandBar}"
-        BasedOn="{StaticResource {x:Type CommandBar}}"
-        TargetType="{x:Type CommandBar}">
-        <Setter Property="Background" Value="Transparent" />
-    </ControlTheme>
-
-    <ControlTheme
-        x:Key="{x:Type CommandBarToggleButton}"
-        BasedOn="{StaticResource {x:Type CommandBarToggleButton}}"
-        TargetType="{x:Type CommandBarToggleButton}">
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
-        <Setter Property="Margin" Value="0,4" />
-    </ControlTheme>
-
-    <ControlTheme
-        x:Key="{x:Type CommandBarButton}"
-        BasedOn="{StaticResource {x:Type CommandBarButton}}"
-        TargetType="{x:Type CommandBarButton}">
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
-        <Setter Property="Margin" Value="0,4" />
-    </ControlTheme>
 
     <ControlTheme
         x:Key="{x:Type NavigationPage}"
@@ -125,7 +89,6 @@
                         </Panel>
                     </DockPanel>
 
-
                     <Border
                         x:Name="PART_NavigationBar"
                         Height="{TemplateBinding BarHeight}"
@@ -151,10 +114,7 @@
                                 IsVisible="{TemplateBinding IsBackButtonEffectivelyVisible}"
                                 Theme="{StaticResource MaterialTextButtonTheme}">
                                 <Panel Background="Transparent">
-                                    <fluent:SymbolIcon
-                                        FontSize="16"
-                                        IconVariant="Regular"
-                                        Symbol="ArrowLeft" />
+                                    <m3:MaterialSymbol Width="20" Height="20" Symbol="ArrowBack" />
                                     <ContentPresenter
                                         Name="PART_BackButtonContentPresenter"
                                         HorizontalAlignment="Center"
@@ -224,25 +184,12 @@
         TargetType="{x:Type TextBlock}">
         <Setter Property="FontWeight" Value="SemiBold" />
     </ControlTheme>
-    <ControlTheme x:Key="BodyLargeStrongTextBlockStyle" TargetType="{x:Type TextBlock}">
-        <Setter Property="m3:MaterialText.Style" Value="{m3:Typography TitleMedium}" />
-    </ControlTheme>
     <ControlTheme x:Key="TitleTextBlockStyle" TargetType="{x:Type TextBlock}">
         <Setter Property="m3:MaterialText.Style" Value="{m3:Typography TitleLarge}" />
     </ControlTheme>
     <ControlTheme x:Key="SubtitleTextBlockStyle" TargetType="{x:Type TextBlock}">
         <Setter Property="m3:MaterialText.Style" Value="{m3:Typography TitleMedium}" />
     </ControlTheme>
-    <ControlTheme x:Key="CaptionTextBlockStyle" TargetType="{x:Type TextBlock}">
-        <Setter Property="m3:MaterialText.Style" Value="{m3:Typography BodySmall}" />
-    </ControlTheme>
-    <ControlTheme
-        x:Key="CaptionStrongTextBlockStyle"
-        BasedOn="{StaticResource CaptionTextBlockStyle}"
-        TargetType="{x:Type TextBlock}">
-        <Setter Property="FontWeight" Value="SemiBold" />
-    </ControlTheme>
-
 
     <ControlTheme x:Key="RoundedButtonStyle" TargetType="{x:Type Button}">
         <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
@@ -322,32 +269,6 @@
                     <TextDecoration Location="Underline" />
                 </TextDecorationCollection>
             </Setter>
-        </Style>
-    </ControlTheme>
-
-    <ControlTheme
-        x:Key="InlineHyperlinkTheme"
-        BasedOn="{StaticResource TransparentButtonStyle}"
-        TargetType="{x:Type HyperlinkButton}">
-        <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.Primary}}" />
-        <Setter Property="m3:MaterialText.Style" Value="{m3:Typography BodyMedium}" />
-        <Setter Property="TextBlock.TextDecorations">
-            <TextDecorationCollection>
-                <TextDecoration Location="Underline" />
-            </TextDecorationCollection>
-        </Setter>
-    </ControlTheme>
-
-    <ControlTheme
-        x:Key="TransparentToggleButtonStyle"
-        BasedOn="{StaticResource TransparentButtonStyle}"
-        TargetType="{x:Type ToggleButton}">
-        <Style Selector="^:checked /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.Primary}}" />
-        </Style>
-        <Style Selector="^:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
         </Style>
     </ControlTheme>
 

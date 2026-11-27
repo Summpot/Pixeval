@@ -2,20 +2,18 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:edit="using:AvaloniaEdit"
-    xmlns:local="using:Pixeval.Themes"
     xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
     xmlns:material="using:Material3Expressive.Styles"
     xmlns:smoothScroll="using:SmoothScroll.Avalonia.Controls"
     xmlns:utilities="using:Pixeval.Utilities">
 
     <!--  Fluent supplies controls that Material has not implemented yet.  -->
-    <local:PixevalFluentTheme />
+    <FluentTheme />
     <StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml" />
     <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
     <smoothScroll:ScrollViewDefaultTheme />
     <!--  Material already supplies the smooth presenter for native ScrollViewer.  -->
     <material:MaterialTheme />
-    <StyleInclude Source="/Themes/MaterialCompatibility.axaml" />
 
     <Style Selector=":is(TopLevel):not(:is(PopupRoot))">
         <Setter Property="utilities:MaterialAnimation.InitializeScope" Value="True" />
@@ -26,8 +24,20 @@
     <Style Selector="edit|TextEditor">
         <Setter Property="FontFamily" Value="{DynamicResource PixevalMonospaceFontFamily}" />
     </Style>
-    <StyleInclude Source="/Controls/FloatingCommandBarStyles.axaml" />
-    <StyleInclude Source="/Controls/CommandBarStyles.axaml" />
+    <Style Selector="ColorPicker /template/ DropDownButton">
+        <Setter Property="Padding" Value="8,0" />
+    </Style>
+    <Style Selector="ColorPicker /template/ Panel">
+        <Setter Property="MinWidth" Value="24" />
+        <Setter Property="MinHeight" Value="24" />
+    </Style>
+    <!-- The picker presents these ColorView template parts in a separate flyout. -->
+    <Style Selector="RadioButton#RgbRadioButton, RadioButton#HsvRadioButton">
+        <Setter Property="Padding" Value="8,0" />
+    </Style>
+    <Style Selector="ToolTip">
+        <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
 
     <Styles.Resources>
         <ResourceDictionary>
