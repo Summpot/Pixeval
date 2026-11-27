@@ -125,7 +125,9 @@
   - [x] 移除 MaterialCompatibility、PixevalFluentTheme、旧 CommandBar 与无引用的选择器、浮窗和翻页控件。
   - [x] 剩余菜单图标使用 MaterialSymbols，删除未引用的 FluentAvalonia 工程。FluentIcons.Common 仍用于扩展、设置和旧导航图标的枚举，AutoSettingsPage 仍间接依赖 FluentIcons.Avalonia。
 - [x] 已切换到 NuGet 包 `Shirasagi0012.Material3Expressive.Avalonia` 0.1.0。发布提交 `d5db6b14` 相比固定子模块 `859a69e5` 仅更新包版本，保留子模块供查阅组件文档。
-- [ ] 执行 `Debug`/`Release` 构建、全部保留单元测试，并通过一次性 headless 验证检查浅/深色、窄/宽窗及核心浏览/阅读/下载页面渲染与基础交互（验证完成后清理临时代码与产物，不提交持久 UI 测试）。
+- [x] 执行 `Debug`/`Release` 构建、全部保留单元测试，并通过一次性 headless 验证检查浅/深色、窄/宽窗及核心浏览/阅读/下载页面渲染与基础交互（验证完成后清理临时代码与产物，不提交持久 UI 测试）。
+  - 桌面 Debug 与 Release 构建均为零错误。测试启动器连接本机命名管道时被拒绝，直接运行同一 Release 测试程序集，420 项通过，0 项失败，2 项因缺少可选原生扩展夹具跳过。
+  - 在 490 和 1100 两种窗口宽度下分别验证了浅色与深色渲染，以及浏览筛选、图集翻页与缩略图、小说排版设置、下载筛选与批量工具栏。已清理一次性验证工程。
 
 ---
 
