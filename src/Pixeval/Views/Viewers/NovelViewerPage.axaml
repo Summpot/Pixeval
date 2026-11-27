@@ -144,7 +144,10 @@
                             MarkdownForeground="{Binding NovelFontColor, Converter={x:Static converters:PixevalConverters.OptionalColorToBrush}}"
                             MarkdownLineHeight="{Binding NovelLineHeight}" />
 
-                        <controls:ViewerStateOverlay ErrorMessage="{Binding LoadErrorMessage}" IsLoading="{Binding IsLoading}" />
+                        <controls:ContentStateView
+                            ErrorMessage="{Binding LoadErrorMessage}"
+                            IsLoading="{Binding IsLoading}"
+                            RetryCommand="{Binding RetryCommand}" />
 
                         <controls:PageButton
                             x:Name="PreviousPageButton"

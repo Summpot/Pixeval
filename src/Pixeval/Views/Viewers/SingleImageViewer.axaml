@@ -150,9 +150,8 @@
             x:Name="ImagePresenter"
             IsHitTestVisible="{Binding HasDisplayImage}"
             PropertyChanged="ImagePresenter_OnPropertyChanged" />
-        <controls:ViewerStateOverlay
+        <controls:ContentStateView
             ErrorMessage="{Binding LoadErrorMessage}"
-            IsVisible="{Binding LoadErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
             RetryCommand="{Binding RetryImageCommand}" />
     </Grid>
 </UserControl>

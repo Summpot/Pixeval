@@ -160,7 +160,7 @@
                         CurrentWorkIndex="{Binding #Root.((viewers:IllustrationViewerPageViewModel)DataContext)?.CurrentWorkIndex}"
                         DataContext="{Binding CurrentImage}" />
 
-                    <controls:ViewerStateOverlay
+                    <controls:ContentStateView
                         ErrorMessage="{Binding LoadErrorMessage}"
                         IsLoading="{Binding IsLoading}"
                         RetryCommand="{Binding RetryCommand}" />

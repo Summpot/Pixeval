@@ -123,6 +123,6 @@
             </Expander>
             <ContentControl x:Name="SeriesContainerHost" />
         </DockPanel>
-        <controls:ViewerStateOverlay ErrorMessage="{Binding LoadErrorMessage}" IsLoading="{Binding IsLoading}" />
+        <controls:ContentStateView ErrorMessage="{Binding LoadErrorMessage}" IsLoading="{Binding IsLoading}" />
     </Grid>
 </views:IconContentPage>

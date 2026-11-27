@@ -101,7 +101,11 @@
                         controls:Source.DecodeTarget="{Binding #ThumbnailBounds}"
                         Stretch="UniformToFill" />
                 </controls:ConstrainedBox>
-                <controls:Skeleton IsVisible="{Binding !#ThumbnailImage.(controls:Source.Loaded)}" />
+                <m3:LoadingIndicator
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    IsHitTestVisible="False"
+                    IsVisible="{Binding !#ThumbnailImage.(controls:Source.Loaded)}" />
                 <Border
                     Width="40"
                     Height="40"

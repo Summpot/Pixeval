@@ -4,20 +4,19 @@
 using Avalonia;
 using Avalonia.Controls.Primitives;
 using Avalonia.Metadata;
-using Pixeval.Controls;
 
 namespace Pixeval.Views.Entry;
 
 public class EntryView : TemplatedControl
 {
     public static readonly StyledProperty<bool> HasNoItemProperty =
-        AvaloniaProperty.Register<IconText, bool>(nameof(HasNoItem), true);
+        AvaloniaProperty.Register<EntryView, bool>(nameof(HasNoItem), true);
 
     public static readonly StyledProperty<bool> IsLoadingMoreProperty =
-        AvaloniaProperty.Register<IconText, bool>(nameof(IsLoadingMore));
+        AvaloniaProperty.Register<EntryView, bool>(nameof(IsLoadingMore));
 
     public static readonly StyledProperty<object?> ContentProperty =
-        AvaloniaProperty.Register<IconText, object?>(nameof(Content));
+        AvaloniaProperty.Register<EntryView, object?>(nameof(Content));
 
     /// <summary>
     /// determines whether the list is empty, that is, not only it currently has no items presented, but also that no more item will be loaded. The correct image will be displayed to inform user when this property is <see langword="true"/>

@@ -198,6 +198,6 @@
             </Expander>
             <TabbedPage Pages="{Binding TabPages}" />
         </DockPanel>
-        <controls:ViewerStateOverlay ErrorMessage="{Binding LoadErrorMessage}" IsLoading="{Binding IsLoading}" />
+        <controls:ContentStateView ErrorMessage="{Binding LoadErrorMessage}" IsLoading="{Binding IsLoading}" />
     </Grid>
 </ContentPage>
