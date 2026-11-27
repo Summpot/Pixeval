@@ -153,7 +153,7 @@
                         SelectedValueBinding="{Binding Value}">
                         <TabStrip.ItemTemplate>
                             <DataTemplate DataType="{x:Type controls:SymbolComboBoxItem}">
-                                <controls:IconText Symbol="{Binding Symbol}" Text="{Binding Description}" />
+                                <controls:IconText Symbol="{Binding MaterialIcon}" Text="{Binding Description}" />
                             </DataTemplate>
                         </TabStrip.ItemTemplate>
                     </TabStrip>

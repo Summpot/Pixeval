@@ -58,7 +58,7 @@
                                 <DataTemplate DataType="{x:Type x:String}">
                                     <TextBlock
                                         m3:MaterialText.Style="{m3:Token {x:Static m3:MaterialTokens+Comp+Dialog.HeadlineFont}}"
-                                        FontFamily="{DynamicResource ContentControlThemeFontFamily}"
+                                        FontFamily="{m3:Token {x:Static m3:MaterialTokens+Ref+Typeface.Plain}}"
                                         Foreground="{m3:Token {x:Static m3:MaterialTokens+Comp+Dialog.HeadlineColor}}"
                                         Text="{Binding}"
                                         TextWrapping="Wrap" />

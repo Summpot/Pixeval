@@ -23,6 +23,7 @@ using CommunityToolkit.Avalonia.Controls;
 using CommunityToolkit.Mvvm.Input;
 using ComposeAnimation;
 using Material3Expressive.Components;
+using Material3Expressive.Tokens;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Pixeval.Controls;
 using Pixeval.I18N;
@@ -113,7 +114,7 @@ public sealed class MaterialThemeIntegrationTest
                 Render(window);
                 App.ApplyAppFontFamily(["fonts:PixevalCjk#Noto Sans SC"]);
                 Render(window);
-                var expected = (FontFamily) Application.Current!.Resources["ContentControlThemeFontFamily"]!;
+                var expected = (FontFamily) Application.Current!.Resources[MaterialTokens.Ref.Typeface.Plain]!;
                 var label = button.GetVisualDescendants().OfType<ContentPresenter>()
                     .Single(presenter => presenter.Name is "PART_ContentPresenter");
                 var editor = textBox.GetVisualDescendants().OfType<TextPresenter>().Single();

@@ -1,7 +1,6 @@
 ﻿<ResourceDictionary
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:fluent="using:FluentIcons.Avalonia"
     xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
     xmlns:notifications="using:Avalonia.Controls.Notifications"
     xmlns:pixeval="using:Pixeval">
@@ -95,13 +94,12 @@
                         ShadowElevation="3"
                         TextElement.Foreground="{TemplateBinding Foreground}">
                         <Grid MinHeight="48" ColumnDefinitions="Auto,*,Auto">
-                            <fluent:SymbolIcon
+                            <m3:MaterialSymbol
                                 x:Name="PART_Icon"
                                 Margin="0,16,14,16"
                                 VerticalAlignment="Top"
                                 Foreground="{TemplateBinding Foreground}"
-                                IconVariant="Regular"
-                                Symbol="QuestionCircle" />
+                                Symbol="Info" />
                             <ContentPresenter
                                 x:Name="PART_ContentPresenter"
                                 Grid.Column="1"
@@ -209,21 +207,21 @@
         <Style Selector="^:information">
             <Setter Property="Background" Value="{DynamicResource SystemFillColorAttentionBackgroundBrush}" />
             <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSecondaryContainer}}" />
-            <Style Selector="^ /template/ fluent|SymbolIcon#PART_Icon">
-                <Setter Property="Symbol" Value="QuestionCircle" />
+            <Style Selector="^ /template/ m3|MaterialSymbol#PART_Icon">
+                <Setter Property="Symbol" Value="Info" />
             </Style>
         </Style>
 
         <Style Selector="^:success">
             <Setter Property="Background" Value="{DynamicResource SystemFillColorSuccessBackgroundBrush}" />
-            <Style Selector="^ /template/ fluent|SymbolIcon#PART_Icon">
-                <Setter Property="Symbol" Value="CheckmarkCircle" />
+            <Style Selector="^ /template/ m3|MaterialSymbol#PART_Icon">
+                <Setter Property="Symbol" Value="CheckCircle" />
             </Style>
         </Style>
 
         <Style Selector="^:warning">
             <Setter Property="Background" Value="{DynamicResource SystemFillColorCautionBackgroundBrush}" />
-            <Style Selector="^ /template/ fluent|SymbolIcon#PART_Icon">
+            <Style Selector="^ /template/ m3|MaterialSymbol#PART_Icon">
                 <Setter Property="Symbol" Value="Warning" />
             </Style>
         </Style>
@@ -231,8 +229,8 @@
         <Style Selector="^:error">
             <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBackgroundBrush}" />
             <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnErrorContainer}}" />
-            <Style Selector="^ /template/ fluent|SymbolIcon#PART_Icon">
-                <Setter Property="Symbol" Value="DismissCircle" />
+            <Style Selector="^ /template/ m3|MaterialSymbol#PART_Icon">
+                <Setter Property="Symbol" Value="Error" />
             </Style>
         </Style>
     </ControlTheme>

@@ -17,7 +17,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
-using FluentIcons.Avalonia;
+using Material3Expressive.Foundation.Rendering;
 using Material3Expressive.Components;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Pixeval.Controls;
@@ -60,7 +60,7 @@ public sealed class MaterialNotificationTest
             {
                 window.Show();
                 await SettleAsync(window);
-                var symbols = cards.Select(card => card.GetVisualDescendants().OfType<SymbolIcon>().Single(icon => icon.Name is "PART_Icon").Symbol).ToArray();
+                var symbols = cards.Select(card => card.GetVisualDescendants().OfType<MaterialSymbol>().Single(icon => icon.Name is "PART_Icon").Symbol).ToArray();
                 Assert.AreEqual(cards.Length, symbols.Distinct().Count(), "Severity must remain distinguishable without color.");
                 foreach (var card in cards)
                 {

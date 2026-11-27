@@ -2,7 +2,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Pixeval.Controls"
-    xmlns:icons="using:FluentIcons.Avalonia">
+    xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia">
     <ControlTheme
         x:DataType="controls:PageButton"
         x:Key="{x:Type controls:PageButton}"
@@ -28,7 +28,7 @@
                     IsVisible="{TemplateBinding ToolTipText,
                                                 Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                     ToolTip.Tip="{TemplateBinding ToolTipText}">
-                    <icons:SymbolIcon FontSize="{TemplateBinding FontSize}" Symbol="{TemplateBinding Symbol}" />
+                    <m3:MaterialSymbol Width="{TemplateBinding FontSize}" Height="{TemplateBinding FontSize}" Symbol="{TemplateBinding Symbol}" />
                 </Border>
             </ControlTemplate>
         </Setter>

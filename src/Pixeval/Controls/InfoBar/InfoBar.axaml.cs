@@ -3,7 +3,7 @@
 
 using Avalonia;
 using Avalonia.Controls.Primitives;
-using FluentIcons.Common;
+using MaterialSymbols;
 
 namespace Pixeval.Controls;
 
@@ -12,8 +12,8 @@ public class InfoBar : TemplatedControl
     public static readonly StyledProperty<InfoBarMode> ModeProperty =
         AvaloniaProperty.Register<InfoBar, InfoBarMode>(nameof(Mode));
 
-    public static readonly StyledProperty<Symbol> SymbolProperty =
-        AvaloniaProperty.Register<InfoBar, Symbol>(nameof(Symbol));
+    public static readonly StyledProperty<MaterialSymbolCodepoint> SymbolProperty =
+        AvaloniaProperty.Register<InfoBar, MaterialSymbolCodepoint>(nameof(Symbol));
 
     public static readonly StyledProperty<string?> TextProperty =
         AvaloniaProperty.Register<InfoBar, string?>(nameof(Text));
@@ -24,7 +24,7 @@ public class InfoBar : TemplatedControl
         set => SetValue(ModeProperty, value);
     }
 
-    public Symbol Symbol
+    public MaterialSymbolCodepoint Symbol
     {
         get => GetValue(SymbolProperty);
         set => SetValue(SymbolProperty, value);

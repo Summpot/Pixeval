@@ -16,7 +16,6 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CommunityToolkit.Avalonia.Controls;
-using FluentIcons.Common;
 using Material3Expressive.Components;
 using Material3Expressive.Foundation.Rendering;
 using MaterialSymbols;
@@ -69,15 +68,15 @@ public sealed class MaterialContentControlsTest
             {
                 ItemsSource = new[]
                 {
-                    new IconText { Text = "插画", Symbol = Symbol.Image },
-                    new IconText { Text = "小说", Symbol = Symbol.Book }
+                    new IconText { Text = "插画", Symbol = MaterialSymbolCodepoint.Image },
+                    new IconText { Text = "小说", Symbol = MaterialSymbolCodepoint.Book }
                 },
                 SelectedIndex = 0
             };
             var open = new IconButton { Symbol = MaterialSymbolCodepoint.OpenInNew };
             var dependency = new SettingsExpander { Header = "dotnet", Description = "CommunityToolkit", Content = open };
             var blocked = new BlockedUsersSettingsExpander { Header = "全局屏蔽用户", Description = "屏蔽的内容显示为占位内容", IsExpanded = true };
-            var constrained = new IconText { Width = 120, HorizontalAlignment = HorizontalAlignment.Left, Text = "A very long label that should be ellipsized", Symbol = Symbol.Person };
+            var constrained = new IconText { Width = 120, HorizontalAlignment = HorizontalAlignment.Left, Text = "A very long label that should be ellipsized", Symbol = MaterialSymbolCodepoint.Person };
             window.Content = new StackPanel { Spacing = 12, Margin = new Thickness(16), Children = { blocked, dependency, tabs, card, constrained } };
             try
             {

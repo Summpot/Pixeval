@@ -7,8 +7,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using AutoSettingsPage;
 using AutoSettingsPage.Models;
-using Avalonia;
-using Avalonia.Styling;
 using Mako;
 using Mako.Global.Enum;
 using Microsoft.Extensions.DependencyInjection;
@@ -50,13 +48,7 @@ public class SettingsPageViewModel : ViewModelBase
         return SettingsBuilder.CreateGroupList(App.AppViewModel.AppSettings)
             .NewGroup(t => t.ApplicationSettings, group => group
                 .Language(t => t.CultureName)
-                .Enum(t => t.Theme,
-                    entry => entry.ValueChanged += t => Application.Current?.RequestedThemeVariant = t switch
-                    {
-                        ApplicationTheme.Light => ThemeVariant.Light,
-                        ApplicationTheme.Dark => ThemeVariant.Dark,
-                        _ => ThemeVariant.Default
-                    })
+                .Enum(t => t.Theme, entry => entry.ValueChanged += value => App.ApplyAppTheme((ApplicationTheme) value))
                 .Font(t => t.AppFontFamily, entry => entry.ValueChanged += App.ApplyAppFontFamily)
                 .Bool(t => t.UseFileCache)
                 .MultiValuesWithSwitch(t => t.FileCache, t => t.LimitFileCacheSize,

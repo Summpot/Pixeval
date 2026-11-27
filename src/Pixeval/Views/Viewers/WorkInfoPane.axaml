@@ -171,9 +171,9 @@
                         </StackPanel>
 
                         <WrapPanel ItemSpacing="20" LineSpacing="8">
-                            <controls:IconText Symbol="Eye" Text="{Binding TotalView, Converter={x:Static converters:PixevalConverters.IntToString}}" />
-                            <controls:IconText Symbol="Heart" Text="{Binding TotalFavorite, Converter={x:Static converters:PixevalConverters.IntToString}}" />
-                            <controls:IconText Symbol="Clock" Text="{Binding CreateDate, Converter={x:Static converters:PixevalConverters.DateTimeShortDate}}" />
+                            <controls:IconText Symbol="Visibility" Text="{Binding TotalView, Converter={x:Static converters:PixevalConverters.IntToString}}" />
+                            <controls:IconText Symbol="Favorite" Text="{Binding TotalFavorite, Converter={x:Static converters:PixevalConverters.IntToString}}" />
+                            <controls:IconText Symbol="Schedule" Text="{Binding CreateDate, Converter={x:Static converters:PixevalConverters.DateTimeShortDate}}" />
                         </WrapPanel>
 
                         <ItemsControl
@@ -297,9 +297,9 @@
                         </ScrollViewer>
 
                         <WrapPanel ItemSpacing="20" LineSpacing="8">
-                            <controls:IconText Symbol="Eye" Text="{Binding TotalView, Converter={x:Static converters:PixevalConverters.IntToString}}" />
-                            <controls:IconText Symbol="Heart" Text="{Binding TotalFavorite, Converter={x:Static converters:PixevalConverters.IntToString}}" />
-                            <controls:IconText Symbol="Clock" Text="{Binding CreateDate, Converter={x:Static converters:PixevalConverters.DateTimeShortDate}}" />
+                            <controls:IconText Symbol="Visibility" Text="{Binding TotalView, Converter={x:Static converters:PixevalConverters.IntToString}}" />
+                            <controls:IconText Symbol="Favorite" Text="{Binding TotalFavorite, Converter={x:Static converters:PixevalConverters.IntToString}}" />
+                            <controls:IconText Symbol="Schedule" Text="{Binding CreateDate, Converter={x:Static converters:PixevalConverters.DateTimeShortDate}}" />
                         </WrapPanel>
 
                         <ItemsControl

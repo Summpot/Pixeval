@@ -2,14 +2,12 @@
     x:Class="Pixeval.Views.Settings.NavigationSettingsPage"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:common="using:FluentIcons.Common"
+    xmlns:symbols="using:MaterialSymbols"
     xmlns:controls="using:CommunityToolkit.Avalonia.Controls"
     xmlns:controls1="using:Pixeval.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:edit="using:AvaloniaEdit"
-    xmlns:fluent="using:FluentIcons.Avalonia"
     xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
-    xmlns:markup="using:FluentIcons.Avalonia.Markup"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:navigation="using:Pixeval.Models.Navigation"
     xmlns:pixeval="using:Pixeval"
@@ -39,22 +37,22 @@
             <CommandBarButton
                 x:Name="CanApplyButton"
                 Click="ApplyButton_OnClicked"
-                Icon="{markup:SymbolIcon Checkmark}"
+                Icon="{m3:Symbol Check}"
                 Label="{I18N {x:Static pixeval:NavigationSettingsPageResources+ApplyButton.Content}}"
                 ToolTip.Tip="{I18N {x:Static pixeval:NavigationSettingsPageResources+ApplyButton.ToolTip}}" />
             <CommandBarButton
                 Click="FormatButton_OnClicked"
-                Icon="{markup:SymbolIcon TextNumberFormat}"
+                Icon="{m3:Symbol FormatListNumbered}"
                 Label="{I18N {x:Static pixeval:NavigationSettingsPageResources+FormatButton.Content}}"
                 ToolTip.Tip="{I18N {x:Static pixeval:NavigationSettingsPageResources+FormatButton.ToolTip}}" />
             <CommandBarButton
                 Click="ResetButton_OnClicked"
-                Icon="{markup:SymbolIcon ArrowReset}"
+                Icon="{m3:Symbol RestartAlt}"
                 Label="{I18N {x:Static pixeval:NavigationSettingsPageResources+ResetButton.Content}}"
                 ToolTip.Tip="{I18N {x:Static pixeval:NavigationSettingsPageResources+ResetButton.ToolTip}}" />
             <CommandBarButton
                 Click="InsertFolderButton_OnClicked"
-                Icon="{markup:SymbolIcon DocumentFolder}"
+                Icon="{m3:Symbol CreateNewFolder}"
                 Label="{I18N {x:Static pixeval:NavigationSettingsPageResources+InsertFolderButton.Content}}"
                 ToolTip.Tip="{I18N {x:Static pixeval:NavigationSettingsPageResources+InsertFolderButton.ToolTip}}" />
         </CommandBar>
@@ -94,7 +92,7 @@
 
         <ScrollViewer x:Name="ReferenceScroller">
             <StackPanel Spacing="12">
-                <controls:SettingsExpander Header="{I18N {x:Static pixeval:NavigationSettingsPageResources+ReferencePages.Header}}" HeaderIcon="{markup:SymbolIcon DocumentBulletList}">
+                <controls:SettingsExpander Header="{I18N {x:Static pixeval:NavigationSettingsPageResources+ReferencePages.Header}}" HeaderIcon="{m3:Symbol List}">
                     <controls:SettingsExpander.Items>
                         <controls:SettingsCard
                             Padding="8"
@@ -110,10 +108,10 @@
                                             Tag="{Binding Key, StringFormat='- page: {0}'}"
                                             Theme="{StaticResource ContentCardTheme}">
                                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                                                <fluent:SymbolIcon
+                                                <m3:MaterialSymbol
                                                     Grid.Column="0"
-                                                    FontSize="16"
-                                                    IconVariant="Color"
+                                                    Width="16"
+                                                    Height="16"
                                                     Symbol="{Binding Icon}" />
                                                 <TextBlock
                                                     Grid.Column="1"
@@ -131,15 +129,15 @@
                         </controls:SettingsCard>
                     </controls:SettingsExpander.Items>
                 </controls:SettingsExpander>
-                <controls:SettingsExpander Header="{I18N {x:Static pixeval:NavigationSettingsPageResources+ReferenceIcons.Header}}" HeaderIcon="{markup:SymbolIcon Icons}">
+                <controls:SettingsExpander Header="{I18N {x:Static pixeval:NavigationSettingsPageResources+ReferenceIcons.Header}}" HeaderIcon="{m3:Symbol Category}">
                     <controls:SettingsExpander.Items>
                         <controls:SettingsCard
                             Padding="8"
                             HorizontalContentAlignment="Stretch"
                             ContentAlignment="Vertical">
-                            <ItemsControl ItemsSource="{x:Static utilities:NavigationPageRegistry.ColorSymbols}">
+                            <ItemsControl ItemsSource="{x:Static utilities:NavigationPageRegistry.Symbols}">
                                 <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="{x:Type common:Symbol}">
+                                    <DataTemplate x:DataType="{x:Type symbols:MaterialSymbolCodepoint}">
                                         <Button
                                             Width="48"
                                             Height="48"
@@ -149,7 +147,7 @@
                                             Tag="{Binding StringFormat={}{0}}"
                                             Theme="{StaticResource TransparentButtonStyle}"
                                             ToolTip.Tip="{Binding}">
-                                            <fluent:SymbolIcon IconVariant="Color" Symbol="{Binding}" />
+                                            <m3:MaterialSymbol Symbol="{Binding}" />
                                         </Button>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>

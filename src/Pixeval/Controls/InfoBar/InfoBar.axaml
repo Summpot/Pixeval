@@ -1,7 +1,6 @@
 <ResourceDictionary
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:fluent="using:FluentIcons.Avalonia"
     xmlns:local="using:Pixeval.Controls"
     xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
     xmlns:markup="using:Pixeval.Views.Markup">
@@ -75,11 +74,10 @@
                     CornerRadius="{TemplateBinding CornerRadius}"
                     TextElement.Foreground="{TemplateBinding Foreground}">
                     <DockPanel HorizontalSpacing="10">
-                        <fluent:SymbolIcon
+                        <m3:MaterialSymbol
                             VerticalAlignment="Center"
                             DockPanel.Dock="Left"
                             Foreground="{TemplateBinding Foreground}"
-                            IconVariant="Regular"
                             Symbol="{TemplateBinding Symbol}" />
                         <TextBlock
                             VerticalAlignment="Center"
@@ -94,13 +92,13 @@
 
         <Style Selector="^[Mode=Success]">
             <Setter Property="Background" Value="{DynamicResource SystemFillColorSuccessBackgroundBrush}" />
-            <Setter Property="Symbol" Value="CheckmarkCircle" />
+            <Setter Property="Symbol" Value="CheckCircle" />
         </Style>
 
         <Style Selector="^[Mode=Info]">
             <Setter Property="Background" Value="{DynamicResource SystemFillColorAttentionBackgroundBrush}" />
             <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSecondaryContainer}}" />
-            <Setter Property="Symbol" Value="QuestionCircle" />
+            <Setter Property="Symbol" Value="Info" />
         </Style>
 
         <Style Selector="^[Mode=Warning]">
@@ -111,7 +109,7 @@
         <Style Selector="^[Mode=Error]">
             <Setter Property="Background" Value="{DynamicResource SystemFillColorCriticalBackgroundBrush}" />
             <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnErrorContainer}}" />
-            <Setter Property="Symbol" Value="DismissCircle" />
+            <Setter Property="Symbol" Value="Error" />
         </Style>
     </ControlTheme>
 </ResourceDictionary>

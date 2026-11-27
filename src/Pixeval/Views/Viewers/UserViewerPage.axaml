@@ -112,11 +112,11 @@
                             </StackPanel>
                             <controls:IconText
                                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                Symbol="PersonHeart"
+                                Symbol="Favorite"
                                 Text="{Binding UserDetail.UserProfile.TotalFollowUsers, FallbackValue={x:Null}}" />
                             <controls:IconText
                                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                Symbol="People"
+                                Symbol="Group"
                                 Text="{Binding UserDetail.UserProfile.TotalMyPixivUsers, FallbackValue={x:Null}}" />
                             <controls:IconText
                                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
@@ -124,11 +124,11 @@
                                 Text="{Binding UserDetail.UserProfile.TotalIllustrations, FallbackValue={x:Null}}" />
                             <controls:IconText
                                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                Symbol="ImageMultiple"
+                                Symbol="Collections"
                                 Text="{Binding UserDetail.UserProfile.TotalManga, FallbackValue={x:Null}}" />
                             <controls:IconText
                                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                Symbol="BookOpen"
+                                Symbol="MenuBook"
                                 Text="{Binding UserDetail.UserProfile.TotalNovelSeries, FallbackValue={x:Null}}" />
                         </WrapPanel>
                         <ProgressBar

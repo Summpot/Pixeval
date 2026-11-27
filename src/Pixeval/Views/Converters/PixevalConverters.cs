@@ -13,6 +13,8 @@ using Avalonia.Media;
 using FluentIcons.Avalonia;
 using FluentIcons.Common;
 using Mako.Model;
+using Material3Expressive.Foundation.Rendering;
+using MaterialSymbols;
 using Misaki;
 using Pixeval.Controls;
 using Pixeval.Utilities;
@@ -78,12 +80,8 @@ public static partial class PixevalConverters
     public static readonly FuncValueConverter<Symbol, SymbolIcon> SymbolIconConverter =
         new(value => new SymbolIcon { Symbol = value });
 
-    public static readonly FuncValueConverter<Symbol, SymbolIcon> ColorSymbolIconConverter =
-        new(value => new SymbolIcon
-        {
-            Symbol = value,
-            IconVariant = IconVariant.Color
-        });
+    public static readonly FuncValueConverter<MaterialSymbolCodepoint, MaterialSymbol> MaterialIconConverter =
+        new(value => new MaterialSymbol { Symbol = value });
 
     public static readonly FuncValueConverter<string, FontFamily?> FontFamilyConverter = new(static font => FontFamilyHelper.Create(font));
 

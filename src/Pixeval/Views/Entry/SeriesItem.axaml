@@ -89,7 +89,7 @@
                 ColumnSpacing="8">
                 <controls:IconText
                     Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                    Symbol="SquareMultiple"
+                    Symbol="FilterNone"
                     Text="{Binding Entry.PublishedContentCount}" />
                 <TextBlock
                     Grid.Column="1"

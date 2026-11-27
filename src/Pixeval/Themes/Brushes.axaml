@@ -392,15 +392,6 @@
     </ResourceDictionary.ThemeDictionaries>
 
 
-    <!--
-        New FluentUI Icons from Microsoft, embedded in assembly - see v1.1.5 PR for details
-        NOTE: Changing this font, will break design of most FluentAvalonia controls
-        This font has been adapted, thanks to robloo to use the FluentSystemIcons font, but
-        match the same unicode code points from WinUI Segoe Fluent
-    -->
-    <!--<FontFamily x:Key="SymbolThemeFontFamily">avares://FluentAvalonia/Fonts#Symbols</FontFamily>
-    <FontFamily x:Key="ContentControlThemeFontFamily">Default</FontFamily>-->
-
     <!--  Updated to new corner radius  -->
 
     <x:Double x:Key="ControlContentThemeFontSize">14</x:Double>

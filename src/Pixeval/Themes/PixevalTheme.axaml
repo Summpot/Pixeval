@@ -4,16 +4,15 @@
     xmlns:autoSettingsPage="using:AutoSettingsPage.Avalonia"
     xmlns:edit="using:AvaloniaEdit"
     xmlns:local="using:Pixeval.Themes"
+    xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
     xmlns:material="using:Material3Expressive.Styles"
     xmlns:smoothScroll="using:SmoothScroll.Avalonia.Controls"
     xmlns:tabView="using:TabView.Avalonia"
-    xmlns:ui="using:FluentAvalonia.UI.Themes"
     xmlns:utilities="using:Pixeval.Utilities">
 
     <!--  Fluent supplies controls that Material has not implemented yet.  -->
     <local:PixevalFluentTheme />
     <tabView:TabsViewTheme />
-    <ui:FluentAvaloniaTheme />
     <autoSettingsPage:AutoSettingsPageTheme />
     <StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml" />
     <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
@@ -26,7 +25,7 @@
         <Setter Property="utilities:MaterialAnimation.InitializeScope" Value="True" />
     </Style>
     <Style Selector="Control">
-        <Setter Property="TextElement.FontFamily" Value="{DynamicResource ContentControlThemeFontFamily}" />
+        <Setter Property="TextElement.FontFamily" Value="{m3:Token {x:Static m3:MaterialTokens+Ref+Typeface.Plain}}" />
     </Style>
     <Style Selector="edit|TextEditor">
         <Setter Property="FontFamily" Value="{DynamicResource PixevalMonospaceFontFamily}" />
@@ -37,11 +36,15 @@
     <Styles.Resources>
         <ResourceDictionary>
             <x:Double x:Key="SmallIconFontSize">16</x:Double>
-            <FontFamily x:Key="ContentControlThemeFontFamily">$Default</FontFamily>
+            <FontFamily x:Key="{x:Static m3:MaterialTokens+Ref+Typeface.Brand}">$Default</FontFamily>
+            <FontFamily x:Key="{x:Static m3:MaterialTokens+Ref+Typeface.Plain}">$Default</FontFamily>
             <FontFamily x:Key="PixevalMonospaceFontFamily">Cascadia Code,Cascadia Mono,SF Mono,Menlo,Monaco,Consolas,Liberation Mono,DejaVu Sans Mono,monospace</FontFamily>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceInclude Source="/Themes/Colors.axaml" />
                 <ResourceInclude Source="/Themes/Brushes.axaml" />
+                <m3:MaterialResource>
+                    <m3:ColorScheme Seed="{DynamicResource SystemAccentColor}" />
+                </m3:MaterialResource>
                 <ResourceInclude Source="/Themes/MaterialResources.axaml" />
                 <MergeResourceInclude Source="/Themes/Controls.axaml" />
                 <MergeResourceInclude Source="/Themes/WindowDrawnDecorations.axaml" />

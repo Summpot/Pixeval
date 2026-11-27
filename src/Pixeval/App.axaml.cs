@@ -58,12 +58,7 @@ public class App : Application, IAsyncDisposable
 
         AvaloniaXamlLoader.Load(this);
         ApplyAppFontFamily(AppViewModel.AppSettings.ApplicationSettings.AppFontFamily);
-        RequestedThemeVariant = AppViewModel.AppSettings.ApplicationSettings.Theme switch
-        {
-            ApplicationTheme.Light => ThemeVariant.Light,
-            ApplicationTheme.Dark => ThemeVariant.Dark,
-            _ => ThemeVariant.Default
-        };
+        ApplyAppTheme(AppViewModel.AppSettings.ApplicationSettings.Theme);
 
 #if DEBUG
         this.AttachDeveloperTools();
@@ -72,11 +67,18 @@ public class App : Application, IAsyncDisposable
 
     public static AppViewModel AppViewModel { get; private set; } = null!;
 
+    internal static void ApplyAppTheme(ApplicationTheme theme) =>
+        Current?.RequestedThemeVariant = theme switch
+        {
+            ApplicationTheme.Light => ThemeVariant.Light,
+            ApplicationTheme.Dark => ThemeVariant.Dark,
+            _ => ThemeVariant.Default
+        };
+
     public static void ApplyAppFontFamily(IEnumerable<string> fontFamilies)
     {
         var resources = Current!.Resources;
         var fontFamily = FontFamilyHelper.Create(fontFamilies) ?? FontFamily.Default;
-        resources["ContentControlThemeFontFamily"] = fontFamily;
         resources[MaterialTokens.Ref.Typeface.Brand] = fontFamily;
         resources[MaterialTokens.Ref.Typeface.Plain] = fontFamily;
     }

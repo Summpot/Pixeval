@@ -13,14 +13,18 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using FluentIcons.Common;
+using MaterialSymbols;
 using Pixeval.Attributes;
 using Pixeval.Models.Settings;
+using Pixeval.Utilities;
 
 namespace Pixeval.Controls;
 
 public record SymbolComboBoxItem(object Value, string Description, Symbol Symbol) : IReadOnlyStringPair<object>
 {
     /// <inheritdoc />
+    public MaterialSymbolCodepoint MaterialIcon => MaterialIconMap.FromLegacy(Symbol);
+
     public override string ToString() => Description;
 
     private static void RegisterValues<TEnum>()

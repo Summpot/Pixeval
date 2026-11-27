@@ -203,15 +203,15 @@
                     ItemSpacing="8"
                     LineSpacing="4">
                     <controls:IconText
-                        Symbol="Eye"
+                        Symbol="Visibility"
                         Text="{Binding Entry.TotalView, Converter={x:Static converters:PixevalConverters.NumberEllipsis}}"
                         ToolTip.Tip="{Binding Entry.TotalView}" />
                     <controls:IconText
-                        Symbol="Heart"
+                        Symbol="Favorite"
                         Text="{Binding Entry.TotalFavorite, Converter={x:Static converters:PixevalConverters.NumberEllipsis}}"
                         ToolTip.Tip="{Binding Entry.TotalFavorite}" />
                     <controls:IconText
-                        Symbol="TextAlignLeft"
+                        Symbol="FormatAlignLeft"
                         Text="{Binding Entry.TextLength, Converter={x:Static converters:PixevalConverters.NumberEllipsis}}"
                         ToolTip.Tip="{Binding Entry.TextLength}" />
                     <controls:PixevalBadge IsVisible="{Binding Entry.IsAiGenerated}" Mode="Ai" />

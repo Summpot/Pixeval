@@ -44,7 +44,7 @@
 以下文件属于“用 M3E Token 模拟 WinUI 笔刷名”的过渡层，重构过程中禁止新增映射，Phase 7 统一清零：
 - [Colors.axaml](../src/Pixeval/Themes/Colors.axaml)、[Brushes.axaml](../src/Pixeval/Themes/Brushes.axaml)、[MaterialResources.axaml](../src/Pixeval/Themes/MaterialResources.axaml)
 - [MaterialCompatibility.axaml](../src/Pixeval/Themes/MaterialCompatibility.axaml)、[PixevalFluentTheme.cs](../src/Pixeval/Themes/PixevalFluentTheme.cs)
-- `FluentAvalonia` 依赖（当前仅在 [Pixeval.csproj](../src/Pixeval/Pixeval.csproj)、[PixevalTheme.axaml](../src/Pixeval/Themes/PixevalTheme.axaml) 与 [Brushes.axaml](../src/Pixeval/Themes/Brushes.axaml) 中残留引用）
+- Phase 1 已移除 `FluentAvalonia`。专用编辑器及旧输入控件所需的 Avalonia Fluent 基础模板随相应控件迁移清理。
 
 ---
 
@@ -74,9 +74,19 @@
 - [x] 确认 `Pixeval.Desktop` 构建与保留的单元测试全部通过。
 
 ### Phase 1：纯 M3E 主题底座与图标体系
-- [ ] 从 `Pixeval.csproj` 与 `PixevalTheme.axaml` 移除 `FluentAvalonia` 引用及残留样式。
-- [ ] 规范 `PixevalTheme.axaml` 与 `ColorScheme` 动态取色、浅深主题、字体传播与 `AnimationScope` 初始化。
-- [ ] 建立 `FluentIcons` → `MaterialSymbols` 的图标替换清单与导航 YAML 旧图标枚举兼容映射，先完成公共控件与主导航图标切换。
+- [x] 从 `Pixeval.csproj` 与 `PixevalTheme.axaml` 移除 `FluentAvalonia` 引用及残留样式。
+- [x] 规范 `PixevalTheme.axaml` 与 `ColorScheme` 动态取色、浅深主题、字体传播与 `AnimationScope` 初始化。
+- [x] 建立 `FluentIcons` → `MaterialSymbols` 的图标替换清单与导航 YAML 旧图标枚举兼容映射，先完成公共控件与主导航图标切换。
+
+图标替换范围：
+
+| 入口 | 替换位置 |
+| --- | --- |
+| 导航 YAML、页签、共用图标控件 | [MaterialIconMap.cs](../src/Pixeval/Utilities/MaterialIconMap.cs) 集中映射旧枚举。导航接受 Material 名称；旧名称没有对应图形时显示页面或文件夹的默认图标，格式化时保留原名。 |
+| 弹层、通知、工具栏 | Phase 3 替换控件时移除旧图标样式与转换器。 |
+| 首页、筛选栏、作品卡片 | Phase 4 替换页面内联图标和卡片来源标识。 |
+| 图像、小说、详情页 | Phase 5 替换阅读操作及上下文菜单图标。 |
+| 下载、设置、扩展 | Phase 6 替换操作图标；扩展提供的枚举只在显示边界转换。 |
 
 ### Phase 2：应用外壳、导航与窗口重塑
 - [ ] 使用 `Scaffold` + `NavigationRail`/`WideNavigationRail`（窄窗自适应 `NavigationBar`/`NavigationDrawer`）+ `AppBar` 重构主框架。

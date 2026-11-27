@@ -5,10 +5,8 @@
     xmlns:controls="using:Pixeval.Controls"
     xmlns:converters="using:Pixeval.Views.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:fluent="using:FluentIcons.Avalonia"
     xmlns:local="using:Pixeval.Views.ViewContainers"
     xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
-    xmlns:markup="using:FluentIcons.Avalonia.Markup"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:navigation="using:Pixeval.Models.Navigation"
     xmlns:pixeval="using:Pixeval"
@@ -222,18 +220,18 @@
                             <MenuItem
                                 Click="{x:Static utilities:AvaloniaHelper.CopyTagToClipboard}"
                                 Header="{Binding IdText, StringFormat='ID: {0}'}"
-                                Icon="{markup:SymbolIcon Guest}"
+                                Icon="{m3:Symbol Person}"
                                 IsEnabled="{Binding IsLoggedIn, Source={x:Static views:PixevalSettings.Instance}}"
                                 Tag="{Binding IdText}" />
                             <MenuItem
                                 Click="OpenMyPage_OnClick"
                                 Header="{I18N {x:Static pixeval:MainPageResources+OpenMyPageItem.Text}}"
-                                Icon="{markup:SymbolIcon Open}"
+                                Icon="{m3:Symbol OpenInNew}"
                                 IsEnabled="{Binding IsLoggedIn, Source={x:Static views:PixevalSettings.Instance}}" />
                             <MenuItem
                                 Click="{x:Static utilities:AvaloniaHelper.LaunchUriTagInWebBrowser}"
                                 Header="{I18N {x:Static pixeval:MainPageResources+OpenMyPageInBrowserItem.Text}}"
-                                Icon="{markup:SymbolIcon GlobeArrowUp}"
+                                Icon="{m3:Symbol Public}"
                                 IsEnabled="{Binding IsLoggedIn, Source={x:Static views:PixevalSettings.Instance}}"
                                 Tag="{Binding Url}" />
                             <Separator />
@@ -241,7 +239,7 @@
                             <MenuItem
                                 Command="{Binding ToggleRestrictedModeCommand, Mode=OneTime}"
                                 Header="{I18N {x:Static pixeval:MainPageResources+RestrictedModeItem.Text}}"
-                                Icon="{markup:SymbolIcon PersonProhibited}"
+                                Icon="{m3:Symbol PersonOff}"
                                 IsChecked="{Binding RestrictedCache}"
                                 IsEnabled="{Binding IsLoggedIn, Source={x:Static views:PixevalSettings.Instance}}"
                                 IsVisible="False"
@@ -249,21 +247,21 @@
                             <MenuItem
                                 Command="{Binding ToggleAiShowCommand, Mode=OneTime}"
                                 Header="{I18N {x:Static pixeval:MainPageResources+AiShowItem.Text}}"
-                                Icon="{markup:SymbolIcon Bot}"
+                                Icon="{m3:Symbol SmartToy}"
                                 IsChecked="{Binding AiShowCache}"
                                 IsEnabled="{Binding IsLoggedIn, Source={x:Static views:PixevalSettings.Instance}}"
                                 ToggleType="CheckBox" />
                             <MenuItem
                                 Click="{x:Static utilities:AvaloniaHelper.LaunchUriTagInWebBrowser}"
                                 Header="{I18N {x:Static pixeval:MainPageResources+MoreViewingSettingsItem.Text}}"
-                                Icon="{markup:SymbolIcon MoreHorizontal}"
+                                Icon="{m3:Symbol MoreHoriz}"
                                 IsEnabled="{Binding IsLoggedIn, Source={x:Static views:PixevalSettings.Instance}}"
                                 Tag="https://www.pixiv.net/settings/viewing" />
                             <Separator />
                             <MenuItem
                                 Click="SwitchAccount_OnClicked"
                                 Header="{I18N {x:Static pixeval:MainPageResources+SwitchAccountItem.Text}}"
-                                Icon="{markup:SymbolIcon PersonSwap}" />
+                                Icon="{m3:Symbol SwitchAccount}" />
                         </MenuFlyout>
                     </Button.Flyout>
                 </Button>
@@ -290,7 +288,7 @@
                         </ControlTheme>
                     </DockPanel.Resources>
                     <DockPanel.Styles>
-                        <Style Selector="Button:disabled fluent|SymbolIcon">
+                        <Style Selector="Button:disabled m3|MaterialSymbol">
                             <Setter Property="Opacity" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+State.DisabledContentOpacity}}" />
                         </Style>
                     </DockPanel.Styles>
@@ -310,9 +308,8 @@
                                     </MultiBinding>
                                 </Button.IsEnabled>
                                 <Grid RowDefinitions="Auto,Auto" RowSpacing="4">
-                                    <fluent:SymbolIcon
+                                    <m3:MaterialSymbol
                                         HorizontalAlignment="Center"
-                                        IconVariant="Color"
                                         Symbol="{Binding Icon}" />
                                     <TextBlock
                                         Grid.Row="1"
@@ -340,9 +337,8 @@
                                     </MultiBinding>
                                 </Button.IsEnabled>
                                 <Grid RowDefinitions="Auto,Auto" RowSpacing="4">
-                                    <fluent:SymbolIcon
+                                    <m3:MaterialSymbol
                                         HorizontalAlignment="Center"
-                                        IconVariant="Color"
                                         Symbol="{Binding Icon}" />
                                     <TextBlock
                                         Grid.Row="1"
@@ -365,7 +361,7 @@
                                                 <Setter Property="Command" Value="{x:Static local:TabViewContainer.OpenNavigationItemCommand}" />
                                                 <Setter Property="CommandParameter" Value="{Binding $self}" />
                                                 <Setter Property="Header" Value="{Binding Header}" />
-                                                <Setter Property="Icon" Value="{Binding Icon, Converter={x:Static converters:PixevalConverters.ColorSymbolIconConverter}}" />
+                                                <Setter Property="Icon" Value="{Binding Icon, Converter={x:Static converters:PixevalConverters.MaterialIconConverter}}" />
                                                 <Setter Property="ItemsSource" Value="{Binding Children}" />
                                                 <Setter Property="IsEnabled">
                                                     <Setter.Value>

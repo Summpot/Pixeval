@@ -7,6 +7,7 @@ using System.IO;
 using System.Linq;
 using Avalonia.Controls;
 using FluentIcons.Common;
+using MaterialSymbols;
 using Pixeval.I18N;
 using Pixeval.Utilities;
 using SharpYaml;
@@ -257,7 +258,7 @@ public static class NavigationYamlParser
                 header,
                 headerSource,
                 icon,
-                definition.NeedLogin);
+                definition.NeedLogin) { IconSource = string.IsNullOrWhiteSpace(source.Icon) ? null : source.Icon.Trim() };
         }
 
         private NavigationMenuItem BuildFolderItem(string folder,
@@ -276,7 +277,7 @@ public static class NavigationYamlParser
                     Diagnostic(NavigationYamlParserResources.Diagnostics.EmptyFolderFormatted, folder)));
             }
 
-            var icon = ResolveIcon(source.Icon, Symbol.Folder, $"{path}.icon", sourceMap, diagnostics);
+            var icon = ResolveIcon(source.Icon, MaterialSymbolCodepoint.Folder, $"{path}.icon", sourceMap, diagnostics);
             var (header, headerSource) = ResolveDisplayText(folder, folder, "folder", $"{path}.folder", sourceMap, diagnostics);
             var needLogin = children.All(static child => child.NeedLogin);
 
@@ -285,13 +286,13 @@ public static class NavigationYamlParser
                 headerSource,
                 icon,
                 needLogin,
-                children);
+                children) { IconSource = string.IsNullOrWhiteSpace(source.Icon) ? null : source.Icon.Trim() };
         }
     }
 
-    private static Symbol ResolveIcon(
+    private static MaterialSymbolCodepoint ResolveIcon(
         string? icon,
-        Symbol fallback,
+        MaterialSymbolCodepoint fallback,
         string path,
         NavigationYamlSourceMap sourceMap,
         List<NavigationDiagnostic> diagnostics)
@@ -300,8 +301,10 @@ public static class NavigationYamlParser
             return fallback;
 
         var trimmed = icon.Trim();
-        if (Enum.TryParse<Symbol>(trimmed, true, out var symbol))
+        if (Enum.TryParse<MaterialSymbolCodepoint>(trimmed, true, out var symbol) && Enum.IsDefined(symbol))
             return symbol;
+        if (Enum.TryParse<Symbol>(trimmed, true, out var legacy) && Enum.IsDefined(legacy))
+            return MaterialIconMap.FromLegacy(legacy, fallback);
 
         diagnostics.Add(CreateValueDiagnostic(
             sourceMap,

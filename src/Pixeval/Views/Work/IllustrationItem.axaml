@@ -167,7 +167,7 @@
                         <controls:IconText
                             Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                             IsVisible="{Binding IsPicSet}"
-                            Symbol="ImageMultiple"
+                            Symbol="Collections"
                             Text="{Binding PageCount}" />
                         <fluent:SymbolIcon
                             FontSize="{StaticResource SmallIconFontSize}"

@@ -20,9 +20,10 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CommunityToolkit.Avalonia.Controls;
-using FluentIcons.Avalonia;
 using FluentIcons.Common;
 using Material3Expressive.Components;
+using Material3Expressive.Foundation.Rendering;
+using MaterialSymbols;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Pixeval.Controls;
 using Pixeval.AppManagement.Settings;
@@ -74,7 +75,7 @@ public sealed class MaterialWrapperControlsTest
                 Assert.AreEqual(1, selector.SelectedIndex);
                 Assert.AreSame(selector.IconSelectionBoxTemplate, inner.SelectionBoxItemTemplate);
                 Assert.AreSame(selector.IconItemTemplate, inner.ItemTemplate);
-                Assert.AreEqual(Symbol.Book, inner.GetVisualDescendants().OfType<SymbolIcon>().Single().Symbol);
+                Assert.AreEqual(MaterialSymbolCodepoint.Book, inner.GetVisualDescendants().OfType<MaterialSymbol>().Single().Symbol);
                 Assert.AreEqual("Second option", AutomationProperties.GetName(inner));
                 AutomationProperties.SetName(selector, "Search order");
                 Render(window);
@@ -93,14 +94,14 @@ public sealed class MaterialWrapperControlsTest
                 selector.ClearValue(AutomationProperties.NameProperty);
                 Render(window);
                 Assert.AreEqual("First option", AutomationProperties.GetName(inner), "Unnamed compact selectors keep their descriptive selection fallback.");
-                Assert.AreEqual(Symbol.Image, inner.GetVisualDescendants().OfType<SymbolIcon>().Single().Symbol);
+                Assert.AreEqual(MaterialSymbolCodepoint.Image, inner.GetVisualDescendants().OfType<MaterialSymbol>().Single().Symbol);
 
                 selector.IconMode = false;
                 Render(window);
                 Assert.AreSame(selector.TextItemTemplate, inner.ItemTemplate);
                 Assert.AreSame(selector.TextItemTemplate, inner.SelectionBoxItemTemplate);
                 Assert.IsTrue(inner.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text is "First option"));
-                Assert.IsFalse(inner.GetVisualDescendants().OfType<SymbolIcon>().Any());
+                Assert.IsFalse(inner.GetVisualDescendants().OfType<MaterialSymbol>().Any());
                 Assert.IsTrue(selector.Bounds.Width >= 160);
 
                 selector.SelectedValue = 2;
@@ -111,7 +112,7 @@ public sealed class MaterialWrapperControlsTest
                 Assert.AreEqual(0, inner.SelectedIndex);
                 selector.IconMode = true;
                 Render(window);
-                Assert.AreEqual(Symbol.Image, inner.GetVisualDescendants().OfType<SymbolIcon>().Single().Symbol);
+                Assert.AreEqual(MaterialSymbolCodepoint.Image, inner.GetVisualDescendants().OfType<MaterialSymbol>().Single().Symbol);
                 Assert.IsTrue(selector.Bounds.Width <= 120);
             }
             finally

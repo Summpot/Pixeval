@@ -2,8 +2,7 @@
 // Licensed under the GPL-3.0 License.
 
 using Avalonia.Controls;
-using FluentIcons.Avalonia;
-using FluentIcons.Common;
+using Material3Expressive.Foundation.Rendering;
 using Pixeval.Utilities;
 
 namespace Pixeval.Views;
@@ -14,11 +13,11 @@ public class IconContentPage : ContentPage
     {
         var tuple = AvaloniaHelper.GetPageHeader(GetType());
         Header = tuple.Header;
-        Icon = new SymbolIcon
+        Icon = new MaterialSymbol
         {
-            Symbol = tuple.Symbol,
-            FontSize = 16,
-            IconVariant = IconVariant.Color
+            Symbol = MaterialIconMap.FromLegacy(tuple.Symbol),
+            Width = 16,
+            Height = 16
         };
     }
 }
@@ -29,11 +28,11 @@ public class IconNavigationPage : NavigationPage
     {
         var tuple = AvaloniaHelper.GetPageHeader(GetType());
         Header = tuple.Header;
-        Icon = new SymbolIcon
+        Icon = new MaterialSymbol
         {
-            Symbol = tuple.Symbol,
-            FontSize = 16,
-            IconVariant = IconVariant.Color
+            Symbol = MaterialIconMap.FromLegacy(tuple.Symbol),
+            Width = 16,
+            Height = 16
         };
     }
 }
@@ -44,11 +43,11 @@ public class IconTabbedPage : TabbedPage
     {
         var tuple = AvaloniaHelper.GetPageHeader(GetType());
         Header = tuple.Header;
-        Icon = new SymbolIcon
+        Icon = new MaterialSymbol
         {
-            Symbol = tuple.Symbol,
-            FontSize = 16,
-            IconVariant = IconVariant.Color
+            Symbol = MaterialIconMap.FromLegacy(tuple.Symbol),
+            Width = 16,
+            Height = 16
         };
     }
 }

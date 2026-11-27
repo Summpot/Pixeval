@@ -2,7 +2,6 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Pixeval.Controls"
-    xmlns:fluent="using:FluentIcons.Avalonia"
     xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
     xmlns:pixeval="using:Pixeval">
     <ControlTheme x:Key="{x:Type controls:ViewerStateOverlay}" TargetType="{x:Type controls:ViewerStateOverlay}">
@@ -41,10 +40,9 @@
                             Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}"
                             CornerRadius="16">
                             <Grid RowDefinitions="Auto,*,Auto" RowSpacing="16">
-                                <fluent:SymbolIcon
+                                <m3:MaterialSymbol
                                     Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnErrorContainer}}"
-                                    IconVariant="Regular"
-                                    Symbol="ErrorCircle" />
+                                    Symbol="Error" />
                                 <ScrollViewer
                                     Grid.Row="1"
                                     AutomationProperties.Name="{I18N {x:Static pixeval:EntryViewerPageResources.LoadFailed}}"

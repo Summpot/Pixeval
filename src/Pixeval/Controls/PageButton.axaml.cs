@@ -3,16 +3,16 @@
 
 using Avalonia;
 using Avalonia.Controls;
-using FluentIcons.Common;
+using MaterialSymbols;
 
 namespace Pixeval.Controls;
 
 public class PageButton : Button
 {
-    public static readonly StyledProperty<Symbol> SymbolProperty =
-        AvaloniaProperty.Register<PageButton, Symbol>(nameof(Symbol), Symbol.ChevronLeft);
+    public static readonly StyledProperty<MaterialSymbolCodepoint> SymbolProperty =
+        AvaloniaProperty.Register<PageButton, MaterialSymbolCodepoint>(nameof(Symbol), MaterialSymbolCodepoint.ChevronLeft);
 
-    public Symbol Symbol
+    public MaterialSymbolCodepoint Symbol
     {
         get => GetValue(SymbolProperty);
         set => SetValue(SymbolProperty, value);

@@ -1,22 +1,8 @@
 <ResourceDictionary
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:baseline="using:Material3Expressive.Baseline"
     xmlns:material="using:Material3Expressive.Tokens"
     xmlns:tokens="using:Material3Expressive.Foundation.Tokens">
-
-    <!--
-        Existing Pixeval controls share the Material palette while retaining their
-        navigation, dialog, image-viewer and gesture implementations.
-    -->
-    <FontFamily x:Key="{x:Static material:MaterialTokens+Ref+Typeface.Brand}">$Default</FontFamily>
-    <FontFamily x:Key="{x:Static material:MaterialTokens+Ref+Typeface.Plain}">$Default</FontFamily>
-
-    <ResourceDictionary.MergedDictionaries>
-        <tokens:MaterialResource>
-            <baseline:ColorScheme Seed="{DynamicResource SystemAccentColor}" />
-        </tokens:MaterialResource>
-    </ResourceDictionary.MergedDictionaries>
 
     <!--
         Keep brushes in theme dictionaries so local dark scopes (for example InfoBar)
