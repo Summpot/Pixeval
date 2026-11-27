@@ -28,6 +28,7 @@
     "Header": "清空浏览记录"
   },
   "DeleteFileCacheEntry": {
+    "Incomplete": "未能清空所有文件缓存，请重试。",
     "Description": "该按钮会清空所有的文件缓存",
     "Header": "清空文件缓存"
   },

@@ -35,7 +35,7 @@ public static class CacheHelper
     public static readonly Lazy<IAnimatedBitmap> AnimatedImageNotAvailable =
         new(() => IAnimatedBitmap.Load([WrappedImageNotAvailable.Value], [100]));
 
-    public static Task PurgeCacheAsync(CancellationToken token = default) => _FileCache.PurgeAsync(token);
+    public static Task PurgeCacheAsync(CancellationToken token = default) => _FileCache.TryPurgeAsync(token);
 
     internal static void InvalidateImage(string key)
     {

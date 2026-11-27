@@ -141,8 +141,12 @@ internal sealed class FileCache(string cacheDirectory)
         }
     }
 
-    public Task PurgeAsync(CancellationToken token = default) =>
-        RunCacheMaintenanceAsync(Purge, token);
+    public async Task<bool> TryPurgeAsync(CancellationToken token = default)
+    {
+        var cleared = false;
+        await RunCacheMaintenanceAsync(() => cleared = TryPurge(token), token).ConfigureAwait(false);
+        return cleared;
+    }
 
     internal bool TryRemove(string key)
     {
@@ -166,38 +170,24 @@ internal sealed class FileCache(string cacheDirectory)
         }
     }
 
-    private void Purge()
+    private bool TryPurge(CancellationToken token)
     {
         try
         {
-            if (!Directory.Exists(CacheDirectory))
+            token.ThrowIfCancellationRequested();
+            _ = Directory.CreateDirectory(CacheDirectory);
+            var cleared = true;
+            foreach (var entry in Directory.GetFileSystemEntries(CacheDirectory))
             {
-                _ = FileHelper.TryCreateDirectory(CacheDirectory);
-                return;
+                token.ThrowIfCancellationRequested();
+                if (!FileHelper.TryDeleteFileSystemEntry(entry))
+                    cleared = false;
             }
-
-            var files = FileHelper.EnumerateFiles(CacheDirectory).ToArray();
-            var directories = FileHelper.EnumerateDirectories(CacheDirectory).ToArray();
-
-            foreach (var file in files)
-                _ = FileHelper.TryDeleteFile(file);
-
-            foreach (var directory in directories)
-                _ = FileHelper.TryDeleteDirectory(directory);
-
-            _ = FileHelper.TryCreateDirectory(CacheDirectory);
+            return cleared;
         }
-        catch
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            // Cache cleanup is best effort.
-        }
-        finally
-        {
-            lock (_cacheStateLock)
-            {
-                _sizeInitialized = false;
-                _totalCacheSize = 0;
-            }
+            return false;
         }
     }
 

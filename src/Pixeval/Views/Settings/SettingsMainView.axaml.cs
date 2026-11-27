@@ -18,7 +18,6 @@ using Pixeval.Models.Navigation;
 using Pixeval.Models.Options;
 using Pixeval.Models.Settings;
 using Pixeval.Utilities;
-using Pixeval.Utilities.IO.Caching;
 using Pixeval.ViewModels;
 using Pixeval.Views.Login;
 using Pixeval.Views.ViewContainers;
@@ -38,7 +37,7 @@ public partial class SettingsMainView : ContentPage
     private bool _isNavigating;
     private bool _isConfirmingBrowseHistoryClear;
 
-    internal Func<Task>? PurgeCacheAsyncHook { get; set; }
+    internal Func<CancellationToken, Task<bool>>? PurgeCacheAsyncHook { get; set; }
 
     public SettingsMainView()
     {
@@ -568,12 +567,23 @@ public partial class SettingsMainView : ContentPage
         DeleteFileCacheCard.IsEnabled = false;
         try
         {
-            await (PurgeCacheAsyncHook is { } hook ? hook() : CacheHelper.PurgeCacheAsync());
-            if (IsCurrentLifetime(lifetime) && ReferenceEquals(_activePurgeCacheOperation, operation))
+            var purge = PurgeCacheAsyncHook ?? App.AppViewModel.FileCache.TryPurgeAsync;
+            var cleared = await purge(lifetime.Token);
+            if (!IsCurrentLifetime(lifetime))
+                return;
+
+            if (cleared)
                 ShowClearData(ClearDataKind.FileCache);
+            else
+                TopLevel.GetTopLevel(this)?.ViewContainer?.ShowError(I18NManager.GetResource(SettingsMainViewResources.DeleteFileCacheEntry.Incomplete));
         }
         catch (OperationCanceledException) when (lifetime.Token.IsCancellationRequested)
         {
+        }
+        catch (Exception exception)
+        {
+            if (IsCurrentLifetime(lifetime))
+                TopLevel.GetTopLevel(this)?.ViewContainer?.ShowError(I18NManager.GetResource(SettingsMainViewResources.DeleteFileCacheEntry.Incomplete), exception.Message);
         }
         finally
         {

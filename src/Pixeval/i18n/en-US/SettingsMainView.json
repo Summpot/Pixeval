@@ -24,6 +24,7 @@
     "Header": "Clear browsing histories"
   },
   "DeleteFileCacheEntry": {
+    "Incomplete": "Some cached files could not be cleared. Please try again.",
     "Description": "Delete all file caches",
     "Header": "Delete caches"
   },

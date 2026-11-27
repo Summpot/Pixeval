@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Pixeval.Utilities.IO.Caching;
@@ -58,11 +59,46 @@ public sealed class FileCacheTest
             Assert.AreEqual(FileCacheWriteResult.Failed, cache.TryCache("key", source, null));
 
             await cache.EnforceSizeLimitAsync(1);
-            await cache.PurgeAsync();
+            Assert.IsFalse(await cache.TryPurgeAsync());
+            Assert.IsTrue(File.Exists(cachePath));
         }
         finally
         {
             File.Delete(cachePath);
+        }
+    }
+
+    [TestMethod]
+    public async Task CancelledOrPartialPurgeRetainsRemainingEntriesAndCanBeRetried()
+    {
+        var directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), $"Pixeval-cache-purge-{Guid.NewGuid():N}"));
+        try
+        {
+            var cache = new FileCache(directory.FullName);
+            var locked = Path.Combine(directory.FullName, "locked.cache");
+            var nested = directory.CreateSubdirectory("nested");
+            await File.WriteAllTextAsync(Path.Combine(nested.FullName, "entry"), "nested");
+            using (File.Open(locked, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                using var cancellation = new CancellationTokenSource();
+                cancellation.Cancel();
+                await Assert.ThrowsAsync<OperationCanceledException>(() => cache.TryPurgeAsync(cancellation.Token));
+                Assert.IsTrue(nested.Exists && File.Exists(locked));
+                Assert.AreEqual(!OperatingSystem.IsWindows(), await cache.TryPurgeAsync());
+                Assert.AreEqual(OperatingSystem.IsWindows(), File.Exists(locked));
+                Assert.IsFalse(Directory.Exists(nested.FullName));
+            }
+            Assert.IsTrue(await cache.TryPurgeAsync());
+            Assert.IsEmpty(directory.GetFileSystemInfos());
+            using var replacement = new MemoryStream([1, 2, 3]);
+            Assert.AreEqual(FileCacheWriteResult.Success, cache.TryCache("after-purge", replacement, null));
+            using var reader = cache.TryOpen("after-purge");
+            Assert.IsNotNull(reader);
+            Assert.AreEqual(1, reader.ReadByte());
+        }
+        finally
+        {
+            directory.Delete(true);
         }
     }
 }

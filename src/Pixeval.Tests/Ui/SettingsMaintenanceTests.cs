@@ -616,11 +616,13 @@ public sealed class SettingsMaintenanceTests
                 await DismissNotificationsAsync(window);
 
                 // 5) Duplicate click guard & close during cache purge
-                var purgeGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                var purgeGate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
                 var purgeCalls = 0;
-                mainView.PurgeCacheAsyncHook = () =>
+                var purgeToken = CancellationToken.None;
+                mainView.PurgeCacheAsyncHook = token =>
                 {
                     purgeCalls++;
+                    purgeToken = token;
                     return purgeGate.Task;
                 };
                 var cacheCard = mainView.FindControl<SettingsCard>("DeleteFileCacheCard")!;
@@ -634,7 +636,8 @@ public sealed class SettingsMaintenanceTests
                 host.Shell.ClosePage(settingsPage);
                 await RenderAsync(window);
                 var notificationsBefore = host.Notifications.Count();
-                purgeGate.SetResult();
+                Assert.IsTrue(purgeToken.IsCancellationRequested);
+                purgeGate.SetResult(false);
                 await RenderAsync(window);
                 Assert.AreEqual(notificationsBefore, host.Notifications.Count(), "Closing during cache purge must suppress late ShowClearData.");
 
@@ -656,6 +659,47 @@ public sealed class SettingsMaintenanceTests
             {
                 if (mainView is not null)
                     mainView.PurgeCacheAsyncHook = null;
+                window.Close();
+            }
+        });
+
+    [TestMethod]
+    public Task IncompleteCacheCleanupShowsAnErrorAndAllowsRetry() =>
+        UiTestSession.RunAsync(TestContext, async directory =>
+        {
+            // A regular file at the cache directory path fails deterministically on all platforms.
+            var path = Path.Combine(directory, "cache-path");
+            await File.WriteAllTextAsync(path, "keep");
+            var cache = new FileCache(path);
+            var page = new SettingsPage();
+            var host = new PageTestHost { Content = page };
+            var window = new Window { Content = host.Shell };
+            try
+            {
+                window.Show();
+                await RenderAsync(window);
+                var main = (SettingsMainView) page.CurrentPage!;
+                main.PurgeCacheAsyncHook = cache.TryPurgeAsync;
+                var card = main.FindControl<SettingsCard>("DeleteFileCacheCard")!;
+                await ActivateSettingsCardAsync(window, card);
+                await UntilAsync(() => card.IsEnabled && host.Notifications.Any());
+                var error = host.Notifications.Single();
+                Assert.AreEqual(NotificationType.Error, error.Type);
+                Assert.AreEqual(I18NManager.GetResource(SettingsMainViewResources.DeleteFileCacheEntry.Incomplete), error.Title);
+                Assert.AreEqual("keep", await File.ReadAllTextAsync(path));
+                await DismissNotificationsAsync(window);
+
+                File.Delete(path);
+                Directory.CreateDirectory(path);
+                await File.WriteAllTextAsync(Path.Combine(path, "retry.cache"), "cache entry");
+                await ActivateSettingsCardAsync(window, card);
+                await UntilAsync(() => card.IsEnabled && host.Notifications.Any());
+                Assert.AreEqual(NotificationType.Success, host.Notifications.Single().Type);
+                Assert.IsEmpty(Directory.GetFileSystemEntries(path));
+            }
+            finally
+            {
+                host.Shell.ClosePage(page);
                 window.Close();
             }
         });

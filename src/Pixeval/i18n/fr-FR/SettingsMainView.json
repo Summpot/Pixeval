@@ -1,0 +1,5 @@
+{
+  "DeleteFileCacheEntry": {
+    "Incomplete": "Le cache de fichiers n’a pas pu être entièrement vidé. Réessayez."
+  }
+}
