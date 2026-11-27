@@ -14,8 +14,8 @@
 3. **原生 M3E 组件优先，专用控件克制保留**
    - 优先直接使用 [Material3Expressive.Avalonia](../src/lib/Material3Expressive.Avalonia/docs/COMPONENTS.md) 提供的 57 个原生组件与完整 Token 体系（`ColorScheme`、`Surface` 层级、`Typography`、`Shape`、`AnimationScope`、`MaterialSymbols`），逐步淘汰 WinUI 笔刷别名映射与 Fluent 混搭。
    - 仅保留 M3E 无等价替代的专用组件：图像查看器缩放/手势/动图解码内核（`Single/Swipe/ContinuousImageViewer`）、高性能虚拟化面板（`AdaptiveGrid`/`Masonry`/`LinedFlow`）、`Markdown.Avalonia`、`AvaloniaEdit`、`WebView`、`ColorPicker`、`SmoothScroll`，并用 M3E 表面与容器自然包裹。
-4. **轻量化验证**
-   以“可编译构建 + 核心单元测试通过 + 桌面端实际运行与浅深色/宽窄窗人工走查”为准，不再维护庞大的 headless UI 契约测试网、截图基线工具或无人值守流程规范。
+4. **一次性 Headless 验证（不保留持久 UI 测试）**
+   以“可编译构建 + 核心单元测试通过 + 一次性 Avalonia Headless 验证”为准：每次 UI 重构后通过临时 headless 用例验证页面挂载、绑定、浅/深色与宽/窄窗布局渲染及基础交互，验证完成后立即清理临时用例与产物，**不在仓库中保留持久的 UI 测试网、截图基线工具或无人值守流程规范**。
 
 ---
 
@@ -117,16 +117,16 @@
 ### Phase 7：旧资源清零与收尾验收
 - [ ] 移除 `Themes/Colors.axaml`、`Themes/Brushes.axaml`、`Themes/MaterialResources.axaml`、`Themes/MaterialCompatibility.axaml`、`Themes/PixevalFluentTheme.cs` 及所有零引用的旧控件/图标包（如 `FluentIcons`、`TabView.Avalonia` 若已替换）。
 - [ ] 核验 `Material3Expressive.Avalonia` 是否可由源码子模块转为 NuGet 包。
-- [ ] 执行 `Debug`/`Release` 构建、全部保留单元测试，以及桌面端浅/深色、窄/宽窗、核心浏览/阅读/下载流程人工走查。
+- [ ] 执行 `Debug`/`Release` 构建、全部保留单元测试，并通过一次性 headless 验证检查浅/深色、窄/宽窗及核心浏览/阅读/下载页面渲染与基础交互（验证完成后清理临时代码与产物，不提交持久 UI 测试）。
 
 ---
 
 ## 5. 开发与验证约定
 
 - **规范参考**：遵循项目代码风格、[i18n JSON 资源](../src/Pixeval/i18n/zh-Hans) 与 [Language.tt](../src/Pixeval/i18n/Language.tt) 生成流程，保持 AOT 与 `CompiledBindings` 兼容。
+- **一次性 Headless 验证原则**：验证新 UI 时临时使用 Avalonia Headless 检查页面挂载、无绑定/运行时异常、浅/深色与宽/窄窗布局渲染及关键交互（必要时在临时目录输出渲染图自检）；确认通过后立即删除临时验证代码与产物，不向仓库提交持久 UI 测试或截图基线。
 - **常用验证命令**：
   ```powershell
   dotnet build src/Pixeval.Desktop/Pixeval.Desktop.csproj -c Debug
   dotnet test src/Pixeval.Tests/Pixeval.Tests.csproj -c Release
-  dotnet run --project src/Pixeval.Desktop/Pixeval.Desktop.csproj
   ```
