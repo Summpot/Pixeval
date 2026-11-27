@@ -1,0 +1,72 @@
+<UserControl
+    x:Class="Pixeval.Views.Viewers.NovelReaderSheet"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Pixeval.Controls"
+    xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
+    xmlns:pixeval="using:Pixeval"
+    xmlns:utilities="using:Pixeval.Utilities"
+    xmlns:viewers="using:Pixeval.ViewModels.Viewers"
+    x:DataType="viewers:NovelViewerPageViewModel">
+    <TabControl x:Name="Sections" m3:TabRowAppearance.EdgePadding="0" Theme="{StaticResource MaterialTabControlTheme}">
+        <TabItem Header="{I18N {x:Static pixeval:MainPageResources+Tab.Settings}}">
+            <ContentControl x:Name="TypographySettings" />
+        </TabItem>
+        <TabItem Header="{I18N {x:Static pixeval:NovelViewerPageResources.TranslateFullText}}" IsEnabled="{Binding IsTranslationAvailable}">
+            <ScrollViewer>
+                <StackPanel Margin="12" Spacing="8">
+                    <Button
+                        Command="{Binding ToggleTranslationCommand}"
+                        CommandParameter="{Binding $self}"
+                        Content="{Binding TranslationButtonText}"
+                        Theme="{StaticResource MaterialFilledButtonTheme}" />
+                    <Button
+                        Command="{Binding ToggleTranslationCancelCommand}"
+                        Content="{I18N {x:Static pixeval:NovelViewerPageResources.CancelTranslation}}"
+                        IsVisible="{Binding ToggleTranslationCommand.IsRunning}"
+                        Theme="{StaticResource MaterialTextButtonTheme}" />
+                    <ItemsControl ItemsSource="{Binding TransformerExtensionItems}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="viewers:TextTransformerExtensionCommandItem">
+                                <Button
+                                    HorizontalAlignment="Stretch"
+                                    Command="{Binding Command}"
+                                    CommandParameter="{Binding $self}"
+                                    Content="{Binding Label}"
+                                    Tag="{Binding Extension}"
+                                    Theme="{StaticResource MaterialTonalButtonTheme}"
+                                    ToolTip.Tip="{Binding Description}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+        <TabItem Header="{I18N {x:Static pixeval:EntryItemResources.Save}}">
+            <ScrollViewer>
+                <StackPanel Margin="12" Spacing="12">
+                    <controls:EntryFilterMenu x:Name="ExportFormat" Label="{I18N {x:Static pixeval:AppSettingsResources+WorkDownloadFormatEntry.Header}}" SelectionChanged="OnFormatChanged" />
+                    <Button
+                        Command="{Binding CurrentNovel.SaveCommand, FallbackValue={x:Null}}"
+                        CommandParameter="{Binding $self}"
+                        Content="{I18N {x:Static pixeval:EntryItemResources.Save}}"
+                        Theme="{StaticResource MaterialFilledButtonTheme}" />
+                    <WrapPanel ItemSpacing="8" LineSpacing="8">
+                        <m3:AssistChip
+                            Command="{Binding CurrentNovel.AddToWatchLaterCommand, FallbackValue={x:Null}}"
+                            CommandParameter="{Binding $self}"
+                            Content="{I18N {x:Static pixeval:EntryItemResources.AddToWatchLater}}" />
+                        <m3:AssistChip
+                            Click="{x:Static utilities:AvaloniaHelper.CopyTagToClipboard}"
+                            Content="{I18N {x:Static pixeval:EntryItemResources.GenerateWebLink}}"
+                            Tag="{Binding CurrentNovel.WebsiteUri, FallbackValue={x:Null}}" />
+                        <m3:AssistChip
+                            Click="{x:Static utilities:AvaloniaHelper.LaunchUriTagInWebBrowser}"
+                            Content="{I18N {x:Static pixeval:EntryItemResources.OpenInWebBrowser}}"
+                            Tag="{Binding CurrentNovel.WebsiteUri, FallbackValue={x:Null}}" />
+                    </WrapPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+    </TabControl>
+</UserControl>

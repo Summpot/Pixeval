@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Threading;
+using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -24,6 +25,7 @@ namespace Pixeval.Views.Viewers;
 
 public partial class NovelViewerPage : IconContentPage
 {
+    private CancellationTokenSource? _sheetLifetime;
     private NovelViewerPageViewModel ViewModel => (NovelViewerPageViewModel) DataContext!;
 
     private readonly List<ExtensionsHostModel> _observedExtensionHosts = [];
@@ -67,6 +69,35 @@ public partial class NovelViewerPage : IconContentPage
     {
         DataContext = viewModel;
         InitializeComponent();
+    }
+
+    private void ToggleInformation(object? sender, RoutedEventArgs e) =>
+        InfoSplitView.SetCurrentValue(SplitView.IsPaneOpenProperty, !InfoSplitView.IsPaneOpen);
+
+    private void ToggleNovelList(object? sender, RoutedEventArgs e) => ViewModel.IsBottomListOpen = !ViewModel.IsBottomListOpen;
+
+    private async void OpenTypography(object? sender, RoutedEventArgs e) => await OpenSheetAsync(0, MainPageResources.Tab.Settings);
+
+    private async void OpenTranslation(object? sender, RoutedEventArgs e) => await OpenSheetAsync(1, NovelViewerPageResources.TranslateFullText);
+
+    private async void OpenExport(object? sender, RoutedEventArgs e) => await OpenSheetAsync(2, EntryItemResources.Save);
+
+    private async Task OpenSheetAsync(int section, string title)
+    {
+        if (_sheetLifetime is not null || TopLevel.GetTopLevel(this)?.ViewContainer is not { } container)
+            return;
+        using var lifetime = new CancellationTokenSource();
+        _sheetLifetime = lifetime;
+        var editor = new NovelReaderSheet(ViewModel, section);
+        try
+        {
+            await container.ShowReadingSheetAsync(I18NManager.GetResource(title), editor, lifetime.Token);
+        }
+        finally
+        {
+            editor.ReleaseSettings();
+            _sheetLifetime = null;
+        }
     }
 
     private void ReaderLayout_OnSizeChanged(object? sender, SizeChangedEventArgs e)
@@ -196,6 +227,7 @@ public partial class NovelViewerPage : IconContentPage
 
     protected override void OnUnloaded(RoutedEventArgs e)
     {
+        _sheetLifetime?.Cancel();
         CancelBookmark();
         if (_observedReader is { } model)
             model.PropertyChanged -= ReaderOnPropertyChanged;

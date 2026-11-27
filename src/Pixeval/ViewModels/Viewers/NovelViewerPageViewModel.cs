@@ -87,12 +87,9 @@ public sealed partial class NovelViewerPageViewModel : PagedViewerViewModel, IDi
             {
                 _panePages.Add(comments);
                 _panePages.Add(related);
-                _panePages.Add(SettingsPage);
             }
             else
             {
-                // Replace only work-specific pages. Keeping the settings page in the same
-                // collection preserves selection, editor state and its icon's visual owner.
                 _panePages[1] = comments;
                 _panePages[2] = related;
             }
@@ -207,7 +204,7 @@ public sealed partial class NovelViewerPageViewModel : PagedViewerViewModel, IDi
     private SettingsSubView? _settingsPage;
     private readonly List<INotifyPropertyChanged> _readingSettingsEntries = [];
 
-    private SettingsSubView SettingsPage
+    public SettingsSubView ReadingSettings
     {
         get
         {
