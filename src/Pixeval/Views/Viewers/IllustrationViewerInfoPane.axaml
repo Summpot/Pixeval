@@ -2,14 +2,11 @@
     x:Class="Pixeval.Views.Viewers.IllustrationViewerInfoPane"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:common="using:FluentIcons.Common"
     xmlns:controls="using:Pixeval.Controls"
     xmlns:converters="using:Pixeval.Views.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="using:Pixeval.Views.Viewers"
     xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
-    xmlns:markup="using:FluentIcons.Avalonia.Markup"
-    xmlns:markup1="using:Pixeval.Views.Markup"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:pixeval="using:Pixeval"
     xmlns:utilities="using:Pixeval.Utilities"
@@ -38,11 +35,6 @@
                             Foreground="{TemplateBinding Foreground}"
                             PageTransition="{TemplateBinding PageTransition}"
                             Theme="{StaticResource MaterialTabControlTheme}">
-                            <TabControl.Styles>
-                                <Style Selector="TabControl /template/ m3|MaterialSurface#PART_TabRowSurface">
-                                    <Setter Property="Margin" Value="0,0,56,0" />
-                                </Style>
-                            </TabControl.Styles>
                         </TabControl>
                     </Grid>
                 </ControlTemplate>
@@ -50,178 +42,83 @@
         </ControlTheme>
     </UserControl.Resources>
 
-    <UserControl.Styles>
-        <Style Selector="local|IllustrationViewerInfoPane#InfoPaneRoot">
-            <Style Selector="^ local|WorkInfoPane#InfoPaneSection">
-                <Setter Property="Theme" Value="{StaticResource LiteWorkInfoPaneStyle}" />
-                <Setter Property="IsVisible" Value="True" />
-            </Style>
-            <Style Selector="^ TabbedPage#TabbedPageSection">
-                <Setter Property="IsVisible" Value="False" />
-            </Style>
-            <Style Selector="^ TabbedPage#TabbedPageSection :is(Page)">
-                <Setter Property="Background" Value="Transparent" />
-                <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurface}}" />
-            </Style>
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Bottom">
+            <ListBox
+                x:Name="ThumbnailListBox"
+                Height="85"
+                Margin="5,0"
+                Padding="0,0,0,5"
+                HorizontalAlignment="Stretch"
+                controls:IncrementalLoadingBehavior.IsEnabled="True"
+                controls:IncrementalLoadingBehavior.Threshold="100"
+                ItemsSource="{Binding Illustrations}"
+                ScrollViewer.HorizontalScrollBarVisibility="Visible"
+                ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                SelectedIndex="{Binding CurrentWorkIndex}"
+                SelectionMode="Single">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <controls:VirtualizingStackPanel Orientation="Horizontal" Spacing="5" />
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="{x:Type viewModels:IllustrationItemViewModel}">
+                        <Border
+                            Width="80"
+                            Height="80"
+                            ClipToBounds="True"
+                            CornerRadius="{m3:Token {x:Static m3:MaterialTokens+Sys+Shape.Medium}}">
+                            <Image controls:Source.Cache="{Binding ThumbnailUrl}" Stretch="UniformToFill" />
+                        </Border>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <WrapPanel Margin="8,4" HorizontalAlignment="Center" ItemSpacing="4">
+                <m3:IconToggleButton
+                    Command="{Binding CurrentIllustration.BookmarkCommand, FallbackValue={x:Null}}"
+                    CommandParameter="{Binding $self, Mode=OneTime}"
+                    ContextRequested="AddToBookmarkButton_OnRightClick"
+                    Symbol="Favorite"
+                    IsChecked="{Binding CurrentIllustration.IsBookmarkedDisplay, Converter={x:Static converters:PixevalConverters.IsBookmarked}, FallbackValue=False}"
+                    IsVisible="{Binding CurrentIllustration.IsBookmarkSupported, FallbackValue={x:False}}"
+                    AutomationProperties.Name="{I18N {x:Static pixeval:EntryItemResources.AddToBookmark}}"
+                    ToolTip.Tip="{I18N {x:Static pixeval:EntryItemResources.AddToBookmark}}" />
+                <m3:IconButton
+                    Command="{Binding CurrentIllustration.SaveCommand, FallbackValue={x:Null}}"
+                    CommandParameter="{Binding $self, Mode=OneTime}"
+                    Symbol="Save"
+                    AutomationProperties.Name="{I18N {x:Static pixeval:EntryItemResources.Save}}"
+                    ToolTip.Tip="{I18N {x:Static pixeval:EntryItemResources.Save}}" />
+                <m3:IconToggleButton
+                    Command="{Binding CurrentIllustration.AddToWatchLaterCommand, FallbackValue={x:Null}}"
+                    CommandParameter="{Binding $self, Mode=OneTime}"
+                    Symbol="Schedule"
+                    IsChecked="{Binding CurrentIllustration.IsInWatchLater, FallbackValue=False}"
+                    AutomationProperties.Name="{I18N {x:Static pixeval:EntryItemResources.AddToWatchLater}}"
+                    ToolTip.Tip="{I18N {x:Static pixeval:EntryItemResources.AddToWatchLater}}" />
+                <m3:IconButton
+                    Click="{x:Static utilities:AvaloniaHelper.CopyTagToClipboard}"
+                    Symbol="Link"
+                    AutomationProperties.Name="{I18N {x:Static pixeval:EntryItemResources.GenerateWebLink}}"
+                    ToolTip.Tip="{I18N {x:Static pixeval:EntryItemResources.GenerateWebLink}}"
+                    Tag="{Binding CurrentIllustration.WebsiteUri, FallbackValue={x:Null}}" />
+                <m3:IconButton
+                    Click="{x:Static utilities:AvaloniaHelper.LaunchUriTagInWebBrowser}"
+                    Symbol="OpenInBrowser"
+                    AutomationProperties.Name="{I18N {x:Static pixeval:EntryItemResources.OpenInWebBrowser}}"
+                    ToolTip.Tip="{I18N {x:Static pixeval:EntryItemResources.OpenInWebBrowser}}"
+                    Tag="{Binding CurrentIllustration.WebsiteUri, FallbackValue={x:Null}}" />
+            </WrapPanel>
+        </StackPanel>
 
-            <Style Selector="^:docked">
-                <Style Selector="^ local|WorkInfoPane#InfoPaneSection">
-                    <!-- <Setter Property="Theme" Value="{StaticResource {x:Type local:WorkInfoPane}}" /> -->
-                    <Setter Property="Theme" Value="{StaticResource LiteWorkInfoPaneStyle}" />
-                    <Setter Property="IsVisible" Value="False" />
-                </Style>
-                <Style Selector="^ TabbedPage#TabbedPageSection">
-                    <Setter Property="IsVisible" Value="True" />
-                </Style>
-            </Style>
-        </Style>
-
-    </UserControl.Styles>
-
-    <Grid>
-        <DockPanel>
-            <StackPanel ClipToBounds="True" DockPanel.Dock="Bottom">
-                <ListBox
-                    x:Name="ThumbnailListBox"
-                    Height="85"
-                    Margin="5,0"
-                    Padding="0,0,0,5"
-                    HorizontalAlignment="Stretch"
-                    controls:IncrementalLoadingBehavior.IsEnabled="True"
-                    controls:IncrementalLoadingBehavior.Threshold="100"
-                    ItemsSource="{Binding Illustrations}"
-                    ScrollViewer.HorizontalScrollBarVisibility="Visible"
-                    ScrollViewer.VerticalScrollBarVisibility="Disabled"
-                    SelectedIndex="{Binding CurrentWorkIndex}"
-                    SelectionMode="Single">
-                    <ListBox.IsVisible>
-                        <MultiBinding Converter="{x:Static BoolConverters.And}">
-                            <Binding Path="#InfoPaneRoot.IsDocked" />
-                            <Binding Converter="{x:Static ObjectConverters.IsNotNull}" Path="Illustrations" />
-                        </MultiBinding>
-                    </ListBox.IsVisible>
-                    <ListBox.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <controls:VirtualizingStackPanel Orientation="Horizontal" Spacing="5" />
-                        </ItemsPanelTemplate>
-                    </ListBox.ItemsPanel>
-                    <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="{x:Type viewModels:IllustrationItemViewModel}">
-                            <Border
-                                Width="80"
-                                Height="80"
-                                ClipToBounds="True"
-                                CornerRadius="{StaticResource ControlCornerRadius}">
-                                <Image controls:Source.Cache="{Binding ThumbnailUrl}" Stretch="UniformToFill" />
-                            </Border>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-                <CommandBar
-                    x:Name="BottomActionBar"
-                    Margin="8,0"
-                    HorizontalAlignment="Center"
-                    Background="Transparent"
-                    DefaultLabelPosition="Collapsed"
-                    IsDynamicOverflowEnabled="True">
-                    <CommandBarButton
-                        Command="{Binding CurrentIllustration.BookmarkCommand, FallbackValue={x:Null}}"
-                        CommandParameter="{Binding $self, Mode=OneTime}"
-                        ContextRequested="AddToBookmarkButton_OnRightClick"
-                        DataContext="{Binding #InfoPaneRoot.DataContext}"
-                        Icon="{markup1:SymbolIconEx Heart,
-                                                    IconVariant={Binding CurrentIllustration.IsBookmarkedDisplay,
-                                                                         Converter={x:Static converters:PixevalConverters.StateToIconVariant}}}"
-                        IsVisible="{Binding CurrentIllustration.IsBookmarkSupported, FallbackValue={x:False}}"
-                        Label="{I18N {x:Static pixeval:EntryItemResources.AddToBookmark}}" />
-                    <CommandBarButton
-                        Command="{Binding CurrentIllustration.SaveCommand, FallbackValue={x:Null}}"
-                        CommandParameter="{Binding $self, Mode=OneTime}"
-                        DataContext="{Binding #InfoPaneRoot.DataContext}"
-                        Icon="{markup:SymbolIcon SaveMultiple}"
-                        Label="{I18N {x:Static pixeval:EntryItemResources.Save}}" />
-                    <CommandBarSeparator />
-                    <CommandBarButton
-                        Command="{Binding CurrentIllustration.AddToWatchLaterCommand, FallbackValue={x:Null}}"
-                        CommandParameter="{Binding $self, Mode=OneTime}"
-                        DataContext="{Binding #InfoPaneRoot.DataContext}"
-                        Icon="{markup1:SymbolIconEx Clock,
-                                                    IconVariant={Binding CurrentIllustration.IsInWatchLater,
-                                                                         Converter={x:Static converters:PixevalConverters.BoolToIconVariant}}}"
-                        Label="{I18N {x:Static pixeval:EntryItemResources.AddToWatchLater}}" />
-                    <!--<CommandBarButton
-                            Click="{x:Static utilities:AvaloniaHelper.CopyTagToClipboard}"
-                            Icon="{markup:SymbolIcon Link}"
-                            Label="{I18N {x:Static pixeval:EntryItemResources.GenerateLink}}"
-                            Tag="{Binding CurrentIllustration.AppUri, FallbackValue={x:Null}}" />-->
-                    <CommandBarButton
-                        Click="{x:Static utilities:AvaloniaHelper.CopyTagToClipboard}"
-                        DataContext="{Binding #InfoPaneRoot.DataContext}"
-                        Icon="{markup:SymbolIcon LinkMultiple}"
-                        Label="{I18N {x:Static pixeval:EntryItemResources.GenerateWebLink}}"
-                        Tag="{Binding CurrentIllustration.WebsiteUri, FallbackValue={x:Null}}" />
-                    <CommandBarButton
-                        Click="{x:Static utilities:AvaloniaHelper.LaunchUriTagInWebBrowser}"
-                        DataContext="{Binding #InfoPaneRoot.DataContext}"
-                        Icon="{markup:SymbolIcon GlobeArrowUp}"
-                        Label="{I18N {x:Static pixeval:EntryItemResources.OpenInWebBrowser}}"
-                        Tag="{Binding CurrentIllustration.WebsiteUri, FallbackValue={x:Null}}" />
-                </CommandBar>
-            </StackPanel>
-
-            <DockPanel VerticalAlignment="Stretch" ClipToBounds="True">
-                <local:WorkSeriesInfoPane DataContext="{Binding SeriesInfo}" DockPanel.Dock="Bottom" />
-                <Panel>
-                    <local:WorkInfoPane Name="InfoPaneSection" ArtworkInfo="{Binding CurrentIllustration.Entry, FallbackValue={x:Null}}">
-                        <local:WorkInfoPane.ActionZone>
-                            <Border
-                                Width="56"
-                                Height="48"
-                                VerticalAlignment="Top"
-                                IsHitTestVisible="False" />
-                        </local:WorkInfoPane.ActionZone>
-                    </local:WorkInfoPane>
-
-                    <TabbedPage
-                        Name="TabbedPageSection"
-                        Background="Transparent"
-                        IsVisible="{Binding #InfoPaneRoot.IsDocked}"
-                        Pages="{Binding PanePages}"
-                        TabPlacement="Top"
-                        Theme="{StaticResource IllustrationInformationTabs}" />
-                </Panel>
-            </DockPanel>
+        <DockPanel VerticalAlignment="Stretch" ClipToBounds="True">
+            <local:WorkSeriesInfoPane DataContext="{Binding SeriesInfo}" DockPanel.Dock="Bottom" />
+            <TabbedPage
+                Background="Transparent"
+                Pages="{Binding PanePages}"
+                TabPlacement="Top"
+                Theme="{StaticResource IllustrationInformationTabs}" />
         </DockPanel>
-
-        <ToggleButton
-            MinWidth="48"
-            MinHeight="48"
-            Margin="14"
-            HorizontalAlignment="Right"
-            VerticalAlignment="Bottom"
-            AutomationProperties.Name="{I18N {x:Static pixeval:EntryViewerPageResources.Pin}}"
-            Content="{markup1:SymbolIconEx Symbol={markup1:EitherBinding {Binding #InfoPaneRoot.IsLocked},
-                                                                         PinOff,
-                                                                         Pin,
-                                                                         x:TypeArguments=common:Symbol}}"
-            IsChecked="{Binding #InfoPaneRoot.IsLocked, Mode=TwoWay}"
-            IsVisible="{Binding #InfoPaneRoot.IsDocked, Converter={x:Static BoolConverters.Not}}"
-            Theme="{StaticResource TransparentToggleButtonStyle}"
-            ToolTip.Tip="{I18N {x:Static pixeval:EntryViewerPageResources.Pin}}" />
-        <Button
-            x:Name="ToggleInformationButton"
-            Width="48"
-            Height="48"
-            Margin="0,0,8,0"
-            HorizontalAlignment="Right"
-            VerticalAlignment="Top"
-            AutomationProperties.Name="{I18N {x:Static pixeval:EntryViewerPageResources.InfoAndComments}}"
-            Click="ChevronButtonClicked"
-            Content="{markup1:SymbolIconEx Symbol={markup1:EitherBinding {Binding #InfoPaneRoot.IsDocked},
-                                                                         ChevronUp,
-                                                                         ChevronDown,
-                                                                         x:TypeArguments=common:Symbol}}"
-            Theme="{StaticResource TransparentButtonStyle}"
-            ToolTip.Tip="{I18N {x:Static pixeval:EntryViewerPageResources.InfoAndComments}}" />
-    </Grid>
+    </DockPanel>
 </UserControl>

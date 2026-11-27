@@ -381,6 +381,12 @@ public sealed partial class IllustrationViewerPageViewModel : PagedViewerViewMod
         }
     }
 
+    public int PageNumber
+    {
+        get => CurrentPageIndex + 1;
+        set => CurrentPageIndex = value - 1;
+    }
+
     private void ResetCurrentPageIndex()
     {
         CurrentImage?.SelectedPageIndex = 0;
@@ -392,6 +398,7 @@ public sealed partial class IllustrationViewerPageViewModel : PagedViewerViewMod
     {
         RestartAutoPlayTimer();
         OnPropertyChanged(nameof(CurrentPageIndex));
+        OnPropertyChanged(nameof(PageNumber));
         NotifyPageNavigationChanged();
     }
 

@@ -189,15 +189,14 @@ public sealed class MaterialWrapperControlsTest
     [TestMethod]
     [DataRow(false)]
     [DataRow(true)]
-    public async Task CompactWrappersKeepContentAndThemeColors(bool dark)
+    public async Task PageButtonKeepsContentAndThemeColors(bool dark)
     {
         await using var session = HeadlessUnitTestSession.StartNew(typeof(MaterialThemeIntegrationTest.MaterialTestApplication));
         await session.Dispatch(() =>
         {
             Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
-            var slider = new PagePreviewSlider { ItemsSource = new object[] { "One", "Two", "Three" }, Width = 320 };
             var page = new PageButton { ToolTipText = "Next", Height = 100 };
-            var window = new Window { Width = 500, Height = 400, Content = new StackPanel { Children = { slider, page } } };
+            var window = new Window { Width = 500, Height = 400, Content = page };
             try
             {
                 window.Show();
@@ -205,16 +204,6 @@ public sealed class MaterialWrapperControlsTest
                 Assert.AreEqual(ResourceColor(page, "TextFillColorPrimaryBrush"), ColorOf(page.Foreground));
                 Assert.AreEqual(100, page.Bounds.Width);
 
-                var selected = slider.GetVisualDescendants().OfType<Border>().Single(border => border.Name is "PART_SelectedTrack");
-                var previousWidth = selected.Bounds.Width;
-                slider.SelectedIndex = 2;
-                Render(window);
-                Assert.IsTrue(selected.Bounds.Width > previousWidth);
-                Assert.AreEqual(ResourceColor(slider, "AccentFillColorDefaultBrush"), ColorOf(selected.Background));
-
-                Application.Current.RequestedThemeVariant = dark ? ThemeVariant.Light : ThemeVariant.Dark;
-                Render(window);
-                Assert.AreEqual(ResourceColor(slider, "AccentFillColorDefaultBrush"), ColorOf(selected.Background));
             }
             finally
             {

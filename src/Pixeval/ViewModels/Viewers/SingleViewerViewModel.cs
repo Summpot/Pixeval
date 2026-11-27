@@ -211,6 +211,8 @@ public sealed partial class SingleViewerViewModel : ViewModelBase, IDisposable
     private readonly IArtworkInfo _entry;
     private readonly Func<Control?, int, Task> _saveImageAsync;
 
+    public int PageNumber => Index + 1;
+
     public int Index { get; }
 
     [ObservableProperty]

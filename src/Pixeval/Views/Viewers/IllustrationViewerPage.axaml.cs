@@ -13,6 +13,7 @@ namespace Pixeval.Views.Viewers;
 
 public partial class IllustrationViewerPage : ContentPage
 {
+    private bool _informationOpen;
     private IllustrationViewerPageViewModel? _playbackModel;
     private IllustrationViewerPageViewModel ViewModel => (IllustrationViewerPageViewModel) DataContext!;
 
@@ -24,13 +25,45 @@ public partial class IllustrationViewerPage : ContentPage
     {
         DataContext = viewModel;
         InitializeComponent();
+        _informationOpen = PixevalSettings.Instance.OpenWorkInfo;
+        ArrangeInformation();
     }
+
+    private void ViewerLayout_OnSizeChanged(object? sender, SizeChangedEventArgs e) => ArrangeInformation();
+
+    private void ArrangeInformation()
+    {
+        var compact = ViewerLayout.Bounds.Width < 720;
+        InformationSurface.IsVisible = _informationOpen;
+        Grid.SetColumn(InformationSurface, compact ? 0 : 1);
+        InformationSurface.Width = compact ? double.NaN : 360;
+        ImageArea.IsVisible = !compact || !_informationOpen;
+        InformationButton.IsVisible = !_informationOpen;
+    }
+
+    private void ToggleInformation(object? sender, RoutedEventArgs e)
+    {
+        _informationOpen = !_informationOpen;
+        PixevalSettings.Instance.OpenWorkInfo = _informationOpen;
+        ArrangeInformation();
+        (_informationOpen ? CloseInformationButton : InformationButton).Focus();
+    }
+
+    private void ToggleAutoPlay(object? sender, RoutedEventArgs e) => ViewModel.IsAutoPlaying = !ViewModel.IsAutoPlaying;
+
+    private void OpenPageGallery(object? sender, RoutedEventArgs e)
+    {
+        PageGallery.IsOpen = true;
+        GalleryList.ScrollIntoView(ViewModel.CurrentPageIndex);
+    }
+
+    private void ClosePageGallery(object? sender, RoutedEventArgs e) => PageGallery.IsOpen = false;
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
 
-        if (KeyboardShortcut.IsEditableTextInput(e.Source))
+        if (DataContext is not IllustrationViewerPageViewModel || PageGallery.IsOpen || e.Source is Slider || KeyboardShortcut.IsEditableTextInput(e.Source))
             return;
 
         _ = KeyboardShortcut.TryExecute(e, Key.Left, ViewModel.PrevCommand)

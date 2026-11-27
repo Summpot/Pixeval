@@ -87,7 +87,7 @@ public sealed class KeyboardShortcutTest
             var comboBox = new ComboBox { ItemsSource = new[] { "A", "B" }, SelectedIndex = 0 };
             var autoCompleteBox = new AutoCompleteBox { ItemsSource = new[] { "alpha", "beta" } };
             var button = new Button { Content = new TextBlock { Text = "Action" } };
-            var slider = new PagePreviewSlider { ItemsSource = new object[] { "1", "2" } };
+            var slider = new Slider { Minimum = 1, Maximum = 2 };
             var popupContent = new Border { Width = 40, Height = 20 };
             var popup = new Popup
             {

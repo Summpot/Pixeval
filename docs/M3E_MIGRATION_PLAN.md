@@ -105,7 +105,7 @@
 - [x] **列表、卡片与历史**：统一作品/用户/系列/特辑/历史页顶部筛选栏（`SegmentedButton`/`FilterChip`/`ExposedDropdownMenu`），重构卡片视觉与选中态，多选批量操作改用 `FloatingToolbar`；保留底层虚拟化面板。
 
 ### Phase 5：沉浸式消费体验（图像查看器、小说阅读器、详情与评论）
-- [ ] **图像查看器**：保留 `Single/Swipe/ContinuousImageViewer` 缩放/手势/动图内核，用 M3E `FloatingToolbar`、`Slider`、`BottomSheet`/侧边 `Surface` 重构控制条、页码预览与信息面板。
+- [x] **图像查看器**：保留 `Single/Swipe/ContinuousImageViewer` 缩放/手势/动图内核，用 M3E `FloatingToolbar`、`Slider`、`BottomSheet`/侧边 `Surface` 重构控制条、页码预览与信息面板。
 - [ ] **小说阅读器**：用 `AppBar`/`FloatingToolbar` + `BottomSheet`（排版设置、翻译与导出）重构阅读页，`MarkdownBox` 适配 M3E 表面与字体 Token。
 - [ ] **用户、系列与评论详情**：用 M3E 资料头、`TabRow`、`ListItem`、`Card` 与 `TextField` 回复栏重构详情及评论页。
 
