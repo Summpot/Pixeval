@@ -9,7 +9,6 @@
 	<PropertyGroup>
 		<AvaloniaVersion>12.1.6</AvaloniaVersion>
 		<SkiaSharpVersion>4.154.0</SkiaSharpVersion>
-		<FluentIconsVersion>2.1.341</FluentIconsVersion>
 	</PropertyGroup>
 
 	<!-- NativeAOT is an executable publish setting and must not reach library or analyzer projects. -->

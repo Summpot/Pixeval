@@ -6,8 +6,6 @@
     xmlns:converters="using:Pixeval.Views.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
-    xmlns:markup="using:FluentIcons.Avalonia.Markup"
-    xmlns:markup1="using:Pixeval.Views.Markup"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:model="using:Mako.Model"
     xmlns:novel="using:Pixeval.ViewModels"
@@ -31,52 +29,54 @@
                 CommandParameter="{Binding $self, Mode=OneTime}"
                 ContextRequested="AddToBookmark_OnRightClick"
                 Header="{I18N {x:Static pixeval:EntryItemResources.AddToBookmark}}"
-                Icon="{markup1:SymbolIconEx Heart,
-                                            IconVariant={Binding IsBookmarkedDisplay,
-                                                                 Converter={x:Static converters:PixevalConverters.StateToIconVariant}}}"
-                IsVisible="{Binding IsBookmarkSupported}" />
+                IsVisible="{Binding IsBookmarkSupported}">
+                <MenuItem.Icon>
+                    <m3:MaterialSymbol Symbol="Favorite" Fill="{Binding IsBookmarkedDisplay, Converter={x:Static converters:PixevalConverters.BookmarkIconFill}}" />
+                </MenuItem.Icon>
+            </MenuItem>
             <MenuItem
                 Command="{Binding AddToWatchLaterCommand}"
                 CommandParameter="{Binding $self, Mode=OneTime}"
-                Header="{I18N {x:Static pixeval:EntryItemResources.AddToWatchLater}}"
-                Icon="{markup1:SymbolIconEx Clock,
-                                            IconVariant={Binding IsInWatchLater,
-                                                                 Converter={x:Static converters:PixevalConverters.BoolToIconVariant}}}" />
+                Header="{I18N {x:Static pixeval:EntryItemResources.AddToWatchLater}}">
+                <MenuItem.Icon>
+                    <m3:MaterialSymbol Symbol="Schedule" Fill="{Binding IsInWatchLater, Converter={x:Static converters:PixevalConverters.BooleanIconFill}}" />
+                </MenuItem.Icon>
+            </MenuItem>
             <MenuItem
                 Click="OpenUserInfoPage_OnClicked"
                 Header="{I18N {x:Static pixeval:EntryItemResources.OpenUserInfoPage}}"
-                Icon="{markup:SymbolIcon Person}" />
+                Icon="{m3:Symbol Person}" />
             <MenuItem
                 Click="BlockAuthor_OnClicked"
                 Header="{I18N {x:Static pixeval:BlockedContentResources.BlockAuthor}}"
-                Icon="{markup:SymbolIcon PersonProhibited}"
+                Icon="{m3:Symbol PersonOff}"
                 IsVisible="{Binding CanBlockAuthor}" />
             <MenuItem
                 Click="OpenSeriesPage_OnClicked"
                 Header="{I18N {x:Static pixeval:EntryItemResources.OpenSeries}}"
-                Icon="{markup:SymbolIcon SquareMultiple}"
+                Icon="{m3:Symbol Collections}"
                 IsVisible="{Binding HasSeries}" />
             <Separator />
             <MenuItem
                 Command="{Binding SaveCommand}"
                 CommandParameter="{Binding $self, Mode=OneTime}"
                 Header="{I18N {x:Static pixeval:EntryItemResources.Save}}"
-                Icon="{markup:SymbolIcon Save}" />
+                Icon="{m3:Symbol Save}" />
             <Separator />
             <MenuItem
                 Click="{x:Static utilities:AvaloniaHelper.LaunchUriTagInWebBrowser}"
                 Header="{I18N {x:Static pixeval:EntryItemResources.OpenInWebBrowser}}"
-                Icon="{markup:SymbolIcon GlobeArrowUp}"
+                Icon="{m3:Symbol OpenInBrowser}"
                 Tag="{Binding WebsiteUri}" />
             <MenuItem
                 Click="{x:Static utilities:AvaloniaHelper.CopyTagToClipboard}"
                 Header="{I18N {x:Static pixeval:EntryItemResources.GenerateWebLink}}"
-                Icon="{markup:SymbolIcon LinkMultiple}"
+                Icon="{m3:Symbol Link}"
                 Tag="{Binding WebsiteUri}" />
             <MenuItem
                 Click="{x:Static utilities:AvaloniaHelper.CopyTagToClipboard}"
                 Header="{I18N {x:Static pixeval:EntryItemResources.GenerateLink}}"
-                Icon="{markup:SymbolIcon Link}"
+                Icon="{m3:Symbol Link}"
                 Tag="{Binding AppUri}" />
         </ContextMenu>
     </work:WorkItem.ContextMenu>

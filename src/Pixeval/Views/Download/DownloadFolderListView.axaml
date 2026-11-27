@@ -1,11 +1,11 @@
 <ContentPage
     x:Class="Pixeval.Views.Download.DownloadFolderListView"
     xmlns="https://github.com/avaloniaui"
+    xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Pixeval.Controls"
     xmlns:entry="using:Pixeval.Views.Entry"
     xmlns:local="using:Pixeval.Views.Download"
-    xmlns:markup="using:FluentIcons.Avalonia.Markup"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:pixeval="using:Pixeval"
     xmlns:viewModels="using:Pixeval.ViewModels"
@@ -34,33 +34,33 @@
                                     <MenuItem
                                         Click="ResumeAll_OnClicked"
                                         Header="{I18N {x:Static pixeval:DownloadPageResources+ResumeButton.Label}}"
-                                        Icon="{markup:SymbolIcon Play}"
+                                        Icon="{m3:Symbol PlayArrow}"
                                         Tag="{Binding}" />
                                     <MenuItem
                                         Click="PauseAll_OnClicked"
                                         Header="{I18N {x:Static pixeval:DownloadPageResources+PauseButton.Label}}"
-                                        Icon="{markup:SymbolIcon Pause}"
+                                        Icon="{m3:Symbol Pause}"
                                         Tag="{Binding}" />
                                     <MenuItem
                                         Click="CancelAll_OnClicked"
                                         Header="{I18N {x:Static pixeval:DownloadPageResources+StopButton.Label}}"
-                                        Icon="{markup:SymbolIcon Stop}"
+                                        Icon="{m3:Symbol Stop}"
                                         Tag="{Binding}" />
                                     <MenuItem
                                         Click="ResetAll_OnClicked"
                                         Header="{I18N {x:Static pixeval:DownloadPageResources+ResetButton.Label}}"
-                                        Icon="{markup:SymbolIcon ArrowRepeatAll}"
+                                        Icon="{m3:Symbol Replay}"
                                         Tag="{Binding}" />
                                     <Separator />
                                     <MenuItem
                                         Click="SyncSubscription_OnClicked"
                                         Header="{I18N {x:Static pixeval:DownloadPageResources+SyncSubscriptionButton.Label}}"
-                                        Icon="{markup:SymbolIcon ArrowSync}"
+                                        Icon="{m3:Symbol Sync}"
                                         Tag="{Binding}" />
                                     <MenuItem
                                         Click="RemoveSubscription_OnClicked"
                                         Header="{I18N {x:Static pixeval:WorkSubscriptionsSettingsExpanderResources+RemoveSubscriptionButton.Label}}"
-                                        Icon="{markup:SymbolIcon AlertOff}"
+                                        Icon="{m3:Symbol NotificationsOff}"
                                         Tag="{Binding}" />
                                 </ContextMenu>
                             </local:DownloadFolder.ContextMenu>

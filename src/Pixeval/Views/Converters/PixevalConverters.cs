@@ -9,7 +9,6 @@ using AutoSettingsPage.Models;
 using Avalonia.Controls;
 using Avalonia.Data.Converters;
 using Avalonia.Media;
-using FluentIcons.Avalonia;
 using FluentIcons.Common;
 using Mako.Model;
 using Material3Expressive.Foundation.Rendering;
@@ -37,15 +36,15 @@ public static partial class PixevalConverters
 
     public static readonly FuncValueConverter<int, string> IntToString = new(value => value.ToString());
 
-    public static readonly FuncValueConverter<bool, IconVariant> BoolToIconVariant = new(value => value ? IconVariant.Color : IconVariant.Regular);
+    public static readonly FuncValueConverter<bool, double> BooleanIconFill = new(value => value ? 1d : 0d);
 
     public static readonly FuncValueConverter<HeartButtonState, bool> IsBookmarked = new(value => (value & HeartButtonState.Checked) != 0);
 
-    public static readonly FuncValueConverter<HeartButtonState, IconVariant> StateToIconVariant = new(value => value switch
+    public static readonly FuncValueConverter<HeartButtonState, double> BookmarkIconFill = new(value => value switch
     {
-        _ when (value & HeartButtonState.Pending) is not 0 => IconVariant.Filled,
-        HeartButtonState.Checked => IconVariant.Color,
-        _ => IconVariant.Regular
+        _ when (value & HeartButtonState.Pending) is not 0 => 0.5d,
+        HeartButtonState.Checked => 1d,
+        _ => 0d
     });
 
     public static readonly FuncValueConverter<double, AspectRatio> ToAspectRatio = new(value => value);
@@ -79,10 +78,7 @@ public static partial class PixevalConverters
             ? null
             : WebUtility.HtmlDecode(HtmlTagRegex.Replace(LineBreakRegex.Replace(value, "\n"), "")));
 
-    public static readonly FuncValueConverter<Symbol, SymbolIcon> SymbolIconConverter =
-        new(value => new SymbolIcon { Symbol = value });
-
-    public static readonly FuncValueConverter<Symbol, MaterialSymbol> SettingsIconConverter =
+    public static readonly FuncValueConverter<Symbol, MaterialSymbol> LegacySymbolConverter =
         new(value => new MaterialSymbol { Symbol = MaterialIconMap.FromLegacy(value) });
 
     public static readonly FuncValueConverter<MaterialSymbolCodepoint, MaterialSymbol> MaterialIconConverter =

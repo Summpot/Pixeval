@@ -120,9 +120,10 @@
   - [x] AutoSettingsPage 设置项与专用编辑器接入 M3E，保留值绑定、主开关联动和扩展设置。
 
 ### Phase 7：旧资源清零与收尾验收
-- [ ] 移除 `Themes/Colors.axaml`、`Themes/Brushes.axaml`、`Themes/MaterialResources.axaml`、`Themes/MaterialCompatibility.axaml`、`Themes/PixevalFluentTheme.cs` 及所有零引用的旧控件/图标包（如 `FluentIcons`、`TabView.Avalonia` 若已替换）。
+- [x] 移除 `Themes/Colors.axaml`、`Themes/Brushes.axaml`、`Themes/MaterialResources.axaml`、`Themes/MaterialCompatibility.axaml`、`Themes/PixevalFluentTheme.cs` 及所有零引用的旧控件/图标包（如 `FluentIcons`、`TabView.Avalonia` 若已替换）。
   - [x] 删除旧颜色、画刷与 MaterialResources 三份字典，将页面、阅读组件和浮层直接接到 M3E 色彩角色。
   - [x] 移除 MaterialCompatibility、PixevalFluentTheme、旧 CommandBar 与无引用的选择器、浮窗和翻页控件。
+  - [x] 剩余菜单图标使用 MaterialSymbols，删除未引用的 FluentAvalonia 工程。FluentIcons.Common 仍用于扩展、设置和旧导航图标的枚举，AutoSettingsPage 仍间接依赖 FluentIcons.Avalonia。
 - [ ] 核验 `Material3Expressive.Avalonia` 是否可由源码子模块转为 NuGet 包。
 - [ ] 执行 `Debug`/`Release` 构建、全部保留单元测试，并通过一次性 headless 验证检查浅/深色、窄/宽窗及核心浏览/阅读/下载页面渲染与基础交互（验证完成后清理临时代码与产物，不提交持久 UI 测试）。
 

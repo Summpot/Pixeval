@@ -41,7 +41,7 @@
                             Click="SettingsCard_OnClick"
                             Content="{Binding Header}"
                             InteractionMode="Click"
-                            LeadingContent="{Binding Icon, Converter={x:Static converters:PixevalConverters.SettingsIconConverter}}"
+                            LeadingContent="{Binding Icon, Converter={x:Static converters:PixevalConverters.LegacySymbolConverter}}"
                             SupportingContent="{Binding Description}"
                             TrailingContent="{m3:Symbol ChevronRight}" />
                     </DataTemplate>

@@ -6,8 +6,6 @@
     xmlns:converters="using:Pixeval.Views.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
-    xmlns:markup="using:FluentIcons.Avalonia.Markup"
-    xmlns:markup1="using:Pixeval.Views.Markup"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:pixeval="using:Pixeval"
     xmlns:utilities="using:Pixeval.Utilities"
@@ -51,8 +49,7 @@
             <StackPanel Orientation="Horizontal" Spacing="5">
                 <ContentControl
                     VerticalAlignment="Center"
-                    Content="{markup:SymbolIcon Symbol=Guest,
-                                                FontSize=12}"
+                    Content="{m3:Symbol PersonOutline, Size=12}"
                     Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}" />
                 <TextBlock
                     VerticalAlignment="Center"
@@ -86,32 +83,33 @@
                 <MenuFlyout>
                     <MenuItem
                         Command="{Binding FollowCommand, Mode=OneWay}"
-                        Header="{Binding FollowLabel}"
-                        Icon="{markup1:SymbolIconEx Person,
-                                                    IconVariant={Binding IsFollowedDisplay,
-                                                                         Converter={x:Static converters:PixevalConverters.StateToIconVariant}}}" />
+                        Header="{Binding FollowLabel}">
+                        <MenuItem.Icon>
+                            <m3:MaterialSymbol Symbol="Person" Fill="{Binding IsFollowedDisplay, Converter={x:Static converters:PixevalConverters.BookmarkIconFill}}" />
+                        </MenuItem.Icon>
+                    </MenuItem>
                     <Separator />
                     <MenuItem
                         Click="{x:Static utilities:AvaloniaHelper.LaunchUriTagInWebBrowser}"
                         Header="{I18N {x:Static pixeval:EntryItemResources.OpenInWebBrowser}}"
-                        Icon="{markup:SymbolIcon GlobeArrowUp}"
+                        Icon="{m3:Symbol OpenInBrowser}"
                         Tag="{Binding WebsiteUri}" />
 
                     <MenuItem
                         Click="{x:Static utilities:AvaloniaHelper.CopyTagToClipboard}"
                         Header="{I18N {x:Static pixeval:EntryItemResources.GenerateWebLink}}"
-                        Icon="{markup:SymbolIcon LinkMultiple}"
+                        Icon="{m3:Symbol Link}"
                         Tag="{Binding WebsiteUri}" />
                     <MenuItem
                         Click="{x:Static utilities:AvaloniaHelper.CopyTagToClipboard}"
                         Header="{I18N {x:Static pixeval:EntryItemResources.GenerateLink}}"
-                        Icon="{markup:SymbolIcon Link}"
+                        Icon="{m3:Symbol Link}"
                         Tag="{Binding AppUri}" />
                     <Separator />
                     <MenuItem
                         Command="{Binding BlockUserCommand}"
                         Header="{I18N {x:Static pixeval:BlockedContentResources.BlockUser}}"
-                        Icon="{markup:SymbolIcon PersonProhibited}" />
+                        Icon="{m3:Symbol PersonOff}" />
                 </MenuFlyout>
             </Button.Flyout>
         </Button>
