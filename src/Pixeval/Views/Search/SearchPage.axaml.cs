@@ -164,7 +164,7 @@ public partial class SearchPage : IconContentPage
 
     private async void CollapseSearch()
     {
-        try { await SearchPopup.State.AnimateToCollapsedAsync(); }
+        try { if (SearchPopup.State is { } state) await state.AnimateToCollapsedAsync(); }
         catch (OperationCanceledException) { }
     }
 

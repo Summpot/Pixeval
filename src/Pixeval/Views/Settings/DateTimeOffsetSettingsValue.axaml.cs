@@ -4,7 +4,7 @@
 using System;
 using System.ComponentModel;
 using System.Globalization;
-using AutoSettingsPage.Avalonia;
+using Pixeval.Models.Settings;
 using AutoSettingsPage.Models;
 using Avalonia;
 using Avalonia.Controls;

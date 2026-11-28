@@ -2,7 +2,7 @@
 // Licensed under the GPL-3.0 License.
 
 using System.Collections.ObjectModel;
-using AutoSettingsPage.Avalonia;
+using Pixeval.Models.Settings;
 using AutoSettingsPage.Models;
 using Avalonia.Controls;
 

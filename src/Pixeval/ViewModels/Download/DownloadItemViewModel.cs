@@ -5,7 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
-using FluentIcons.Common;
+using MaterialSymbols;
 using Misaki;
 using Pixeval.Download;
 using Pixeval.I18N;
@@ -60,23 +60,23 @@ public sealed class DownloadItemViewModel : ThumbnailEntryViewModel<IArtworkInfo
         _ => ""
     };
 
-    public Symbol ActionButtonSymbol => CurrentState switch
+    public MaterialSymbolCodepoint ActionButtonSymbol => CurrentState switch
     {
-        DownloadState.Pending => Symbol.Dismiss,
-        DownloadState.Queued or DownloadState.Running => Symbol.Pause,
-        DownloadState.Cancelled or DownloadState.Error => Symbol.ArrowRepeatAll,
-        DownloadState.Completed => Symbol.Open,
-        DownloadState.Paused => Symbol.Play,
-        _ => Symbol.Question
+        DownloadState.Pending => MaterialSymbolCodepoint.Close,
+        DownloadState.Queued or DownloadState.Running => MaterialSymbolCodepoint.Pause,
+        DownloadState.Cancelled or DownloadState.Error => MaterialSymbolCodepoint.Repeat,
+        DownloadState.Completed => MaterialSymbolCodepoint.OpenInNew,
+        DownloadState.Paused => MaterialSymbolCodepoint.PlayArrow,
+        _ => MaterialSymbolCodepoint.Help
     };
 
     public string ActionButtonContent => ActionButtonSymbol switch
     {
-        Symbol.Dismiss => I18NManager.GetResource(DownloadItemResources.ActionDownloadCancelled),
-        Symbol.Pause => I18NManager.GetResource(DownloadItemResources.ActionButtonContentPause),
-        Symbol.ArrowRepeatAll => I18NManager.GetResource(DownloadItemResources.ActionButtonContentRetry),
-        Symbol.Open => I18NManager.GetResource(DownloadItemResources.ActionButtonContentOpen),
-        Symbol.Play => I18NManager.GetResource(DownloadItemResources.ActionButtonContentResume),
+        MaterialSymbolCodepoint.Close => I18NManager.GetResource(DownloadItemResources.ActionDownloadCancelled),
+        MaterialSymbolCodepoint.Pause => I18NManager.GetResource(DownloadItemResources.ActionButtonContentPause),
+        MaterialSymbolCodepoint.Repeat => I18NManager.GetResource(DownloadItemResources.ActionButtonContentRetry),
+        MaterialSymbolCodepoint.OpenInNew => I18NManager.GetResource(DownloadItemResources.ActionButtonContentOpen),
+        MaterialSymbolCodepoint.PlayArrow => I18NManager.GetResource(DownloadItemResources.ActionButtonContentResume),
         _ => ""
     };
 
@@ -90,19 +90,19 @@ public sealed class DownloadItemViewModel : ThumbnailEntryViewModel<IArtworkInfo
     {
         switch (ActionButtonSymbol)
         {
-            case Symbol.Dismiss:
+            case MaterialSymbolCodepoint.Close:
                 DownloadTask.Cancel();
                 break;
-            case Symbol.Pause:
+            case MaterialSymbolCodepoint.Pause:
                 DownloadTask.Pause();
                 break;
-            case Symbol.ArrowRepeatAll:
+            case MaterialSymbolCodepoint.Repeat:
                 DownloadTask.Reset();
                 break;
-            case Symbol.Play:
+            case MaterialSymbolCodepoint.PlayArrow:
                 DownloadTask.Resume();
                 break;
-            case Symbol.Open:
+            case MaterialSymbolCodepoint.OpenInNew:
                 break;
         }
     }

@@ -6,12 +6,12 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq.Expressions;
 using AutoSettingsPage;
-using AutoSettingsPage.Avalonia;
 using AutoSettingsPage.Models;
 using Avalonia.Controls.Templates;
 using Avalonia.Layout;
 using Avalonia.Media;
 using FluentIcons.Common;
+using MaterialSymbols;
 using Mako;
 using Mako.Global.Enum;
 using Pixeval.AppManagement.Settings;
@@ -133,44 +133,44 @@ public static class LocalSettingsEntryHelper
         });
         RegisterAttach<WorkSortOption>(t =>
         {
-            t.Register(WorkSortOption.PublishDateDescending, Symbol.ArrowSortDownLines, EnumResources.WorkSortOption.PublishDateDescending);
-            t.Register(WorkSortOption.PublishDateAscending, Symbol.ArrowSortUpLines, EnumResources.WorkSortOption.PublishDateAscending);
-            t.Register(WorkSortOption.PopularityDescending, Symbol.ArrowTrendingSparkle, EnumResources.WorkSortOption.PopularityDescending);
+            t.Register(WorkSortOption.PublishDateDescending, MaterialSymbolCodepoint.ArrowDownward, EnumResources.WorkSortOption.PublishDateDescending);
+            t.Register(WorkSortOption.PublishDateAscending, MaterialSymbolCodepoint.ArrowUpward, EnumResources.WorkSortOption.PublishDateAscending);
+            t.Register(WorkSortOption.PopularityDescending, MaterialSymbolCodepoint.TrendingUp, EnumResources.WorkSortOption.PopularityDescending);
         });
         RegisterAttach<PrivacyPolicy>(t =>
         {
-            t.Register(PrivacyPolicy.Public, Symbol.Person, EnumResources.PrivacyPolicy.Public);
-            t.Register(PrivacyPolicy.Private, Symbol.InPrivateAccount, EnumResources.PrivacyPolicy.Private);
+            t.Register(PrivacyPolicy.Public, MaterialSymbolCodepoint.Person, EnumResources.PrivacyPolicy.Public);
+            t.Register(PrivacyPolicy.Private, MaterialSymbolCodepoint.PersonOff, EnumResources.PrivacyPolicy.Private);
         });
         RegisterAttach<FontWeight>(t =>
         {
-            t.Register(FontWeight.Thin, Symbol.TextFont, EnumResources.FontWeight.Thin);
-            t.Register(FontWeight.ExtraLight, Symbol.TextFont, EnumResources.FontWeight.ExtraLight);
-            t.Register(FontWeight.Light, Symbol.TextFont, EnumResources.FontWeight.Light);
-            t.Register(FontWeight.SemiLight, Symbol.TextFont, EnumResources.FontWeight.SemiLight);
-            t.Register(FontWeight.Normal, Symbol.TextFont, EnumResources.FontWeight.Normal);
-            t.Register(FontWeight.Medium, Symbol.TextFont, EnumResources.FontWeight.Medium);
-            t.Register(FontWeight.SemiBold, Symbol.TextFont, EnumResources.FontWeight.SemiBold);
-            t.Register(FontWeight.Bold, Symbol.TextFont, EnumResources.FontWeight.Bold);
-            t.Register(FontWeight.ExtraBold, Symbol.TextFont, EnumResources.FontWeight.ExtraBold);
-            t.Register(FontWeight.Black, Symbol.TextFont, EnumResources.FontWeight.Black);
-            t.Register(FontWeight.ExtraBlack, Symbol.TextFont, EnumResources.FontWeight.ExtraBlack);
+            t.Register(FontWeight.Thin, MaterialSymbolCodepoint.FontDownload, EnumResources.FontWeight.Thin);
+            t.Register(FontWeight.ExtraLight, MaterialSymbolCodepoint.FontDownload, EnumResources.FontWeight.ExtraLight);
+            t.Register(FontWeight.Light, MaterialSymbolCodepoint.FontDownload, EnumResources.FontWeight.Light);
+            t.Register(FontWeight.SemiLight, MaterialSymbolCodepoint.FontDownload, EnumResources.FontWeight.SemiLight);
+            t.Register(FontWeight.Normal, MaterialSymbolCodepoint.FontDownload, EnumResources.FontWeight.Normal);
+            t.Register(FontWeight.Medium, MaterialSymbolCodepoint.FontDownload, EnumResources.FontWeight.Medium);
+            t.Register(FontWeight.SemiBold, MaterialSymbolCodepoint.FontDownload, EnumResources.FontWeight.SemiBold);
+            t.Register(FontWeight.Bold, MaterialSymbolCodepoint.FontDownload, EnumResources.FontWeight.Bold);
+            t.Register(FontWeight.ExtraBold, MaterialSymbolCodepoint.FontDownload, EnumResources.FontWeight.ExtraBold);
+            t.Register(FontWeight.Black, MaterialSymbolCodepoint.FontDownload, EnumResources.FontWeight.Black);
+            t.Register(FontWeight.ExtraBlack, MaterialSymbolCodepoint.FontDownload, EnumResources.FontWeight.ExtraBlack);
         });
         RegisterAttach<WorkType>(t =>
         {
-            t.Register(WorkType.Illustration, Symbol.Image, EnumResources.WorkType.Illustration);
-            t.Register(WorkType.Manga, Symbol.ImageStack, EnumResources.WorkType.Manga);
-            t.Register(WorkType.Novel, Symbol.Book, EnumResources.WorkType.Novel);
+            t.Register(WorkType.Illustration, MaterialSymbolCodepoint.Image, EnumResources.WorkType.Illustration);
+            t.Register(WorkType.Manga, MaterialSymbolCodepoint.Stacks, EnumResources.WorkType.Manga);
+            t.Register(WorkType.Novel, MaterialSymbolCodepoint.Book, EnumResources.WorkType.Novel);
         });
         RegisterAttach<SimpleWorkType>(t =>
         {
-            t.Register(SimpleWorkType.Illustration, Symbol.Image, EnumResources.WorkType.Illustration);
-            t.Register(SimpleWorkType.Novel, Symbol.Book, EnumResources.WorkType.Novel);
+            t.Register(SimpleWorkType.Illustration, MaterialSymbolCodepoint.Image, EnumResources.WorkType.Illustration);
+            t.Register(SimpleWorkType.Novel, MaterialSymbolCodepoint.Book, EnumResources.WorkType.Novel);
         });
         RegisterAttach<Orientation>(t =>
         {
-            t.Register(Orientation.Horizontal, Symbol.ArrowBidirectionalLeftRight, EnumResources.Orientation.Horizontal);
-            t.Register(Orientation.Vertical, Symbol.ArrowBidirectionalUpDown, EnumResources.Orientation.Vertical);
+            t.Register(Orientation.Horizontal, MaterialSymbolCodepoint.SwapHoriz, EnumResources.Orientation.Horizontal);
+            t.Register(Orientation.Vertical, MaterialSymbolCodepoint.SwapVert, EnumResources.Orientation.Vertical);
         });
 
         RegisterAttach<RankOption>(SimpleWorkType.Illustration, t =>
@@ -442,11 +442,11 @@ public static class LocalSettingsEntryHelper
 public class RegisterAttachHelper<TEnum>(IList<SymbolComboBoxItem> list)
     where TEnum : struct, Enum
 {
-    public void RegisterDirect(TEnum value, Symbol symbol, string resource) => list.Add(new SymbolComboBoxItem(value, resource, symbol));
+    public void RegisterDirect(TEnum value, MaterialSymbolCodepoint symbol, string resource) => list.Add(new SymbolComboBoxItem(value, resource, symbol));
 
     public void RegisterDirect(TEnum value, string resource) => RegisterDirect(value, default, resource);
 
-    public void Register(TEnum value, Symbol symbol, string key) => RegisterDirect(value, symbol, I18NManager.GetResource(key));
+    public void Register(TEnum value, MaterialSymbolCodepoint symbol, string key) => RegisterDirect(value, symbol, I18NManager.GetResource(key));
 
     public void Register(TEnum value, string key) => Register(value, default, key);
 }

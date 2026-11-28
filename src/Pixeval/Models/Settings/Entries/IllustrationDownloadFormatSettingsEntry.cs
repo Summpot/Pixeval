@@ -5,7 +5,8 @@ using System.Collections.Generic;
 using System.Linq;
 using AutoSettingsPage;
 using AutoSettingsPage.Models;
-using FluentIcons.Common;
+using MaterialSymbols;
+using Pixeval.Utilities;
 using Microsoft.Extensions.DependencyInjection;
 using Pixeval.AppManagement.Settings;
 using Pixeval.Controls;
@@ -24,7 +25,7 @@ public class IllustrationDownloadFormatSettingsEntry(DownloadFormatsSettings set
         nameof(DownloadFormatsSettings.IllustrationDownloadFormat),
         I18NManager.GetResource(EnumResources.WorkTypeEnum.Illustration),
         "",
-        Symbol.Image,
+        FluentIcons.Common.Symbol.Image,
         null,
         static settings => new IllustrationDownloadFormatToken(settings.IllustrationDownloadFormat),
         static (settings, value) => settings.IllustrationDownloadFormat = ((IllustrationDownloadFormatToken) value).Value),
@@ -40,7 +41,7 @@ public class IllustrationDownloadFormatSettingsEntry(DownloadFormatsSettings set
 
         var extensions = App.AppViewModel.AppServiceProvider.GetRequiredService<ExtensionService>()
             .ActiveStaticImageFormatProviders
-            .Select(t => new SymbolComboBoxItem(IllustrationDownloadFormatToken.Extension(t), t.FormatDescription, t is IEntryExtension entry ? entry.Icon : Symbol.Image));
+            .Select(t => new SymbolComboBoxItem(IllustrationDownloadFormatToken.Extension(t), t.FormatDescription, t is IEntryExtension entry ? MaterialIconMap.FromLegacy(entry.Icon) : MaterialSymbolCodepoint.Image));
 
         return [.. builtIns.Concat(extensions)];
     }

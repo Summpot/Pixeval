@@ -106,7 +106,7 @@
                 Command="{Binding PrimaryTransformerExtensionItem.Command, FallbackValue={x:Null}}"
                 CommandParameter="{Binding $self}"
                 Header="{Binding PrimaryTransformerExtensionItem.Label, FallbackValue={x:Null}}"
-                Icon="{Binding PrimaryTransformerExtensionItem.Symbol, Converter={x:Static converters:PixevalConverters.LegacySymbolConverter}}"
+                Icon="{Binding PrimaryTransformerExtensionItem.Symbol, Converter={x:Static converters:PixevalConverters.MaterialIconConverter}}"
                 IsVisible="{Binding HasTransformerExtensions}"
                 ToolTip.Tip="{Binding PrimaryTransformerExtensionItem.Description, FallbackValue={x:Null}}" />
             <MenuItem
@@ -122,7 +122,7 @@
                         <Setter Property="Command" Value="{Binding Command}" />
                         <Setter Property="CommandParameter" Value="{Binding $self}" />
                         <Setter Property="Header" Value="{Binding Label}" />
-                        <Setter Property="Icon" Value="{Binding Symbol, Converter={x:Static converters:PixevalConverters.LegacySymbolConverter}}" />
+                        <Setter Property="Icon" Value="{Binding Symbol, Converter={x:Static converters:PixevalConverters.MaterialIconConverter}}" />
                         <Setter Property="ToolTip.Tip" Value="{Binding Description}" />
                     </ControlTheme>
                 </MenuItem.ItemContainerTheme>

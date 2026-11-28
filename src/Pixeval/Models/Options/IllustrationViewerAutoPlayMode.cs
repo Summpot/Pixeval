@@ -1,7 +1,7 @@
 // Copyright (c) Pixeval.
 // Licensed under the GPL-3.0 License.
 
-using FluentIcons.Common;
+using MaterialSymbols;
 using Pixeval.Attributes;
 
 namespace Pixeval.Models.Options;
@@ -9,9 +9,9 @@ namespace Pixeval.Models.Options;
 [LocalizationMetadata]
 public enum IllustrationViewerAutoPlayMode
 {
-    [LocalizedResource(Symbol.ArrowRight, EnumResources.IllustrationViewerAutoPlayMode.Sequential)]
+    [LocalizedResource(MaterialSymbolCodepoint.ArrowRightAlt, EnumResources.IllustrationViewerAutoPlayMode.Sequential)]
     Sequential,
 
-    [LocalizedResource(Symbol.ArrowRepeatAll, EnumResources.IllustrationViewerAutoPlayMode.Loop)]
+    [LocalizedResource(MaterialSymbolCodepoint.Repeat, EnumResources.IllustrationViewerAutoPlayMode.Loop)]
     Loop
 }

@@ -2,16 +2,16 @@
 // Licensed under the GPL-3.0 License.
 
 using System;
-using FluentIcons.Common;
+using MaterialSymbols;
 using Pixeval.I18N;
 
 // ReSharper disable once CheckNamespace
 namespace Pixeval.Attributes;
 
 [AttributeUsage(AttributeTargets.Field, AllowMultiple = true)]
-public class LocalizedResourceAttribute(Symbol symbol = default) : Attribute
+public class LocalizedResourceAttribute(MaterialSymbolCodepoint symbol = default) : Attribute
 {
-    public LocalizedResourceAttribute(Symbol symbol, string resource)
+    public LocalizedResourceAttribute(MaterialSymbolCodepoint symbol, string resource)
         : this(symbol)
     {
         Resource = I18NManager.GetResource(resource);
@@ -23,7 +23,7 @@ public class LocalizedResourceAttribute(Symbol symbol = default) : Attribute
         Resource = I18NManager.GetResource(resource);
     }
     
-    public Symbol Symbol { get; } = symbol;
+    public MaterialSymbolCodepoint Symbol { get; } = symbol;
 
     public string Resource { get; init; } = "";
 

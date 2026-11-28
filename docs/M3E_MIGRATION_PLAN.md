@@ -183,9 +183,9 @@
 
 ### 6.5 Stage D：解耦 `AutoSettingsPage.Avalonia` 与收敛 Fluent/图标依赖
 
-- [ ] **移除 `AutoSettingsPage.Avalonia` 依赖**：将 Pixeval 实际使用的 `ColorSettingsEntry`、`IColorSettingsEntry`、`FontSettingsEntry` 与轻量值编辑器映射/转换器抽离至本地（或 UI 无关层），从 `src/Pixeval/Pixeval.csproj` 移除 `AutoSettingsPage.Avalonia` 引用并从 `Pixeval.slnx` 清理 `SettingsControls.Avalonia`；移除 `MaterialSettingsEntry.cs` 中的旧 `SettingsEntryHelper.GetControl()` 回退，并统一字符串输入框拉伸/Outlined 样式及 `MainValue` 主开关的 `ListItem` 行结构（含 `DomainFrontingSettingsExpander.axaml`）。
-- [ ] **解耦 `SystemAccentColor` 与评估 `<FluentTheme />`**：将 `src/Pixeval/Themes/PixevalTheme.axaml` 中 `ColorScheme.Seed` 从 `FluentTheme` 提供的 `SystemAccentColor` 解耦（监听 `IPlatformSettings.ColorValuesChanged` 或显式维护主题强调色资源）；核验 `ColorPicker`、`AvaloniaEdit`、`SelectableTextBlock`、`HyperlinkButton` 与 `TextBox` 右键菜单的最小样式需求，能移除 `<FluentTheme />` 则彻底移除，否则明确记录保留边界。
-- [ ] **收敛内部图标枚举**：将 `AvaloniaHelper.PageTypeToHeaderMap`、`IconContentPage` 与 `DownloadItemViewModel.ActionButtonSymbol` 迁至 `MaterialSymbolCodepoint` / 业务领域枚举，使 `FluentIcons.Common` 严格限定于扩展 ABI、`AutoSettingsPage` 元数据与旧导航 YAML 兼容层。
+- [x] **移除 `AutoSettingsPage.Avalonia` 依赖**：将 Pixeval 实际使用的 `ColorSettingsEntry`、`IColorSettingsEntry`、`FontSettingsEntry` 与轻量值编辑器映射/转换器抽离至本地（或 UI 无关层），从 `src/Pixeval/Pixeval.csproj` 移除 `AutoSettingsPage.Avalonia` 引用并从 `Pixeval.slnx` 清理 `SettingsControls.Avalonia`；移除 `MaterialSettingsEntry.cs` 中的旧 `SettingsEntryHelper.GetControl()` 回退，并统一字符串输入框拉伸/Outlined 样式及 `MainValue` 主开关的 `ListItem` 行结构（含 `DomainFrontingSettingsExpander.axaml`）。
+- [x] **解耦 `SystemAccentColor` 与评估 `<FluentTheme />`**：将 `src/Pixeval/Themes/PixevalTheme.axaml` 中 `ColorScheme.Seed` 从 `FluentTheme` 提供的 `SystemAccentColor` 解耦（监听 `IPlatformSettings.ColorValuesChanged` 或显式维护主题强调色资源）；核验 `ColorPicker`、`AvaloniaEdit`、`SelectableTextBlock`、`HyperlinkButton` 与 `TextBox` 右键菜单的最小样式需求，能移除 `<FluentTheme />` 则彻底移除，否则明确记录保留边界。
+- [x] **收敛内部图标枚举**：将 `AvaloniaHelper.PageTypeToHeaderMap`、`IconContentPage` 与 `DownloadItemViewModel.ActionButtonSymbol` 迁至 `MaterialSymbolCodepoint` / 业务领域枚举，使 `FluentIcons.Common` 严格限定于扩展 ABI、`AutoSettingsPage` 元数据与旧导航 YAML 兼容层。
 
 ### 6.6 Stage E：持久 UI 测试网清理、工程卫生与终验
 

@@ -15,7 +15,7 @@ public class IconContentPage : ContentPage
         Header = tuple.Header;
         Icon = new MaterialSymbol
         {
-            Symbol = MaterialIconMap.FromLegacy(tuple.Symbol),
+            Symbol = tuple.Symbol,
             Width = 16,
             Height = 16
         };
@@ -30,7 +30,7 @@ public class IconNavigationPage : NavigationPage
         Header = tuple.Header;
         Icon = new MaterialSymbol
         {
-            Symbol = MaterialIconMap.FromLegacy(tuple.Symbol),
+            Symbol = tuple.Symbol,
             Width = 16,
             Height = 16
         };
@@ -45,7 +45,7 @@ public class IconTabbedPage : TabbedPage
         Header = tuple.Header;
         Icon = new MaterialSymbol
         {
-            Symbol = MaterialIconMap.FromLegacy(tuple.Symbol),
+            Symbol = tuple.Symbol,
             Width = 16,
             Height = 16
         };

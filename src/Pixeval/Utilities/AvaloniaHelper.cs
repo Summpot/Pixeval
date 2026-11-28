@@ -11,7 +11,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
-using FluentIcons.Common;
+using MaterialSymbols;
 using Pixeval.I18N;
 using Pixeval.Models.Navigation;
 using Pixeval.Models.Options;
@@ -58,44 +58,44 @@ public static class AvaloniaHelper
         }
     }
 
-    public static Dictionary<Type, (Symbol Symbol, string Header)> PageTypeToHeaderMap { get; } =
+    public static Dictionary<Type, (MaterialSymbolCodepoint Symbol, string Header)> PageTypeToHeaderMap { get; } =
     [
-        Page<HomePage>(Symbol.Home, MainPageResources.Tab.Home),
-        Page<LoginPage>(Symbol.PersonKey, MainPageResources.Tab.Login, false),
-        Page<SearchPage>(Symbol.SearchSparkle, MainPageResources.Tab.Search),
-        Page<WorkRecommendedPage>(Symbol.Calendar, MainPageResources.Tab.WorkRecommended),
-        Page<WorkRankingPage>(Symbol.ArrowTrendingLines, MainPageResources.Tab.WorkRanking),
-        Page<WorkBookmarksPage>(Symbol.Library, MainPageResources.Tab.WorkBookmarks),
-        Page<WorkRelatedPage>(Symbol.LightbulbFilament, MainPageResources.Tab.WorkRelated, true, false),
-        Page<SeriesPage>(Symbol.LayerDiagonalPerson, MainPageResources.Tab.Series),
-        Page<WorkPostsPage>(Symbol.Image, MainPageResources.Tab.WorkPosts),
-        Page<WorkSearchResultPage>(Symbol.SearchSparkle, MainPageResources.Tab.WorkSearchResult, true, false),
-        Page<UserFollowingPage>(Symbol.PersonHeart, MainPageResources.Tab.UserFollowing),
-        Page<SpotlightPage>(Symbol.SlideTextSparkle, MainPageResources.Tab.Spotlight),
-        Page<UserRecommendedPage>(Symbol.PeopleCommunity, MainPageResources.Tab.UserRecommended),
-        Page<UserSearchResultPage>(Symbol.Person, MainPageResources.Tab.UserSearchResult, true, false),
-        Page<UserFollowerPage>(Symbol.People, MainPageResources.Tab.UserFollower),
-        Page<UserMyPixivPage>(Symbol.PeopleInterwoven, MainPageResources.Tab.UserMyPixiv),
-        Page<RelatedUsersPage>(Symbol.PeopleCommunity, MainPageResources.Tab.RelatedUser),
-        Page<WorkFollowingPage>(Symbol.AlertUrgent, MainPageResources.Tab.WorkFollowing),
-        Page<WorkMyPixivPage>(Symbol.Molecule, MainPageResources.Tab.WorkMyPixiv),
-        Page<WorkNewPage>(Symbol.ArrowSync, MainPageResources.Tab.WorkNew),
-        Page<BrowsingHistoryPage>(Symbol.History, MainPageResources.Tab.BrowsingHistory),
-        Page<WatchLaterPage>(Symbol.Clock, MainPageResources.Tab.WatchLater),
-        Page<DownloadPage>(Symbol.ArrowSquareDown, MainPageResources.Tab.Download),
-        Page<ExtensionsPage>(Symbol.PuzzlePiece, MainPageResources.Tab.Extensions, false),
-        Page<SettingsPage>(Symbol.Settings, MainPageResources.Tab.Settings, false),
-        Page<AboutPage>(Symbol.PersonStarburst, MainPageResources.Tab.About, false, false),
-        Page<HelpPage>(Symbol.ChatBubblesQuestion, MainPageResources.Tab.Help, false, false),
-        Page<IllustrationViewerPage>(Symbol.Image, MainPageResources.Tab.SingleImage, true, false),
-        Page<NovelViewerPage>(Symbol.BookOpen, MainPageResources.Tab.SingleNovel, true, false),
-        Page<UserViewerPage>(Symbol.Person, MainPageResources.Tab.SingleUser, true, false),
-        Page<SeriesViewerPage>(Symbol.ListBar, MainPageResources.Tab.SingleSeries, true, false),
-        Page<WorkInfoPage>(Symbol.BookContacts, MainPageResources.Tab.WorkInfo, true, false),
-        Page<CommentsPage>(Symbol.ChatMultiple, MainPageResources.Tab.Comments, true, false)
+        Page<HomePage>(MaterialSymbolCodepoint.Home, MainPageResources.Tab.Home),
+        Page<LoginPage>(MaterialSymbolCodepoint.Passkey, MainPageResources.Tab.Login, false),
+        Page<SearchPage>(MaterialSymbolCodepoint.Search, MainPageResources.Tab.Search),
+        Page<WorkRecommendedPage>(MaterialSymbolCodepoint.CalendarMonth, MainPageResources.Tab.WorkRecommended),
+        Page<WorkRankingPage>(MaterialSymbolCodepoint.TrendingUp, MainPageResources.Tab.WorkRanking),
+        Page<WorkBookmarksPage>(MaterialSymbolCodepoint.Bookmarks, MainPageResources.Tab.WorkBookmarks),
+        Page<WorkRelatedPage>(MaterialSymbolCodepoint.Lightbulb, MainPageResources.Tab.WorkRelated, true, false),
+        Page<SeriesPage>(MaterialSymbolCodepoint.CollectionsBookmark, MainPageResources.Tab.Series),
+        Page<WorkPostsPage>(MaterialSymbolCodepoint.Image, MainPageResources.Tab.WorkPosts),
+        Page<WorkSearchResultPage>(MaterialSymbolCodepoint.Search, MainPageResources.Tab.WorkSearchResult, true, false),
+        Page<UserFollowingPage>(MaterialSymbolCodepoint.Favorite, MainPageResources.Tab.UserFollowing),
+        Page<SpotlightPage>(MaterialSymbolCodepoint.AutoAwesome, MainPageResources.Tab.Spotlight),
+        Page<UserRecommendedPage>(MaterialSymbolCodepoint.Groups, MainPageResources.Tab.UserRecommended),
+        Page<UserSearchResultPage>(MaterialSymbolCodepoint.Person, MainPageResources.Tab.UserSearchResult, true, false),
+        Page<UserFollowerPage>(MaterialSymbolCodepoint.Group, MainPageResources.Tab.UserFollower),
+        Page<UserMyPixivPage>(MaterialSymbolCodepoint.Diversity3, MainPageResources.Tab.UserMyPixiv),
+        Page<RelatedUsersPage>(MaterialSymbolCodepoint.Groups, MainPageResources.Tab.RelatedUser),
+        Page<WorkFollowingPage>(MaterialSymbolCodepoint.NotificationsActive, MainPageResources.Tab.WorkFollowing),
+        Page<WorkMyPixivPage>(MaterialSymbolCodepoint.Hub, MainPageResources.Tab.WorkMyPixiv),
+        Page<WorkNewPage>(MaterialSymbolCodepoint.Sync, MainPageResources.Tab.WorkNew),
+        Page<BrowsingHistoryPage>(MaterialSymbolCodepoint.History, MainPageResources.Tab.BrowsingHistory),
+        Page<WatchLaterPage>(MaterialSymbolCodepoint.Schedule, MainPageResources.Tab.WatchLater),
+        Page<DownloadPage>(MaterialSymbolCodepoint.Download, MainPageResources.Tab.Download),
+        Page<ExtensionsPage>(MaterialSymbolCodepoint.Extension, MainPageResources.Tab.Extensions, false),
+        Page<SettingsPage>(MaterialSymbolCodepoint.Settings, MainPageResources.Tab.Settings, false),
+        Page<AboutPage>(MaterialSymbolCodepoint.Info, MainPageResources.Tab.About, false, false),
+        Page<HelpPage>(MaterialSymbolCodepoint.Help, MainPageResources.Tab.Help, false, false),
+        Page<IllustrationViewerPage>(MaterialSymbolCodepoint.Image, MainPageResources.Tab.SingleImage, true, false),
+        Page<NovelViewerPage>(MaterialSymbolCodepoint.MenuBook, MainPageResources.Tab.SingleNovel, true, false),
+        Page<UserViewerPage>(MaterialSymbolCodepoint.Person, MainPageResources.Tab.SingleUser, true, false),
+        Page<SeriesViewerPage>(MaterialSymbolCodepoint.List, MainPageResources.Tab.SingleSeries, true, false),
+        Page<WorkInfoPage>(MaterialSymbolCodepoint.ContactPage, MainPageResources.Tab.WorkInfo, true, false),
+        Page<CommentsPage>(MaterialSymbolCodepoint.Forum, MainPageResources.Tab.Comments, true, false)
     ];
 
-    public static (Symbol Symbol, string Header) GetPageHeader(Type pageType) => PageTypeToHeaderMap[pageType];
+    public static (MaterialSymbolCodepoint Symbol, string Header) GetPageHeader(Type pageType) => PageTypeToHeaderMap[pageType];
 
     public static EventHandler<RoutedEventArgs>? LaunchUriTagInWebBrowser { get; }
         = (sender, e) =>
@@ -145,9 +145,9 @@ public static class AvaloniaHelper
                     TaskScheduler.FromCurrentSynchronizationContext());
         };
 
-    extension(Dictionary<Type, (Symbol Symbol, string Header)> dictionary)
+    extension(Dictionary<Type, (MaterialSymbolCodepoint Symbol, string Header)> dictionary)
     {
-        private void Add(KeyValuePair<Type, (Symbol Symbol, string Header)> item)
+        private void Add(KeyValuePair<Type, (MaterialSymbolCodepoint Symbol, string Header)> item)
         {
             dictionary[item.Key] = item.Value;
         }
@@ -162,8 +162,8 @@ public static class AvaloniaHelper
     /// <param name="needLogin">需要登录后才能打开的页面</param>
     /// <param name="inNavigation">需要参数而无法直接从导航栏打开的页</param>
     /// <returns></returns>
-    private static KeyValuePair<Type, (Symbol Symbol, string Header)> Page<TPage>(
-        Symbol icon,
+    private static KeyValuePair<Type, (MaterialSymbolCodepoint Symbol, string Header)> Page<TPage>(
+        MaterialSymbolCodepoint icon,
         string headerResource,
         bool needLogin = true,
         bool inNavigation = true)
@@ -176,7 +176,7 @@ public static class AvaloniaHelper
                 typeof(TPage).Name[..^4], // XXPage
                 typeof(TPage),
                 NavigationPageRegistry.CreateDestination<TPage>,
-                MaterialIconMap.FromLegacy(icon),
+                icon,
                 headerResource,
                 header,
                 needLogin);

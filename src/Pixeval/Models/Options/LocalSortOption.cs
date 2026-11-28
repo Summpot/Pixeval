@@ -1,7 +1,7 @@
 // Copyright (c) Pixeval.
 // Licensed under the GPL-3.0 License.
 
-using FluentIcons.Common;
+using MaterialSymbols;
 using Pixeval.Attributes;
 
 namespace Pixeval.Models.Options;
@@ -9,15 +9,15 @@ namespace Pixeval.Models.Options;
 [LocalizationMetadata]
 public enum LocalSortOption
 {
-    [LocalizedResource(Symbol.ArrowSort, EnumResources.LocalSortOption.DoNotSort)]
+    [LocalizedResource(MaterialSymbolCodepoint.Sort, EnumResources.LocalSortOption.DoNotSort)]
     DoNotSort,
 
-    [LocalizedResource(Symbol.ArrowTrendingSparkle, EnumResources.LocalSortOption.PopularityDescending)]
+    [LocalizedResource(MaterialSymbolCodepoint.TrendingUp, EnumResources.LocalSortOption.PopularityDescending)]
     PopularityDescending,
 
-    [LocalizedResource(Symbol.ArrowSortDownLines, EnumResources.LocalSortOption.PublishDateDescending)]
+    [LocalizedResource(MaterialSymbolCodepoint.ArrowDownward, EnumResources.LocalSortOption.PublishDateDescending)]
     PublishDateDescending,
 
-    [LocalizedResource(Symbol.ArrowSortUpLines, EnumResources.LocalSortOption.PublishDateAscending)]
+    [LocalizedResource(MaterialSymbolCodepoint.ArrowUpward, EnumResources.LocalSortOption.PublishDateAscending)]
     PublishDateAscending
 }

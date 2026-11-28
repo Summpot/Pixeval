@@ -12,6 +12,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
+using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using ComposeAnimation;
@@ -57,6 +58,11 @@ public class App : Application, IAsyncDisposable
         AppViewModel.MakoClient.RateLimitEncountered += MakoClient_OnRateLimitEncountered;
 
         AvaloniaXamlLoader.Load(this);
+        if (PlatformSettings is { } platform)
+        {
+            Resources["PixevalAccentSeed"] = platform.GetColorValues().AccentColor1;
+            platform.ColorValuesChanged += OnPlatformColorsChanged;
+        }
         ApplyAppFontFamily(AppViewModel.AppSettings.ApplicationSettings.AppFontFamily);
         ApplyAppTheme(AppViewModel.AppSettings.ApplicationSettings.Theme);
 
@@ -66,6 +72,13 @@ public class App : Application, IAsyncDisposable
     }
 
     public static AppViewModel AppViewModel { get; private set; } = null!;
+
+    private void OnPlatformColorsChanged(object? sender, PlatformColorValues colors) =>
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (!_disposed)
+                Resources["PixevalAccentSeed"] = colors.AccentColor1;
+        });
 
     internal static void ApplyAppTheme(ApplicationTheme theme) =>
         Current?.RequestedThemeVariant = theme switch
@@ -227,6 +240,8 @@ public class App : Application, IAsyncDisposable
         if (_disposed)
             return;
         _disposed = true;
+        if (PlatformSettings is { } platform)
+            platform.ColorValuesChanged -= OnPlatformColorsChanged;
         AppViewModel.MakoClient.RateLimitEncountered -= MakoClient_OnRateLimitEncountered;
         try
         {

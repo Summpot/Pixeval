@@ -5,7 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AutoSettingsPage;
-using AutoSettingsPage.Avalonia;
+using Pixeval.Models.Settings;
 using AutoSettingsPage.Models;
 using Pixeval.Controls;
 using Pixeval.Extensions.Common;

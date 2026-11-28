@@ -6,19 +6,14 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using AutoSettingsPage;
-using FluentIcons.Common;
 using MaterialSymbols;
 using Pixeval.Attributes;
 using Pixeval.Models.Settings;
-using Pixeval.Utilities;
 
 namespace Pixeval.Controls;
 
-public record SymbolComboBoxItem(object Value, string Description, Symbol Symbol) : IReadOnlyStringPair<object>
+public record SymbolComboBoxItem(object Value, string Description, MaterialSymbolCodepoint MaterialIcon) : IReadOnlyStringPair<object>
 {
-    /// <inheritdoc />
-    public MaterialSymbolCodepoint MaterialIcon => MaterialIconMap.FromLegacy(Symbol);
-
     public override string ToString() => Description;
 
     private static void RegisterValues<TEnum>()

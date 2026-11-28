@@ -19,7 +19,6 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using CommunityToolkit.Avalonia.Controls;
 using CommunityToolkit.Mvvm.Input;
 using ComposeAnimation;
 using Material3Expressive.Components;

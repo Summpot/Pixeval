@@ -2,7 +2,7 @@
     x:Class="Pixeval.Views.Settings.DomainFrontingSettingsExpander"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:avalonia="using:AutoSettingsPage.Avalonia"
+    xmlns:avalonia="using:Pixeval.Models.Settings"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="using:Pixeval.Views.Settings"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -16,9 +16,7 @@
     d:DesignWidth="800">
     <StackPanel Margin="0,0,0,12" Spacing="8">
         <ContentPresenter Content="{Binding Converter={x:Static avalonia:SettingsEntryHelper.DescriptionConverter}}" />
-        <ContentPresenter
-            Content="{Binding MainValue}"
-            ContentTemplate="{Binding MainValue, Converter={x:Static avalonia:SettingsEntryHelper.ValueTemplateConverter}}" />
+        <ContentControl x:Name="MainRow" HorizontalContentAlignment="Stretch" />
         <StackPanel x:Name="NetworkOptions" />
         <GroupBox
             Header="{Binding $parent[local:DomainFrontingSettingsExpander].FirstIPSetSettingsEntry.Header}"

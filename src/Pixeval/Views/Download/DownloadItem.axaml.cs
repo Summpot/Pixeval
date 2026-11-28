@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
-using FluentIcons.Common;
+using MaterialSymbols;
 using Material3Expressive.Foundation.Overlays;
 using Pixeval.I18N;
 using Pixeval.Utilities;
@@ -33,7 +33,7 @@ public partial class DownloadItem : UserControl
         if (ViewModel is not { } vm)
             return;
 
-        if (vm.ActionButtonSymbol is Symbol.Open)
+        if (vm.ActionButtonSymbol is MaterialSymbolCodepoint.OpenInNew)
             await OpenPathAsync(vm.DownloadTask.OpenLocalDestination);
         else
             vm.ExecutePrimaryAction();

@@ -2,7 +2,7 @@
 // Licensed under the GPL-3.0 License.
 
 using System;
-using AutoSettingsPage.Avalonia;
+using Pixeval.Models.Settings;
 using Avalonia.Controls;
 using Misaki;
 using Pixeval.Controls.Settings;

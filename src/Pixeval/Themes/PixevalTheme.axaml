@@ -7,7 +7,9 @@
     xmlns:smoothScroll="using:SmoothScroll.Avalonia.Controls"
     xmlns:utilities="using:Pixeval.Utilities">
 
-    <!--  Fluent supplies controls that Material has not implemented yet.  -->
+    <!-- ColorPicker and AvaloniaEdit use their upstream Fluent dictionaries. SelectableTextBlock,
+         HyperlinkButton, NavigationPage and native text editing menus also inherit base templates here.
+         MaterialTheme follows these dictionaries and owns the application controls. -->
     <FluentTheme />
     <StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml" />
     <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
@@ -47,7 +49,7 @@
             <FontFamily x:Key="PixevalMonospaceFontFamily">Cascadia Code,Cascadia Mono,SF Mono,Menlo,Monaco,Consolas,Liberation Mono,DejaVu Sans Mono,monospace</FontFamily>
             <ResourceDictionary.MergedDictionaries>
                 <m3:MaterialResource>
-                    <m3:ColorScheme Seed="{DynamicResource SystemAccentColor}" />
+                    <m3:ColorScheme Seed="{DynamicResource PixevalAccentSeed}" />
                 </m3:MaterialResource>
                 <MergeResourceInclude Source="/Themes/Controls.axaml" />
             </ResourceDictionary.MergedDictionaries>

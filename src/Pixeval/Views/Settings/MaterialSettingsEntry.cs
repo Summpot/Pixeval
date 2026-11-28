@@ -2,7 +2,7 @@
 // Licensed under the GPL-3.0 License.
 
 using System;
-using AutoSettingsPage.Avalonia;
+using Pixeval.Models.Settings;
 using AutoSettingsPage.Models;
 using Avalonia;
 using Avalonia.Automation;
@@ -41,7 +41,7 @@ internal static class MaterialSettingsEntry
             return CreateGroup(group);
 
         if (entry is not IReadOnlySingleValueSettingsEntry value)
-            return SettingsEntryHelper.GetControl(entry);
+            return CreateRow(entry);
 
         var label = CreateRow(value);
         var editor = CreateEditor(value);
@@ -71,7 +71,7 @@ internal static class MaterialSettingsEntry
 
         var mainValue = (group as IMultiValuesWithMainValueSettingsEntry)?.MainValue;
         if (mainValue is not null)
-            fields.Children.Add(CreateEditor(mainValue));
+            fields.Children.Add(Create(mainValue));
 
         var children = new StackPanel();
         foreach (var child in group.Entries)

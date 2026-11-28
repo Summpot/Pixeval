@@ -3,6 +3,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Pixeval.Controls"
+    xmlns:converters="using:Pixeval.Views.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="using:Pixeval"
     xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
@@ -38,6 +39,7 @@
             <m3:AssistChip
                 VerticalAlignment="Center"
                 Click="ActionButton_OnClicked"
+                LeadingIcon="{Binding ActionButtonSymbol, Converter={x:Static converters:PixevalConverters.MaterialIconConverter}}"
                 Content="{Binding ActionButtonContent}"
                 IsEnabled="{Binding IsItemEnabled}" />
             <m3:IconButton

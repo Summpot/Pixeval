@@ -5,7 +5,8 @@ using System.Collections.Generic;
 using System.Linq;
 using AutoSettingsPage;
 using AutoSettingsPage.Models;
-using FluentIcons.Common;
+using MaterialSymbols;
+using Pixeval.Utilities;
 using Microsoft.Extensions.DependencyInjection;
 using Pixeval.AppManagement.Settings;
 using Pixeval.Controls;
@@ -24,7 +25,7 @@ public class NovelDownloadFormatSettingsEntry(DownloadFormatsSettings settings)
         nameof(DownloadFormatsSettings.NovelDownloadFormat),
         I18NManager.GetResource(EnumResources.WorkTypeEnum.Novel),
         "",
-        Symbol.BookOpen,
+        FluentIcons.Common.Symbol.BookOpen,
         null,
         static settings => new NovelDownloadFormatToken(settings.NovelDownloadFormat),
         static (settings, value) => settings.NovelDownloadFormat = ((NovelDownloadFormatToken) value).Value),
@@ -39,7 +40,7 @@ public class NovelDownloadFormatSettingsEntry(DownloadFormatsSettings settings)
 
         var extensions = App.AppViewModel.AppServiceProvider.GetRequiredService<ExtensionService>()
             .ActiveNovelFormatProviders
-            .Select(t => new SymbolComboBoxItem(NovelDownloadFormatToken.Extension(t), t.FormatDescription, t is IEntryExtension entry ? entry.Icon : Symbol.Document));
+            .Select(t => new SymbolComboBoxItem(NovelDownloadFormatToken.Extension(t), t.FormatDescription, t is IEntryExtension entry ? MaterialIconMap.FromLegacy(entry.Icon) : MaterialSymbolCodepoint.Description));
 
         return [.. builtIns.Concat(extensions)];
     }

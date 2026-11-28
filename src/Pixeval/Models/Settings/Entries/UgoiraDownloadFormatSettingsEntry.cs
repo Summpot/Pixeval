@@ -5,7 +5,8 @@ using System.Collections.Generic;
 using System.Linq;
 using AutoSettingsPage;
 using AutoSettingsPage.Models;
-using FluentIcons.Common;
+using MaterialSymbols;
+using Pixeval.Utilities;
 using Microsoft.Extensions.DependencyInjection;
 using Pixeval.AppManagement.Settings;
 using Pixeval.Controls;
@@ -24,7 +25,7 @@ public class UgoiraDownloadFormatSettingsEntry(DownloadFormatsSettings settings)
         nameof(DownloadFormatsSettings.UgoiraDownloadFormat),
         I18NManager.GetResource(EnumResources.WorkTypeEnum.Ugoira),
         "",
-        Symbol.Gif,
+        FluentIcons.Common.Symbol.Gif,
         null,
         static settings => new UgoiraDownloadFormatToken(settings.UgoiraDownloadFormat),
         static (settings, value) => settings.UgoiraDownloadFormat = ((UgoiraDownloadFormatToken) value).Value),
@@ -36,11 +37,11 @@ public class UgoiraDownloadFormatSettingsEntry(DownloadFormatsSettings settings)
     {
         var builtIns = SymbolComboBoxItem.GetValues<UgoiraDownloadFormat>()
             .Where(static t => (UgoiraDownloadFormat) t.Value is UgoiraDownloadFormat.Original)
-            .Select(t => new SymbolComboBoxItem(UgoiraDownloadFormatToken.BuiltIn((UgoiraDownloadFormat) t.Value), t.Description, t.Symbol));
+            .Select(t => new SymbolComboBoxItem(UgoiraDownloadFormatToken.BuiltIn((UgoiraDownloadFormat) t.Value), t.Description, t.MaterialIcon));
 
         var extensions = App.AppViewModel.AppServiceProvider.GetRequiredService<ExtensionService>()
             .ActiveAnimatedImageFormatProviders
-            .Select(t => new SymbolComboBoxItem(UgoiraDownloadFormatToken.Extension(t), t.FormatDescription, t is IEntryExtension entry ? entry.Icon : Symbol.Gif));
+            .Select(t => new SymbolComboBoxItem(UgoiraDownloadFormatToken.Extension(t), t.FormatDescription, t is IEntryExtension entry ? MaterialIconMap.FromLegacy(entry.Icon) : MaterialSymbolCodepoint.Gif));
 
         return [.. builtIns.Concat(extensions)];
     }
