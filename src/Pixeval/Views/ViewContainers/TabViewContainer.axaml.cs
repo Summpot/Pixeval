@@ -10,7 +10,9 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -47,20 +49,29 @@ public partial class TabViewContainer : ViewContainerBase
         private set => SetAndRaise(SelectedPageProperty, ref field, value);
     }
 
+    static TabViewContainer()
+    {
+        NavigationPage.CanGoBackProperty.Changed.AddClassHandler<NavigationPage>((frame, _) =>
+            frame.FindAncestorOfType<TabViewContainer>()?.RefreshBackButton());
+        IsVisibleProperty.Changed.AddClassHandler<NavigationPage>((frame, _) =>
+            frame.FindAncestorOfType<TabViewContainer>()?.RefreshBackButton());
+    }
+
     public TabViewContainer()
     {
         InitializeComponent();
-        SizeChanged += (_, args) => UpdateLayoutMode(args.NewSize.Width);
-        UpdateLayoutMode(Bounds.Width);
+        SizeChanged += (_, args) => UpdateLayoutMode(args.NewSize);
+        UpdateLayoutMode(Bounds.Size);
         AddHandler(ViewModelDisposal.ViewModelDisposalEvent, OnViewModelDisposal, handledEventsToo: true);
         AddHandler(ViewModelDisposal.RequestDisposeEvent, OnRequestDispose, handledEventsToo: true);
     }
 
-    private void UpdateLayoutMode(double width)
+    private void UpdateLayoutMode(Size size)
     {
-        RailScroller.IsVisible = width >= RailBreakpoint;
-        MenuButton.IsVisible = Drawer.GesturesEnabled = !RailScroller.IsVisible;
-        if (RailScroller.IsVisible && Drawer.State.TargetValue is DrawerValue.Open)
+        FooterScroller.MaxHeight = size.Height / 2;
+        RailPane.IsVisible = size.Width >= RailBreakpoint;
+        BottomNavigation.IsVisible = Drawer.GesturesEnabled = !RailPane.IsVisible;
+        if (RailPane.IsVisible && Drawer.State.TargetValue is DrawerValue.Open)
             _ = CloseDrawerAsync();
     }
 
@@ -73,6 +84,7 @@ public partial class TabViewContainer : ViewContainerBase
         _host.BackRequested += OnBackRequested;
         if (_host is Window window)
         {
+            CaptionButtons.IsVisible = window.WindowDecorations == WindowDecorations.BorderOnly;
             window.Closed -= OnWindowClosed;
             window.Closed += OnWindowClosed;
         }
@@ -139,7 +151,21 @@ public partial class TabViewContainer : ViewContainerBase
         if (!_recentPages.Contains(page))
         {
             var tab = new Tab { Tag = page, ContentLayout = TabContentLayout.Leading };
-            tab[!ContentControl.ContentProperty] = page.GetObservable(Page.HeaderProperty).ToBinding();
+            var title = new TextBlock { MaxWidth = 180, TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis,
+                VerticalAlignment = VerticalAlignment.Center };
+            title[!TextBlock.TextProperty] = page.GetObservable(Page.HeaderProperty).ToBinding();
+            var close = new IconButton { Symbol = MaterialSymbols.MaterialSymbolCodepoint.Close, Width = 32, Height = 32 };
+            AutomationProperties.SetName(close, I18NManager.GetResource(MainPageResources.CloseTab));
+            close.Click += (_, args) => { args.Handled = true; CloseTab(page); };
+            tab.Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { title, close } };
+            tab.AddHandler(PointerPressedEvent, (_, args) =>
+            {
+                if (args.GetCurrentPoint(tab).Properties.PointerUpdateKind == PointerUpdateKind.MiddleButtonPressed)
+                {
+                    args.Handled = true;
+                    CloseTab(page);
+                }
+            }, RoutingStrategies.Tunnel);
             tab[!Tab.IconProperty] = page.GetObservable(Page.IconProperty).ToBinding();
             tab.Click += (_, _) => SelectPage(page);
             tab.ContextRequested += (_, args) =>
@@ -196,7 +222,8 @@ public partial class TabViewContainer : ViewContainerBase
                 index = i;
         }
         Tabs.SelectedIndex = index;
-        Tabs.IsVisible = CloseTabButton.IsVisible = Tabs.Items.Count > 1;
+        Tabs.IsVisible = Tabs.Items.Count > 0;
+        Dispatcher.UIThread.Post(RefreshBackButton, DispatcherPriority.Loaded);
         UpdateNavigationState();
     }
 
@@ -204,7 +231,7 @@ public partial class TabViewContainer : ViewContainerBase
     {
         var pages = Tabs.Items.OfType<Tab>().Select(tab => (Page) tab.Tag!).ToArray();
         var menu = new ContextMenu();
-        AddMenuAction(MainPageResources.CloseTab, pages.Length > 1, () => RemovePage(page, dispose: true));
+        AddMenuAction(MainPageResources.CloseTab, true, () => CloseTab(page));
         foreach (var (scope, key) in new[]
         {
             (TabCloseScope.Others, MainPageResources.TabContextMenu.CloseOtherTabs),
@@ -245,27 +272,52 @@ public partial class TabViewContainer : ViewContainerBase
         var navigation = NavigationYamlParser.ParseOrDefault(App.AppViewModel.NavigationMenuYamlText);
         _newTabPage = navigation.NewTabPage;
         Rail.Items.Clear();
+        FooterRail.Items.Clear();
+        BottomNavigation.Items.Clear();
         DrawerItems.Children.Clear();
         _destinations.Clear();
-        foreach (var item in navigation.HeaderItems.Concat(navigation.FooterItems))
+        foreach (var item in navigation.HeaderItems)
         {
-            var button = new NavigationRailItem { Icon = Icon(item), Label = item.Header, Width = 88 };
-            AutomationProperties.SetName(button, item.Header);
-            ToolTip.SetTip(button, item.Header);
-            if (item is NavigationPageItem page)
-                button.Click += (_, _) => OpenDestination(page);
-            else
-            {
-                var flyout = new MenuFlyout();
-                foreach (var child in item.Children)
-                    flyout.Items.Add(CreateMenuItem(child));
-                button.Flyout = flyout;
-            }
-            Rail.Items.Add(button);
-            _destinations.Add((button, item));
+            AddRailItem(Rail, item);
             AddDrawerItem(item, 0);
         }
+        if (navigation.FooterItems.Count > 0)
+            DrawerItems.Children.Add(new Separator());
+        foreach (var item in navigation.FooterItems)
+        {
+            AddRailItem(FooterRail, item);
+            AddDrawerItem(item, 0);
+        }
+        foreach (var item in navigation.HeaderItems.Take(4))
+        {
+            var button = new NavigationBarItem { Icon = Icon(item), Label = item.Header };
+            ConfigureDestination(button, item);
+            BottomNavigation.Items.Add(button);
+        }
         UpdateNavigationState();
+    }
+
+    private void AddRailItem(WideNavigationRail rail, NavigationMenuItem item)
+    {
+        var button = new WideNavigationRailItem { Icon = Icon(item), Label = item.Header };
+        ConfigureDestination(button, item);
+        rail.Items.Add(button);
+    }
+
+    private void ConfigureDestination(Button button, NavigationMenuItem item)
+    {
+        AutomationProperties.SetName(button, item.Header);
+        ToolTip.SetTip(button, item.Header);
+        if (item is NavigationPageItem page)
+            button.Click += (_, _) => OpenDestination(page);
+        else
+        {
+            var flyout = new MenuFlyout();
+            foreach (var child in item.Children)
+                flyout.Items.Add(CreateMenuItem(child));
+            button.Flyout = flyout;
+        }
+        _destinations.Add((button, item));
     }
 
     private MenuItem CreateMenuItem(NavigationMenuItem item)
@@ -294,7 +346,8 @@ public partial class TabViewContainer : ViewContainerBase
             return;
         }
 
-        DrawerItems.Children.Add(new TextBlock { Text = item.Header, Margin = new Thickness(16 + depth * 12, 16, 16, 4) });
+        DrawerItems.Children.Add(new Separator());
+        DrawerItems.Children.Add(new TextBlock { Classes = { "drawerGroup" }, Text = item.Header, Margin = new Thickness(16 + depth * 12, 16, 16, 4) });
         foreach (var child in item.Children)
             AddDrawerItem(child, depth + 1);
     }
@@ -318,8 +371,10 @@ public partial class TabViewContainer : ViewContainerBase
         foreach (var (control, item) in _destinations)
         {
             control.IsEnabled = !item.NeedLogin || loggedIn;
-            if (control is NavigationRailItem rail)
+            if (control is WideNavigationRailItem rail)
                 rail.IsSelected = ContainsPage(item);
+            else if (control is NavigationBarItem bar)
+                bar.IsSelected = ContainsPage(item);
             else if (control is NavigationDrawerItem drawer)
                 drawer.IsSelected = ContainsPage(item);
         }
@@ -341,7 +396,13 @@ public partial class TabViewContainer : ViewContainerBase
 
     private async void OpenDrawer(object? sender, RoutedEventArgs e)
     {
-        try { await Drawer.State.OpenAsync(); }
+        try
+        {
+            if (RailPane.IsVisible)
+                await Rail.State.ToggleAsync();
+            else
+                await Drawer.State.OpenAsync();
+        }
         catch (OperationCanceledException) { }
     }
 
@@ -357,11 +418,31 @@ public partial class TabViewContainer : ViewContainerBase
             NavigateTo(target.CreatePage());
     }
 
-    private void CloseCurrentTab(object? sender, RoutedEventArgs e)
+    private void RefreshBackButton() =>
+        BackButton.IsVisible = SelectedPage is { } page && page.GetVisualDescendants().Prepend(page)
+            .OfType<NavigationPage>().Any(frame => frame.IsEffectivelyVisible && frame.CanGoBack);
+
+    private void CloseTab(Page page)
     {
-        if (SelectedPage is { } page && _recentPages.Count > 1)
+        if (_recentPages.Count == 1 && _host is Window window)
+            window.Close();
+        else
             RemovePage(page, dispose: true);
     }
+
+    private void MinimizeWindow(object? sender, RoutedEventArgs e)
+    {
+        if (_host is Window window)
+            window.WindowState = WindowState.Minimized;
+    }
+
+    private void ToggleMaximizeWindow(object? sender, RoutedEventArgs e)
+    {
+        if (_host is Window window)
+            window.WindowState = window.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+    }
+
+    private void CloseWindow(object? sender, RoutedEventArgs e) => (_host as Window)?.Close();
 
     private void OpenMyPage_OnClick(object? sender, RoutedEventArgs e) => this.CreateUserPage(PixevalSettings.MyId);
 

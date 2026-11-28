@@ -33,41 +33,6 @@
             </SplitView.Pane>
 
             <DockPanel>
-                <m3:TopAppBar DockPanel.Dock="Top" Title="{Binding CurrentNovel.Entry.Title, FallbackValue={x:Null}}">
-                    <m3:TopAppBar.NavigationIcon>
-                        <m3:IconToggleButton
-                            AutomationProperties.Name="{I18N {x:Static pixeval:EntryViewerPageResources.InfoAndComments}}"
-                            Click="ToggleInformation"
-                            IsChecked="{Binding #InfoSplitView.IsPaneOpen}"
-                            Symbol="Info"
-                            ToolTip.Tip="{I18N {x:Static pixeval:EntryViewerPageResources.InfoAndComments}}" />
-                    </m3:TopAppBar.NavigationIcon>
-                    <m3:IconToggleButton
-                        AutomationProperties.Name="{I18N {x:Static pixeval:EntryItemResources.AddToBookmark}}"
-                        Command="{Binding CurrentNovel.BookmarkCommand, FallbackValue={x:Null}}"
-                        CommandParameter="{Binding $self}"
-                        ContextRequested="AddToBookmarkButton_OnClick"
-                        IsChecked="{Binding CurrentNovel.IsBookmarkedDisplay, Converter={x:Static converters:PixevalConverters.IsBookmarked}, FallbackValue=False}"
-                        IsVisible="{Binding CurrentNovel.IsBookmarkSupported, FallbackValue=False}"
-                        Symbol="Favorite"
-                        ToolTip.Tip="{I18N {x:Static pixeval:EntryItemResources.AddToBookmark}}" />
-                    <m3:IconButton
-                        AutomationProperties.Name="{I18N {x:Static pixeval:MainPageResources+Tab.Settings}}"
-                        Click="OpenTypography"
-                        Symbol="TextFields"
-                        ToolTip.Tip="{I18N {x:Static pixeval:MainPageResources+Tab.Settings}}" />
-                    <m3:IconButton
-                        AutomationProperties.Name="{I18N {x:Static pixeval:NovelViewerPageResources.TranslateFullText}}"
-                        Click="OpenTranslation"
-                        IsVisible="{Binding IsTranslationAvailable}"
-                        Symbol="Translate"
-                        ToolTip.Tip="{I18N {x:Static pixeval:NovelViewerPageResources.TranslateFullText}}" />
-                    <m3:IconButton
-                        AutomationProperties.Name="{I18N {x:Static pixeval:EntryItemResources.Save}}"
-                        Click="OpenExport"
-                        Symbol="FileExport"
-                        ToolTip.Tip="{I18N {x:Static pixeval:EntryItemResources.Save}}" />
-                </m3:TopAppBar>
 
                 <m3:MaterialSurface
                     m3:MaterialText.Style="{m3:Typography BodyLarge}"
@@ -138,7 +103,38 @@
         </ListBox>
 
         <m3:HorizontalFloatingToolbar Grid.Row="2" Margin="8" HorizontalAlignment="Center">
-            <StackPanel Orientation="Horizontal" Spacing="4">
+            <WrapPanel Orientation="Horizontal" ItemSpacing="4">
+                        <m3:IconToggleButton
+                            AutomationProperties.Name="{I18N {x:Static pixeval:EntryViewerPageResources.InfoAndComments}}"
+                            Click="ToggleInformation"
+                            IsChecked="{Binding #InfoSplitView.IsPaneOpen}"
+                            Symbol="Info"
+                            ToolTip.Tip="{I18N {x:Static pixeval:EntryViewerPageResources.InfoAndComments}}" />
+                    <m3:IconToggleButton
+                        AutomationProperties.Name="{I18N {x:Static pixeval:EntryItemResources.AddToBookmark}}"
+                        Command="{Binding CurrentNovel.BookmarkCommand, FallbackValue={x:Null}}"
+                        CommandParameter="{Binding $self}"
+                        ContextRequested="AddToBookmarkButton_OnClick"
+                        IsChecked="{Binding CurrentNovel.IsBookmarkedDisplay, Converter={x:Static converters:PixevalConverters.IsBookmarked}, FallbackValue=False}"
+                        IsVisible="{Binding CurrentNovel.IsBookmarkSupported, FallbackValue=False}"
+                        Symbol="Favorite"
+                        ToolTip.Tip="{I18N {x:Static pixeval:EntryItemResources.AddToBookmark}}" />
+                    <m3:IconButton
+                        AutomationProperties.Name="{I18N {x:Static pixeval:MainPageResources+Tab.Settings}}"
+                        Click="OpenTypography"
+                        Symbol="TextFields"
+                        ToolTip.Tip="{I18N {x:Static pixeval:MainPageResources+Tab.Settings}}" />
+                    <m3:IconButton
+                        AutomationProperties.Name="{I18N {x:Static pixeval:NovelViewerPageResources.TranslateFullText}}"
+                        Click="OpenTranslation"
+                        IsVisible="{Binding IsTranslationAvailable}"
+                        Symbol="Translate"
+                        ToolTip.Tip="{I18N {x:Static pixeval:NovelViewerPageResources.TranslateFullText}}" />
+                    <m3:IconButton
+                        AutomationProperties.Name="{I18N {x:Static pixeval:EntryItemResources.Save}}"
+                        Click="OpenExport"
+                        Symbol="FileExport"
+                        ToolTip.Tip="{I18N {x:Static pixeval:EntryItemResources.Save}}" />
                 <m3:IconButton
                     AutomationProperties.Name="{Binding PrevButtonText}"
                     Command="{Binding PrevCommand}"
@@ -163,7 +159,7 @@
                     IsVisible="{Binding Novels, Converter={x:Static ObjectConverters.IsNotNull}}"
                     Symbol="CollectionsBookmark"
                     ToolTip.Tip="{I18N {x:Static pixeval:MiscResources.OpenBottomList}}" />
-            </StackPanel>
+            </WrapPanel>
         </m3:HorizontalFloatingToolbar>
     </Grid>
 </views:IconContentPage>

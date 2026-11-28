@@ -22,17 +22,25 @@ public partial class SettingsPage : NavigationPage
         _ = PushAsync(new SettingsMainView());
     }
 
-    /// <inheritdoc />
+    private ViewContainers.ViewContainerBase? _container;
+
+    protected override void OnLoaded(RoutedEventArgs e)
+    {
+        base.OnLoaded(e);
+        _container = TopLevel.GetTopLevel(this)?.ViewContainer;
+    }
+
     protected override void OnUnloaded(RoutedEventArgs e)
     {
         base.OnUnloaded(e);
-        ValueSaving(Parent);
+        ValueSaving();
+        _container = null;
     }
 
     /// <summary>
     /// 保存设置
     /// </summary>
-    private void ValueSaving(object? parent)
+    private void ValueSaving()
     {
         if (DataContext is not SettingsPageViewModel vm)
             return;
@@ -42,8 +50,7 @@ public partial class SettingsPage : NavigationPage
                 settingsEntry.ValueSaving(extensionGroup.Model.Values);
 
         AppInfo.SaveSettings();
-        // Parent is TabsView
-        TopLevel.GetTopLevel(parent as Control)?.ViewContainer?.ShowSuccess(I18NManager.GetResource(SettingsMainViewResources.SettingsSaved));
+        _container?.ShowSuccess(I18NManager.GetResource(SettingsMainViewResources.SettingsSaved));
     }
 
     public static string ReleaseTitle => GetReleaseTitle(AppInfo.AppVersion.CurrentVersion);

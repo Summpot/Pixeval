@@ -1305,6 +1305,10 @@ namespace Pixeval
     public static class MainPageResources
     {
         public const string AccountMenu = "MainPage.AccountMenu";
+        public const string Back = "MainPage.Back";
+        public const string CloseWindow = "MainPage.CloseWindow";
+        public const string MaximizeWindow = "MainPage.MaximizeWindow";
+        public const string MinimizeWindow = "MainPage.MinimizeWindow";
         public const string CloseTab = "MainPage.CloseTab";
         public const string MoveTabToWindow = "MainPage.MoveTabToWindow";
         public const string NewTab = "MainPage.NewTab";
