@@ -20,145 +20,115 @@
     xmlns:appCommon="using:Pixeval.Common"
     xmlns:core="using:Pixeval.Services.Core"
     xmlns:loc="using:Pixeval.Localization">
-    <ScrollViewer>
-        <StackPanel Margin="16" Spacing="12">
-            <ItemsControl ItemsSource="{Binding Groups}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <StackPanel Spacing="2" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.DataTemplates>
-                    <DataTemplate x:DataType="{x:Type background:ExtensionSettingsGroup}">
-                        <m3:ListItem
-                            Command="{Binding #Root.OpenGroupCommand}" CommandParameter="{Binding}"
-                            Content="{Binding Header}"
-                            InteractionMode="Click"
-                            LeadingContent="{Binding Icon}"
-                            SupportingContent="{Binding Description}"
-                            TrailingContent="{m3:Symbol ChevronRight}" />
-                    </DataTemplate>
-                    <DataTemplate x:DataType="{x:Type models:ISettingsGroup}">
-                        <m3:ListItem
-                            Command="{Binding #Root.OpenGroupCommand}" CommandParameter="{Binding}"
-                            Content="{Binding Header}"
-                            InteractionMode="Click"
-                            LeadingContent="{Binding Icon, Converter={x:Static converters2:PixevalConverters.LegacySymbolConverter}}"
-                            SupportingContent="{Binding Description}"
-                            TrailingContent="{m3:Symbol ChevronRight}" />
-                    </DataTemplate>
-                </ItemsControl.DataTemplates>
-            </ItemsControl>
-            <m3:OutlinedCard HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                <StackPanel>
-                    <m3:ListItem
-                        x:Name="NavigationSettingsCard"
-                        Command="{Binding #Root.OpenNavigationSettingsCommand}"
-                        Content="{CompiledBinding [MainPage-Tab-NavigationSettings], Source={x:Static loc:LocalizationManager.Instance}}"
-                        InteractionMode="Click"
-                        LeadingContent="{m3:Symbol Explore}"
-                        TrailingContent="{m3:Symbol ChevronRight}" />
-                    <m3:ListItem
-                        x:Name="HelpPageCard"
-                        Command="{Binding #Root.OpenHelpCommand}"
-                        Content="{CompiledBinding [MainPage-Tab-Help], Source={x:Static loc:LocalizationManager.Instance}}"
-                        InteractionMode="Click"
-                        LeadingContent="{m3:Symbol Help}"
-                        TrailingContent="{m3:Symbol ChevronRight}" />
-                    <m3:ListItem
-                        x:Name="AboutPageCard"
-                        Command="{Binding #Root.OpenAboutCommand}"
-                        Content="{CompiledBinding [MainPage-Tab-About], Source={x:Static loc:LocalizationManager.Instance}}"
-                        InteractionMode="Click"
-                        LeadingContent="{m3:Symbol Info}"
-                        TrailingContent="{m3:Symbol ChevronRight}" />
-                </StackPanel>
-            </m3:OutlinedCard>
-            <m3:OutlinedCard HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                <StackPanel>
-                    <WrapPanel Margin="12,4" ItemSpacing="8">
-                        <HyperlinkButton
-                            x:Name="ReleaseNotesHyperlink"
-                            Command="{Binding ShowReleaseNotesCommand}"
-                            Content="{Binding CurrentVersion, Mode=OneTime}" />
-                        <m3:AssistChip
-                            x:Name="CheckForUpdateButton"
-                            Command="{Binding CheckForUpdateCommand}"
-                            Content="{CompiledBinding [SettingsMainView-CheckForUpdatesButton-Content], Source={x:Static loc:LocalizationManager.Instance}}"
-                            LeadingIcon="{m3:Symbol Sync}" />
-                    </WrapPanel>
-                    <TextBlock Margin="16,0,16,4" m3:MaterialText.Style="{m3:Typography BodySmall}" TextWrapping="Wrap">
-                        <Run Text="{CompiledBinding [SettingsMainView-LastCheckedPrefix], Source={x:Static loc:LocalizationManager.Instance}}" />
-                        <Run Text="{Binding LastCheckedUpdate}" />
-                    </TextBlock>
-                    <pixevalControls:StatusCard
-                        x:Name="UpdateStatusInfoBar"
-                        Margin="12,4"
-                        Severity="{Binding UpdateStatusMode}"
-                        Text="{Binding UpdateStatusText}" />
-                    <m3:ListItem
-                        Click="{x:Static appCommon:AvaloniaHelper.LaunchUriTagInWebBrowser}"
-                        Content="{CompiledBinding [SettingsMainView-OpenTempEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}"
-                        InteractionMode="Click"
-                        LeadingContent="{m3:Symbol Folder}"
-                        SupportingContent="{CompiledBinding [SettingsMainView-OpenTempEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
-                        Tag="{x:Static core:AppInfo.TempFolder}"
-                        TrailingContent="{m3:Symbol OpenInNew}" />
-                    <m3:ListItem
-                        Click="{x:Static appCommon:AvaloniaHelper.LaunchUriTagInWebBrowser}"
-                        Content="{CompiledBinding [SettingsMainView-MsStoreCheckForUpdatesEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}"
-                        InteractionMode="Click"
-                        LeadingContent="{m3:Symbol Store}"
-                        SupportingContent="ms-windows-store://pdp/?ProductId=9P1RZL9Z8454"
-                        Tag="ms-windows-store://pdp/?ProductId=9P1RZL9Z8454"
-                        TrailingContent="{m3:Symbol ChevronRight}" />
-                    <m3:ListItem
-                        Click="{x:Static appCommon:AvaloniaHelper.LaunchUriTagInWebBrowser}"
-                        Content="{CompiledBinding [SettingsMainView-GitHubCheckForUpdatesEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}"
-                        InteractionMode="Click"
-                        LeadingContent="{m3:Symbol Code}"
-                        SupportingContent="https://github.com/Pixeval/Pixeval/releases"
-                        Tag="https://github.com/Pixeval/Pixeval/releases"
-                        TrailingContent="{m3:Symbol ChevronRight}" />
-                </StackPanel>
-            </m3:OutlinedCard>
-            <m3:OutlinedCard HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                <StackPanel>
-                    <Expander>
-                        <Expander.Header>
-                            <StackPanel Spacing="2">
-                                <TextBlock Text="{CompiledBinding [SettingsMainView-BugReportEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}" TextWrapping="Wrap" />
-                                <TextBlock m3:MaterialText.Style="{m3:Typography BodySmall}" Text="{CompiledBinding [SettingsMainView-BugReportEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}" TextWrapping="Wrap" />
-                            </StackPanel>
-                        </Expander.Header>
+    <ContentPage.Styles>
+        <Style Selector="m3|Card.settingsGroup">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="ContainerColor" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerLow}}" />
+        </Style>
+        <Style Selector="m3|Card.settingsGroup m3|ListItem">
+            <Setter Property="ContainerColor" Value="Transparent" />
+        </Style>
+        <Style Selector="TextBlock.sectionHeading">
+            <Setter Property="Margin" Value="4,0" />
+            <Setter Property="m3:MaterialText.Style" Value="{m3:Typography TitleMedium}" />
+            <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}" />
+        </Style>
+        <Style Selector="StackPanel.settingsColumn">
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+            <Setter Property="Spacing" Value="12" />
+        </Style>
+        <Style Selector="StackPanel#Maintenance">
+            <Setter Property="Grid.Row" Value="1" />
+        </Style>
+        <ContainerQuery Name="SettingsViewport" Query="min-width:960">
+            <Style Selector="StackPanel.settingsColumn">
+                <Setter Property="Grid.ColumnSpan" Value="1" />
+            </Style>
+            <Style Selector="StackPanel#Maintenance">
+                <Setter Property="Grid.Row" Value="0" />
+                <Setter Property="Grid.Column" Value="1" />
+            </Style>
+        </ContainerQuery>
+    </ContentPage.Styles>
+    <ScrollViewer x:Name="SettingsScroll" HorizontalContentAlignment="Stretch" HorizontalScrollBarVisibility="Disabled">
+        <Panel Width="{Binding #SettingsScroll.Viewport.Width}" Container.Name="SettingsViewport" Container.Sizing="Width">
+            <Grid MaxWidth="1680" Margin="16" ColumnDefinitions="*,*" ColumnSpacing="24" RowDefinitions="Auto,Auto" RowSpacing="20">
+                <StackPanel Classes="settingsColumn">
+                    <TextBlock Classes="sectionHeading" Text="{CompiledBinding [SettingsMainView-PreferencesHeading], Source={x:Static loc:LocalizationManager.Instance}}" />
+                    <m3:Card Classes="settingsGroup">
+                        <ItemsControl ItemsSource="{Binding Groups}">
+                            <ItemsControl.DataTemplates>
+                                <DataTemplate DataType="{x:Type background:ExtensionSettingsGroup}">
+                                    <m3:ListItem
+                                        Command="{Binding #Root.OpenGroupCommand}" CommandParameter="{Binding}"
+                                        Content="{Binding Header}"
+                                        InteractionMode="Click"
+                                        LeadingContent="{Binding Icon}"
+                                        SupportingContent="{Binding Description, Converter={x:Static converters2:PixevalConverters.OptionalText}}"
+                                        TrailingContent="{m3:Symbol ChevronRight}" />
+                                </DataTemplate>
+                                <DataTemplate DataType="{x:Type models:ISettingsGroup}">
+                                    <m3:ListItem
+                                        Command="{Binding #Root.OpenGroupCommand}" CommandParameter="{Binding}"
+                                        Content="{Binding Header}"
+                                        InteractionMode="Click"
+                                        LeadingContent="{Binding Icon, Converter={x:Static converters2:PixevalConverters.LegacySymbolConverter}}"
+                                        SupportingContent="{Binding Description, Converter={x:Static converters2:PixevalConverters.OptionalText}}"
+                                        TrailingContent="{m3:Symbol ChevronRight}" />
+                                </DataTemplate>
+                            </ItemsControl.DataTemplates>
+                        </ItemsControl>
+                    </m3:Card>
+                    <m3:Card Classes="settingsGroup">
                         <StackPanel>
-                            <TextBlock Margin="16,4" m3:MaterialText.Style="{m3:Typography TitleSmall}" Text="{CompiledBinding [SettingsMainView-BugReportChannelsEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}" TextWrapping="Wrap" />
-                            <TextBlock Margin="16,0" Text="{CompiledBinding [SettingsMainView-BugReportChannelsEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}" TextWrapping="Wrap" />
-                            <WrapPanel Margin="12,4" ItemSpacing="6">
-                                <m3:AssistChip
-                                    Click="{x:Static appCommon:AvaloniaHelper.LaunchUriTagInWebBrowser}"
-                                    Content="{CompiledBinding [SettingsMainView-GitHubBugReportEntry-ToolTip], Source={x:Static loc:LocalizationManager.Instance}}"
-                                    LeadingIcon="{m3:Symbol Code}"
-                                    Tag="https://github.com/Pixeval/Pixeval/issues/new/choose" />
-                                <m3:AssistChip
-                                    Click="{x:Static appCommon:AvaloniaHelper.LaunchUriTagInWebBrowser}"
-                                    Content="{CompiledBinding [SettingsMainView-EMailBugReportEntry-ToolTip], Source={x:Static loc:LocalizationManager.Instance}}"
-                                    LeadingIcon="{m3:Symbol Mail}"
-                                    Tag="mailto:poker_sang@outlook.com" />
-                                <m3:AssistChip
-                                    Click="{x:Static appCommon:AvaloniaHelper.LaunchUriTagInWebBrowser}"
-                                    Content="{CompiledBinding [SettingsMainView-QQBugReportEntry-ToolTip], Source={x:Static loc:LocalizationManager.Instance}}"
-                                    LeadingIcon="{m3:Symbol Chat}"
-                                    Tag="https://jq.qq.com/?_wv=1027&amp;k=trDeCrog" />
-                            </WrapPanel>
                             <m3:ListItem
-                                Click="{x:Static appCommon:AvaloniaHelper.LaunchUriTagInWebBrowser}"
-                                Content="{CompiledBinding [SettingsMainView-OpenLogEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}"
+                                x:Name="NavigationSettingsCard"
+                                Command="{Binding #Root.OpenNavigationSettingsCommand}"
+                                Content="{CompiledBinding [MainPage-Tab-NavigationSettings], Source={x:Static loc:LocalizationManager.Instance}}"
                                 InteractionMode="Click"
-                                LeadingContent="{m3:Symbol FolderOpen}"
-                                SupportingContent="{CompiledBinding [SettingsMainView-OpenLogEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
-                                Tag="{x:Static core:AppInfo.LogsFolder}"
-                                TrailingContent="{m3:Symbol OpenInNew}" />
+                                LeadingContent="{m3:Symbol Explore}"
+                                TrailingContent="{m3:Symbol ChevronRight}" />
+                            <m3:ListItem
+                                x:Name="HelpPageCard"
+                                Command="{Binding #Root.OpenHelpCommand}"
+                                Content="{CompiledBinding [MainPage-Tab-Help], Source={x:Static loc:LocalizationManager.Instance}}"
+                                InteractionMode="Click"
+                                LeadingContent="{m3:Symbol Help}"
+                                TrailingContent="{m3:Symbol ChevronRight}" />
+                            <m3:ListItem
+                                x:Name="AboutPageCard"
+                                Command="{Binding #Root.OpenAboutCommand}"
+                                Content="{CompiledBinding [MainPage-Tab-About], Source={x:Static loc:LocalizationManager.Instance}}"
+                                InteractionMode="Click"
+                                LeadingContent="{m3:Symbol Info}"
+                                TrailingContent="{m3:Symbol ChevronRight}" />
+                        </StackPanel>
+                    </m3:Card>
+                </StackPanel>
+                <StackPanel x:Name="Maintenance" Classes="settingsColumn">
+                    <TextBlock Classes="sectionHeading" Text="{CompiledBinding [SettingsMainView-MaintenanceHeading], Source={x:Static loc:LocalizationManager.Instance}}" />
+                    <m3:Card Classes="settingsGroup">
+                        <StackPanel>
+                            <WrapPanel Margin="16,12,16,4" ItemSpacing="8">
+                                <HyperlinkButton
+                                    x:Name="ReleaseNotesHyperlink"
+                                    Command="{Binding ShowReleaseNotesCommand}"
+                                    Content="{Binding CurrentVersion, Mode=OneTime}" />
+                                <m3:AssistChip
+                                    x:Name="CheckForUpdateButton"
+                                    Command="{Binding CheckForUpdateCommand}"
+                                    Content="{CompiledBinding [SettingsMainView-CheckForUpdatesButton-Content], Source={x:Static loc:LocalizationManager.Instance}}"
+                                    LeadingIcon="{m3:Symbol Sync}" />
+                            </WrapPanel>
+                            <TextBlock Margin="16,0,16,4" m3:MaterialText.Style="{m3:Typography BodySmall}" TextWrapping="Wrap">
+                                <Run Text="{CompiledBinding [SettingsMainView-LastCheckedPrefix], Source={x:Static loc:LocalizationManager.Instance}}" />
+                                <Run Text="{Binding LastCheckedUpdate}" />
+                            </TextBlock>
+                            <pixevalControls:StatusCard
+                                x:Name="UpdateStatusInfoBar"
+                                Margin="16,4,16,8"
+                                Severity="{Binding UpdateStatusMode}"
+                                Text="{Binding UpdateStatusText}" />
                             <m3:ListItem
                                 Click="{x:Static appCommon:AvaloniaHelper.LaunchUriTagInWebBrowser}"
                                 Content="{CompiledBinding [SettingsMainView-OpenTempEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}"
@@ -169,131 +139,196 @@
                                 TrailingContent="{m3:Symbol OpenInNew}" />
                             <m3:ListItem
                                 Click="{x:Static appCommon:AvaloniaHelper.LaunchUriTagInWebBrowser}"
-                                Content="{CompiledBinding [SettingsMainView-OpenLocalEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}"
+                                Content="{CompiledBinding [SettingsMainView-MsStoreCheckForUpdatesEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}"
                                 InteractionMode="Click"
-                                LeadingContent="{m3:Symbol FolderOpen}"
-                                SupportingContent="{CompiledBinding [SettingsMainView-OpenLocalEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
-                                Tag="{x:Static core:AppInfo.ApplicationFolderPath}"
-                                TrailingContent="{m3:Symbol OpenInNew}" />
+                                LeadingContent="{m3:Symbol Store}"
+                                SupportingContent="ms-windows-store://pdp/?ProductId=9P1RZL9Z8454"
+                                Tag="ms-windows-store://pdp/?ProductId=9P1RZL9Z8454"
+                                TrailingContent="{m3:Symbol ChevronRight}" />
                             <m3:ListItem
                                 Click="{x:Static appCommon:AvaloniaHelper.LaunchUriTagInWebBrowser}"
-                                Content="{CompiledBinding [SettingsMainView-OpenExtensionsEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}"
+                                Content="{CompiledBinding [SettingsMainView-GitHubCheckForUpdatesEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}"
                                 InteractionMode="Click"
-                                LeadingContent="{m3:Symbol Extension}"
-                                SupportingContent="{CompiledBinding [SettingsMainView-OpenExtensionsEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
-                                Tag="{x:Static core:AppInfo.ExtensionsFolder}"
-                                TrailingContent="{m3:Symbol OpenInNew}" />
-                            <m3:ListItem
-                                Click="{x:Static appCommon:AvaloniaHelper.LaunchUriTagInWebBrowser}"
-                                Content="{CompiledBinding [SettingsMainView-OpenSettingsEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}"
-                                InteractionMode="Click"
-                                LeadingContent="{m3:Symbol Settings}"
-                                SupportingContent="{CompiledBinding [SettingsMainView-OpenSettingsEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
-                                Tag="{x:Static core:AppInfo.SettingsFolder}"
-                                TrailingContent="{m3:Symbol OpenInNew}" />
+                                LeadingContent="{m3:Symbol Code}"
+                                SupportingContent="https://github.com/Pixeval/Pixeval/releases"
+                                Tag="https://github.com/Pixeval/Pixeval/releases"
+                                TrailingContent="{m3:Symbol ChevronRight}" />
                         </StackPanel>
-                    </Expander>
-                    <Expander>
-                        <Expander.Header>
-                            <StackPanel Spacing="2">
-                                <TextBlock Text="{CompiledBinding [SettingsMainView-BackupSettingsEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}" TextWrapping="Wrap" />
-                                <TextBlock m3:MaterialText.Style="{m3:Typography BodySmall}" Text="{CompiledBinding [SettingsMainView-BackupSettingsEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}" TextWrapping="Wrap" />
-                            </StackPanel>
-                        </Expander.Header>
+                    </m3:Card>
+                    <m3:Card Classes="settingsGroup">
                         <StackPanel>
+                            <Expander>
+                                <Expander.Header>
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="{CompiledBinding [SettingsMainView-BugReportEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}" TextWrapping="Wrap" />
+                                        <TextBlock m3:MaterialText.Style="{m3:Typography BodySmall}" Text="{CompiledBinding [SettingsMainView-BugReportEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Expander.Header>
+                                <StackPanel>
+                                    <TextBlock Margin="16,4" m3:MaterialText.Style="{m3:Typography TitleSmall}" Text="{CompiledBinding [SettingsMainView-BugReportChannelsEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}" TextWrapping="Wrap" />
+                                    <TextBlock Margin="16,0" Text="{CompiledBinding [SettingsMainView-BugReportChannelsEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}" TextWrapping="Wrap" />
+                                    <WrapPanel Margin="12,4" ItemSpacing="6">
+                                        <m3:AssistChip
+                                            Click="{x:Static appCommon:AvaloniaHelper.LaunchUriTagInWebBrowser}"
+                                            Content="{CompiledBinding [SettingsMainView-GitHubBugReportEntry-ToolTip], Source={x:Static loc:LocalizationManager.Instance}}"
+                                            LeadingIcon="{m3:Symbol Code}"
+                                            Tag="https://github.com/Pixeval/Pixeval/issues/new/choose" />
+                                        <m3:AssistChip
+                                            Click="{x:Static appCommon:AvaloniaHelper.LaunchUriTagInWebBrowser}"
+                                            Content="{CompiledBinding [SettingsMainView-EMailBugReportEntry-ToolTip], Source={x:Static loc:LocalizationManager.Instance}}"
+                                            LeadingIcon="{m3:Symbol Mail}"
+                                            Tag="mailto:poker_sang@outlook.com" />
+                                        <m3:AssistChip
+                                            Click="{x:Static appCommon:AvaloniaHelper.LaunchUriTagInWebBrowser}"
+                                            Content="{CompiledBinding [SettingsMainView-QQBugReportEntry-ToolTip], Source={x:Static loc:LocalizationManager.Instance}}"
+                                            LeadingIcon="{m3:Symbol Chat}"
+                                            Tag="https://jq.qq.com/?_wv=1027&amp;k=trDeCrog" />
+                                    </WrapPanel>
+                                    <m3:ListItem
+                                        Click="{x:Static appCommon:AvaloniaHelper.LaunchUriTagInWebBrowser}"
+                                        Content="{CompiledBinding [SettingsMainView-OpenLogEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        InteractionMode="Click"
+                                        LeadingContent="{m3:Symbol FolderOpen}"
+                                        SupportingContent="{CompiledBinding [SettingsMainView-OpenLogEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        Tag="{x:Static core:AppInfo.LogsFolder}"
+                                        TrailingContent="{m3:Symbol OpenInNew}" />
+                                    <m3:ListItem
+                                        Click="{x:Static appCommon:AvaloniaHelper.LaunchUriTagInWebBrowser}"
+                                        Content="{CompiledBinding [SettingsMainView-OpenTempEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        InteractionMode="Click"
+                                        LeadingContent="{m3:Symbol Folder}"
+                                        SupportingContent="{CompiledBinding [SettingsMainView-OpenTempEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        Tag="{x:Static core:AppInfo.TempFolder}"
+                                        TrailingContent="{m3:Symbol OpenInNew}" />
+                                    <m3:ListItem
+                                        Click="{x:Static appCommon:AvaloniaHelper.LaunchUriTagInWebBrowser}"
+                                        Content="{CompiledBinding [SettingsMainView-OpenLocalEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        InteractionMode="Click"
+                                        LeadingContent="{m3:Symbol FolderOpen}"
+                                        SupportingContent="{CompiledBinding [SettingsMainView-OpenLocalEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        Tag="{x:Static core:AppInfo.ApplicationFolderPath}"
+                                        TrailingContent="{m3:Symbol OpenInNew}" />
+                                    <m3:ListItem
+                                        Click="{x:Static appCommon:AvaloniaHelper.LaunchUriTagInWebBrowser}"
+                                        Content="{CompiledBinding [SettingsMainView-OpenExtensionsEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        InteractionMode="Click"
+                                        LeadingContent="{m3:Symbol Extension}"
+                                        SupportingContent="{CompiledBinding [SettingsMainView-OpenExtensionsEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        Tag="{x:Static core:AppInfo.ExtensionsFolder}"
+                                        TrailingContent="{m3:Symbol OpenInNew}" />
+                                    <m3:ListItem
+                                        Click="{x:Static appCommon:AvaloniaHelper.LaunchUriTagInWebBrowser}"
+                                        Content="{CompiledBinding [SettingsMainView-OpenSettingsEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        InteractionMode="Click"
+                                        LeadingContent="{m3:Symbol Settings}"
+                                        SupportingContent="{CompiledBinding [SettingsMainView-OpenSettingsEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        Tag="{x:Static core:AppInfo.SettingsFolder}"
+                                        TrailingContent="{m3:Symbol OpenInNew}" />
+                                </StackPanel>
+                            </Expander>
+                            <Expander>
+                                <Expander.Header>
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="{CompiledBinding [SettingsMainView-BackupSettingsEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}" TextWrapping="Wrap" />
+                                        <TextBlock m3:MaterialText.Style="{m3:Typography BodySmall}" Text="{CompiledBinding [SettingsMainView-BackupSettingsEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Expander.Header>
+                                <StackPanel>
+                                    <m3:ListItem
+                                        Click="{x:Static appCommon:AvaloniaHelper.LaunchUriTagInWebBrowser}"
+                                        Content="{CompiledBinding [SettingsMainView-OpenSettingsEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        InteractionMode="Click"
+                                        LeadingContent="{m3:Symbol Settings}"
+                                        SupportingContent="{CompiledBinding [SettingsMainView-OpenSettingsEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        Tag="{x:Static core:AppInfo.SettingsFolder}"
+                                        TrailingContent="{m3:Symbol OpenInNew}" />
+                                    <m3:ListItem
+                                        x:Name="ExportSettingsPlainTextCard"
+                                        Command="{Binding ExportSettingsCommand}"
+                                        Content="{CompiledBinding [SettingsMainView-ExportSettingsPlaintextEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        InteractionMode="Click"
+                                        LeadingContent="{m3:Symbol Upload}"
+                                        SupportingContent="{CompiledBinding [SettingsMainView-ExportSettingsPlaintextEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        TrailingContent="{m3:Symbol OpenInNew}" />
+                                    <m3:ListItem
+                                        x:Name="ImportSettingsPlaintextCard"
+                                        Command="{Binding ImportSettingsCommand}"
+                                        Content="{CompiledBinding [SettingsMainView-ImportSettingsPlaintextEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        InteractionMode="Click"
+                                        LeadingContent="{m3:Symbol Download}"
+                                        SupportingContent="{CompiledBinding [SettingsMainView-ImportSettingsPlaintextEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        TrailingContent="{m3:Symbol OpenInNew}" />
+                                </StackPanel>
+                            </Expander>
+                            <Expander>
+                                <Expander.Header>
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="{CompiledBinding [SettingsMainView-DeleteHistoriesEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Expander.Header>
+                                <StackPanel>
+                                    <m3:ListItem
+                                        x:Name="DeleteFileCacheCard"
+                                        Command="{Binding ClearDataCommand}" CommandParameter="{x:Static options:ClearDataKind.FileCache}"
+                                        Content="{CompiledBinding [SettingsMainView-DeleteFileCacheEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        InteractionMode="Click"
+                                        LeadingContent="{m3:Symbol History}"
+                                        SupportingContent="{CompiledBinding [SettingsMainView-DeleteFileCacheEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        TrailingContent="{m3:Symbol ChevronRight}" />
+                                    <m3:ListItem
+                                        x:Name="DeleteSearchHistoriesCard"
+                                        Command="{Binding ClearDataCommand}" CommandParameter="{x:Static options:ClearDataKind.SearchHistory}"
+                                        Content="{CompiledBinding [SettingsMainView-DeleteSearchHistoriesEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        InteractionMode="Click"
+                                        LeadingContent="{m3:Symbol History}"
+                                        SupportingContent="{CompiledBinding [SettingsMainView-DeleteSearchHistoriesEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        TrailingContent="{m3:Symbol ChevronRight}" />
+                                    <m3:ListItem
+                                        x:Name="DeleteBrowseHistoriesCard"
+                                        Command="{Binding ClearDataCommand}" CommandParameter="{x:Static options:ClearDataKind.BrowseHistory}"
+                                        Content="{CompiledBinding [SettingsMainView-DeleteBrowseHistoriesEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        InteractionMode="Click"
+                                        LeadingContent="{m3:Symbol History}"
+                                        SupportingContent="{CompiledBinding [SettingsMainView-DeleteBrowseHistoriesEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        TrailingContent="{m3:Symbol ChevronRight}" />
+                                    <m3:ListItem
+                                        x:Name="DeleteDownloadHistoriesCard"
+                                        Command="{Binding ClearDataCommand}" CommandParameter="{x:Static options:ClearDataKind.DownloadHistory}"
+                                        Content="{CompiledBinding [SettingsMainView-DeleteDownloadHistoriesEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        InteractionMode="Click"
+                                        LeadingContent="{m3:Symbol History}"
+                                        SupportingContent="{CompiledBinding [SettingsMainView-DeleteDownloadHistoriesEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        TrailingContent="{m3:Symbol ChevronRight}" />
+                                </StackPanel>
+                            </Expander>
                             <m3:ListItem
                                 Click="{x:Static appCommon:AvaloniaHelper.LaunchUriTagInWebBrowser}"
-                                Content="{CompiledBinding [SettingsMainView-OpenSettingsEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}"
+                                Content="{CompiledBinding [SettingsMainView-RateEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}"
                                 InteractionMode="Click"
-                                LeadingContent="{m3:Symbol Settings}"
-                                SupportingContent="{CompiledBinding [SettingsMainView-OpenSettingsEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
-                                Tag="{x:Static core:AppInfo.SettingsFolder}"
+                                LeadingContent="{m3:Symbol Star}"
+                                SupportingContent="{CompiledBinding [SettingsMainView-RateEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
+                                Tag="ms-windows-store://pdp/?ProductId=9P1RZL9Z8454"
                                 TrailingContent="{m3:Symbol OpenInNew}" />
                             <m3:ListItem
-                                x:Name="ExportSettingsPlainTextCard"
-                                Command="{Binding ExportSettingsCommand}"
-                                Content="{CompiledBinding [SettingsMainView-ExportSettingsPlaintextEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}"
+                                x:Name="SwitchAccountCard"
+                                Command="{Binding SwitchAccountCommand}"
+                                Content="{CompiledBinding [SettingsMainView-SwitchAccountEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}"
                                 InteractionMode="Click"
-                                LeadingContent="{m3:Symbol Upload}"
-                                SupportingContent="{CompiledBinding [SettingsMainView-ExportSettingsPlaintextEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
-                                TrailingContent="{m3:Symbol OpenInNew}" />
+                                LeadingContent="{m3:Symbol SwitchAccount}"
+                                SupportingContent="{CompiledBinding [SettingsMainView-SwitchAccountEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
+                                TrailingContent="{m3:Symbol ChevronRight}" />
                             <m3:ListItem
-                                x:Name="ImportSettingsPlaintextCard"
-                                Command="{Binding ImportSettingsCommand}"
-                                Content="{CompiledBinding [SettingsMainView-ImportSettingsPlaintextEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}"
+                                x:Name="ResetDefaultSettingsCard"
+                                Command="{Binding ResetDefaultSettingsCommand}"
+                                Content="{CompiledBinding [SettingsMainView-ResetDefaultSettingsEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}"
                                 InteractionMode="Click"
-                                LeadingContent="{m3:Symbol Download}"
-                                SupportingContent="{CompiledBinding [SettingsMainView-ImportSettingsPlaintextEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
-                                TrailingContent="{m3:Symbol OpenInNew}" />
+                                LeadingContent="{m3:Symbol RestartAlt}"
+                                SupportingContent="{CompiledBinding [SettingsMainView-ResetDefaultSettingsEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
+                                TrailingContent="{m3:Symbol RestartAlt}" />
                         </StackPanel>
-                    </Expander>
-                    <Expander>
-                        <Expander.Header>
-                            <StackPanel Spacing="2">
-                                <TextBlock Text="{CompiledBinding [SettingsMainView-DeleteHistoriesEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}" TextWrapping="Wrap" />
-                            </StackPanel>
-                        </Expander.Header>
-                        <StackPanel>
-                            <m3:ListItem
-                                x:Name="DeleteFileCacheCard"
-                                Command="{Binding ClearDataCommand}" CommandParameter="{x:Static options:ClearDataKind.FileCache}"
-                                Content="{CompiledBinding [SettingsMainView-DeleteFileCacheEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}"
-                                InteractionMode="Click"
-                                LeadingContent="{m3:Symbol History}"
-                                SupportingContent="{CompiledBinding [SettingsMainView-DeleteFileCacheEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
-                                TrailingContent="{m3:Symbol ChevronRight}" />
-                            <m3:ListItem
-                                x:Name="DeleteSearchHistoriesCard"
-                                Command="{Binding ClearDataCommand}" CommandParameter="{x:Static options:ClearDataKind.SearchHistory}"
-                                Content="{CompiledBinding [SettingsMainView-DeleteSearchHistoriesEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}"
-                                InteractionMode="Click"
-                                LeadingContent="{m3:Symbol History}"
-                                SupportingContent="{CompiledBinding [SettingsMainView-DeleteSearchHistoriesEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
-                                TrailingContent="{m3:Symbol ChevronRight}" />
-                            <m3:ListItem
-                                x:Name="DeleteBrowseHistoriesCard"
-                                Command="{Binding ClearDataCommand}" CommandParameter="{x:Static options:ClearDataKind.BrowseHistory}"
-                                Content="{CompiledBinding [SettingsMainView-DeleteBrowseHistoriesEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}"
-                                InteractionMode="Click"
-                                LeadingContent="{m3:Symbol History}"
-                                SupportingContent="{CompiledBinding [SettingsMainView-DeleteBrowseHistoriesEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
-                                TrailingContent="{m3:Symbol ChevronRight}" />
-                            <m3:ListItem
-                                x:Name="DeleteDownloadHistoriesCard"
-                                Command="{Binding ClearDataCommand}" CommandParameter="{x:Static options:ClearDataKind.DownloadHistory}"
-                                Content="{CompiledBinding [SettingsMainView-DeleteDownloadHistoriesEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}"
-                                InteractionMode="Click"
-                                LeadingContent="{m3:Symbol History}"
-                                SupportingContent="{CompiledBinding [SettingsMainView-DeleteDownloadHistoriesEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
-                                TrailingContent="{m3:Symbol ChevronRight}" />
-                        </StackPanel>
-                    </Expander>
-                    <m3:ListItem
-                        Click="{x:Static appCommon:AvaloniaHelper.LaunchUriTagInWebBrowser}"
-                        Content="{CompiledBinding [SettingsMainView-RateEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}"
-                        InteractionMode="Click"
-                        LeadingContent="{m3:Symbol Star}"
-                        SupportingContent="{CompiledBinding [SettingsMainView-RateEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
-                        Tag="ms-windows-store://pdp/?ProductId=9P1RZL9Z8454"
-                        TrailingContent="{m3:Symbol OpenInNew}" />
-                    <m3:ListItem
-                        x:Name="SwitchAccountCard"
-                        Command="{Binding SwitchAccountCommand}"
-                        Content="{CompiledBinding [SettingsMainView-SwitchAccountEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}"
-                        InteractionMode="Click"
-                        LeadingContent="{m3:Symbol SwitchAccount}"
-                        SupportingContent="{CompiledBinding [SettingsMainView-SwitchAccountEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
-                        TrailingContent="{m3:Symbol ChevronRight}" />
-                    <m3:ListItem
-                        x:Name="ResetDefaultSettingsCard"
-                        Command="{Binding ResetDefaultSettingsCommand}"
-                        Content="{CompiledBinding [SettingsMainView-ResetDefaultSettingsEntry-Header], Source={x:Static loc:LocalizationManager.Instance}}"
-                        InteractionMode="Click"
-                        LeadingContent="{m3:Symbol RestartAlt}"
-                        SupportingContent="{CompiledBinding [SettingsMainView-ResetDefaultSettingsEntry-Description], Source={x:Static loc:LocalizationManager.Instance}}"
-                        TrailingContent="{m3:Symbol RestartAlt}" />
+                    </m3:Card>
                 </StackPanel>
-            </m3:OutlinedCard>
-        </StackPanel>
+            </Grid>
+        </Panel>
     </ScrollViewer>
 </ContentPage>

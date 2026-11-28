@@ -45,6 +45,8 @@ public static partial class PixevalConverters
 
     public static readonly FuncValueConverter<ISettingsEntry, Control?> SettingsEntryConverter = new(value => value is null ? null : MaterialSettingsEntry.Create(value));
 
+    public static readonly FuncValueConverter<string?, string?> OptionalText = new(value => string.IsNullOrWhiteSpace(value) ? null : value);
+
     public static readonly FuncValueConverter<SafeRating, string?> SafeRatingLabel = new(value =>
         value switch
         {

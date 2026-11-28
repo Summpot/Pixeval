@@ -1,3 +1,7 @@
+PreferencesHeading = Настройки и навигация
+
+MaintenanceHeading = Обновления и обслуживание
+
 CheckingForUpdate = Проверка обновлений...
 
 IsUpToDate = Установлена последняя версия

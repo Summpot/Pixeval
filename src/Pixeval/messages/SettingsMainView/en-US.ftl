@@ -1,3 +1,7 @@
+PreferencesHeading = Preferences and navigation
+
+MaintenanceHeading = Updates and maintenance
+
 CheckingForUpdate = Checking update...
 
 IsUpToDate = Your app is already at newest version

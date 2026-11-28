@@ -1,3 +1,7 @@
+PreferencesHeading = 偏好与导航
+
+MaintenanceHeading = 更新与维护
+
 CheckingForUpdate = 正在检查更新
 
 UpdateDownloadProgressFormatted = 正在下载更新：{ $progress }%
