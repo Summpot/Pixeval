@@ -17,4 +17,10 @@
 	<ItemGroup>
 		<ProjectReference Include="..\Pixeval\Pixeval.csproj" AdditionalProperties="EnableMcp=$(EnableMcp);EnableRuntimeAsync=$(EnableRuntimeAsync)" />
 	</ItemGroup>
+
+	<ItemGroup>
+		<EmbeddedResource Include="../Pixeval/i18n/**/*.json;../Pixeval/i18n/**/*.md" WithCulture="false">
+			<LogicalName>i18n/%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
+		</EmbeddedResource>
+	</ItemGroup>
 </Project>

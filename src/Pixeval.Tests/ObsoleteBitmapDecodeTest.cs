@@ -50,7 +50,7 @@ public sealed class ObsoleteBitmapDecodeTest
     [DataRow(true)]
     public async Task RunningDecodeFinishesAndObsoleteResultIsRejected(bool closePage)
     {
-        await using var session = HeadlessUnitTestSession.StartNew(typeof(ImageViewerRenderingTest.ViewerTestApplication));
+        await using var session = HeadlessUnitTestSession.StartNew(typeof(BitmapTestPlatform));
         _ = await session.Dispatch<bool>(async () =>
         {
             using var lifetime = new SourceLoadLifetime();
@@ -77,7 +77,7 @@ public sealed class ObsoleteBitmapDecodeTest
     [TestMethod]
     public async Task FailedDecodeClosesOwnedStream()
     {
-        await using var session = HeadlessUnitTestSession.StartNew(typeof(ImageViewerRenderingTest.ViewerTestApplication));
+        await using var session = HeadlessUnitTestSession.StartNew(typeof(BitmapTestPlatform));
         _ = await session.Dispatch<bool>(async () =>
         {
             using var stream = new ProbeStream([]);

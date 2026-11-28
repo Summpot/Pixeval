@@ -1,6 +1,7 @@
 // Copyright (c) Pixeval.
 // Licensed under the GPL-3.0 License.
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
@@ -47,7 +48,7 @@ public abstract partial class ViewContainerBase
         }
     }
 
-    public Task ShowReadingSheetAsync(string title, Control content, CancellationToken token = default, bool showCloseButton = true)
+    public async Task ShowReadingSheetAsync(string title, Control content, CancellationToken token = default, bool showCloseButton = true)
     {
         var result = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var body = new ReadingSheetContent(title, content);
@@ -55,7 +56,21 @@ public abstract partial class ViewContainerBase
         var sheet = new ModalBottomSheet { Content = body };
         body.CloseButton.Click += (_, _) => result.TrySetResult(false);
         sheet.DismissRequested += (_, _) => result.TrySetResult(false);
-        return PresentAsync(sheet, ModalBottomSheet.IsOpenProperty, ModalBottomSheet.IsPresentedProperty, result, token);
+        // The Material sheet stacks the handle above its content. Bound long forms to
+        // the viewport so their scrollable body and primary action both receive space.
+        sheet.State = new SheetState(SheetValue.Hidden, [SheetValue.Hidden, SheetValue.Expanded]);
+        void SizeContent() => body.MaxHeight = Math.Max(0, DialogPanel.Bounds.Height * 0.9);
+        void OnSizeChanged(object? sender, SizeChangedEventArgs e) => SizeContent();
+        SizeContent();
+        DialogPanel.SizeChanged += OnSizeChanged;
+        try
+        {
+            await PresentAsync(sheet, ModalBottomSheet.IsOpenProperty, ModalBottomSheet.IsPresentedProperty, result, token);
+        }
+        finally
+        {
+            DialogPanel.SizeChanged -= OnSizeChanged;
+        }
     }
 
     private async Task<bool> PresentAsync(Control declaration, StyledProperty<bool> isOpen,

@@ -36,7 +36,7 @@ public sealed class SizedImageDecodeTest
     [DataRow(120, 80, 400, 400, 120, 80)]
     public async Task DecodeFillsTargetWithoutUpscaling(int width, int height, int targetWidth, int targetHeight, int expectedWidth, int expectedHeight)
     {
-        await using var session = HeadlessUnitTestSession.StartNew(typeof(ImageViewerRenderingTest.ViewerTestApplication));
+        await using var session = HeadlessUnitTestSession.StartNew(typeof(BitmapTestPlatform));
         _ = await session.Dispatch<bool>(async () =>
         {
             using var stream = new MemoryStream(CreateImage(width, height));
@@ -55,7 +55,7 @@ public sealed class SizedImageDecodeTest
     [DataRow(250, 400, 1, null, null)]
     public async Task DecodeNeverCollapsesAnAxis(int width, int height, int? desiredWidth, int? targetWidth, int? targetHeight)
     {
-        await using var session = HeadlessUnitTestSession.StartNew(typeof(ImageViewerRenderingTest.ViewerTestApplication));
+        await using var session = HeadlessUnitTestSession.StartNew(typeof(BitmapTestPlatform));
         _ = await session.Dispatch<bool>(async () =>
         {
             using var stream = new MemoryStream(CreateImage(width, height));
@@ -197,7 +197,7 @@ public sealed class SizedImageDecodeTest
 
     private static async Task RunAsync(Func<Window, Image, Border, ImageHandler, Task> test)
     {
-        await using var session = HeadlessUnitTestSession.StartNew(typeof(ImageViewerRenderingTest.ViewerTestApplication));
+        await using var session = HeadlessUnitTestSession.StartNew(typeof(BitmapTestPlatform));
         _ = await session.Dispatch<bool>(async () =>
         {
             using var handler = new ImageHandler(CreateImage(540, 540));

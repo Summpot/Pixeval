@@ -30,7 +30,7 @@ public sealed class DownloadTaskGroupLifecycleTests
     public async Task RestartWaitsUntilEveryChildHasStopped(bool cancel)
     {
         await using var session = HeadlessUnitTestSession.StartNew(typeof(DownloadTaskGroupLifecycleTests));
-        await session.DispatchAsync(async () =>
+        await session.Dispatch<bool>(async () =>
         {
             await using var app = (App) Application.Current!;
             var directory = Directory.CreateTempSubdirectory();
@@ -80,7 +80,8 @@ public sealed class DownloadTaskGroupLifecycleTests
                 await Task.WhenAll(attempts).WaitAsync(TimeSpan.FromSeconds(10));
                 directory.Delete(true);
             }
-        });
+            return true;
+        }, default);
     }
 
     private sealed class ControlledGroup : DownloadTaskGroup

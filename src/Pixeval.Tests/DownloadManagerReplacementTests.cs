@@ -20,8 +20,8 @@ public sealed class DownloadManagerReplacementTests
 {
     private static async Task RunAsync(Func<Task> test)
     {
-        await using var session = HeadlessUnitTestSession.StartNew(typeof(ImageViewerRenderingTest.ViewerTestApplication));
-        await session.DispatchAsync(test);
+        await using var session = HeadlessUnitTestSession.StartNew(typeof(BitmapTestPlatform));
+        await session.Dispatch<bool>(async () => { await test(); return true; }, default);
     }
 
     [TestMethod]

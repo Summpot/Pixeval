@@ -68,7 +68,7 @@ public partial class LoginPage : IconContentPage
         try
         {
             var verifier = PixivAuth.GetCodeVerify();
-            if (TopLevel.GetTopLevel(this) is not { ViewContainer: { } viewContainer } topLevel)
+            if (TopLevel.GetTopLevel(this) is not { ViewContainer: not null } topLevel)
                 return;
 
             Uri? callbackUri;

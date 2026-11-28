@@ -69,10 +69,14 @@ public partial class NovelViewerPage : IconContentPage
     {
         DataContext = viewModel;
         InitializeComponent();
+        InfoPane.IsVisible = PixevalSettings.Instance.OpenWorkInfo;
     }
 
-    private void ToggleInformation(object? sender, RoutedEventArgs e) =>
-        PixevalSettings.Instance.OpenWorkInfo = !PixevalSettings.Instance.OpenWorkInfo;
+    private void ToggleInformation(object? sender, RoutedEventArgs e)
+    {
+        InfoPane.IsVisible = !InfoPane.IsVisible;
+        PixevalSettings.Instance.OpenWorkInfo = InfoPane.IsVisible;
+    }
 
     private void ToggleNovelList(object? sender, RoutedEventArgs e) => ViewModel.IsBottomListOpen = !ViewModel.IsBottomListOpen;
 

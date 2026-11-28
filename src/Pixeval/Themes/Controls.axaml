@@ -35,6 +35,11 @@
             </Setter>
         </ControlTheme>
 
+    <ControlTheme x:Key="{x:Type m3:ModalBottomSheet}" TargetType="m3:ModalBottomSheet"
+        BasedOn="{StaticResource {x:Type m3:ModalBottomSheet}}">
+        <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurface}}" />
+    </ControlTheme>
+
     <ControlTheme x:Key="{x:Type FlyoutPresenter}" TargetType="FlyoutPresenter">
         <Setter Property="Padding" Value="16" />
         <Setter Property="Template">
@@ -103,6 +108,12 @@
         <Setter Property="Template">
             <ControlTemplate TargetType="{x:Type NavigationPage}">
                 <Panel ClipToBounds="True">
+                    <!-- NavigationPage requires both named parts. The shell presents the visible back action. -->
+                    <Panel IsVisible="False">
+                        <Border Name="PART_NavigationBar">
+                            <Button Name="PART_BackButton" />
+                        </Border>
+                    </Panel>
                     <DockPanel>
                         <ContentPresenter
                             Name="PART_BottomCommandBar"
@@ -138,6 +149,7 @@
         BasedOn="{StaticResource MaterialCardTheme}"
         TargetType="{x:Type m3:Card}">
         <Setter Property="IsClickable" Value="True" />
+        <Setter Property="ContentColor" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurface}}" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="VerticalAlignment" Value="Stretch" />
         <Setter Property="Padding" Value="12" />

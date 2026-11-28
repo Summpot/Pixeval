@@ -18,8 +18,8 @@ public sealed class UpdatableAnimatedBitmapTest
     [TestMethod]
     public async Task LatePreviewsCannotOverwriteAnotherUpdateOrACompletedSource()
     {
-        await using var session = HeadlessUnitTestSession.StartNew(typeof(ImageViewerRenderingTest.ViewerTestApplication));
-        await session.DispatchAsync(async () =>
+        await using var session = HeadlessUnitTestSession.StartNew(typeof(BitmapTestPlatform));
+        await session.Dispatch<bool>(async () =>
         {
             using var source = new UpdatableAnimatedBitmap();
             var firstResult = new TaskCompletionSource<IAnimatedBitmap?>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -51,6 +51,7 @@ public sealed class UpdatableAnimatedBitmapTest
             Assert.AreEqual(new Size(200, 100), source.Size);
             firstResult.SetResult(null);
             await Assert.ThrowsExactlyAsync<OperationCanceledException>(async () => await first);
+            return true;
         }, CancellationToken.None);
     }
 
@@ -267,4 +268,11 @@ public sealed class UpdatableAnimatedBitmapTest
 
         public void Dispose() => DisposeCount++;
     }
+}
+
+// Skia bitmap decoding and dispatcher-bound download models require an Avalonia platform.
+internal static class BitmapTestPlatform
+{
+    public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<Application>()
+        .UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
 }

@@ -6,15 +6,15 @@
     MinWidth="144">
     <Panel>
         <m3:SingleChoiceSegmentedButtonRow x:Name="Segments" IsVisible="False" />
-    <m3:ExposedDropdownMenuBox x:Name="Picker" ExpandedChangeRequested="OnExpandedChangeRequested">
-        <m3:ExposedDropdownMenuBox.Menu>
-            <m3:ExposedDropdownMenu x:Name="Choices" />
-        </m3:ExposedDropdownMenuBox.Menu>
-        <TextBox
-            x:Name="Field"
-            m3:ExposedDropdownMenuBox.AnchorType="PrimaryNotEditable"
-            IsReadOnly="True"
-            Theme="{StaticResource MaterialOutlinedExposedDropdownTextFieldTheme}" />
-    </m3:ExposedDropdownMenuBox>
+        <m3:ExposedDropdownMenuBox x:Name="Picker" ExpandedChangeRequested="OnExpandedChangeRequested">
+            <m3:ExposedDropdownMenuBox.Menu>
+                <m3:ExposedDropdownMenu x:Name="Choices" />
+            </m3:ExposedDropdownMenuBox.Menu>
+            <TextBox
+                x:Name="Field"
+                m3:ExposedDropdownMenuBox.AnchorType="PrimaryNotEditable"
+                IsReadOnly="True"
+                Theme="{StaticResource MaterialOutlinedExposedDropdownTextFieldTheme}" />
+        </m3:ExposedDropdownMenuBox>
     </Panel>
 </UserControl>

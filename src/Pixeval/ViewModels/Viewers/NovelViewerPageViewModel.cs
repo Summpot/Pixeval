@@ -231,7 +231,7 @@ public sealed partial class NovelViewerPageViewModel : PagedViewerViewModel, IDi
                     }
                 ObserveNovelFonts();
             }
-            return _settingsPage = new SettingsSubView(group) { Classes = { "compact" } };
+            return _settingsPage = new SettingsSubView(group);
         }
     }
 

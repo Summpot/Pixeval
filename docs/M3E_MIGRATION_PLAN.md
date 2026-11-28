@@ -2,7 +2,7 @@
 
 > 适用分支：`feat/material3expressive-migration`（.NET 11 + Avalonia 12.1.6 + `src/lib/Material3Expressive.Avalonia`）。
 > 本文档取代此前以“全量旧交互契约 + 无人值守测试网”为核心的迁移清单，转向**清理历史包袱、从第一性原理用 M3E 原生组件重构 UI**。
-> **实况审计说明**：下文 Phase 0–7 记录了首轮迁移勾选状态；经代码级实况审计，外壳与自适应导航、Fluent 控件泄漏、亮暗主题对比度、依赖解耦及持久 UI 测试清理仍有若干未闭环缺口，统一归口至本文档**第 6 节（Stage A – Stage E）**作为后续权威实施清单。
+> **实况审计说明**：下文 Phase 0–7 记录了首轮迁移勾选状态；经代码级实况审计，外壳与自适应导航、Fluent 控件泄漏、亮暗主题对比度、依赖解耦及持久 UI 测试清理在首轮迁移后仍有缺口。**第 6 节（Stage A – Stage E）**记录了后续修复与终验结果。
 
 ---
 
@@ -189,6 +189,12 @@
 
 ### 6.6 Stage E：持久 UI 测试网清理、工程卫生与终验
 
-- [ ] **清理持久 Headless UI 测试网（兑现核心目标 #4）**：删除 `src/Pixeval.Tests/` 中全部 17 个持久 Headless UI/主题/截图测试（`ColorPickerThemeTest.cs`、`HeadlessTestSessionExtensions.cs`、`HeadlessTestSessionTest.cs`、`MaterialThemeIntegrationTest.cs`、`MaterialContentControlsTest.cs`、`MaterialMarkdownTest.cs`、`MarkdownScrollChainingTest.cs`、`WorkListBoxTest.cs`、`WorkListKeyboardTest.cs`、`ToolTipInteractionTest.cs`、`ImageViewerRenderingTest.cs`、`AddressListSettingsTest.cs`、`DateTimeOffsetSettingsValueTest.cs`、`NumberSettingsValueTest.cs`、`WorkFilterInputTest.cs`、`KeyboardShortcutTest.cs` 及 `FontFamilyHelperTest.cs` 的 headless 渲染部分）和死代码测试 `FloatingDockHostTest.cs`；保留全部纯后端、业务逻辑、布局算法及核心位图解码单元测试。
-- [ ] **仓库与工程卫生清理**：删除 `Directory.Build.targets` 第 25–34 行无效的 M3E 子模块版本覆写块；清理本地未跟踪的 `src/lib/FluentAvalonia/` 与空目录（`Controls/ContentDialog`、`Controls/InfoBar`、`Pixeval.Tests/Ui`）；更新 `Views/Settings/DependencyViewModel.cs` 致谢 `Shirasagi0012/Material3Expressive.Avalonia`；移除 `NovelViewerPageViewModel.cs` 无用的 `.compact` 类名与 `LoginPage.axaml.cs` 未使用变量；补齐 `Pixeval.Browser.csproj` 的 `i18n` 资源打包并核验非桌面端配置。
-- [ ] **最终构建、单测与一次性 Headless 验收**：初始化全部递归子模块后，确认 `Pixeval.Desktop` 的 `Debug`/`Release` 构建零错误且全部保留单元测试通过；执行一次覆盖浅/深色 × 窄/宽窗、外壳导航与多标签、作品筛选与批量栏、搜索与高级选项、图像/小说阅读器、下载及设置/语法高亮编辑器的一次性临时 Avalonia Headless 验证，验收通过后立即清理临时验证代码与产物并回填本节勾选状态。
+- [x] **清理持久 Headless UI 测试网（兑现核心目标 #4）**：删除 `src/Pixeval.Tests/` 中全部 17 个持久 Headless UI/主题/截图测试（`ColorPickerThemeTest.cs`、`HeadlessTestSessionExtensions.cs`、`HeadlessTestSessionTest.cs`、`MaterialThemeIntegrationTest.cs`、`MaterialContentControlsTest.cs`、`MaterialMarkdownTest.cs`、`MarkdownScrollChainingTest.cs`、`WorkListBoxTest.cs`、`WorkListKeyboardTest.cs`、`ToolTipInteractionTest.cs`、`ImageViewerRenderingTest.cs`、`AddressListSettingsTest.cs`、`DateTimeOffsetSettingsValueTest.cs`、`NumberSettingsValueTest.cs`、`WorkFilterInputTest.cs`、`KeyboardShortcutTest.cs` 及 `FontFamilyHelperTest.cs` 的 headless 渲染部分）和死代码测试 `FloatingDockHostTest.cs`；保留全部纯后端、业务逻辑、布局算法及核心位图解码单元测试。
+- [x] **仓库与工程卫生清理**：删除 `Directory.Build.targets` 第 25–34 行无效的 M3E 子模块版本覆写块；清理本地未跟踪的 `src/lib/FluentAvalonia/` 与空目录（`Controls/ContentDialog`、`Controls/InfoBar`、`Pixeval.Tests/Ui`）；更新 `Views/Settings/DependencyViewModel.cs` 致谢 `Shirasagi0012/Material3Expressive.Avalonia`；移除 `NovelViewerPageViewModel.cs` 无用的 `.compact` 类名与 `LoginPage.axaml.cs` 未使用变量；补齐 `Pixeval.Browser.csproj` 的 `i18n` 资源打包并核验非桌面端配置。
+- [x] **最终构建、单测与一次性 Headless 验收**：初始化全部递归子模块后，确认 `Pixeval.Desktop` 的 `Debug`/`Release` 构建零错误且全部保留单元测试通过；执行一次覆盖浅/深色 × 窄/宽窗、外壳导航与多标签、作品筛选与批量栏、搜索与高级选项、图像/小说阅读器、下载及设置/语法高亮编辑器的一次性临时 Avalonia Headless 验证，验收通过后立即清理临时验证代码与产物并回填本节勾选状态。
+
+**2026-11-29 终验记录**
+
+- Desktop Debug、Desktop Release、Browser Release 均构建成功。Browser 程序集内的 149 份语言资源已与源文件逐一比对 SHA-256。
+- Windows 测试启动器连接命名管道被拒后，直接运行同一次构建的 Release 测试程序。使用 Pixeval.Extensions 的锁定修订 `20c900a7` 构建原生夹具，361 项通过，0 失败，0 跳过。
+- 临时 Avalonia Headless 验收覆盖 490 × 820、1100 × 820 两种窗口的浅色和深色模式，每组检查 17 个渲染状态。覆盖导航与标签切换和关闭、作品筛选与批量栏、搜索补全与两类高级表单、弹窗排队、两种阅读器及其信息面板、下载、设置、导航 YAML 和下载宏。四组绑定警告与错误均为零。已删除临时工程、截图、日志与原生夹具。

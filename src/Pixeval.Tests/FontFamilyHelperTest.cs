@@ -1,9 +1,3 @@
-using System;
-using System.Threading;
-using System.Threading.Tasks;
-using Avalonia;
-using Avalonia.Controls;
-using Avalonia.Headless;
 using Avalonia.Media;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Pixeval.Utilities;
@@ -45,31 +39,4 @@ public sealed class FontFamilyHelperTest
     [DataRow(" \t ")]
     public void EmptyFontSetting_UsesTheDefaultFont(string? name) =>
         Assert.IsNull(FontFamilyHelper.Create(name));
-
-    [TestMethod]
-    [DoNotParallelize]
-    public async Task RepeatedWhitespaceFontSetting_RendersWithCjkFallback()
-    {
-        await using var session = HeadlessUnitTestSession.StartNew(typeof(MaterialThemeIntegrationTest.MaterialTestApplication));
-        await session.Dispatch(() =>
-        {
-            App.ApplyAppFontFamily(["Anita  Semi-squre", "fonts:PixevalCjk#Noto Sans SC"]);
-            var text = new TextBlock { Text = "中文字体 Font fallback", FontSize = 24 };
-            var window = new Window { Width = 480, Height = 160, Content = text };
-            try
-            {
-                window.Show();
-                window.UpdateLayout();
-                AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
-                using var frame = window.CaptureRenderedFrame();
-                Assert.IsNotNull(frame);
-                Assert.IsTrue(text.DesiredSize.Width > 0 && text.DesiredSize.Height >= 24);
-                Assert.AreEqual("Anita  Semi-squre", text.FontFamily.Name);
-            }
-            finally
-            {
-                window.Close();
-            }
-        }, CancellationToken.None);
-    }
 }

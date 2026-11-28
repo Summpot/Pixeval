@@ -11,6 +11,7 @@ public record DependencyViewModel(string Name, string Author, string Url, string
     // ReSharper disable StringLiteralTypo
     private static readonly (string, string)[] _Dependencies =
     [
+        ("Shirasagi0012/Material3Expressive.Avalonia", "Apache License, Version 2.0"),
         ("CommunityToolkit/dotnet", LicenseTexts.MIT("2021", ".NET Foundation and Contributors.")),
         ("davidxuang/FluentIcons", LicenseTexts.MIT("2022", "davidxuang")),
         ("dotnetcore/WebApiClient", LicenseTexts.MIT("2020", ".NET Core Community")),

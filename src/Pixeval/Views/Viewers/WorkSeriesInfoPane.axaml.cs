@@ -1,7 +1,7 @@
 // Copyright (c) Pixeval.
 // Licensed under the GPL-3.0 License.
 
-using System;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Mako.Global.Enum;
@@ -14,23 +14,20 @@ namespace Pixeval.Views.Viewers;
 
 public partial class WorkSeriesInfoPane : UserControl
 {
-    private WorkSeriesInfoViewModel? ViewModel => DataContext as WorkSeriesInfoViewModel;
+    public static readonly StyledProperty<WorkSeriesInfoViewModel?> SeriesProperty =
+        AvaloniaProperty.Register<WorkSeriesInfoPane, WorkSeriesInfoViewModel?>(nameof(Series));
 
-    public WorkSeriesInfoPane()
+    public WorkSeriesInfoViewModel? Series
     {
-        InitializeComponent();
-        IsVisible = false;
+        get => GetValue(SeriesProperty);
+        set => SetValue(SeriesProperty, value);
     }
 
-    protected override void OnDataContextChanged(EventArgs e)
-    {
-        base.OnDataContextChanged(e);
-        IsVisible = ViewModel is not null;
-    }
+    public WorkSeriesInfoPane() => InitializeComponent();
 
     private void OpenSeriesButton_OnClick(object? sender, RoutedEventArgs e)
     {
-        if (ViewModel is not { } viewModel
+        if (Series is not { } viewModel
             || TopLevel.GetTopLevel(this)?.ViewContainer is not { } viewContainer)
             return;
 
@@ -39,7 +36,7 @@ public partial class WorkSeriesInfoPane : UserControl
 
     private void NavigationButton_OnClick(object? sender, RoutedEventArgs e)
     {
-        if (ViewModel is not { } viewModel
+        if (Series is not { } viewModel
             || sender is not Control { Tag: WorkSeriesNavigationViewModel navigation }
             || TopLevel.GetTopLevel(this)?.ViewContainer is not { } viewContainer)
             return;

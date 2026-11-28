@@ -41,7 +41,7 @@ public partial class EntryFilterMenu : UserControl
         {
             var options = ItemsSource.Cast<object>().ToArray();
             var segmented = options.Length is 2 or 3 &&
-                ValueOf(options[0]) is Mako.Global.Enum.SimpleWorkType or Mako.Global.Enum.PrivacyPolicy;
+                ValueOf(options[0]) is Mako.Global.Enum.SimpleWorkType or Mako.Global.Enum.PrivacyPolicy or Mako.Global.Enum.WorkType;
             Segments.Items.Clear();
             Segments.IsVisible = segmented;
             Picker.IsVisible = !segmented;

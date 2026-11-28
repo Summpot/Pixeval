@@ -19,37 +19,36 @@
     d:DesignWidth="1000">
     <Grid RowDefinitions="*,Auto,Auto" SizeChanged="ReaderLayout_OnSizeChanged">
         <Grid ColumnDefinitions="Auto,*">
-                <m3:MaterialSurface x:Name="ReaderSurface" Grid.Column="1"
-                    m3:MaterialText.Style="{m3:Typography BodyLarge}"
-                    Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.Surface}}">
-                    <Border Background="{Binding NovelBackground, Converter={x:Static converters:PixevalConverters.OptionalColorToBrush}}">
-                        <Panel>
-                            <controls:NovelMarkdownBox
-                                x:Name="ReaderMarkdown"
-                                MaxWidth="{Binding NovelMaxWidth}"
-                                Margin="20,12"
-                                HyperlinkClicked="MarkdownBox_OnHyperlinkClicked"
-                                Markdown="{Binding CurrentMarkdown}"
-                                MarkdownFontFamily="{Binding NovelFontFamilyObject}"
-                                MarkdownFontSize="{Binding NovelFontSize}"
-                                MarkdownFontWeight="{Binding NovelFontWeight}"
-                                MarkdownForeground="{Binding NovelFontColor, Converter={x:Static converters:PixevalConverters.OptionalColorToBrush}}"
-                                MarkdownLineHeight="{Binding NovelLineHeight}" />
+            <m3:MaterialSurface x:Name="ReaderSurface" Grid.Column="1"
+                m3:MaterialText.Style="{m3:Typography BodyLarge}"
+                Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.Surface}}">
+                <Border Background="{Binding NovelBackground, Converter={x:Static converters:PixevalConverters.OptionalColorToBrush}}">
+                    <Panel>
+                        <controls:NovelMarkdownBox
+                            x:Name="ReaderMarkdown"
+                            MaxWidth="{Binding NovelMaxWidth}"
+                            Margin="20,12"
+                            HyperlinkClicked="MarkdownBox_OnHyperlinkClicked"
+                            Markdown="{Binding CurrentMarkdown}"
+                            MarkdownFontFamily="{Binding NovelFontFamilyObject}"
+                            MarkdownFontSize="{Binding NovelFontSize}"
+                            MarkdownFontWeight="{Binding NovelFontWeight}"
+                            MarkdownForeground="{Binding NovelFontColor, Converter={x:Static converters:PixevalConverters.OptionalColorToBrush}}"
+                            MarkdownLineHeight="{Binding NovelLineHeight}" />
 
-                            <controls:ContentStateView
-                                ErrorMessage="{Binding LoadErrorMessage}"
-                                IsLoading="{Binding IsLoading}"
-                                RetryCommand="{Binding RetryCommand}" />
-                        </Panel>
-                    </Border>
-                </m3:MaterialSurface>
+                        <controls:ContentStateView
+                            ErrorMessage="{Binding LoadErrorMessage}"
+                            IsLoading="{Binding IsLoading}"
+                            RetryCommand="{Binding RetryCommand}" />
+                    </Panel>
+                </Border>
+            </m3:MaterialSurface>
             <m3:MaterialSurface x:Name="InfoPane" HorizontalAlignment="Left" ZIndex="1"
-                IsVisible="{Binding OpenWorkInfo, Source={x:Static views:PixevalSettings.Instance}}"
                 Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainer}}">
-                    <DockPanel>
-                        <local:WorkSeriesInfoPane DataContext="{Binding SeriesInfo}" DockPanel.Dock="Bottom" />
-                        <TabbedPage Pages="{Binding PanePages}" Theme="{StaticResource ReaderInformationTabs}" />
-                    </DockPanel>
+                <DockPanel>
+                    <local:WorkSeriesInfoPane Series="{Binding SeriesInfo}" DockPanel.Dock="Bottom" />
+                    <TabbedPage Pages="{Binding PanePages}" Theme="{StaticResource ReaderInformationTabs}" />
+                </DockPanel>
             </m3:MaterialSurface>
         </Grid>
 
@@ -99,37 +98,37 @@
 
         <m3:HorizontalFloatingToolbar Grid.Row="2" Margin="8" HorizontalAlignment="Center">
             <WrapPanel Orientation="Horizontal" ItemSpacing="4">
-                        <m3:IconToggleButton
-                            AutomationProperties.Name="{I18N {x:Static pixeval:EntryViewerPageResources.InfoAndComments}}"
-                            Click="ToggleInformation"
-                            IsChecked="{Binding #InfoPane.IsVisible}"
-                            Symbol="Info"
-                            ToolTip.Tip="{I18N {x:Static pixeval:EntryViewerPageResources.InfoAndComments}}" />
-                    <m3:IconToggleButton
-                        AutomationProperties.Name="{I18N {x:Static pixeval:EntryItemResources.AddToBookmark}}"
-                        Command="{Binding CurrentNovel.BookmarkCommand, FallbackValue={x:Null}}"
-                        CommandParameter="{Binding $self}"
-                        ContextRequested="AddToBookmarkButton_OnClick"
-                        IsChecked="{Binding CurrentNovel.IsBookmarkedDisplay, Converter={x:Static converters:PixevalConverters.IsBookmarked}, FallbackValue=False}"
-                        IsVisible="{Binding CurrentNovel.IsBookmarkSupported, FallbackValue=False}"
-                        Symbol="Favorite"
-                        ToolTip.Tip="{I18N {x:Static pixeval:EntryItemResources.AddToBookmark}}" />
-                    <m3:IconButton
-                        AutomationProperties.Name="{I18N {x:Static pixeval:MainPageResources+Tab.Settings}}"
-                        Click="OpenTypography"
-                        Symbol="TextFields"
-                        ToolTip.Tip="{I18N {x:Static pixeval:MainPageResources+Tab.Settings}}" />
-                    <m3:IconButton
-                        AutomationProperties.Name="{I18N {x:Static pixeval:NovelViewerPageResources.TranslateFullText}}"
-                        Click="OpenTranslation"
-                        IsVisible="{Binding IsTranslationAvailable}"
-                        Symbol="Translate"
-                        ToolTip.Tip="{I18N {x:Static pixeval:NovelViewerPageResources.TranslateFullText}}" />
-                    <m3:IconButton
-                        AutomationProperties.Name="{I18N {x:Static pixeval:EntryItemResources.Save}}"
-                        Click="OpenExport"
-                        Symbol="FileExport"
-                        ToolTip.Tip="{I18N {x:Static pixeval:EntryItemResources.Save}}" />
+                <m3:IconToggleButton
+                    AutomationProperties.Name="{I18N {x:Static pixeval:EntryViewerPageResources.InfoAndComments}}"
+                    Click="ToggleInformation"
+                    IsChecked="{Binding #InfoPane.IsVisible, Mode=OneWay}"
+                    Symbol="Info"
+                    ToolTip.Tip="{I18N {x:Static pixeval:EntryViewerPageResources.InfoAndComments}}" />
+                <m3:IconToggleButton
+                    AutomationProperties.Name="{I18N {x:Static pixeval:EntryItemResources.AddToBookmark}}"
+                    Command="{Binding CurrentNovel.BookmarkCommand, FallbackValue={x:Null}}"
+                    CommandParameter="{Binding $self}"
+                    ContextRequested="AddToBookmarkButton_OnClick"
+                    IsChecked="{Binding CurrentNovel.IsBookmarkedDisplay, Converter={x:Static converters:PixevalConverters.IsBookmarked}, FallbackValue=False}"
+                    IsVisible="{Binding CurrentNovel.IsBookmarkSupported, FallbackValue=False}"
+                    Symbol="Favorite"
+                    ToolTip.Tip="{I18N {x:Static pixeval:EntryItemResources.AddToBookmark}}" />
+                <m3:IconButton
+                    AutomationProperties.Name="{I18N {x:Static pixeval:MainPageResources+Tab.Settings}}"
+                    Click="OpenTypography"
+                    Symbol="TextFields"
+                    ToolTip.Tip="{I18N {x:Static pixeval:MainPageResources+Tab.Settings}}" />
+                <m3:IconButton
+                    AutomationProperties.Name="{I18N {x:Static pixeval:NovelViewerPageResources.TranslateFullText}}"
+                    Click="OpenTranslation"
+                    IsVisible="{Binding IsTranslationAvailable}"
+                    Symbol="Translate"
+                    ToolTip.Tip="{I18N {x:Static pixeval:NovelViewerPageResources.TranslateFullText}}" />
+                <m3:IconButton
+                    AutomationProperties.Name="{I18N {x:Static pixeval:EntryItemResources.Save}}"
+                    Click="OpenExport"
+                    Symbol="FileExport"
+                    ToolTip.Tip="{I18N {x:Static pixeval:EntryItemResources.Save}}" />
                 <m3:IconButton
                     AutomationProperties.Name="{Binding PrevButtonText}"
                     Command="{Binding PrevCommand}"
