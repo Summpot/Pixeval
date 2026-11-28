@@ -24,8 +24,8 @@ public partial class TagSelector : UserControl
 
     public long WorkId { get; init; }
 
-    private readonly Dictionary<string, FilterChip> _chips = new(StringComparer.Ordinal);
-    private readonly List<FilterChip> _selected = [];
+    private readonly Dictionary<string, SelectableChip> _chips = new(StringComparer.Ordinal);
+    private readonly List<SelectableChip> _selected = [];
 
     public static readonly DirectProperty<TagSelector, bool> IsLoadingProperty =
         AvaloniaProperty.RegisterDirect<TagSelector, bool>(nameof(IsLoading), t => t.IsLoading, (t, v) => t.IsLoading = v);
@@ -56,16 +56,18 @@ public partial class TagSelector : UserControl
     {
         if (TagName.Text?.Trim() is not { Length: > 0 } name)
             return;
-        Select(GetOrAddChip(name));
+        Select(GetOrAddChip(name, typed: true));
         TagName.Clear();
     }
 
-    private FilterChip GetOrAddChip(string name)
+    private SelectableChip GetOrAddChip(string name, bool typed = false)
     {
         if (_chips.TryGetValue(name, out var existing))
             return existing;
 
-        var chip = new FilterChip { Content = name };
+        SelectableChip chip = typed ? new InputChip { TrailingIcon = new Material3Expressive.Foundation.Rendering.MaterialSymbol
+            { Symbol = MaterialSymbols.MaterialSymbolCodepoint.Close } } : new FilterChip();
+        chip.Content = name;
         chip.Click += ToggleTag;
         _chips.Add(name, chip);
         Tags.Children.Add(chip);
@@ -74,21 +76,31 @@ public partial class TagSelector : UserControl
 
     private void ToggleTag(object? sender, RoutedEventArgs e)
     {
-        if (sender is not FilterChip chip)
+        if (sender is not SelectableChip chip)
             return;
         if (_selected.Remove(chip))
-            chip.IsSelected = false;
+            Deselect(chip);
         else
             Select(chip);
     }
 
-    private void Select(FilterChip chip)
+    private void Deselect(SelectableChip chip)
+    {
+        chip.IsSelected = false;
+        if (chip is InputChip)
+        {
+            _chips.Remove((string)chip.Content!);
+            Tags.Children.Remove(chip);
+        }
+    }
+
+    private void Select(SelectableChip chip)
     {
         if (chip.IsSelected)
             return;
         if (_selected.Count == 10)
         {
-            _selected[0].IsSelected = false;
+            Deselect(_selected[0]);
             _selected.RemoveAt(0);
         }
         chip.IsSelected = true;

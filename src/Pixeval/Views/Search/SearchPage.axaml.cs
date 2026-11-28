@@ -119,7 +119,7 @@ public partial class SearchPage : IconContentPage
 
     private void SubmitSearch(object? sender, RoutedEventArgs e)
     {
-        Query.IsExpanded = false;
+        CollapseSearch();
         ExecuteSearch(Query.Text?.Trim(), false);
     }
 
@@ -149,12 +149,12 @@ public partial class SearchPage : IconContentPage
     {
         if (_sheetLifetime is not null || TopLevel.GetTopLevel(this)?.ViewContainer is not { } container)
             return;
-        Query.IsExpanded = false;
+        CollapseSearch();
         using var lifetime = new CancellationTokenSource();
         _sheetLifetime = lifetime;
         try
         {
-            await container.ShowReadingSheetAsync(I18NManager.GetResource(titleKey), content, lifetime.Token);
+            await container.ShowReadingSheetAsync(I18NManager.GetResource(titleKey), content, lifetime.Token, showCloseButton: content is not SearchOptionsSheet);
         }
         finally
         {
@@ -162,26 +162,21 @@ public partial class SearchPage : IconContentPage
         }
     }
 
-    private void ExpandSearch(object? sender, RoutedEventArgs e) => Query.IsExpanded = Suggestions.ItemCount > 0;
+    private async void CollapseSearch()
+    {
+        try { await SearchPopup.State.AnimateToCollapsedAsync(); }
+        catch (OperationCanceledException) { }
+    }
 
     private void OnSuggestionKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape && Query.IsExpanded)
-        {
-            Query.Focus();
-            Query.IsExpanded = false;
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Down && Query.IsFocused && Suggestions.ItemCount > 0)
-        {
-            Query.IsExpanded = true;
+        if (e.Key == Key.Down && Query.IsFocused && Suggestions.ItemCount > 0)
             e.Handled = TopLevel.GetTopLevel(this)?.FocusManager?.TryMoveFocus(NavigationDirection.Down) == true;
-        }
     }
 
     private void ChooseSuggestion(object? sender, RoutedEventArgs e)
     {
-        if (sender is SuggestionChip { DataContext: SearchCompletionItem suggestion })
+        if (sender is ListItem { DataContext: SearchCompletionItem suggestion })
             CommitSearchCompletion(suggestion);
     }
 
@@ -190,7 +185,6 @@ public partial class SearchPage : IconContentPage
         if (IsLoaded)
         {
             UpdateSearchCompletions(Query.Text);
-            Query.IsExpanded = Query.IsFocused && Suggestions.ItemCount > 0;
         }
     }
 
@@ -325,7 +319,6 @@ public partial class SearchPage : IconContentPage
         _searchCompletionCancellationTokenSource?.Dispose();
         _searchCompletionCancellationTokenSource = null;
         Suggestions.ItemsSource = null;
-        Query.IsExpanded = false;
     }
 
     private void SearchHistoryButton_OnClick(object? sender, RoutedEventArgs e)
@@ -412,6 +405,8 @@ public partial class SearchPage : IconContentPage
         ++_searchCompletionUpdateVersion;
         ClearSearchCompletionItems();
         _searchCompletionSource = null;
+        if (completion.Kind != SearchCompletionKind.Tag)
+            CollapseSearch();
 
         switch (completion.Kind)
         {

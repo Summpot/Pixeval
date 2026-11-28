@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Raw;
@@ -31,7 +32,7 @@ public sealed class WorkFilterInputTest
     [TestMethod]
     public async Task EnterWithoutASelectedCompletionSubmitsTextAndCaretOnce()
     {
-        await RunAsync((window, filter, box, editor) =>
+        await RunAsync((window, filter, box, popup, editor) =>
         {
             filter.Text = "#中文 🌸";
             editor.CaretIndex = 3;
@@ -53,17 +54,17 @@ public sealed class WorkFilterInputTest
     [DataRow(true)]
     public async Task EnterCommitsSelectedCompletionBeforeSubmitting(bool hintOnly)
     {
-        await RunAsync((window, filter, box, editor) =>
+        await RunAsync((window, filter, box, popup, editor) =>
         {
             filter.Text = "#to AND +ai";
             var completion = new FilterCompletionItem("touhou", "touhou", new(1, 2), IsHintOnly: hintOnly);
             filter.Analyze = (_, _) => new(null, [], [completion]);
             filter.RefreshCompletions();
-            box.IsDropDownOpen = true;
+            popup.IsOpen = true;
             window.UpdateLayout();
             Dispatcher.UIThread.RunJobs();
             box.SelectedItem = box.ItemsSource!.Cast<FilterCompletionItem>().Single();
-            Assert.IsTrue(box.IsDropDownOpen, "The completion fixture must open its popup before Enter.");
+            Assert.IsTrue(popup.IsOpen, "The completion fixture must open its popup before Enter.");
             Assert.IsNotNull(box.SelectedItem);
             var searches = 0;
             filter.SearchRequested += (_, _) => searches++;
@@ -72,7 +73,7 @@ public sealed class WorkFilterInputTest
 
             Assert.AreEqual(hintOnly ? "#to AND +ai" : "#touhou AND +ai", filter.Text);
             Assert.AreEqual(0, searches);
-            Assert.IsFalse(box.IsDropDownOpen);
+            Assert.IsFalse(popup.IsOpen);
             Assert.IsNull(box.SelectedItem);
             if (!hintOnly)
                 Assert.AreEqual(filter.Text!.Length, filter.CaretIndex);
@@ -84,17 +85,17 @@ public sealed class WorkFilterInputTest
     [TestMethod]
     public async Task TabCyclesSuggestionsWithoutEditingOrSubmitting()
     {
-        await RunAsync((window, filter, box, editor) =>
+        await RunAsync((window, filter, box, popup, editor) =>
         {
             filter.Text = "#";
             filter.Analyze = (_, _) => new(null, [],
                 [new("first", "first", new(1, 0)), new("second", "second", new(1, 0))]);
             filter.RefreshCompletions();
             var items = box.ItemsSource!.Cast<FilterCompletionItem>().ToArray();
-            box.IsDropDownOpen = true;
+            popup.IsOpen = true;
             window.UpdateLayout();
             Dispatcher.UIThread.RunJobs();
-            Assert.IsTrue(box.IsDropDownOpen, "The completion fixture must open its popup before Tab.");
+            Assert.IsTrue(popup.IsOpen, "The completion fixture must open its popup before Tab.");
             var searches = 0;
             filter.SearchRequested += (_, _) => searches++;
 
@@ -112,17 +113,17 @@ public sealed class WorkFilterInputTest
     [TestMethod]
     public async Task RemovingTheAnalyzerClearsStaleCompletionState()
     {
-        await RunAsync((window, filter, box, editor) =>
+        await RunAsync((window, filter, box, popup, editor) =>
         {
             filter.Text = "#";
             filter.Analyze = (_, _) => new(null, [], [new("fixture", "fixture", new(1, 0))]);
             filter.RefreshCompletions();
             box.SelectedItem = box.ItemsSource!.Cast<FilterCompletionItem>().Single();
-            box.IsDropDownOpen = true;
+            popup.IsOpen = true;
             filter.Analyze = null;
             filter.RefreshCompletions();
 
-            Assert.IsFalse(box.IsDropDownOpen);
+            Assert.IsFalse(popup.IsOpen);
             Assert.IsNull(box.SelectedItem);
             Assert.IsEmpty(box.ItemsSource!.Cast<object>());
             var searches = 0;
@@ -136,7 +137,7 @@ public sealed class WorkFilterInputTest
     [TestMethod]
     public async Task DiagnosticSelectionIsClampedAndCanBeCleared()
     {
-        await RunAsync((window, filter, box, editor) =>
+        await RunAsync((window, filter, box, popup, editor) =>
         {
             filter.Text = "#中文";
             filter.HighlightDiagnostic(new(-10, 100));
@@ -156,7 +157,7 @@ public sealed class WorkFilterInputTest
     [TestMethod]
     public async Task AlreadyHandledEnterIsNotSubmittedAgain()
     {
-        await RunAsync((window, filter, box, editor) =>
+        await RunAsync((window, filter, box, popup, editor) =>
         {
             var searches = 0;
             filter.SearchRequested += (_, _) => searches++;
@@ -172,7 +173,7 @@ public sealed class WorkFilterInputTest
         Dispatcher.UIThread.RunJobs();
     }
 
-    private static async Task RunAsync(Action<Window, WorkFilterAutoSuggestBox, AutoCompleteBox, TextBox> verify)
+    private static async Task RunAsync(Action<Window, WorkFilterAutoSuggestBox, ListBox, Popup, TextBox> verify)
     {
         await using var session = HeadlessUnitTestSession.StartNew(typeof(MaterialThemeIntegrationTest.MaterialTestApplication));
         await session.Dispatch(() =>
@@ -184,10 +185,11 @@ public sealed class WorkFilterInputTest
                 window.Show();
                 window.UpdateLayout();
                 Dispatcher.UIThread.RunJobs();
-                var box = filter.GetVisualDescendants().OfType<AutoCompleteBox>().Single();
-                var editor = box.GetVisualDescendants().OfType<TextBox>().Single();
+                var box = filter.FindControl<ListBox>("Suggestions")!;
+                var popup = filter.FindControl<Popup>("SuggestionsPopup")!;
+                var editor = filter.FindControl<TextBox>("Field")!;
                 Assert.IsTrue(editor.Focus());
-                verify(window, filter, box, editor);
+                verify(window, filter, box, popup, editor);
             }
             finally
             {

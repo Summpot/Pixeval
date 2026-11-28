@@ -18,23 +18,8 @@
     d:DesignHeight="600"
     d:DesignWidth="1000">
     <Grid RowDefinitions="*,Auto,Auto" SizeChanged="ReaderLayout_OnSizeChanged">
-        <SplitView
-            x:Name="InfoSplitView"
-            Grid.Row="0"
-            DisplayMode="Inline"
-            IsPaneOpen="{Binding OpenWorkInfo, Source={x:Static views:PixevalSettings.Instance}, Mode=TwoWay}">
-            <SplitView.Pane>
-                <m3:MaterialSurface Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainer}}">
-                    <DockPanel>
-                        <local:WorkSeriesInfoPane DataContext="{Binding SeriesInfo}" DockPanel.Dock="Bottom" />
-                        <TabbedPage Pages="{Binding PanePages}" TabPlacement="Top" />
-                    </DockPanel>
-                </m3:MaterialSurface>
-            </SplitView.Pane>
-
-            <DockPanel>
-
-                <m3:MaterialSurface
+        <Grid ColumnDefinitions="Auto,*">
+                <m3:MaterialSurface x:Name="ReaderSurface" Grid.Column="1"
                     m3:MaterialText.Style="{m3:Typography BodyLarge}"
                     Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.Surface}}">
                     <Border Background="{Binding NovelBackground, Converter={x:Static converters:PixevalConverters.OptionalColorToBrush}}">
@@ -58,8 +43,15 @@
                         </Panel>
                     </Border>
                 </m3:MaterialSurface>
-            </DockPanel>
-        </SplitView>
+            <m3:MaterialSurface x:Name="InfoPane" HorizontalAlignment="Left" ZIndex="1"
+                IsVisible="{Binding OpenWorkInfo, Source={x:Static views:PixevalSettings.Instance}}"
+                Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainer}}">
+                    <DockPanel>
+                        <local:WorkSeriesInfoPane DataContext="{Binding SeriesInfo}" DockPanel.Dock="Bottom" />
+                        <TabbedPage Pages="{Binding PanePages}" Theme="{StaticResource ReaderInformationTabs}" />
+                    </DockPanel>
+            </m3:MaterialSurface>
+        </Grid>
 
         <ListBox
             x:Name="NovelList"
@@ -77,6 +69,7 @@
             ScrollViewer.VerticalScrollBarVisibility="Disabled"
             SelectedIndex="{Binding CurrentWorkIndex}"
             SelectionMode="Single">
+                <ListBox.Styles><controls:ItemsViewListBoxStyles /></ListBox.Styles>
             <ListBox.ItemsPanel>
                 <ItemsPanelTemplate>
                     <controls:VirtualizingStackPanel Orientation="Horizontal" Spacing="8" />
@@ -93,11 +86,13 @@
             </ListBox.ItemContainerTheme>
             <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="{x:Type novel:NovelItemViewModel}">
-                    <Image
+                    <Border ClipToBounds="True" CornerRadius="{m3:Token {x:Static m3:MaterialTokens+Sys+Shape.Medium}}">
+                        <Image
                         Width="80"
                         Height="80"
                         controls:Source.Cache="{Binding ThumbnailUrl}"
                         Stretch="UniformToFill" />
+                    </Border>
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>
@@ -107,7 +102,7 @@
                         <m3:IconToggleButton
                             AutomationProperties.Name="{I18N {x:Static pixeval:EntryViewerPageResources.InfoAndComments}}"
                             Click="ToggleInformation"
-                            IsChecked="{Binding #InfoSplitView.IsPaneOpen}"
+                            IsChecked="{Binding #InfoPane.IsVisible}"
                             Symbol="Info"
                             ToolTip.Tip="{I18N {x:Static pixeval:EntryViewerPageResources.InfoAndComments}}" />
                     <m3:IconToggleButton

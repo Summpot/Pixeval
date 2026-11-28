@@ -10,28 +10,31 @@
     mc:Ignorable="d"
     d:DesignHeight="32"
     d:DesignWidth="250">
-    <UserControl.Resources>
-        <DataTemplate x:DataType="filters:FilterCompletionItem" x:Key="FilterCompletionTemplate">
-            <StackPanel Margin="12,6" Spacing="1">
-                <TextBlock m3:MaterialText.Style="{m3:Typography LabelLarge}" Text="{Binding DisplayText}" />
-                <TextBlock
-                    Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
-                    Text="{Binding Description}"
-                    TextTrimming="CharacterEllipsis"
-                    m3:MaterialText.Style="{m3:Typography BodySmall}" />
-            </StackPanel>
-        </DataTemplate>
-    </UserControl.Resources>
-
-    <AutoCompleteBox
-        x:Name="FilterAutoSuggestBox"
-        VerticalAlignment="Stretch"
-        FilterMode="None"
-        IsTextCompletionEnabled="False"
-        ItemTemplate="{StaticResource FilterCompletionTemplate}"
-        MinimumPrefixLength="0"
-        PlaceholderText="{I18N {x:Static local:WorkContainerResources+FilterAutoSuggestBox.PlaceholderText}}"
-        Tapped="FilterAutoSuggestBox_OnTapped"
-        TemplateApplied="FilterAutoSuggestBox_OnTemplateApplied"
-        TextChanged="FilterAutoSuggestBox_OnTextChanged" />
+    <Grid>
+        <TextBox x:Name="Field" Theme="{StaticResource MaterialOutlinedTextFieldTheme}"
+            PlaceholderText="{I18N {x:Static local:WorkContainerResources+FilterAutoSuggestBox.PlaceholderText}}"
+            TextChanged="OnTextChanged" Tapped="OnTapped" />
+        <Popup x:Name="SuggestionsPopup" PlacementTarget="{Binding #Field}" Placement="Bottom"
+            IsLightDismissEnabled="True" TakesFocusFromNativeControl="False">
+            <m3:MaterialSurface Width="{Binding #Field.Bounds.Width}" MaxHeight="260"
+                Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerHigh}}"
+                CornerRadius="{m3:Token {x:Static m3:MaterialTokens+Sys+Shape.Small}}">
+                <ListBox x:Name="Suggestions" Background="Transparent" AutoScrollToSelectedItem="True">
+                    <ListBox.ItemContainerTheme>
+                        <ControlTheme TargetType="ListBoxItem">
+                            <Setter Property="Template">
+                                <ControlTemplate><ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" /></ControlTemplate>
+                            </Setter>
+                        </ControlTheme>
+                    </ListBox.ItemContainerTheme>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="filters:FilterCompletionItem">
+                            <m3:ListItem Content="{Binding DisplayText}" SupportingContent="{Binding Description}"
+                                InteractionMode="SingleSelection" IsSelected="{Binding $parent[ListBoxItem].IsSelected}" Click="OnChoose" />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </m3:MaterialSurface>
+        </Popup>
+    </Grid>
 </UserControl>

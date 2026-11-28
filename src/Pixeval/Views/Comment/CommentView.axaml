@@ -29,12 +29,12 @@
                 DockPanel.Dock="Right"
                 Symbol="Refresh"
                 ToolTip.Tip="{I18N {x:Static pixeval:WorkContainerResources+RefreshButton.Label}}" />
-            <TextBlock
+            <controls:StatusCard Severity="Error"
                 x:Name="LoadErrorText"
                 VerticalAlignment="Center"
                 IsVisible="{Binding #Root.IsLoadInterrupted}"
                 Text="{I18N {x:Static pixeval:CommentItemResources.LoadFailed}}"
-                TextWrapping="Wrap" />
+                />
         </DockPanel>
         <entry:EntryView IsLoadingMore="{Binding #ListBox.(controls:IncrementalLoadingBehavior.IsLoadingMore)}">
             <entry:EntryView.HasNoItem>
@@ -50,6 +50,7 @@
                 ItemsSource="{Binding View}"
                 KeyboardNavigation.TabNavigation="Continue">
                 <ListBox.Styles>
+                    <controls:ItemsViewListBoxStyles />
                     <Style Selector="ListBoxItem">
                         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                         <Setter Property="KeyboardNavigation.TabNavigation" Value="Continue" />
@@ -57,7 +58,7 @@
                 </ListBox.Styles>
                 <ListBox.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <StackPanel Spacing="5" />
+                        <controls:VirtualizingStackPanel Spacing="5" />
                     </ItemsPanelTemplate>
                 </ListBox.ItemsPanel>
                 <ListBox.ItemTemplate>

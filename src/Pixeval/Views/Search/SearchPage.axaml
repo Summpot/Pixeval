@@ -18,16 +18,25 @@
     mc:Ignorable="d"
     d:DesignHeight="450"
     d:DesignWidth="800">
+    <ContentPage.Resources>
+        <m3:SearchBarState x:Key="SearchState" />
+    </ContentPage.Resources>
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="16" Spacing="12">
-            <StackPanel Spacing="4" KeyDown="OnSuggestionKeyDown">
-                <m3:SearchBar MaxWidth="720" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+            <Grid MaxWidth="720">
+                <m3:SearchBar State="{StaticResource SearchState}" HorizontalContentAlignment="Stretch">
+                    <m3:SearchBarInputField State="{StaticResource SearchState}" Text="{Binding SearchText, Mode=TwoWay}"
+                        m3:MaterialTextField.LeadingIcon="{m3:Symbol Search}"
+                        PlaceholderText="{I18N {x:Static pixeval:SearchResources+SearchBox.PlaceholderText}}" />
+                </m3:SearchBar>
+                <m3:ExpandedDockedSearchBar x:Name="SearchPopup" State="{StaticResource SearchState}" KeyDown="OnSuggestionKeyDown">
+                    <m3:ExpandedDockedSearchBar.InputField>
                     <m3:SearchBarInputField
                         x:Name="Query"
                         HorizontalAlignment="Stretch"
                         m3:MaterialTextField.LeadingIcon="{m3:Symbol Search}"
                         AutomationProperties.Name="{I18N {x:Static pixeval:SearchResources+SearchBox.PlaceholderText}}"
-                        ExpansionRequested="ExpandSearch"
+                        State="{StaticResource SearchState}"
                         PlaceholderText="{I18N {x:Static pixeval:SearchResources+SearchBox.PlaceholderText}}"
                         SearchRequested="SubmitSearch"
                         Text="{Binding SearchText, Mode=TwoWay}"
@@ -39,20 +48,18 @@
                                 Symbol="ArrowForward" />
                         </m3:MaterialTextField.TrailingIcon>
                     </m3:SearchBarInputField>
-                </m3:SearchBar>
-                <ScrollViewer MaxWidth="720" MaxHeight="240" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding #Query.IsExpanded}">
-                    <ItemsControl x:Name="Suggestions" Margin="12,4">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate><WrapPanel ItemSpacing="8" LineSpacing="4" /></ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="search:SearchCompletionItem">
-                                <m3:SuggestionChip Click="ChooseSuggestion" Content="{Binding Text}" ToolTip.Tip="{Binding Description}" />
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
-            </StackPanel>
+                    </m3:ExpandedDockedSearchBar.InputField>
+                    <ScrollViewer MaxHeight="300" HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl x:Name="Suggestions">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="search:SearchCompletionItem">
+                                    <m3:ListItem InteractionMode="Click" Click="ChooseSuggestion" Content="{Binding Text}" SupportingContent="{Binding Description}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </m3:ExpandedDockedSearchBar>
+            </Grid>
             <WrapPanel ItemSpacing="8" LineSpacing="4">
                 <m3:AssistChip
                     Click="OpenAdvancedOptions"
@@ -97,17 +104,7 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type database:SearchHistoryEntry}">
-                                <m3:SuggestionChip Click="SearchHistoryButton_OnClick">
-                                    <m3:SuggestionChip.Content>
-                                        <StackPanel Spacing="2">
-                                            <TextBlock Text="{Binding Value}" TextWrapping="Wrap" />
-                                            <TextBlock
-                                                Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
-                                                IsVisible="{Binding TranslatedName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                                Text="{Binding TranslatedName}"
-                                                TextWrapping="Wrap" />
-                                        </StackPanel>
-                                    </m3:SuggestionChip.Content>
+                                <m3:SuggestionChip Click="SearchHistoryButton_OnClick" Content="{Binding Value}" ToolTip.Tip="{Binding TranslatedName}">
                                     <m3:SuggestionChip.ContextMenu>
                                         <ContextMenu>
                                             <MenuItem

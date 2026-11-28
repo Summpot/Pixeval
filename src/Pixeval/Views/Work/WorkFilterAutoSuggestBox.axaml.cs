@@ -5,11 +5,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
+using Avalonia;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Threading;
-using Avalonia.VisualTree;
+
+
 using Pixeval.Filters.Analysis;
 using Pixeval.Filters.Text;
 
@@ -24,40 +24,45 @@ public sealed class WorkFilterSearchRequestedEventArgs(string? text, int caretIn
 
 public partial class WorkFilterAutoSuggestBox : UserControl
 {
-    private const string FilterTextBoxPart = "PART_TextBox";
-    private const string FilterSelectingItemsControlPart = "PART_SelectingItemsControl";
-
-    private TextBox? _filterTextBox;
-    private SelectingItemsControl? _filterSuggestionItemsControl;
-    private IReadOnlyList<FilterCompletionItem> _filterCompletionItems = [];
-    private FilterCompletionItem? _selectedFilterCompletion;
-    private bool _isCommittingFilterCompletion;
-
     public WorkFilterAutoSuggestBox()
     {
         InitializeComponent();
-        FilterAutoSuggestBox.ItemSelector = (_, _) => FilterAutoSuggestBox.Text ?? "";
-        FilterAutoSuggestBox.AddHandler(KeyDownEvent, FilterAutoSuggestBox_OnKeyDown, RoutingStrategies.Tunnel);
+        Field.AddHandler(KeyDownEvent, OnFieldKeyDown, RoutingStrategies.Tunnel);
+        Field.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == TextBox.CaretIndexProperty && Field.IsFocused && SuggestionsPopup.IsOpen)
+                RefreshCompletions();
+        };
+        DetachedFromVisualTree += (_, _) => SuggestionsPopup.IsOpen = false;
     }
 
     public string? Text
     {
-        get => FilterAutoSuggestBox.Text;
-        set => FilterAutoSuggestBox.Text = value;
+        get => Field.Text;
+        set => Field.Text = value;
     }
 
-    public int CaretIndex => GetCaretIndex(Text ?? "");
+    public int CaretIndex => int.Clamp(Field.CaretIndex, 0, Text?.Length ?? 0);
 
     public Func<string?, int, FilterAnalysisResult>? Analyze { get; set; }
 
     public event EventHandler<WorkFilterSearchRequestedEventArgs>? SearchRequested;
 
-    public void RefreshCompletions(FilterAnalysisResult? analysis = null) => UpdateFilterCompletions(Text, analysis);
+    public void RefreshCompletions(FilterAnalysisResult? analysis = null)
+    {
+        var source = Text ?? "";
+        var selected = Suggestions.SelectedItem;
+        var items = (analysis ?? Analyze?.Invoke(source, CaretIndex))?.Completions
+            .Select(item => item with { InsertText = ApplyCompletion(source, item) })
+            .Where(item => item.IsHintOnly || item.InsertText != source).ToArray() ?? [];
+        Suggestions.ItemsSource = items;
+        Suggestions.SelectedItem = items.FirstOrDefault(item => Equals(item, selected));
+        SuggestionsPopup.IsOpen = Field.IsFocused && items.Length > 0;
+    }
 
     public void HighlightDiagnostic(FilterTextSpan span)
     {
-        if (GetFilterTextBox() is not { } textBox)
-            return;
+        var textBox = Field;
 
         var textLength = Text?.Length ?? 0;
         var start = int.Clamp(span.Start, 0, textLength);
@@ -75,198 +80,66 @@ public partial class WorkFilterAutoSuggestBox : UserControl
 
     public void ClearSelection()
     {
-        if (GetFilterTextBox() is not { } textBox)
-            return;
+        var textBox = Field;
 
         var caret = int.Clamp(textBox.CaretIndex, 0, Text?.Length ?? 0);
         textBox.SelectionStart = caret;
         textBox.SelectionEnd = caret;
     }
 
-    private void FilterAutoSuggestBox_OnTemplateApplied(object? sender, TemplateAppliedEventArgs e)
-    {
-        DetachFilterSuggestionItemsControl();
+    private string? _committedText;
 
-        _filterTextBox = e.NameScope.Find<TextBox>(FilterTextBoxPart)
-                         ?? FilterAutoSuggestBox.GetVisualDescendants().OfType<TextBox>().FirstOrDefault();
-        _filterSuggestionItemsControl = e.NameScope.Find<SelectingItemsControl>(FilterSelectingItemsControlPart);
-        _filterSuggestionItemsControl?.SelectionChanged += FilterSuggestionItemsControl_OnSelectionChanged;
-        _filterSuggestionItemsControl?.AddHandler(
-            PointerPressedEvent,
-            FilterSuggestionItemsControl_OnPointerPressed,
-            RoutingStrategies.Bubble,
-            handledEventsToo: true);
-    }
-
-    private void DetachFilterSuggestionItemsControl()
-    {
-        _filterSuggestionItemsControl?.SelectionChanged -= FilterSuggestionItemsControl_OnSelectionChanged;
-        _filterSuggestionItemsControl?.RemoveHandler(
-            PointerPressedEvent,
-            FilterSuggestionItemsControl_OnPointerPressed);
-        _filterSuggestionItemsControl = null;
-    }
-
-    private void FilterSuggestionItemsControl_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
-    {
-        if (e.AddedItems.OfType<FilterCompletionItem>().LastOrDefault() is { } completion)
-            _selectedFilterCompletion = completion;
-    }
-
-    private void FilterSuggestionItemsControl_OnPointerPressed(object? sender, PointerPressedEventArgs e)
-    {
-        if (!e.Properties.IsLeftButtonPressed || e.Source is not Control source)
-            return;
-
-        var completion = source.GetSelfAndVisualAncestors()
-            .OfType<Control>()
-            .Select(control => control.DataContext)
-            .OfType<FilterCompletionItem>()
-            .FirstOrDefault();
-        if (completion is not null)
-            Dispatcher.UIThread.Post(() => _ = CommitFilterCompletion(completion));
-    }
-
-    private void FilterAutoSuggestBox_OnKeyDown(object? sender, KeyEventArgs e)
+    private void OnFieldKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Handled)
             return;
-
-        switch (e.Key)
+        if (SuggestionsPopup.IsOpen && e.Key is Key.Tab or Key.Down or Key.Up && Suggestions.ItemCount > 0)
         {
-            case Key.Enter:
-                if (FilterAutoSuggestBox.IsDropDownOpen && CommitFilterCompletion(GetSelectedFilterCompletion()))
-                {
-                    e.Handled = true;
-                    return;
-                }
-
+            var step = e.Key == Key.Up || (e.Key == Key.Tab && e.KeyModifiers.HasFlag(KeyModifiers.Shift)) ? -1 : 1;
+            var index = Suggestions.SelectedIndex;
+            Suggestions.SelectedIndex = index < 0 && step < 0 ? Suggestions.ItemCount - 1
+                : (index + Suggestions.ItemCount + step) % Suggestions.ItemCount;
+        }
+        else if (SuggestionsPopup.IsOpen && e.Key == Key.Escape)
+            SuggestionsPopup.IsOpen = false;
+        else if (e.Key == Key.Enter)
+        {
+            if (SuggestionsPopup.IsOpen && Suggestions.SelectedItem is FilterCompletionItem item)
+                Commit(item);
+            else
                 SearchRequested?.Invoke(this, new(Text, CaretIndex));
-                e.Handled = true;
-                break;
-
-            case Key.Tab:
-                e.Handled = FilterAutoSuggestBox.IsDropDownOpen && SelectFilterCompletion(1, true);
-                break;
         }
-    }
-
-    private bool SelectFilterCompletion(int offset, bool wrapToItem = false)
-    {
-        if (_filterSuggestionItemsControl is not { ItemCount: > 0 } suggestions)
-            return false;
-
-        var selectedIndex = suggestions.SelectedIndex;
-        suggestions.SelectedIndex = offset > 0
-            ? selectedIndex + 1 >= suggestions.ItemCount ? wrapToItem ? 0 : -1 : selectedIndex + 1
-            : selectedIndex > 0 ? selectedIndex - 1 : suggestions.ItemCount - 1;
-        return true;
-    }
-
-    private FilterCompletionItem? GetSelectedFilterCompletion()
-        => FilterAutoSuggestBox.SelectedItem as FilterCompletionItem
-           ?? _filterSuggestionItemsControl?.SelectedItem as FilterCompletionItem
-           ?? _selectedFilterCompletion;
-
-    private bool CommitFilterCompletion(FilterCompletionItem? completion)
-    {
-        if (completion is null)
-            return false;
-
-        var insertText = completion.InsertText;
-        _isCommittingFilterCompletion = true;
-        try
-        {
-            _filterCompletionItems = [];
-            _selectedFilterCompletion = null;
-            FilterAutoSuggestBox.SelectedItem = null;
-            FilterAutoSuggestBox.ItemsSource = Array.Empty<FilterCompletionItem>();
-            FilterAutoSuggestBox.IsDropDownOpen = false;
-            if (!completion.IsHintOnly)
-                Text = insertText;
-        }
-        finally
-        {
-            _isCommittingFilterCompletion = false;
-        }
-
-        if (completion.IsHintOnly)
-        {
-            if (GetFilterTextBox() is { } focusedTextBox)
-                _ = focusedTextBox.Focus();
-
-            return true;
-        }
-
-        if (GetFilterTextBox() is { } textBox)
-        {
-            _ = textBox.Focus();
-            textBox.CaretIndex = insertText.Length;
-            textBox.SelectionStart = textBox.CaretIndex;
-            textBox.SelectionEnd = textBox.CaretIndex;
-        }
-
-        return true;
-    }
-
-    private void FilterAutoSuggestBox_OnTextChanged(object? sender, TextChangedEventArgs e)
-    {
-        if (!_isCommittingFilterCompletion)
-            UpdateFilterCompletions(Text);
-    }
-
-    private void FilterAutoSuggestBox_OnTapped(object? sender, TappedEventArgs e)
-    {
-        if (sender is AutoCompleteBox box)
-            box.IsDropDownOpen = true;
-    }
-
-    private void UpdateFilterCompletions(string? text, FilterAnalysisResult? analysis = null)
-    {
-        if (Analyze is null)
-        {
-            ClearFilterCompletionItems();
+        else
             return;
-        }
-
-        var normalized = text ?? "";
-        analysis ??= Analyze(normalized, GetCaretIndex(normalized));
-        var suggestions = analysis.Completions
-            .Select(completion => completion with { InsertText = ApplyCompletion(normalized, completion) })
-            .Where(completion => completion.IsHintOnly || !string.Equals(completion.InsertText, normalized, StringComparison.Ordinal))
-            .ToArray();
-
-        var suggestionsChanged = !_filterCompletionItems.SequenceEqual(suggestions);
-        _filterCompletionItems = suggestions;
-        var activeCompletion = GetActiveFilterCompletion();
-        _selectedFilterCompletion = activeCompletion is not null && suggestions.Contains(activeCompletion)
-            ? activeCompletion
-            : null;
-        if (suggestions.Length is 0)
-        {
-            ClearFilterCompletionItems();
-        }
-        else if (suggestionsChanged || FilterAutoSuggestBox.ItemsSource is null)
-        {
-            FilterAutoSuggestBox.ItemsSource = suggestions;
-        }
+        e.Handled = true;
     }
 
-    private int GetCaretIndex(string text)
-        => int.Clamp(GetFilterTextBox()?.CaretIndex ?? text.Length, 0, text.Length);
-
-    private void ClearFilterCompletionItems()
+    private void OnChoose(object? sender, RoutedEventArgs e)
     {
-        _filterCompletionItems = [];
-        _selectedFilterCompletion = null;
-        FilterAutoSuggestBox.SelectedItem = null;
-        FilterAutoSuggestBox.ItemsSource = Array.Empty<FilterCompletionItem>();
-        FilterAutoSuggestBox.IsDropDownOpen = false;
+        if (sender is Control { DataContext: FilterCompletionItem item })
+            Commit(item);
     }
 
-    private FilterCompletionItem? GetActiveFilterCompletion()
-        => FilterAutoSuggestBox.SelectedItem as FilterCompletionItem
-           ?? _filterSuggestionItemsControl?.SelectedItem as FilterCompletionItem;
+    private void Commit(FilterCompletionItem item)
+    {
+        SuggestionsPopup.IsOpen = false;
+        Suggestions.SelectedIndex = -1;
+        Field.Focus();
+        if (!item.IsHintOnly)
+        {
+            _committedText = Text = item.InsertText;
+            Field.CaretIndex = item.InsertText.Length;
+        }
+    }
+
+    private void OnTextChanged(object? sender, TextChangedEventArgs e)
+    {
+        if (Text != _committedText)
+            RefreshCompletions();
+        _committedText = null;
+    }
+
+    private void OnTapped(object? sender, TappedEventArgs e) => RefreshCompletions();
 
     private static string ApplyCompletion(string source, FilterCompletionItem completion)
     {
@@ -275,6 +148,4 @@ public partial class WorkFilterAutoSuggestBox : UserControl
         return string.Concat(source.AsSpan(0, start), completion.InsertText, source.AsSpan(end));
     }
 
-    private TextBox? GetFilterTextBox()
-        => _filterTextBox ??= FilterAutoSuggestBox.GetVisualDescendants().OfType<TextBox>().FirstOrDefault();
 }

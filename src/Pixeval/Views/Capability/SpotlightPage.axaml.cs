@@ -79,6 +79,10 @@ public partial class SpotlightPage : IconContentPage
             CategoryMenu.ItemsSource = categories;
     }
 
+    private void Refresh(object? sender, RoutedEventArgs e) =>
+        (SpotlightView.DataContext as SpotlightViewViewModel)?.ResetEngine(
+            App.AppViewModel.MakoClient.Spotlight(), static (spotlight, _) => new(spotlight));
+
     private void OnCategoryChanged(EntryFilterMenu sender, EventArgs e)
     {
         if (SpotlightView.DataContext is not SpotlightViewViewModel vm)

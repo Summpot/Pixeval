@@ -14,7 +14,7 @@
             Text="{Binding SearchText, Mode=TwoWay}"
             Theme="{StaticResource MaterialOutlinedTextFieldTheme}" />
         <TabControl
-            x:Name="Options"
+            x:Name="Options" Theme="{StaticResource MaterialTabControlTheme}"
             Grid.Row="1"
             m3:TabRowAppearance.Variant="Secondary"
             SelectedIndex="{Binding SelectedAdvancedOptionsType, Mode=TwoWay}">

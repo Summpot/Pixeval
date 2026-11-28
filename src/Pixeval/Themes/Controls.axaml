@@ -13,6 +13,41 @@
         <MergeResourceInclude Source="/Views/Viewers/WorkInfoPane.axaml" />
     </ResourceDictionary.MergedDictionaries>
 
+        <ControlTheme x:Key="ReaderInformationTabs" TargetType="TabbedPage">
+            <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurface}}" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Grid>
+                        <TabControl
+                            x:Name="PART_TabControl"
+                            HorizontalContentAlignment="Stretch"
+                            VerticalContentAlignment="Stretch"
+                            m3:TabRowAppearance.EdgePadding="0"
+                            m3:TabRowAppearance.IsScrollable="True"
+                            m3:TabRowAppearance.Variant="Secondary"
+                            Background="Transparent"
+                            Foreground="{TemplateBinding Foreground}"
+                            PageTransition="{TemplateBinding PageTransition}"
+                            Theme="{StaticResource MaterialTabControlTheme}">
+                        </TabControl>
+                    </Grid>
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+
+    <ControlTheme x:Key="{x:Type FlyoutPresenter}" TargetType="FlyoutPresenter">
+        <Setter Property="Padding" Value="16" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <m3:MaterialSurface Padding="{TemplateBinding Padding}"
+                    Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerHigh}}"
+                    CornerRadius="{m3:Token {x:Static m3:MaterialTokens+Sys+Shape.Large}}">
+                    <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+                </m3:MaterialSurface>
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+
     <CornerRadius x:Key="ControlCornerRadius">4</CornerRadius>
 
     <ControlTheme

@@ -21,6 +21,7 @@
             controls:IncrementalLoadingBehavior.Threshold="200"
             ItemsSource="{Binding View}"
             KeyboardNavigation.TabNavigation="Continue">
+                <ListBox.Styles><controls:ItemsViewListBoxStyles /></ListBox.Styles>
             <ListBox.ItemsPanel>
                 <ItemsPanelTemplate>
                     <controls:AdaptiveGrid

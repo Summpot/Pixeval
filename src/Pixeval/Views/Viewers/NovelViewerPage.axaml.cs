@@ -72,7 +72,7 @@ public partial class NovelViewerPage : IconContentPage
     }
 
     private void ToggleInformation(object? sender, RoutedEventArgs e) =>
-        InfoSplitView.SetCurrentValue(SplitView.IsPaneOpenProperty, !InfoSplitView.IsPaneOpen);
+        PixevalSettings.Instance.OpenWorkInfo = !PixevalSettings.Instance.OpenWorkInfo;
 
     private void ToggleNovelList(object? sender, RoutedEventArgs e) => ViewModel.IsBottomListOpen = !ViewModel.IsBottomListOpen;
 
@@ -102,8 +102,10 @@ public partial class NovelViewerPage : IconContentPage
 
     private void ReaderLayout_OnSizeChanged(object? sender, SizeChangedEventArgs e)
     {
-        InfoSplitView.DisplayMode = e.NewSize.Width < 720 ? SplitViewDisplayMode.Overlay : SplitViewDisplayMode.Inline;
-        InfoSplitView.OpenPaneLength = Math.Min(360, Math.Max(0, e.NewSize.Width));
+        var narrow = e.NewSize.Width < 720;
+        Grid.SetColumn(ReaderSurface, narrow ? 0 : 1);
+        Grid.SetColumnSpan(ReaderSurface, narrow ? 2 : 1);
+        InfoPane.Width = Math.Min(360, e.NewSize.Width);
     }
 
     protected override void OnKeyDown(KeyEventArgs e)
