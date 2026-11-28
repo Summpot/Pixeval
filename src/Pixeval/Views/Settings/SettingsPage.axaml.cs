@@ -25,13 +25,8 @@ public partial class SettingsPage : NavigationPage
     protected override void OnUnloaded(RoutedEventArgs e)
     {
         base.OnUnloaded(e);
-        ValueSaving(Parent);
+        (DataContext as SettingsPageViewModel)?.SaveSettings();
     }
-
-    /// <summary>
-    /// 保存设置
-    /// </summary>
-    private void ValueSaving(object? parent) => (DataContext as SettingsPageViewModel)?.SaveSettings();
 
     public static string ReleaseTitle => GetReleaseTitle(AppInfo.AppVersion.CurrentVersion);
 

@@ -70,11 +70,6 @@
             <ControlTemplate TargetType="{x:Type NavigationPage}">
                 <Panel ClipToBounds="True">
                     <DockPanel>
-                        <Border
-                            Name="PART_NavBarSpacer"
-                            Height="{TemplateBinding BarHeight}"
-                            DockPanel.Dock="Top"
-                            IsVisible="True" />
                         <ContentPresenter
                             Name="PART_BottomCommandBar"
                             Background="{TemplateBinding Background}"
@@ -89,72 +84,6 @@
                         </Panel>
                     </DockPanel>
 
-                    <Border
-                        x:Name="PART_NavigationBar"
-                        Height="{TemplateBinding BarHeight}"
-                        MinHeight="{TemplateBinding EffectiveBarHeight}"
-                        VerticalAlignment="Top"
-                        Background="{TemplateBinding Background}"
-                        BorderBrush="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OutlineVariant}}"
-                        BorderThickness="0,0,0,1">
-
-                        <!--  导航栏内部布局  -->
-                        <Grid ColumnDefinitions="Auto,*,Auto">
-
-                            <!--  左侧：返回按钮  -->
-                            <Button
-                                Name="PART_BackButton"
-                                Grid.Column="0"
-                                Width="48"
-                                Margin="4"
-                                Padding="8"
-                                VerticalAlignment="Stretch"
-                                Background="Transparent"
-                                BorderThickness="0"
-                                IsVisible="{TemplateBinding IsBackButtonEffectivelyVisible}"
-                                Theme="{StaticResource MaterialTextButtonTheme}">
-                                <Panel Background="Transparent">
-                                    <m3:MaterialSymbol Width="20" Height="20" Symbol="ArrowBack" />
-                                    <ContentPresenter
-                                        Name="PART_BackButtonContentPresenter"
-                                        HorizontalAlignment="Center"
-                                        VerticalAlignment="Center" />
-                                </Panel>
-                            </Button>
-
-                            <!--  中间：页面标题  -->
-                            <ContentPresenter
-                                Name="PART_Header"
-                                Grid.Column="1"
-                                Margin="12,0"
-                                VerticalAlignment="Center"
-                                m3:MaterialText.Style="{m3:Typography TitleLarge}"
-                                Content="{Binding CurrentPage?.Header, RelativeSource={RelativeSource TemplatedParent}}"
-                                ContentTemplate="{Binding CurrentPage?.HeaderTemplate, RelativeSource={RelativeSource TemplatedParent}}"
-                                TextBlock.TextTrimming="CharacterEllipsis" />
-
-                            <!--  右侧：自定义命令栏  -->
-                            <ContentPresenter
-                                Name="PART_TopCommandBar"
-                                Grid.Column="2"
-                                HorizontalAlignment="Right"
-                                Content="{Binding CurrentPage?.(NavigationPage.TopCommandBar), RelativeSource={RelativeSource TemplatedParent}}" />
-                        </Grid>
-                    </Border>
-                    <Border
-                        Name="PART_NavBarShadow"
-                        Height="4"
-                        VerticalAlignment="Top"
-                        IsHitTestVisible="False"
-                        IsVisible="False"
-                        ZIndex="1">
-                        <Border.Background>
-                            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
-                                <GradientStop Offset="0" Color="#0C000000" />
-                                <GradientStop Offset="1" Color="#00000000" />
-                            </LinearGradientBrush>
-                        </Border.Background>
-                    </Border>
                     <ContentPresenter
                         Name="PART_ModalBackPresenter"
                         Background="{TemplateBinding Background}"

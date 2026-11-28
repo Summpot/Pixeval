@@ -99,3 +99,11 @@ TabContextMenu-CloseOtherTabs = Close Other Tabs
 TabContextMenu-CloseTabsToLeft = Close Tabs to Left
 
 TabContextMenu-CloseTabsToRight = Close Tabs to Right
+
+Back = Back
+
+MinimizeWindow = Minimize window
+
+MaximizeWindow = Maximize or restore window
+
+CloseWindow = Close window

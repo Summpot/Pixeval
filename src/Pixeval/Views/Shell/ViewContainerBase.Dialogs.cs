@@ -15,6 +15,8 @@ namespace Pixeval.Views.Shell;
 
 public abstract partial class ViewContainerBase
 {
+    private readonly SemaphoreSlim _dialogGate = new(1, 1);
+
     public Task<bool> ConfirmAsync(object? title, string message, CancellationToken token = default) =>
         ShowAlertAsync(title, message, true, token);
 
@@ -58,6 +60,27 @@ public abstract partial class ViewContainerBase
         DirectPropertyBase<bool> isPresented, TaskCompletionSource<bool> result, CancellationToken token)
     {
         Dispatcher.UIThread.VerifyAccess();
+        try
+        {
+            await _dialogGate.WaitAsync(token);
+        }
+        catch (System.OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            return false;
+        }
+        try
+        {
+            return await PresentCoreAsync(declaration, isOpen, isPresented, result, token);
+        }
+        finally
+        {
+            _dialogGate.Release();
+        }
+    }
+
+    private async Task<bool> PresentCoreAsync(Control declaration, StyledProperty<bool> isOpen,
+        DirectPropertyBase<bool> isPresented, TaskCompletionSource<bool> result, CancellationToken token)
+    {
         if (!DialogPanel.IsAttachedToVisualTree() || token.IsCancellationRequested)
             return false;
 

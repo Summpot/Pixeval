@@ -9,7 +9,6 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     DataContext="{di:Service Type={x:Type viewModels2:SettingsPageViewModel}}"
     x:DataType="{x:Type viewModels2:SettingsPageViewModel}"
-    HasShadow="True"
     Header="{CompiledBinding [MainPage-Tab-Settings], Source={x:Static loc:LocalizationManager.Instance}}"
     Icon="{m3:Symbol Settings}"
     mc:Ignorable="d"

@@ -109,3 +109,11 @@ NewTab = 新建标签页
 CloseTab = 关闭当前标签页
 
 MoveTabToWindow = 将标签页移至新窗口
+
+Back = 返回
+
+MinimizeWindow = 最小化窗口
+
+MaximizeWindow = 最大化或还原窗口
+
+CloseWindow = 关闭窗口

@@ -21,7 +21,9 @@ public static class WindowHelper
         public Window Init(string? title, WindowIcon? icon, double width = 0, double height = 0, double minWidth = 0, double minHeight = 0, bool isMaximized = false)
         {
             MaterialAnimation.Initialize(window);
-            window.WindowDecorations = WindowDecorations.Full;
+            window.ExtendClientAreaToDecorationsHint = true;
+            window.ExtendClientAreaTitleBarHeightHint = 0;
+            window.WindowDecorations = WindowDecorations.BorderOnly;
             window.Icon = icon;
             window.Title = title;
             window.WindowState = isMaximized ? WindowState.Maximized : WindowState.Normal;

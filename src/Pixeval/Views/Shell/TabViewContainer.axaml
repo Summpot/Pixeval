@@ -15,6 +15,12 @@
     xmlns:shell="using:Pixeval.ViewModels.Shell"
     xmlns:appCommon="using:Pixeval.Common"
     xmlns:loc="using:Pixeval.Localization">
+    <local:ViewContainerBase.Styles>
+        <Style Selector="TextBlock.drawerGroup">
+            <Setter Property="m3:MaterialText.Style" Value="{m3:Typography LabelMedium}" />
+            <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}" />
+        </Style>
+    </local:ViewContainerBase.Styles>
     <m3:ModalNavigationDrawer x:Name="Drawer">
         <m3:ModalNavigationDrawer.DrawerContent>
             <m3:ModalDrawerSheet State="{Binding #Drawer.State}">
@@ -24,41 +30,37 @@
             </m3:ModalDrawerSheet>
         </m3:ModalNavigationDrawer.DrawerContent>
         <Grid ColumnDefinitions="Auto,*" Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.Surface}}">
-            <ScrollViewer
-                x:Name="RailScroller"
-                Width="88"
-                Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainer}}"
-                HorizontalScrollBarVisibility="Disabled"
-                VerticalScrollBarVisibility="Auto">
-                <m3:NavigationRail x:Name="Rail" HorizontalAlignment="Stretch" Background="Transparent" />
-            </ScrollViewer>
+            <Grid x:Name="RailPane" RowDefinitions="*,Auto" Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainer}}">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <m3:WideNavigationRail x:Name="Rail" ContentPadding="0,8" />
+                </ScrollViewer>
+                <ScrollViewer Grid.Row="1" x:Name="FooterScroller" HorizontalScrollBarVisibility="Disabled">
+                    <m3:WideNavigationRail x:Name="FooterRail" ContentPadding="0,8" State="{Binding #Rail.State}" />
+                </ScrollViewer>
+            </Grid>
             <m3:Scaffold x:Name="Screen" Grid.Column="1">
                 <m3:Scaffold.SnackbarHost>
                     <m3:SnackbarHost State="{Binding #Root.Messages, Mode=OneTime}" />
                 </m3:Scaffold.SnackbarHost>
                 <m3:Scaffold.TopBar>
-                    <m3:TopAppBar Title="{Binding #Root.SelectedPage.Header}">
-                        <m3:TopAppBar.NavigationIcon>
+                    <Grid Height="48" ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto">
+                        <Border Grid.ColumnSpan="6" Background="Transparent" WindowDecorationProperties.ElementRole="TitleBar" />
                             <m3:IconButton
                                 x:Name="MenuButton"
                                 AutomationProperties.Name="{CompiledBinding [MainPage-OpenNavigation], Source={x:Static loc:LocalizationManager.Instance}}"
                                 Click="OpenDrawer"
                                 Symbol="Menu"
                                 ToolTip.Tip="{CompiledBinding [MainPage-OpenNavigation], Source={x:Static loc:LocalizationManager.Instance}}" />
-                        </m3:TopAppBar.NavigationIcon>
+                        <m3:IconButton x:Name="BackButton" Grid.Column="1" Click="OnBackRequested" Symbol="ArrowBack"
+                            AutomationProperties.Name="{CompiledBinding [MainPage-Back], Source={x:Static loc:LocalizationManager.Instance}}" />
+                        <m3:TabRow x:Name="Tabs" Grid.Column="2" IsScrollable="True" Variant="Secondary" EdgePadding="0" />
                         <m3:IconButton
-                            x:Name="NewTabButton"
+                            Grid.Column="3" x:Name="NewTabButton"
                             AutomationProperties.Name="{CompiledBinding [MainPage-NewTab], Source={x:Static loc:LocalizationManager.Instance}}"
                             Click="OpenNewTab"
                             Symbol="Add"
                             ToolTip.Tip="{CompiledBinding [MainPage-NewTab], Source={x:Static loc:LocalizationManager.Instance}}" />
-                        <m3:IconButton
-                            x:Name="CloseTabButton"
-                            AutomationProperties.Name="{CompiledBinding [MainPage-CloseTab], Source={x:Static loc:LocalizationManager.Instance}}"
-                            Click="CloseCurrentTab"
-                            Symbol="Close"
-                            ToolTip.Tip="{CompiledBinding [MainPage-CloseTab], Source={x:Static loc:LocalizationManager.Instance}}" />
-                        <Button
+                        <Button Grid.Column="4"
                             Width="48"
                             Height="48"
                             Padding="8"
@@ -116,31 +118,33 @@
                                 </MenuFlyout>
                             </Button.Flyout>
                         </Button>
-                    </m3:TopAppBar>
+                        <StackPanel Grid.Column="5" x:Name="CaptionButtons" Orientation="Horizontal" IsVisible="False">
+                            <m3:IconButton Symbol="Remove" Click="MinimizeWindow" AutomationProperties.Name="{CompiledBinding [MainPage-MinimizeWindow], Source={x:Static loc:LocalizationManager.Instance}}" />
+                            <m3:IconButton Symbol="CropSquare" Click="ToggleMaximizeWindow" AutomationProperties.Name="{CompiledBinding [MainPage-MaximizeWindow], Source={x:Static loc:LocalizationManager.Instance}}" />
+                            <m3:IconButton Symbol="Close" Click="CloseWindow" AutomationProperties.Name="{CompiledBinding [MainPage-CloseWindow], Source={x:Static loc:LocalizationManager.Instance}}" />
+                        </StackPanel>
+                    </Grid>
                 </m3:Scaffold.TopBar>
+                <m3:Scaffold.BottomBar>
+                    <m3:NavigationBar x:Name="BottomNavigation" />
+                </m3:Scaffold.BottomBar>
                 <Border
                     Width="{Binding #Screen.Bounds.Width}"
                     Height="{Binding #Screen.Bounds.Height}"
                     Padding="{Binding #Screen.ContentPadding}"
                     m3:MaterialWindowInsets.ConsumePadding="{Binding #Screen.ContentPadding}">
-                    <Grid RowDefinitions="Auto,*">
-                        <m3:TabRow
-                            x:Name="Tabs"
-                            IsScrollable="True"
-                            Variant="Secondary" />
+                    <Grid>
                         <TextBlock
-                            Grid.Row="1"
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
                             m3:MaterialText.Style="{m3:Typography TitleMedium}"
                             IsVisible="{Binding #Root.SelectedPage, Converter={x:Static ObjectConverters.IsNull}}"
                             Text="{CompiledBinding [MainPage-LoggingIn-Header], Source={x:Static loc:LocalizationManager.Instance}}" />
                         <ContentControl
-                            Grid.Row="1"
                             HorizontalContentAlignment="Stretch"
                             VerticalContentAlignment="Stretch"
                             Content="{Binding #Root.SelectedPage}" />
-                        <Panel x:Name="DialogDeclarations" Grid.RowSpan="2" />
+                        <Panel x:Name="DialogDeclarations" />
                     </Grid>
                 </Border>
             </m3:Scaffold>

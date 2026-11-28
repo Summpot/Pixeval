@@ -99,3 +99,11 @@ TabContextMenu-CloseOtherTabs = Закрыть другие вкладки
 TabContextMenu-CloseTabsToLeft = Закрыть вкладки слева
 
 TabContextMenu-CloseTabsToRight = Закрыть вкладки справа
+
+Back = Назад
+
+MinimizeWindow = Свернуть окно
+
+MaximizeWindow = Развернуть или восстановить окно
+
+CloseWindow = Закрыть окно

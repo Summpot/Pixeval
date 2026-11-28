@@ -36,41 +36,6 @@
             </SplitView.Pane>
 
             <DockPanel>
-                <m3:TopAppBar DockPanel.Dock="Top" Title="{Binding CurrentNovel.Value.Title, FallbackValue={x:Null}}">
-                    <m3:TopAppBar.NavigationIcon>
-                        <m3:IconToggleButton
-                            AutomationProperties.Name="{CompiledBinding [EntryViewerPage-InfoAndComments], Source={x:Static loc:LocalizationManager.Instance}}"
-                            Click="ToggleInformation"
-                            IsChecked="{Binding #InfoSplitView.IsPaneOpen}"
-                            Symbol="Info"
-                            ToolTip.Tip="{CompiledBinding [EntryViewerPage-InfoAndComments], Source={x:Static loc:LocalizationManager.Instance}}" />
-                    </m3:TopAppBar.NavigationIcon>
-                    <m3:IconToggleButton
-                        AutomationProperties.Name="{CompiledBinding [EntryItem-AddToBookmark], Source={x:Static loc:LocalizationManager.Instance}}"
-                        Command="{Binding BookmarkCommand, Source={di:Service Type={x:Type cmd:WorkCommands}}, DataType={x:Type cmd:WorkCommands}}"
-                        CommandParameter="{Binding CurrentNovel}"
-                        ContextRequested="AddToBookmarkButton_OnClick"
-                        controls:ArtworkStateBehavior.TrackBookmark="True"
-                        IsVisible="{Binding CurrentNovel.Value.IsBookmarkSupported, FallbackValue=False}"
-                        Symbol="Favorite"
-                        ToolTip.Tip="{CompiledBinding [EntryItem-AddToBookmark], Source={x:Static loc:LocalizationManager.Instance}}" />
-                    <m3:IconButton
-                        AutomationProperties.Name="{CompiledBinding [MainPage-Tab-Settings], Source={x:Static loc:LocalizationManager.Instance}}"
-                        Click="OpenTypography"
-                        Symbol="TextFields"
-                        ToolTip.Tip="{CompiledBinding [MainPage-Tab-Settings], Source={x:Static loc:LocalizationManager.Instance}}" />
-                    <m3:IconButton
-                        AutomationProperties.Name="{CompiledBinding [NovelViewerPage-TranslateFullText], Source={x:Static loc:LocalizationManager.Instance}}"
-                        Click="OpenTranslation"
-                        IsVisible="{Binding IsTranslationAvailable}"
-                        Symbol="Translate"
-                        ToolTip.Tip="{CompiledBinding [NovelViewerPage-TranslateFullText], Source={x:Static loc:LocalizationManager.Instance}}" />
-                    <m3:IconButton
-                        AutomationProperties.Name="{CompiledBinding [EntryItem-Save], Source={x:Static loc:LocalizationManager.Instance}}"
-                        Click="OpenExport"
-                        Symbol="FileExport"
-                        ToolTip.Tip="{CompiledBinding [EntryItem-Save], Source={x:Static loc:LocalizationManager.Instance}}" />
-                </m3:TopAppBar>
 
                 <m3:MaterialSurface
                     m3:MaterialText.Style="{m3:Typography BodyLarge}"
@@ -141,7 +106,38 @@
         </ListBox>
 
         <m3:HorizontalFloatingToolbar Grid.Row="2" Margin="8" HorizontalAlignment="Center">
-            <StackPanel Orientation="Horizontal" Spacing="4">
+            <WrapPanel Orientation="Horizontal" ItemSpacing="4">
+                        <m3:IconToggleButton
+                            AutomationProperties.Name="{CompiledBinding [EntryViewerPage-InfoAndComments], Source={x:Static loc:LocalizationManager.Instance}}"
+                            Click="ToggleInformation"
+                            IsChecked="{Binding #InfoSplitView.IsPaneOpen}"
+                            Symbol="Info"
+                            ToolTip.Tip="{CompiledBinding [EntryViewerPage-InfoAndComments], Source={x:Static loc:LocalizationManager.Instance}}" />
+                    <m3:IconToggleButton
+                        AutomationProperties.Name="{CompiledBinding [EntryItem-AddToBookmark], Source={x:Static loc:LocalizationManager.Instance}}"
+                        Command="{Binding BookmarkCommand, Source={di:Service Type={x:Type cmd:WorkCommands}}, DataType={x:Type cmd:WorkCommands}}"
+                        CommandParameter="{Binding CurrentNovel}"
+                        ContextRequested="AddToBookmarkButton_OnClick"
+                        controls:ArtworkStateBehavior.TrackBookmark="True"
+                        IsVisible="{Binding CurrentNovel.Value.IsBookmarkSupported, FallbackValue=False}"
+                        Symbol="Favorite"
+                        ToolTip.Tip="{CompiledBinding [EntryItem-AddToBookmark], Source={x:Static loc:LocalizationManager.Instance}}" />
+                    <m3:IconButton
+                        AutomationProperties.Name="{CompiledBinding [MainPage-Tab-Settings], Source={x:Static loc:LocalizationManager.Instance}}"
+                        Click="OpenTypography"
+                        Symbol="TextFields"
+                        ToolTip.Tip="{CompiledBinding [MainPage-Tab-Settings], Source={x:Static loc:LocalizationManager.Instance}}" />
+                    <m3:IconButton
+                        AutomationProperties.Name="{CompiledBinding [NovelViewerPage-TranslateFullText], Source={x:Static loc:LocalizationManager.Instance}}"
+                        Click="OpenTranslation"
+                        IsVisible="{Binding IsTranslationAvailable}"
+                        Symbol="Translate"
+                        ToolTip.Tip="{CompiledBinding [NovelViewerPage-TranslateFullText], Source={x:Static loc:LocalizationManager.Instance}}" />
+                    <m3:IconButton
+                        AutomationProperties.Name="{CompiledBinding [EntryItem-Save], Source={x:Static loc:LocalizationManager.Instance}}"
+                        Click="OpenExport"
+                        Symbol="FileExport"
+                        ToolTip.Tip="{CompiledBinding [EntryItem-Save], Source={x:Static loc:LocalizationManager.Instance}}" />
                 <m3:IconButton
                     AutomationProperties.Name="{Binding PrevButtonText}"
                     Command="{Binding PrevCommand}"
@@ -166,7 +162,7 @@
                     IsVisible="{Binding Novels, Converter={x:Static ObjectConverters.IsNotNull}}"
                     Symbol="CollectionsBookmark"
                     ToolTip.Tip="{CompiledBinding [Misc-OpenBottomList], Source={x:Static loc:LocalizationManager.Instance}}" />
-            </StackPanel>
+            </WrapPanel>
         </m3:HorizontalFloatingToolbar>
     </Grid>
 </shell:IconContentPage>

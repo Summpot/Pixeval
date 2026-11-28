@@ -160,10 +160,10 @@
 
 ### 6.2 Stage A：外壳、顶栏与自适应导航重塑
 
-- [ ] **消除多层顶栏叠层**：梳理 `src/Pixeval/Views/ViewContainers/TabViewContainer.axaml(.cs)` 的 `TopAppBar`、内嵌 `NavigationPage`（`src/Pixeval/Themes/Controls.axaml`、`SettingsPage`、`DownloadFolderView`、`CommentsPage`）与 `src/Pixeval/Views/Viewers/NovelViewerPage.axaml` 顶栏职责，确保任何页面仅呈现单一清晰的顶栏层级，不出现重复标题或重复返回栏。
-- [ ] **补齐 M3E 自适应导航与分组语义**：桌面宽窗升级为可展开/收起的 `WideNavigationRail`（明确分离 `HeaderItems` 与底部 `FooterItems`）；窄窗增加底部 `NavigationBar` 承载高频入口并保留 `ModalNavigationDrawer`（抽屉分组头改用 M3E `LabelMedium` + `OnSurfaceVariant` + `Divider`）。
-- [ ] **恢复/重塑桌面窗口装饰**：在 `src/Pixeval/Utilities/WindowHelper.cs` 恢复或重设计一体化窗口装饰（`ExtendClientAreaToDecorationsHint` / `WindowDrawnDecorations` 与 `TopAppBar` 拖动/窗口按钮整合），避免原生系统标题栏与 `TopAppBar` 割裂堆叠。
-- [ ] **完善多标签与并发弹窗体验**：为 `TabRow` 补齐单标签关闭按钮、中键关闭与稳定的标签切换/释放生命周期（修复 `SettingsPage.axaml.cs` 在切页卸载时保存提示丢失风险）；在 `src/Pixeval/Views/ViewContainers/ViewContainerBase.Dialogs.cs` 增加串行弹窗/底表队列，防止并发触发重叠挂载。
+- [x] **消除多层顶栏叠层**：梳理 `src/Pixeval/Views/ViewContainers/TabViewContainer.axaml(.cs)` 的 `TopAppBar`、内嵌 `NavigationPage`（`src/Pixeval/Themes/Controls.axaml`、`SettingsPage`、`DownloadFolderView`、`CommentsPage`）与 `src/Pixeval/Views/Viewers/NovelViewerPage.axaml` 顶栏职责，确保任何页面仅呈现单一清晰的顶栏层级，不出现重复标题或重复返回栏。
+- [x] **补齐 M3E 自适应导航与分组语义**：桌面宽窗升级为可展开/收起的 `WideNavigationRail`（明确分离 `HeaderItems` 与底部 `FooterItems`）；窄窗增加底部 `NavigationBar` 承载高频入口并保留 `ModalNavigationDrawer`（抽屉分组头改用 M3E `LabelMedium` + `OnSurfaceVariant` + `Divider`）。
+- [x] **恢复/重塑桌面窗口装饰**：在 `src/Pixeval/Utilities/WindowHelper.cs` 恢复或重设计一体化窗口装饰（`ExtendClientAreaToDecorationsHint` / `WindowDrawnDecorations` 与 `TopAppBar` 拖动/窗口按钮整合），避免原生系统标题栏与 `TopAppBar` 割裂堆叠。
+- [x] **完善多标签与并发弹窗体验**：为 `TabRow` 补齐单标签关闭按钮、中键关闭与稳定的标签切换/释放生命周期（修复 `SettingsPage.axaml.cs` 在切页卸载时保存提示丢失风险）；在 `src/Pixeval/Views/ViewContainers/ViewContainerBase.Dialogs.cs` 增加串行弹窗/底表队列，防止并发触发重叠挂载。
 
 ### 6.3 Stage B：清除高可见度 Fluent 泄漏与核心交互补齐
 
