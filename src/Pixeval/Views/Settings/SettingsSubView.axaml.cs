@@ -3,9 +3,8 @@
 
 using AutoSettingsPage.Models;
 using Avalonia.Controls;
-using FluentIcons.Avalonia;
-using FluentIcons.Common;
-using Pixeval.Config;
+using Material3Expressive.Foundation.Rendering;
+using Pixeval.Utilities;
 
 namespace Pixeval.Views.Settings;
 
@@ -24,20 +23,8 @@ public partial class SettingsSubView : ContentPage
 
     public void SetGroup(ISettingsGroup group)
     {
-        Icon = new SymbolIcon
-        {
-            Symbol = group.Icon,
-            FontSize = 16,
-            IconVariant = IconVariant.Color
-        };
+        Icon = new MaterialSymbol { Symbol = MaterialIconMap.FromLegacy(group.Icon) };
         Header = group.Header;
         ItemsControl.ItemsSource = group;
-    }
-
-    /// <inheritdoc />
-    protected override void OnSizeChanged(SizeChangedEventArgs e)
-    {
-        base.OnSizeChanged(e);
-        Classes.Set("narrow", e.NewSize.Width <= 480);
     }
 }

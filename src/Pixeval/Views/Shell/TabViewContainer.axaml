@@ -1,254 +1,149 @@
 <local:ViewContainerBase
     x:Class="Pixeval.Views.Shell.TabViewContainer"
     xmlns="https://github.com/avaloniaui"
-    xmlns:appCommon="using:Pixeval.Common"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:loc="using:Pixeval.Localization"
     xmlns:controls="using:Pixeval.Controls"
-    xmlns:converters="using:Pixeval.Common.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:di="using:Pixeval.Common.Markup"
-    xmlns:services="using:Pixeval.Services.Core"
-    xmlns:fluent="using:FluentIcons.Avalonia"
     xmlns:local="using:Pixeval.Views.Shell"
     xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
-    xmlns:markup="using:FluentIcons.Avalonia.Markup"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:navigation="using:Pixeval.Config"
-    xmlns:tabView="using:TabView.Avalonia"
-    xmlns:viewModels="using:Pixeval.ViewModels.Shell"
-    x:DataType="{x:Type viewModels:TabViewContainerViewModel}"
+    x:DataType="{x:Type shell:TabViewContainerViewModel}"
     x:Name="Root"
     mc:Ignorable="d"
     d:DesignHeight="450"
-    d:DesignWidth="800">
-    <Panel>
-        <StackPanel
-            HorizontalAlignment="Center"
-            VerticalAlignment="Center"
-            IsVisible="{Binding #TabsControl.CurrentPage, Converter={x:Static ObjectConverters.IsNull}}"
-            Spacing="10">
-            <TextBlock
-                HorizontalAlignment="Center"
-                Text="{CompiledBinding [MainPage-LoggingIn-Header], Source={x:Static loc:LocalizationManager.Instance}}"
-                Theme="{StaticResource SubtitleTextBlockStyle}" />
-            <TextBlock
-                x:Name="LoggingInDescriptionTextBlock"
-                MaxWidth="400"
-                Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
-                IsVisible="False"
-                Text="{CompiledBinding [MainPage-LoggingIn-Description], Source={x:Static loc:LocalizationManager.Instance}}"
-                TextWrapping="Wrap" />
-        </StackPanel>
-        <tabView:TabsView
-            x:Name="TabsControl"
-            AddTabButtonClick="TabsView_OnAddTabButtonClick"
-            Background="Transparent"
-            IsKeyboardNavigationEnabled="False"
-            LeftHeaderContentDraggable="True"
-            TabClosing="TabsView_OnTabClosing">
-            <tabView:TabsView.ShowDefaultAddButton>
-                <MultiBinding Converter="{x:Static BoolConverters.And}">
-                    <Binding Path="IsLoggedIn" DataType="{x:Type services:IUserSessionService}" Source="{di:Service Type={x:Type services:IUserSessionService}}" />
-                    <Binding Path="CanCreateNewTab" />
-                </MultiBinding>
-            </tabView:TabsView.ShowDefaultAddButton>
-            <tabView:TabsView.LeftHeaderContent>
+    d:DesignWidth="800"
+    xmlns:shell="using:Pixeval.ViewModels.Shell"
+    xmlns:appCommon="using:Pixeval.Common"
+    xmlns:loc="using:Pixeval.Localization">
+    <m3:ModalNavigationDrawer x:Name="Drawer">
+        <m3:ModalNavigationDrawer.DrawerContent>
+            <m3:ModalDrawerSheet State="{Binding #Drawer.State}">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel x:Name="DrawerItems" Margin="12,16" Spacing="4" />
+                </ScrollViewer>
+            </m3:ModalDrawerSheet>
+        </m3:ModalNavigationDrawer.DrawerContent>
+        <Grid ColumnDefinitions="Auto,*" Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.Surface}}">
+            <ScrollViewer
+                x:Name="RailScroller"
+                Width="88"
+                Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainer}}"
+                HorizontalScrollBarVisibility="Disabled"
+                VerticalScrollBarVisibility="Auto">
+                <m3:NavigationRail x:Name="Rail" HorizontalAlignment="Stretch" Background="Transparent" />
+            </ScrollViewer>
+            <m3:Scaffold x:Name="Screen" Grid.Column="1">
+                <m3:Scaffold.SnackbarHost>
+                    <m3:SnackbarHost State="{Binding #Root.Messages, Mode=OneTime}" />
+                </m3:Scaffold.SnackbarHost>
+                <m3:Scaffold.TopBar>
+                    <m3:TopAppBar Title="{Binding #Root.SelectedPage.Header}">
+                        <m3:TopAppBar.NavigationIcon>
+                            <m3:IconButton
+                                x:Name="MenuButton"
+                                AutomationProperties.Name="{CompiledBinding [MainPage-OpenNavigation], Source={x:Static loc:LocalizationManager.Instance}}"
+                                Click="OpenDrawer"
+                                Symbol="Menu"
+                                ToolTip.Tip="{CompiledBinding [MainPage-OpenNavigation], Source={x:Static loc:LocalizationManager.Instance}}" />
+                        </m3:TopAppBar.NavigationIcon>
+                        <m3:IconButton
+                            x:Name="NewTabButton"
+                            AutomationProperties.Name="{CompiledBinding [MainPage-NewTab], Source={x:Static loc:LocalizationManager.Instance}}"
+                            Click="OpenNewTab"
+                            Symbol="Add"
+                            ToolTip.Tip="{CompiledBinding [MainPage-NewTab], Source={x:Static loc:LocalizationManager.Instance}}" />
+                        <m3:IconButton
+                            x:Name="CloseTabButton"
+                            AutomationProperties.Name="{CompiledBinding [MainPage-CloseTab], Source={x:Static loc:LocalizationManager.Instance}}"
+                            Click="CloseCurrentTab"
+                            Symbol="Close"
+                            ToolTip.Tip="{CompiledBinding [MainPage-CloseTab], Source={x:Static loc:LocalizationManager.Instance}}" />
+                        <Button
+                            Width="48"
+                            Height="48"
+                            Padding="8"
+                            AutomationProperties.Name="{CompiledBinding [MainPage-AccountMenu], Source={x:Static loc:LocalizationManager.Instance}}"
+                            Theme="{StaticResource MaterialTextButtonTheme}"
+                            ToolTip.Tip="{CompiledBinding [MainPage-AccountMenu], Source={x:Static loc:LocalizationManager.Instance}}">
+                            <controls:AvatarImage Source="{Binding Avatar}" />
+                            <Button.Flyout>
+                                <MenuFlyout>
+                                    <MenuItem
+                                        Click="{x:Static appCommon:AvaloniaHelper.CopyTagToClipboard}"
+                                        Header="{Binding IdText, StringFormat='ID: {0}'}"
+                                        Icon="{m3:Symbol Person}"
+                                        IsEnabled="{Binding #Root.Session.IsLoggedIn}"
+                                        Tag="{Binding IdText}" />
+                                    <MenuItem
+                                        Click="OpenMyPage_OnClick"
+                                        Header="{CompiledBinding [MainPage-OpenMyPageItem-Text], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        Icon="{m3:Symbol OpenInNew}"
+                                        IsEnabled="{Binding #Root.Session.IsLoggedIn}" />
+                                    <MenuItem
+                                        Click="{x:Static appCommon:AvaloniaHelper.LaunchUriTagInWebBrowser}"
+                                        Header="{CompiledBinding [MainPage-OpenMyPageInBrowserItem-Text], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        Icon="{m3:Symbol Public}"
+                                        IsEnabled="{Binding #Root.Session.IsLoggedIn}"
+                                        Tag="{Binding Url}" />
+                                    <Separator />
+                                    <!--  该项不显示  -->
+                                    <MenuItem
+                                        Command="{Binding ToggleRestrictedModeCommand, Mode=OneTime}"
+                                        Header="{CompiledBinding [MainPage-RestrictedModeItem-Text], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        Icon="{m3:Symbol PersonOff}"
+                                        IsChecked="{Binding RestrictedCache}"
+                                        IsEnabled="{Binding #Root.Session.IsLoggedIn}"
+                                        IsVisible="False"
+                                        ToggleType="CheckBox" />
+                                    <MenuItem
+                                        Command="{Binding ToggleAiShowCommand, Mode=OneTime}"
+                                        Header="{CompiledBinding [MainPage-AiShowItem-Text], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        Icon="{m3:Symbol SmartToy}"
+                                        IsChecked="{Binding AiShowCache}"
+                                        IsEnabled="{Binding #Root.Session.IsLoggedIn}"
+                                        ToggleType="CheckBox" />
+                                    <MenuItem
+                                        Click="{x:Static appCommon:AvaloniaHelper.LaunchUriTagInWebBrowser}"
+                                        Header="{CompiledBinding [MainPage-MoreViewingSettingsItem-Text], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        Icon="{m3:Symbol MoreHoriz}"
+                                        IsEnabled="{Binding #Root.Session.IsLoggedIn}"
+                                        Tag="https://www.pixiv.net/settings/viewing" />
+                                    <Separator />
+                                    <MenuItem
+                                        Click="SwitchAccount_OnClicked"
+                                        Header="{CompiledBinding [MainPage-SwitchAccountItem-Text], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        Icon="{m3:Symbol SwitchAccount}" />
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                    </m3:TopAppBar>
+                </m3:Scaffold.TopBar>
                 <Border
-                    Width="25"
-                    Height="25"
-                    Margin="16,0"
-                    HorizontalAlignment="Right"
-                    VerticalAlignment="Center"
-                    Background="{SvgResource avares://Pixeval/Assets/logo.svg}"
-                    CornerRadius="{StaticResource ControlCornerRadius}" />
-            </tabView:TabsView.LeftHeaderContent>
-            <tabView:TabsView.RightHeaderContent>
-                <Button
-                    MaxWidth="32"
-                    MaxHeight="32"
-                    Padding="1"
-                    AutomationProperties.Name="{CompiledBinding [MainPage-OpenMyPageItem-Text], Source={x:Static loc:LocalizationManager.Instance}}"
-                    Background="Transparent"
-                    CornerRadius="100"
-                    Theme="{StaticResource TransparentButtonStyle}"
-                    ToolTip.Tip="{CompiledBinding [MainPage-OpenMyPageItem-Text], Source={x:Static loc:LocalizationManager.Instance}}">
-                    <controls:AvatarImage Source="{Binding Avatar}" />
-                    <Button.Flyout>
-                        <MenuFlyout>
-                            <MenuItem
-                                Click="{x:Static appCommon:AvaloniaHelper.CopyTagToClipboard}"
-                                Header="{Binding IdText, StringFormat='ID: {0}'}"
-                                Icon="{markup:SymbolIcon Guest}"
-                                IsEnabled="{Binding IsLoggedIn, Source={di:Service Type={x:Type services:IUserSessionService}}, DataType={x:Type services:IUserSessionService}}"
-                                Tag="{Binding IdText}" />
-                            <MenuItem
-                                Command="{Binding OpenMyPageCommand}"
-                                Header="{CompiledBinding [MainPage-OpenMyPageItem-Text], Source={x:Static loc:LocalizationManager.Instance}}"
-                                Icon="{markup:SymbolIcon Open}"
-                                IsEnabled="{Binding IsLoggedIn, Source={di:Service Type={x:Type services:IUserSessionService}}, DataType={x:Type services:IUserSessionService}}" />
-                            <MenuItem
-                                Click="{x:Static appCommon:AvaloniaHelper.LaunchUriTagInWebBrowser}"
-                                Header="{CompiledBinding [MainPage-OpenMyPageInBrowserItem-Text], Source={x:Static loc:LocalizationManager.Instance}}"
-                                Icon="{markup:SymbolIcon GlobeArrowUp}"
-                                IsEnabled="{Binding IsLoggedIn, Source={di:Service Type={x:Type services:IUserSessionService}}, DataType={x:Type services:IUserSessionService}}"
-                                Tag="{Binding Url}" />
-                            <Separator />
-                            <!--  该项不显示  -->
-                            <MenuItem
-                                Command="{Binding ToggleRestrictedModeCommand, Mode=OneTime}"
-                                Header="{CompiledBinding [MainPage-RestrictedModeItem-Text], Source={x:Static loc:LocalizationManager.Instance}}"
-                                Icon="{markup:SymbolIcon PersonProhibited}"
-                                IsChecked="{Binding RestrictedCache}"
-                                IsEnabled="{Binding IsLoggedIn, Source={di:Service Type={x:Type services:IUserSessionService}}, DataType={x:Type services:IUserSessionService}}"
-                                IsVisible="False"
-                                ToggleType="CheckBox" />
-                            <MenuItem
-                                Command="{Binding ToggleAiShowCommand, Mode=OneTime}"
-                                Header="{CompiledBinding [MainPage-AiShowItem-Text], Source={x:Static loc:LocalizationManager.Instance}}"
-                                Icon="{markup:SymbolIcon Bot}"
-                                IsChecked="{Binding AiShowCache}"
-                                IsEnabled="{Binding IsLoggedIn, Source={di:Service Type={x:Type services:IUserSessionService}}, DataType={x:Type services:IUserSessionService}}"
-                                ToggleType="CheckBox" />
-                            <MenuItem
-                                Click="{x:Static appCommon:AvaloniaHelper.LaunchUriTagInWebBrowser}"
-                                Header="{CompiledBinding [MainPage-MoreViewingSettingsItem-Text], Source={x:Static loc:LocalizationManager.Instance}}"
-                                Icon="{markup:SymbolIcon MoreHorizontal}"
-                                IsEnabled="{Binding IsLoggedIn, Source={di:Service Type={x:Type services:IUserSessionService}}, DataType={x:Type services:IUserSessionService}}"
-                                Tag="https://www.pixiv.net/settings/viewing" />
-                            <Separator />
-                            <MenuItem
-                                Command="{Binding SwitchAccountCommand}"
-                                Header="{CompiledBinding [MainPage-SwitchAccountItem-Text], Source={x:Static loc:LocalizationManager.Instance}}"
-                                Icon="{markup:SymbolIcon PersonSwap}" />
-                        </MenuFlyout>
-                    </Button.Flyout>
-                </Button>
-            </tabView:TabsView.RightHeaderContent>
-            <tabView:TabsView.LeftContent>
-                <DockPanel
-                    Margin="4"
-                    HorizontalAlignment="Stretch"
-                    VerticalSpacing="4">
-                    <DockPanel.Resources>
-                        <ControlTheme
-                            x:Key="NavigationRailButtonTheme"
-                            BasedOn="{StaticResource MaterialTextButtonTheme}"
-                            TargetType="{x:Type Button}">
-                            <Setter Property="CornerRadius" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Shape.Medium}}" />
-                            <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}" />
-                            <Setter Property="Padding" Value="6,4" />
-                            <Style Selector="^:pointerover">
-                                <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurface}}" />
-                            </Style>
-                            <Style Selector="^:disabled">
-                                <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Comp+TextButton.DisabledContentColor}}" />
-                            </Style>
-                        </ControlTheme>
-                    </DockPanel.Resources>
-                    <DockPanel.Styles>
-                        <Style Selector="Button:disabled fluent|SymbolIcon">
-                            <Setter Property="Opacity" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+State.DisabledContentOpacity}}" />
-                        </Style>
-                    </DockPanel.Styles>
-                    <DockPanel.DataTemplates>
-                        <DataTemplate x:DataType="{x:Type navigation:NavigationPageItem}">
-                            <Button
-                                HorizontalAlignment="Stretch"
-                                AutomationProperties.Name="{Binding Header}"
-                                Command="{x:Static local:TabViewContainer.OpenNavigationItemCommand}"
-                                CommandParameter="{Binding $self}"
-                                Theme="{StaticResource NavigationRailButtonTheme}"
-                                ToolTip.Tip="{Binding Header}">
-                                <Button.IsEnabled>
-                                    <MultiBinding Converter="{x:Static BoolConverters.Or}">
-                                        <Binding Path="!NeedLogin" />
-                                        <Binding Path="IsLoggedIn" DataType="{x:Type services:IUserSessionService}" Source="{di:Service Type={x:Type services:IUserSessionService}}" />
-                                    </MultiBinding>
-                                </Button.IsEnabled>
-                                <Grid RowDefinitions="Auto,Auto" RowSpacing="4">
-                                    <fluent:SymbolIcon
-                                        HorizontalAlignment="Center"
-                                        IconVariant="Color"
-                                        Symbol="{Binding Icon}" />
-                                    <TextBlock
-                                        Grid.Row="1"
-                                        MaxWidth="64"
-                                        HorizontalAlignment="Center"
-                                        m3:MaterialText.Style="{m3:Typography LabelSmall}"
-                                        MaxLines="1"
-                                        Text="{Binding Header}"
-                                        TextAlignment="Center"
-                                        TextTrimming="CharacterEllipsis" />
-                                </Grid>
-                            </Button>
-                        </DataTemplate>
-
-                        <DataTemplate x:DataType="{x:Type navigation:NavigationFolderItem}">
-                            <Button
-                                HorizontalAlignment="Stretch"
-                                AutomationProperties.Name="{Binding Header}"
-                                Theme="{StaticResource NavigationRailButtonTheme}"
-                                ToolTip.Tip="{Binding Header}">
-                                <Button.IsEnabled>
-                                    <MultiBinding Converter="{x:Static BoolConverters.Or}">
-                                        <Binding Path="!NeedLogin" />
-                                        <Binding Path="IsLoggedIn" DataType="{x:Type services:IUserSessionService}" Source="{di:Service Type={x:Type services:IUserSessionService}}" />
-                                    </MultiBinding>
-                                </Button.IsEnabled>
-                                <Grid RowDefinitions="Auto,Auto" RowSpacing="4">
-                                    <fluent:SymbolIcon
-                                        HorizontalAlignment="Center"
-                                        IconVariant="Color"
-                                        Symbol="{Binding Icon}" />
-                                    <TextBlock
-                                        Grid.Row="1"
-                                        MaxWidth="64"
-                                        HorizontalAlignment="Center"
-                                        m3:MaterialText.Style="{m3:Typography LabelSmall}"
-                                        MaxLines="1"
-                                        Text="{Binding Header}"
-                                        TextAlignment="Center"
-                                        TextTrimming="CharacterEllipsis" />
-                                </Grid>
-                                <Button.Flyout>
-                                    <MenuFlyout ItemsSource="{Binding Children}" Placement="Right">
-                                        <MenuFlyout.ItemContainerTheme>
-                                            <!--  ItemContainerTheme好像会自动向下传递，不需要此处递归指定（也没法递归指定）  -->
-                                            <ControlTheme
-                                                x:DataType="{x:Type navigation:NavigationMenuItem}"
-                                                BasedOn="{StaticResource {x:Type MenuItem}}"
-                                                TargetType="{x:Type MenuItem}">
-                                                <Setter Property="Command" Value="{x:Static local:TabViewContainer.OpenNavigationItemCommand}" />
-                                                <Setter Property="CommandParameter" Value="{Binding $self}" />
-                                                <Setter Property="Header" Value="{Binding Header}" />
-                                                <Setter Property="Icon" Value="{Binding Icon, Converter={x:Static converters:PixevalConverters.ColorSymbolIconConverter}}" />
-                                                <Setter Property="ItemsSource" Value="{Binding Children}" />
-                                                <Setter Property="IsEnabled">
-                                                    <Setter.Value>
-                                                        <MultiBinding Converter="{x:Static BoolConverters.Or}">
-                                                            <Binding Path="!NeedLogin" />
-                                                            <Binding Path="IsLoggedIn" DataType="{x:Type services:IUserSessionService}" Source="{di:Service Type={x:Type services:IUserSessionService}}" />
-                                                        </MultiBinding>
-                                                    </Setter.Value>
-                                                </Setter>
-                                            </ControlTheme>
-                                        </MenuFlyout.ItemContainerTheme>
-                                    </MenuFlyout>
-                                </Button.Flyout>
-                            </Button>
-                        </DataTemplate>
-                    </DockPanel.DataTemplates>
-
-                    <ItemsControl
-                        HorizontalAlignment="Stretch"
-                        DockPanel.Dock="Bottom"
-                        ItemsSource="{Binding FooterNavigationItems}" />
-                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                        <ItemsControl HorizontalAlignment="Stretch" ItemsSource="{Binding HeaderNavigationItems}" />
-                    </ScrollViewer>
-                </DockPanel>
-            </tabView:TabsView.LeftContent>
-        </tabView:TabsView>
-    </Panel>
+                    Width="{Binding #Screen.Bounds.Width}"
+                    Height="{Binding #Screen.Bounds.Height}"
+                    Padding="{Binding #Screen.ContentPadding}"
+                    m3:MaterialWindowInsets.ConsumePadding="{Binding #Screen.ContentPadding}">
+                    <Grid RowDefinitions="Auto,*">
+                        <m3:TabRow
+                            x:Name="Tabs"
+                            IsScrollable="True"
+                            Variant="Secondary" />
+                        <TextBlock
+                            Grid.Row="1"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            m3:MaterialText.Style="{m3:Typography TitleMedium}"
+                            IsVisible="{Binding #Root.SelectedPage, Converter={x:Static ObjectConverters.IsNull}}"
+                            Text="{CompiledBinding [MainPage-LoggingIn-Header], Source={x:Static loc:LocalizationManager.Instance}}" />
+                        <ContentControl
+                            Grid.Row="1"
+                            HorizontalContentAlignment="Stretch"
+                            VerticalContentAlignment="Stretch"
+                            Content="{Binding #Root.SelectedPage}" />
+                        <Panel x:Name="DialogDeclarations" Grid.RowSpan="2" />
+                    </Grid>
+                </Border>
+            </m3:Scaffold>
+        </Grid>
+    </m3:ModalNavigationDrawer>
 </local:ViewContainerBase>

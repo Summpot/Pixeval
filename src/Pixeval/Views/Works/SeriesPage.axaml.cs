@@ -23,7 +23,7 @@ public partial class SeriesPage : IconContentPage
         ChangeSource();
     }
 
-    private void SimpleWorkTypeComboBox_OnSelectionChanged(SymbolComboBox sender, EventArgs e)
+    private void SimpleWorkTypeComboBox_OnSelectionChanged(EntryFilterMenu sender, EventArgs e)
     {
         ChangeSource();
     }

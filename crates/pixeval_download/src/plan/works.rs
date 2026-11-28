@@ -464,21 +464,22 @@ impl DownloadManager {
     }
 
     pub fn remove_work(&self, key: DownloadTaskKey, delete_local_files: bool) -> bool {
-        let removed = {
+        self.remove_work_with_cleanup(key, delete_local_files).is_some()
+    }
+
+    /// None if the record was absent; otherwise whether all requested files were removed.
+    pub fn remove_work_with_cleanup(&self, key: DownloadTaskKey, delete_local_files: bool) -> Option<bool> {
+        let (removed, cleaned) = {
             let mut book = self.book.write();
-            let Some(work) = book.works.remove(&key) else {
-                return false;
-            };
+            let work = book.works.remove(&key)?;
             work.token.cancel();
             book.order.retain(|existing| existing != &key);
-            if delete_local_files {
-                delete_local_work(&work);
-            }
-            Persist::from_work(&work)
+            let cleaned = !delete_local_files || delete_local_work(&work);
+            (Persist::from_work(&work), cleaned)
         };
         self.delete_history(&removed);
         self.publish(true);
-        true
+        Some(cleaned)
     }
 
     pub fn remove_subscription(&self, subscription_id: i64) {
@@ -1599,7 +1600,7 @@ fn file_name(path: &str) -> String {
         .unwrap_or_else(|| path.to_string())
 }
 
-fn delete_final_output(work: &WorkItem) {
+fn delete_final_output(work: &WorkItem) -> bool {
     match &work.blueprint.after {
         AfterDownload::WriteNovel(output) => remove_path(&output.novel_file),
         AfterDownload::PackManga { archive_path, .. } => remove_path(archive_path),
@@ -1607,25 +1608,26 @@ fn delete_final_output(work: &WorkItem) {
             remove_path(destination)
         }
         AfterDownload::WriteDelayCsv { path } => remove_path(path),
-        AfterDownload::None | AfterDownload::EncodeEach { .. } => {}
+        AfterDownload::None | AfterDownload::EncodeEach { .. } => true,
     }
 }
 
-fn delete_local_work(work: &WorkItem) {
+fn delete_local_work(work: &WorkItem) -> bool {
+    let mut cleaned = true;
     for child in &work.children {
-        remove_path(&child.destination);
+        cleaned &= remove_path(&child.destination);
     }
-    delete_final_output(work);
+    cleaned &= delete_final_output(work);
     if let AfterDownload::WriteNovel(output) = &work.blueprint.after {
-        remove_path(&output.image_folder);
-        let _ = std::fs::remove_dir(&output.image_folder);
+        cleaned &= remove_path(&output.image_folder);
     }
     if let AfterDownload::SynthesizeUgoira { folder, .. } | AfterDownload::EncodeUgoira { folder, .. } = &work.blueprint.after {
-        remove_path(folder);
+        cleaned &= remove_path(folder);
     }
     if Path::new(&work.blueprint.open_destination).is_file() {
-        remove_path(&work.blueprint.open_destination);
+        cleaned &= remove_path(&work.blueprint.open_destination);
     }
+    cleaned
 }
 
 #[cfg(test)]

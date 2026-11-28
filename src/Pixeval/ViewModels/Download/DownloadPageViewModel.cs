@@ -22,7 +22,7 @@ public sealed class DownloadPageViewModel(DownloadManager manager) : ViewModelBa
 
     public void Reset(DownloadTaskKey key) => Manager.ResetWork(key);
 
-    public void Remove(DownloadTaskKey key, bool deleteLocalFiles) => Manager.RemoveWork(key, deleteLocalFiles);
+    public bool? Remove(DownloadTaskKey key, bool deleteLocalFiles) => Manager.RemoveWorkWithCleanup(key, deleteLocalFiles);
 
     public void Dispose()
     {

@@ -1,46 +1,42 @@
-<controls:SettingsExpander
+<Expander
     x:Class="Pixeval.Views.Settings.DomainFrontingSettingsExpander"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:avalonia="using:AutoSettingsPage.Avalonia"
-    xmlns:controls="using:CommunityToolkit.Avalonia.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:fluent="using:FluentIcons.Avalonia"
     xmlns:local="using:Pixeval.Views.Settings"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:models="using:AutoSettingsPage.Models"
     x:DataType="{x:Type models:IMultiValuesWithMainValueSettingsEntry}"
-    Content="{Binding MainValue}"
-    ContentTemplate="{Binding MainValue, Converter={x:Static avalonia:SettingsEntryHelper.ValueTemplateConverter}}"
-    Description="{avalonia:SettingsDescription}"
     Header="{Binding Header}"
+    Theme="{StaticResource {x:Type Expander}}"
     Tag="{Binding Token}"
     mc:Ignorable="d"
     d:DesignHeight="450"
     d:DesignWidth="800">
-    <controls:SettingsExpander.HeaderIcon>
-        <fluent:SymbolIcon Symbol="{Binding Icon}" />
-    </controls:SettingsExpander.HeaderIcon>
-    <controls:SettingsExpander.Items>
-        <controls:SettingsCard
-            HorizontalContentAlignment="Stretch"
-            ContentAlignment="Vertical"
-            Description="{Binding $parent[local:DomainFrontingSettingsExpander].FirstIPSetSettingsEntry, Converter={x:Static avalonia:SettingsEntryHelper.DescriptionConverter}}"
-            Header="{Binding $parent[local:DomainFrontingSettingsExpander].FirstIPSetSettingsEntry.Header}">
-            <controls:SettingsCard.HeaderIcon>
-                <fluent:SymbolIcon Symbol="{Binding $parent[local:DomainFrontingSettingsExpander].FirstIPSetSettingsEntry.Icon}" />
-            </controls:SettingsCard.HeaderIcon>
-            <WrapPanel
-                x:Name="WrapPanel"
-                HorizontalAlignment="Stretch"
-                ItemSpacing="10"
-                LineSpacing="10">
-                <WrapPanel.Styles>
-                    <Style Selector="WrapPanel#WrapPanel &gt; ContentPresenter">
-                        <Setter Property="MaxWidth" Value="{Binding #WrapPanel.Bounds.Width}" />
-                    </Style>
-                </WrapPanel.Styles>
-            </WrapPanel>
-        </controls:SettingsCard>
-    </controls:SettingsExpander.Items>
-</controls:SettingsExpander>
+    <StackPanel Margin="0,0,0,12" Spacing="8">
+        <ContentPresenter Content="{Binding Converter={x:Static avalonia:SettingsEntryHelper.DescriptionConverter}}" />
+        <ContentPresenter
+            Content="{Binding MainValue}"
+            ContentTemplate="{Binding MainValue, Converter={x:Static avalonia:SettingsEntryHelper.ValueTemplateConverter}}" />
+        <StackPanel x:Name="NetworkOptions" />
+        <GroupBox
+            Header="{Binding $parent[local:DomainFrontingSettingsExpander].FirstIPSetSettingsEntry.Header}"
+            HorizontalContentAlignment="Stretch">
+            <StackPanel Spacing="8">
+                <ContentPresenter Content="{Binding $parent[local:DomainFrontingSettingsExpander].FirstIPSetSettingsEntry, Converter={x:Static avalonia:SettingsEntryHelper.DescriptionConverter}}" />
+                <WrapPanel
+                    x:Name="WrapPanel"
+                    HorizontalAlignment="Stretch"
+                    ItemSpacing="10"
+                    LineSpacing="10">
+                    <WrapPanel.Styles>
+                        <Style Selector="WrapPanel#WrapPanel &gt; ContentPresenter">
+                            <Setter Property="MaxWidth" Value="{Binding #WrapPanel.Bounds.Width}" />
+                        </Style>
+                    </WrapPanel.Styles>
+                </WrapPanel>
+            </StackPanel>
+        </GroupBox>
+    </StackPanel>
+</Expander>

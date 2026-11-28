@@ -29,9 +29,11 @@ public partial class SpotlightPage : IconContentPage
         }
     }
 
+    private void OnCategoryChanged(Pixeval.Controls.EntryFilterMenu menu, System.EventArgs args) => ChangeSource();
+
     private void ChangeSource()
     {
-        ResetSource(_client.Spotlight(SpotlightCategory.All));
+        ResetSource(_client.Spotlight(CategoryMenu.SelectedValue is SpotlightCategory category ? category : SpotlightCategory.All));
     }
 
     private void ResetSource(IAsyncEnumerable<SpotlightArticle> fetchEngine) =>

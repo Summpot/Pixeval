@@ -1,0 +1,39 @@
+<UserControl
+    x:Class="Pixeval.Views.Search.SearchOptionsSheet"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:searchVm="using:Pixeval.ViewModels.Search"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
+    xmlns:search="using:Pixeval.Views.Search"
+    x:DataType="searchVm:SearchPageViewModel"
+    xmlns:loc="using:Pixeval.Localization">
+    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
+        <TextBox
+            m3:MaterialTextField.Label="{CompiledBinding [Search-SearchBox-PlaceholderText], Source={x:Static loc:LocalizationManager.Instance}}"
+            AutomationProperties.Name="{CompiledBinding [Search-SearchBox-PlaceholderText], Source={x:Static loc:LocalizationManager.Instance}}"
+            Text="{Binding SearchText, Mode=TwoWay}"
+            Theme="{StaticResource MaterialOutlinedTextFieldTheme}" />
+        <TabControl
+            x:Name="Options"
+            Grid.Row="1"
+            m3:TabRowAppearance.Variant="Secondary"
+            SelectedIndex="{Binding SelectedAdvancedOptionsType, Mode=TwoWay}">
+            <TabItem Header="{CompiledBinding [Search-AdvancedOptions-IllustrationTab], Source={x:Static loc:LocalizationManager.Instance}}">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <search:IllustrationSearchOptionsPage DataContext="{Binding IllustrationForm}" />
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="{CompiledBinding [Search-AdvancedOptions-NovelTab], Source={x:Static loc:LocalizationManager.Instance}}">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <search:NovelSearchOptionsPage DataContext="{Binding NovelForm}" />
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+        <Button
+            x:Name="Submit"
+            Grid.Row="2"
+            HorizontalAlignment="Right"
+            Content="{CompiledBinding [MainPage-Tab-Search], Source={x:Static loc:LocalizationManager.Instance}}"
+            Theme="{StaticResource MaterialFilledButtonTheme}" />
+    </Grid>
+</UserControl>

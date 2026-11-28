@@ -1,14 +1,13 @@
 <ContentPage
     x:Class="Pixeval.Views.Search.IllustrationSearchOptionsPage"
     xmlns="https://github.com/avaloniaui"
+    xmlns:nativeMako="clr-namespace:Pixeval.Mako"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Pixeval.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:enum="using:Pixeval.Pixiv"
     xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
-    xmlns:markup="using:Pixeval.Common.Markup"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:pixeval="using:Pixeval"
     xmlns:viewModels="using:Pixeval.ViewModels.Search"
     x:DataType="{x:Type viewModels:IllustrationSearchFormViewModel}"
     DataContext="{x:Null}"
@@ -16,8 +15,13 @@
     mc:Ignorable="d"
     d:DesignHeight="450"
     d:DesignWidth="800"
-    xmlns:nativeMako="clr-namespace:Pixeval.Mako"
+    xmlns:markup2="using:Pixeval.Common.Markup"
     xmlns:loc="using:Pixeval.Localization">
+    <ContentPage.Resources>
+        <DataTemplate x:Key="ChoiceLabel" x:DataType="controls:SymbolComboBoxItem">
+            <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
+        </DataTemplate>
+    </ContentPage.Resources>
     <ContentPage.Styles>
         <Style Selector="CalendarDatePicker">
             <Setter Property="MinWidth" Value="0" />
@@ -26,11 +30,11 @@
     </ContentPage.Styles>
     <m3:MaterialSurface
         MaxWidth="760"
-        Margin="12"
-        Padding="16"
+        Margin="0,8,0,0"
+        Padding="12"
         HorizontalAlignment="Stretch"
         Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerLow}}"
-        CornerRadius="16">
+        CornerRadius="{m3:Token {x:Static m3:MaterialTokens+Sys+Shape.Large}}">
         <StackPanel Spacing="16">
             <TextBlock
                 m3:MaterialText.Style="{m3:Typography TitleMedium}"
@@ -41,11 +45,12 @@
                     VerticalAlignment="Center"
                     Text="{CompiledBinding [Search-Common-SortOption], Source={x:Static loc:LocalizationManager.Instance}}"
                     TextWrapping="Wrap" />
-                <controls:SymbolComboBox
+                <ComboBox
                     Grid.Row="1"
                     AutomationProperties.Name="{CompiledBinding [Search-Common-SortOption], Source={x:Static loc:LocalizationManager.Instance}}"
-                    IconMode="False"
-                    ItemsSource="{markup:EnumResources x:TypeArguments=nativeMako:SortOrder}"
+                    ItemTemplate="{StaticResource ChoiceLabel}"
+                    SelectedValueBinding="{Binding Value, DataType={x:Type controls:SymbolComboBoxItem}}"
+                    ItemsSource="{markup2:EnumResources x:TypeArguments=nativeMako:SortOrder}"
                     SelectedValue="{Binding SortOption, Mode=TwoWay}" />
             </Grid>
             <Grid
@@ -144,11 +149,12 @@
                     VerticalAlignment="Center"
                     Text="{CompiledBinding [Search-Illustration-MatchOption], Source={x:Static loc:LocalizationManager.Instance}}"
                     TextWrapping="Wrap" />
-                <controls:SymbolComboBox
+                <ComboBox
                     Grid.Row="1"
                     AutomationProperties.Name="{CompiledBinding [Search-Illustration-MatchOption], Source={x:Static loc:LocalizationManager.Instance}}"
-                    IconMode="False"
-                    ItemsSource="{markup:EnumResources x:TypeArguments=nativeMako:IllustSearchTarget}"
+                    ItemTemplate="{StaticResource ChoiceLabel}"
+                    SelectedValueBinding="{Binding Value, DataType={x:Type controls:SymbolComboBoxItem}}"
+                    ItemsSource="{markup2:EnumResources x:TypeArguments=nativeMako:IllustSearchTarget}"
                     SelectedValue="{Binding MatchOption, Mode=TwoWay}" />
             </Grid>
             <Grid RowDefinitions="Auto,Auto" RowSpacing="8">
@@ -156,11 +162,12 @@
                     VerticalAlignment="Center"
                     Text="{CompiledBinding [Search-Illustration-ContentType], Source={x:Static loc:LocalizationManager.Instance}}"
                     TextWrapping="Wrap" />
-                <controls:SymbolComboBox
+                <ComboBox
                     Grid.Row="1"
                     AutomationProperties.Name="{CompiledBinding [Search-Illustration-ContentType], Source={x:Static loc:LocalizationManager.Instance}}"
-                    IconMode="False"
-                    ItemsSource="{markup:EnumResources x:TypeArguments=enum:SearchIllustrationContentType}"
+                    ItemTemplate="{StaticResource ChoiceLabel}"
+                    SelectedValueBinding="{Binding Value, DataType={x:Type controls:SymbolComboBoxItem}}"
+                    ItemsSource="{markup2:EnumResources x:TypeArguments=enum:SearchIllustrationContentType}"
                     SelectedValue="{Binding ContentType, Mode=TwoWay}" />
             </Grid>
             <Grid RowDefinitions="Auto,Auto" RowSpacing="8">
@@ -168,11 +175,12 @@
                     VerticalAlignment="Center"
                     Text="{CompiledBinding [Search-Illustration-RatioPattern], Source={x:Static loc:LocalizationManager.Instance}}"
                     TextWrapping="Wrap" />
-                <controls:SymbolComboBox
+                <ComboBox
                     Grid.Row="1"
                     AutomationProperties.Name="{CompiledBinding [Search-Illustration-RatioPattern], Source={x:Static loc:LocalizationManager.Instance}}"
-                    IconMode="False"
-                    ItemsSource="{markup:EnumResources x:TypeArguments=enum:SearchIllustrationRatioPattern}"
+                    ItemTemplate="{StaticResource ChoiceLabel}"
+                    SelectedValueBinding="{Binding Value, DataType={x:Type controls:SymbolComboBoxItem}}"
+                    ItemsSource="{markup2:EnumResources x:TypeArguments=enum:SearchIllustrationRatioPattern}"
                     SelectedValue="{Binding RatioPattern, Mode=TwoWay}" />
             </Grid>
             <Grid

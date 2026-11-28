@@ -32,10 +32,6 @@ namespace Pixeval;
 
 public sealed class App : Application, IAsyncDisposable
 {
-    internal Action<IServiceCollection>? ConfigureServices { get; init; }
-    internal bool EnableDeveloperTools { get; init; } = true;
-    internal Action<MakoClient, Pixeval.Maho.MahoClient, IImageProviderService, Pixeval.Download.DownloadManager>? ConfigureTransport { get; init; }
-
     /// <summary>
     /// 确保随时能记录日志
     /// </summary>
@@ -66,7 +62,7 @@ public sealed class App : Application, IAsyncDisposable
         };
 
 #if DEBUG
-        if (EnableDeveloperTools) this.AttachDeveloperTools();
+        this.AttachDeveloperTools();
 #endif
     }
 
@@ -111,10 +107,10 @@ public sealed class App : Application, IAsyncDisposable
             _isExitConfirmationOpen = true;
             try
             {
-                var result = await viewContainer.CreateOkCancelAsync(
+                var result = await viewContainer.ConfirmAsync(
                     Strings.WorkSubscriptionsSettingsExpanderExitConfirmationTitle(),
                     Strings.WorkSubscriptionsSettingsExpanderExitConfirmationContent());
-                if (result is not Controls.ContentDialogResult.Primary)
+                if (!result)
                     return;
 
                 await service.CancelAndWaitAsync();
@@ -240,7 +236,7 @@ public sealed class App : Application, IAsyncDisposable
     public static TabViewContainer CreateViewContainer(bool enableTabTearOff = false)
     {
         var container = ActivatorUtilities.CreateInstance<TabViewContainer>(AppViewModel.AppServiceProvider);
-        container.SetInterTabController(enableTabTearOff);
+        container.EnableTabTearOff = enableTabTearOff;
         return container;
     }
 

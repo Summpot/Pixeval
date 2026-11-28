@@ -38,7 +38,7 @@ public class NavigationService : INavigationService
         if (sourceControl is ViewContainerBase directContainer)
             return directContainer;
 
-        return _uiHost?.Container;
+        return sourceControl is not null && TopLevel.GetTopLevel(sourceControl)?.ViewContainer is { } owner ? owner : _uiHost?.Container;
     }
 
     public void NavigateTo<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TPage>(
@@ -61,7 +61,7 @@ public class NavigationService : INavigationService
             return;
 
         var page = CreatePage(pageType, parameter);
-        container.NavigateTo(page, removeCurrentPage);
+        container.NavigateTo(parameter is null ? NavigationPageRegistry.MarkDestination(page) : page, removeCurrentPage);
     }
 
     public void NavigateToKey(string pageKey, object? parameter = null, bool removeCurrentPage = false, Control? sourceControl = null)

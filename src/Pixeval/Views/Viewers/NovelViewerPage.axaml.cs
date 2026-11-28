@@ -6,7 +6,6 @@ using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Threading;
-using Microsoft.Extensions.DependencyInjection;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -25,6 +24,7 @@ namespace Pixeval.Views.Viewers;
 
 public partial class NovelViewerPage : IconContentPage
 {
+    private CancellationTokenSource? _sheetLifetime;
     private NovelViewerPageViewModel ViewModel => (NovelViewerPageViewModel) DataContext!;
     private NovelViewerPageViewModel? _bookmarkReader;
     private Mako.Novel? _bookmarkTarget;
@@ -70,6 +70,35 @@ public partial class NovelViewerPage : IconContentPage
         InitializeComponent();
     }
 
+    private void ToggleInformation(object? sender, RoutedEventArgs e) =>
+        InfoSplitView.SetCurrentValue(SplitView.IsPaneOpenProperty, !InfoSplitView.IsPaneOpen);
+
+    private void ToggleNovelList(object? sender, RoutedEventArgs e) => ViewModel.IsBottomListOpen = !ViewModel.IsBottomListOpen;
+
+    private async void OpenTypography(object? sender, RoutedEventArgs e) => await OpenSheetAsync(0, Strings.MainPageTabSettings());
+
+    private async void OpenTranslation(object? sender, RoutedEventArgs e) => await OpenSheetAsync(1, Strings.NovelViewerPageTranslateFullText());
+
+    private async void OpenExport(object? sender, RoutedEventArgs e) => await OpenSheetAsync(2, Strings.EntryItemSave());
+
+    private async Task OpenSheetAsync(int section, string title)
+    {
+        if (_sheetLifetime is not null || TopLevel.GetTopLevel(this)?.ViewContainer is not { } container)
+            return;
+        using var lifetime = new CancellationTokenSource();
+        _sheetLifetime = lifetime;
+        var editor = new NovelReaderSheet(ViewModel, section);
+        try
+        {
+            await container.ShowReadingSheetAsync(title, editor, lifetime.Token);
+        }
+        finally
+        {
+            editor.ReleaseSettings();
+            _sheetLifetime = null;
+        }
+    }
+
     private void ReaderLayout_OnSizeChanged(object? sender, SizeChangedEventArgs e)
     {
         InfoSplitView.DisplayMode = e.NewSize.Width < 720 ? SplitViewDisplayMode.Overlay : SplitViewDisplayMode.Inline;
@@ -79,6 +108,9 @@ public partial class NovelViewerPage : IconContentPage
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
+
+        if (KeyboardShortcut.IsEditableTextInput(e.Source))
+            return;
 
         _ = KeyboardShortcut.TryExecute(e, Key.Left, ViewModel.PrevCommand)
             || KeyboardShortcut.TryExecute(e, Key.Right, ViewModel.NextCommand)
@@ -207,6 +239,7 @@ public partial class NovelViewerPage : IconContentPage
 
     protected override void OnUnloaded(RoutedEventArgs e)
     {
+        _sheetLifetime?.Cancel();
         CancelBookmark();
         if (_observedReader is { } model)
             model.PropertyChanged -= ReaderOnPropertyChanged;

@@ -5,82 +5,91 @@
     xmlns:controls="using:Pixeval.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
-    xmlns:markup="using:Pixeval.Common.Markup"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:pixeval="using:Pixeval"
     xmlns:viewModels="using:Pixeval.ViewModels.Search"
+    DataContext="{markup2:Service Type={x:Type viewModels:SauceNaoSearchPageViewModel}}"
     x:DataType="{x:Type viewModels:SauceNaoSearchPageViewModel}"
+    KeyDown="OnSearchKeyDown"
     Header="{CompiledBinding [Search-AdvancedOptions-SauceNaoTab], Source={x:Static loc:LocalizationManager.Instance}}"
     mc:Ignorable="d"
     d:DesignHeight="450"
     d:DesignWidth="800"
-    xmlns:loc="using:Pixeval.Localization"
-    DataContext="{markup:Service Type={x:Type viewModels:SauceNaoSearchPageViewModel}}">
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-        <StackPanel
-            MaxWidth="720"
-            Margin="16"
-            Spacing="16">
-            <controls:InfoBar
-                IsVisible="{Binding !IsApiKeyExisted}"
-                Mode="Warning"
-                Text="{CompiledBinding [Search-SauceNAO-ProvideApiKey], Source={x:Static loc:LocalizationManager.Instance}}" />
-            <controls:InfoBar
-                x:Name="ImageError"
-                IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                Mode="Error"
-                Text="{Binding ErrorMessage}" />
-            <StackPanel IsEnabled="{Binding IsApiKeyExisted}" Spacing="12">
-                <Button
-                    x:Name="SearchButton"
-                    HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Center"
-                    Click="SearchButton_OnClick"
-                    Content="{CompiledBinding [Search-SauceNAO-Search], Source={x:Static loc:LocalizationManager.Instance}}"
-                    IsEnabled="{Binding CanSearch}" />
-                <m3:Card
-                    x:Name="ImagePicker"
-                    Height="320"
-                    HorizontalAlignment="Stretch"
-                    VerticalAlignment="Stretch"
-                    AutomationProperties.Name="{CompiledBinding [Search-SauceNAO-ProvideImage], Source={x:Static loc:LocalizationManager.Instance}}"
-                    Click="OpenFileButton_OnClick"
-                    Theme="{StaticResource ContentCardTheme}">
-                    <Panel Margin="20">
-                        <StackPanel
-                            VerticalAlignment="Center"
-                            IsVisible="{Binding !FileSelected}"
-                            Spacing="20">
-                            <PathIcon
-                                Width="100"
-                                Height="100"
-                                Data="{markup:SvgPath {x:Static pixeval:SvgResources.SauceNAO}}" />
-                            <TextBlock
-                                m3:MaterialText.Style="{m3:Typography TitleLarge}"
-                                Text="{CompiledBinding [Search-SauceNAO-ProvideImage], Source={x:Static loc:LocalizationManager.Instance}}"
-                                TextAlignment="Center"
-                                TextWrapping="Wrap" />
-                        </StackPanel>
-                        <Image Source="{Binding Image}" Stretch="Uniform" />
-                    </Panel>
-                </m3:Card>
-                <ProgressBar
-                    AutomationProperties.Name="{CompiledBinding [EntryViewerPage-LoadingTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}"
-                    IsIndeterminate="True"
-                    IsVisible="{Binding IsLoading}" />
-                <Button
-                    x:Name="PasteButton"
-                    HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Center"
-                    AutomationProperties.Name="{CompiledBinding [Search-SauceNAO-PasteFromClipboard], Source={x:Static loc:LocalizationManager.Instance}}"
-                    Command="{Binding PasteCommand}"
-                    CommandParameter="{Binding $self}">
-                    <TextBlock
-                        Text="{CompiledBinding [Search-SauceNAO-PasteFromClipboard], Source={x:Static loc:LocalizationManager.Instance}}"
-                        TextAlignment="Center"
-                        TextWrapping="Wrap" />
-                </Button>
+    xmlns:markup2="using:Pixeval.Common.Markup"
+    xmlns:loc="using:Pixeval.Localization">
+    <Grid
+        MaxWidth="720"
+        Margin="0,8,0,0"
+        VerticalAlignment="Top"
+        RowDefinitions="*,Auto"
+        RowSpacing="12">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="16">
+                <controls:StatusCard
+                    IsVisible="{Binding !IsApiKeyExisted}"
+                    Severity="Warning"
+                    Text="{CompiledBinding [Search-SauceNAO-ProvideApiKey], Source={x:Static loc:LocalizationManager.Instance}}" />
+                <controls:StatusCard
+                    x:Name="ImageError"
+                    IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    Severity="Error"
+                    Text="{Binding ErrorMessage}" />
+                <StackPanel IsEnabled="{Binding IsApiKeyExisted}" Spacing="12">
+                    <Button
+                        x:Name="SearchButton"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Theme="{StaticResource MaterialFilledButtonTheme}"
+                        Click="SearchButton_OnClick"
+                        Content="{CompiledBinding [Search-SauceNAO-Search], Source={x:Static loc:LocalizationManager.Instance}}"
+                        IsEnabled="{Binding CanSearch}" />
+                    <m3:Card
+                        x:Name="ImagePicker"
+                        Height="320"
+                        HorizontalAlignment="Stretch"
+                        VerticalAlignment="Stretch"
+                        AutomationProperties.Name="{CompiledBinding [Search-SauceNAO-ProvideImage], Source={x:Static loc:LocalizationManager.Instance}}"
+                        Click="OpenFileButton_OnClick"
+                        IsClickable="True">
+                        <Panel Margin="20">
+                            <StackPanel
+                                VerticalAlignment="Center"
+                                IsVisible="{Binding !FileSelected}"
+                                Spacing="20">
+                                <PathIcon
+                                    Width="100"
+                                    Height="100"
+                                    Data="{markup2:SvgPath {x:Static pixeval:SvgResources.SauceNAO}}" />
+                                <TextBlock
+                                    m3:MaterialText.Style="{m3:Typography TitleLarge}"
+                                    Text="{CompiledBinding [Search-SauceNAO-ProvideImage], Source={x:Static loc:LocalizationManager.Instance}}"
+                                    TextAlignment="Center"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                            <Image Source="{Binding Image}" Stretch="Uniform" />
+                        </Panel>
+                    </m3:Card>
+                    <m3:LinearWavyProgressIndicator
+                        IsIndeterminate="{Binding IsLoading}"
+                        AutomationProperties.Name="{CompiledBinding [EntryViewerPage-LoadingTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}"
+                        IsVisible="{Binding IsLoading}" />
+                </StackPanel>
             </StackPanel>
-        </StackPanel>
-    </ScrollViewer>
+        </ScrollViewer>
+        <Button
+            x:Name="PasteButton"
+            Grid.Row="1"
+            HorizontalAlignment="Stretch"
+            HorizontalContentAlignment="Center"
+            AutomationProperties.Name="{CompiledBinding [Search-SauceNAO-PasteFromClipboard], Source={x:Static loc:LocalizationManager.Instance}}"
+            Theme="{StaticResource MaterialTonalButtonTheme}"
+            Command="{Binding PasteCommand}"
+            CommandParameter="{Binding $self}"
+            IsEnabled="{Binding IsApiKeyExisted}">
+            <TextBlock
+                Text="{CompiledBinding [Search-SauceNAO-PasteFromClipboard], Source={x:Static loc:LocalizationManager.Instance}}"
+                TextAlignment="Center"
+                TextWrapping="Wrap" />
+        </Button>
+    </Grid>
 </ContentPage>

@@ -1,0 +1,72 @@
+<ResourceDictionary
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Pixeval.Controls"
+    xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
+    xmlns:loc="using:Pixeval.Localization">
+    <ControlTheme x:Key="{x:Type local:ContentStateView}" TargetType="{x:Type local:ContentStateView}">
+        <Setter Property="IsVisible" Value="False" />
+        <Style Selector="^:empty">
+            <Setter Property="IsVisible" Value="True" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <StackPanel Margin="16" VerticalAlignment="Center" Spacing="12">
+                        <m3:MaterialSymbol
+                            Width="40"
+                            Height="40"
+                            HorizontalAlignment="Center"
+                            Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
+                            Symbol="Inbox" />
+                        <TextBlock
+                            HorizontalAlignment="Center"
+                            m3:MaterialText.Style="{m3:Typography TitleMedium}"
+                            Text="{CompiledBinding [EntryView-ResultIsEmptyTextBlock], Source={x:Static loc:LocalizationManager.Instance}}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="^:loading">
+            <Setter Property="IsVisible" Value="True" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.Surface}}">
+                        <m3:LoadingIndicator
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="{CompiledBinding [EntryViewerPage-LoadingTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="^:error">
+            <Setter Property="IsVisible" Value="True" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Padding="16" Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.Surface}}">
+                        <Grid
+                            MaxWidth="528"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            RowDefinitions="*,Auto"
+                            RowSpacing="12">
+                            <ScrollViewer
+                                AutomationProperties.Name="{CompiledBinding [EntryViewerPage-LoadFailed], Source={x:Static loc:LocalizationManager.Instance}}"
+                                HorizontalScrollBarVisibility="Disabled">
+                                <local:StatusCard Severity="Error" Text="{TemplateBinding ErrorMessage}" />
+                            </ScrollViewer>
+                            <Button
+                                Grid.Row="1"
+                                HorizontalAlignment="Center"
+                                Command="{TemplateBinding RetryCommand}"
+                                Content="{CompiledBinding [WorkContainer-RefreshButton-Label], Source={x:Static loc:LocalizationManager.Instance}}"
+                                IsVisible="{TemplateBinding RetryCommand, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                Theme="{StaticResource MaterialTonalButtonTheme}" />
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+    </ControlTheme>
+</ResourceDictionary>

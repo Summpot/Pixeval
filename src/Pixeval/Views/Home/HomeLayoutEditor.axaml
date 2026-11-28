@@ -1,0 +1,245 @@
+<UserControl
+    x:Class="Pixeval.Views.Home.HomeLayoutEditor"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:cfg="using:Pixeval.Config"
+    xmlns:di="using:Pixeval.Common.Markup"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
+    xmlns:viewModels="using:Pixeval.ViewModels.Home"
+    xmlns:capability="using:Pixeval.Views.Works"
+    xmlns:controls="using:Pixeval.Controls"
+    xmlns:home="using:Pixeval.Views.Home"
+    x:DataType="viewModels:HomePageViewModel"
+    xmlns:loc="using:Pixeval.Localization">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.editor-label">
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <Style Selector="NumericUpDown.integer-editor">
+            <Setter Property="AllowSpin" Value="True" />
+            <Setter Property="ClipValueToMinMax" Value="True" />
+            <Setter Property="FormatString" Value="F0" />
+            <Setter Property="Increment" Value="1" />
+        </Style>
+
+        <Style Selector="NumericUpDown.card-layout-editor">
+            <Setter Property="IsEnabled" Value="{Binding HasSelectedCard}" />
+            <Setter Property="Minimum" Value="1" />
+        </Style>
+    </UserControl.Styles>
+    <TabControl x:Name="Sections" m3:TabRowAppearance.Variant="Secondary">
+        <TabItem Header="{CompiledBinding [HomePage-CardLibraryTitleTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="0,12,0,4" Spacing="12">
+                    <m3:ExposedDropdownMenuBox x:Name="SourcePicker" ExpandedChangeRequested="OnSourceExpanded">
+                        <m3:ExposedDropdownMenuBox.Menu>
+                            <m3:ExposedDropdownMenu x:Name="Sources" />
+                        </m3:ExposedDropdownMenuBox.Menu>
+                        <TextBox
+                            m3:ExposedDropdownMenuBox.AnchorType="PrimaryNotEditable"
+                            m3:MaterialTextField.Label="{CompiledBinding [HomePage-CardLibraryTitleTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}"
+                            AutomationProperties.Name="{CompiledBinding [HomePage-CardLibraryTitleTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}"
+                            IsReadOnly="True"
+                            Text="{Binding SourceParameterTitle, Mode=OneWay}"
+                            Theme="{StaticResource MaterialOutlinedExposedDropdownTextFieldTheme}" />
+                    </m3:ExposedDropdownMenuBox>
+                    <TextBlock Text="{Binding SourceParameterDescription}" TextWrapping="Wrap" />
+
+                    <ItemsControl x:Name="SourceParameterEditors" ItemsSource="{Binding ActiveParameterEditors}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="10" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.DataTemplates>
+                            <DataTemplate x:DataType="{x:Type viewModels:HomeCardChoiceParameterEditorViewModel}">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="{Binding Header}" TextWrapping="Wrap" />
+                                    <ComboBox
+                                        HorizontalAlignment="Stretch"
+                                        AutomationProperties.Name="{Binding Header}"
+                                        ItemsSource="{Binding Items}"
+                                        SelectedValue="{Binding Value, Mode=TwoWay}"
+                                        SelectedValueBinding="{Binding Value, DataType={x:Type controls:SymbolComboBoxItem}}">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="controls:SymbolComboBoxItem">
+                                                <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                </StackPanel>
+                            </DataTemplate>
+
+                            <DataTemplate x:DataType="{x:Type viewModels:HomeCardTextParameterEditorViewModel}">
+                                <TextBox
+                                    m3:MaterialTextField.Label="{Binding Header}"
+                                    AutomationProperties.Name="{Binding Header}"
+                                    Text="{Binding Text, Mode=TwoWay}"
+                                    Theme="{StaticResource MaterialOutlinedTextFieldTheme}" />
+                            </DataTemplate>
+
+                            <DataTemplate x:DataType="{x:Type viewModels:HomeCardRankingDateParameterEditorViewModel}">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="{Binding Header}" TextWrapping="Wrap" />
+                                    <CheckBox Content="{CompiledBinding [HomePage-Source-UseSpecifiedRankingDateCheckBox-Content], Source={x:Static loc:LocalizationManager.Instance}}" IsChecked="{Binding UseSpecifiedDate, Mode=TwoWay}" />
+                                    <CalendarDatePicker
+                                        HorizontalAlignment="Stretch"
+                                        AutomationProperties.Name="{Binding Header}"
+                                        DateValidationError="RankingDate_OnDateValidationError"
+                                        DisplayDateEnd="{x:Static capability:WorkRankingPage.MaxDate}"
+                                        IsEnabled="{Binding UseSpecifiedDate}"
+                                        SelectedDate="{Binding SelectedDate, Mode=TwoWay}"
+                                        SelectedDateFormat="Short"
+                                        TemplateApplied="RankingDate_OnTemplateApplied" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.DataTemplates>
+                    </ItemsControl>
+
+                    <Button
+                        HorizontalAlignment="Right"
+                        x:Name="AddCard"
+                        Content="{CompiledBinding [HomePage-AddConfiguredCardButton-Content], Source={x:Static loc:LocalizationManager.Instance}}"
+                        IsEnabled="{Binding CanAddConfiguredCard}"
+                        Theme="{StaticResource MaterialFilledButtonTheme}" />
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+        <TabItem Header="{CompiledBinding [HomePage-SelectedCardTitleTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="0,12,0,4" Spacing="12">
+                    <TextBlock
+                        Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
+                        Text="{Binding SelectedCardDescription}"
+                        TextWrapping="Wrap" />
+                    <Grid
+                        ColumnDefinitions="Auto,*"
+                        ColumnSpacing="8"
+                        RowDefinitions="Auto,Auto"
+                        RowSpacing="8">
+                        <TextBlock
+                            Grid.Column="0"
+                            Classes="editor-label"
+                            Text="{CompiledBinding [HomePage-PositionXTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}" />
+                        <NumericUpDown
+                            x:Name="CardColumnEditor"
+                            Grid.Column="1"
+                            AutomationProperties.Name="{CompiledBinding [HomePage-PositionXTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}"
+                            Classes="integer-editor card-layout-editor"
+                            Maximum="{Binding ColumnCount}"
+                            Value="{Binding SelectedColumnValue, Mode=TwoWay}" />
+                        <TextBlock
+                            Grid.Row="1"
+                            Grid.Column="0"
+                            Classes="editor-label"
+                            Text="{CompiledBinding [HomePage-PositionYTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}" />
+                        <NumericUpDown
+                            x:Name="CardRowEditor"
+                            Grid.Row="1"
+                            Grid.Column="1"
+                            AutomationProperties.Name="{CompiledBinding [HomePage-PositionYTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}"
+                            Classes="integer-editor card-layout-editor"
+                            Maximum="{Binding RowCount}"
+                            Value="{Binding SelectedRowValue, Mode=TwoWay}" />
+                    </Grid>
+                    <Grid
+                        ColumnDefinitions="Auto,*"
+                        ColumnSpacing="8"
+                        RowDefinitions="Auto,Auto"
+                        RowSpacing="8">
+                        <TextBlock
+                            Grid.Column="0"
+                            Classes="editor-label"
+                            Text="{CompiledBinding [HomePage-WidthTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}" />
+                        <NumericUpDown
+                            x:Name="CardWidthEditor"
+                            Grid.Column="1"
+                            AutomationProperties.Name="{CompiledBinding [HomePage-WidthTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}"
+                            Classes="integer-editor card-layout-editor"
+                            Maximum="{Binding ColumnCount}"
+                            Value="{Binding SelectedWidthValue, Mode=TwoWay}" />
+                        <TextBlock
+                            Grid.Row="1"
+                            Grid.Column="0"
+                            Classes="editor-label"
+                            Text="{CompiledBinding [HomePage-HeightTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}" />
+                        <NumericUpDown
+                            x:Name="CardHeightEditor"
+                            Grid.Row="1"
+                            Grid.Column="1"
+                            AutomationProperties.Name="{CompiledBinding [HomePage-HeightTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}"
+                            Classes="integer-editor card-layout-editor"
+                            Maximum="{Binding RowCount}"
+                            Value="{Binding SelectedHeightValue, Mode=TwoWay}" />
+                    </Grid>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="{CompiledBinding [HomePage-CardBackgroundTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}" />
+                        <ColorPicker
+                            HorizontalAlignment="Stretch"
+                            IsAlphaEnabled="True"
+                            IsAlphaVisible="True"
+                            IsColorModelVisible="False"
+                            IsColorPaletteVisible="False"
+                            IsComponentSliderVisible="False"
+                            IsComponentTextInputVisible="False"
+                            IsEnabled="{Binding HasSelectedCard}"
+                            IsHexInputVisible="True"
+                            Color="{Binding SelectedBackgroundColor, Mode=TwoWay}" />
+                    </StackPanel>
+                    <Button
+                        HorizontalAlignment="Right"
+                        x:Name="DeleteCard"
+                        Content="{CompiledBinding [HomePage-DeleteSelectedCardButton-Content], Source={x:Static loc:LocalizationManager.Instance}}"
+                        IsEnabled="{Binding HasSelectedCard}"
+                        Theme="{StaticResource MaterialTonalButtonTheme}" />
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+        <TabItem Header="{CompiledBinding [HomePage-GridSizeTitleTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="0,12,0,4" Spacing="12">
+                    <Grid
+                        ColumnDefinitions="Auto,*"
+                        ColumnSpacing="8"
+                        RowDefinitions="Auto,Auto"
+                        RowSpacing="8">
+                        <TextBlock
+                            Grid.Column="0"
+                            Classes="editor-label"
+                            Text="{CompiledBinding [HomePage-GridColumnsTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}" />
+                        <NumericUpDown
+                            Grid.Column="1"
+                            AutomationProperties.Name="{CompiledBinding [HomePage-GridColumnsTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}"
+                            Classes="integer-editor"
+                            Maximum="{x:Static home:HomePage.MaximumGridSize}"
+                            Minimum="{x:Static home:HomePage.MinimumGridSize}"
+                            Value="{Binding GridColumnsValue, Mode=TwoWay}" />
+                        <TextBlock
+                            Grid.Row="1"
+                            Grid.Column="0"
+                            Classes="editor-label"
+                            Text="{CompiledBinding [HomePage-GridRowsTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}" />
+                        <NumericUpDown
+                            Grid.Row="1"
+                            Grid.Column="1"
+                            AutomationProperties.Name="{CompiledBinding [HomePage-GridRowsTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}"
+                            Classes="integer-editor"
+                            Maximum="{x:Static home:HomePage.MaximumGridSize}"
+                            Minimum="{x:Static home:HomePage.MinimumGridSize}"
+                            Value="{Binding GridRowsValue, Mode=TwoWay}" />
+                    </Grid>
+                    <CheckBox
+                        Content="{CompiledBinding [HomePage-EditButton-Label], Source={x:Static loc:LocalizationManager.Instance}}"
+                        IsChecked="{Binding IsEditMode, Mode=TwoWay}" />
+                    <CheckBox
+                        Content="{CompiledBinding [HomePage-HideCardTitleButton-Label], Source={x:Static loc:LocalizationManager.Instance}}"
+                        IsChecked="{Binding HideHomePageCardTitle, Source={di:Service Type={x:Type cfg:PixevalSettings}}, DataType={x:Type cfg:PixevalSettings}, Mode=TwoWay}" />
+                    <CheckBox
+                        Content="{CompiledBinding [HomePage-HideToolbarButton-Label], Source={x:Static loc:LocalizationManager.Instance}}"
+                        IsChecked="{Binding HideHomePageToolbar, Source={di:Service Type={x:Type cfg:PixevalSettings}}, DataType={x:Type cfg:PixevalSettings}, Mode=TwoWay}" />
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+    </TabControl>
+</UserControl>

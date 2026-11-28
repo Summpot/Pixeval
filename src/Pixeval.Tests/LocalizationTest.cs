@@ -52,7 +52,7 @@ public sealed class LocalizationTest
     [TestMethod]
     public async Task OpenHelpSettingsAndDownloadControlsUpdateWithoutLosingState()
     {
-        await using var session = HeadlessUnitTestSession.StartNew(typeof(ImageViewerLoadingTest.ViewerApplication));
+        await using var session = HeadlessUnitTestSession.StartNew(typeof(MaterialThemeIntegrationTest.MaterialTestApplication));
         await session.Dispatch(() =>
         {
             var previous = Strings.CurrentLocale;
@@ -77,6 +77,7 @@ public sealed class LocalizationTest
                 {
                     AppLocalization.Instance.SetLanguage(locale);
                     Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                    window.UpdateLayout();
                     Assert.AreEqual(Strings.AppSettingsAppLanguageEntryHeader(), entry.Header);
                     Assert.AreEqual("en-US", entry.Value);
                     Assert.AreEqual(Strings.MainPageTabHelp(), help.Header);

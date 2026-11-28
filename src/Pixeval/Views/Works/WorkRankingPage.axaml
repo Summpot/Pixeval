@@ -1,29 +1,24 @@
-<views:IconContentPage
+<shell:IconContentPage
     x:Class="Pixeval.Views.Works.WorkRankingPage"
     xmlns="https://github.com/avaloniaui"
-    xmlns:loc="using:Pixeval.Localization"
+    xmlns:nativeMako="using:Pixeval.Mako"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:capability="using:Pixeval.Views.Works"
     xmlns:controls="using:Pixeval.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:enum="using:Pixeval.Pixiv"
-    xmlns:markup1="using:Pixeval.Common.Markup"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:pixeval="using:Pixeval"
-    xmlns:views="using:Pixeval.Views.Shell"
-    xmlns:work="using:Pixeval.Views.Works"
     mc:Ignorable="d"
     d:DesignHeight="450"
     d:DesignWidth="800"
-    xmlns:nativeMako="clr-namespace:Pixeval.Mako"
-    xmlns:settings="using:Pixeval.Config">
-    <work:WorkContainer x:Name="WorkContainer" RefreshRequested="WorkContainer_OnRefreshRequested">
-        <work:WorkContainer.CommandBarElements>
+    xmlns:shell="using:Pixeval.Views.Shell"
+    xmlns:markup="using:Pixeval.Common.Markup"
+    xmlns:loc="using:Pixeval.Localization">
+    <capability:WorkContainer x:Name="WorkContainer" RefreshRequested="WorkContainer_OnRefreshRequested">
+        <capability:WorkContainer.Filters>
             <CalendarDatePicker
                 x:Name="RankDateTimeCalendarDatePicker"
                 Width="240"
                 MinWidth="0"
-                MaxWidth="{Binding $parent[WrapPanel].Bounds.Width}"
                 AutomationProperties.Name="{CompiledBinding [HomePage-Source-RankingDateTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}"
                 DateValidationError="RankDateTimeCalendarDatePicker_OnDateValidationError"
                 DisplayDateEnd="{x:Static capability:WorkRankingPage.MaxDate}"
@@ -31,26 +26,17 @@
                 SelectedDateChanged="CalendarDatePicker_OnSelectedDateChanged"
                 SelectedDateFormat="Short"
                 TemplateApplied="RankDateTimeCalendarDatePicker_OnTemplateApplied" />
-            <controls:SymbolComboBox
+            <controls:EntryFilterMenu
                 x:Name="RankOptionComboBox"
                 Width="240"
                 MinWidth="0"
-                MaxWidth="{Binding $parent[WrapPanel].Bounds.Width}"
-                AutomationProperties.Name="{CompiledBinding [HomePage-Source-RankOptionTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}"
-                IconMode="False"
-                SelectionChanged="RankOptionComboBox_OnSelectionChanged">
-                <controls:SymbolComboBox.TextItemTemplate>
-                    <DataTemplate x:DataType="{x:Type controls:SymbolComboBoxItem}">
-                        <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
-                    </DataTemplate>
-                </controls:SymbolComboBox.TextItemTemplate>
-            </controls:SymbolComboBox>
-            <controls:SymbolComboBox
+                Label="{CompiledBinding [HomePage-Source-RankOptionTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}"
+                SelectionChanged="RankOptionComboBox_OnSelectionChanged" />
+            <controls:EntryFilterMenu
                 x:Name="SimpleWorkTypeComboBox"
-                AutomationProperties.Name="{CompiledBinding [HomePage-Source-SimpleWorkTypeTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}"
-                ItemsSource="{markup1:EnumResources x:TypeArguments=nativeMako:SimpleWorkKind}"
-
+                Label="{CompiledBinding [HomePage-Source-SimpleWorkTypeTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}"
+                ItemsSource="{markup:EnumResources x:TypeArguments=nativeMako:SimpleWorkKind}"
                 SelectionChanged="SimpleWorkTypeComboBox_OnSelectionChanged" />
-        </work:WorkContainer.CommandBarElements>
-    </work:WorkContainer>
-</views:IconContentPage>
+        </capability:WorkContainer.Filters>
+    </capability:WorkContainer>
+</shell:IconContentPage>

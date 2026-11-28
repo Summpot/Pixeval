@@ -1,171 +1,123 @@
 // Copyright (c) Pixeval.
 // Licensed under the GPL-3.0 License.
 
-using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
+using Avalonia.Data.Converters;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Threading;
-using Avalonia.VisualTree;
-using Pixeval.Utilities;
-using Pixeval.ViewModels.Search;
-using Pixeval.Views.Shell;
+using Material3Expressive.Components;
 
 namespace Pixeval.Views.Search;
 
 public partial class SearchPage : IconContentPage
 {
-    private const string SearchTextBoxPart = "PART_TextBox";
-    private const string SearchSelectingItemsControlPart = "PART_SelectingItemsControl";
 
-    private TextBox? _searchTextBox;
-    private SelectingItemsControl? _searchSuggestionItemsControl;
+    public static readonly FuncValueConverter<SimpleWorkKind, bool> IsIllustration = new(type => type == SimpleWorkKind.Illustration);
+    public static readonly FuncValueConverter<SimpleWorkKind, bool> IsNovel = new(type => type == SimpleWorkKind.Novel);
 
-    public SearchPage()
-    {
-        InitializeComponent();
-        // AutoCompleteBox consumes Enter in its class handler before the bubbling page handler.
-        SearchAutoCompleteBox.AddHandler(KeyDownEvent, SearchAutoCompleteBox_OnKeyDown, RoutingStrategies.Tunnel);
-    }
+    private CancellationTokenSource? _sheetLifetime;
+    public SearchPage() => InitializeComponent();
 
     protected override void OnLoaded(RoutedEventArgs e)
     {
         base.OnLoaded(e);
-        (DataContext as SearchPageViewModel)?.UpdateSearchCompletions(SearchAutoCompleteBox.Text);
+        (DataContext as SearchPageViewModel)?.UpdateSearchCompletions(Query.Text);
     }
 
     protected override void OnUnloaded(RoutedEventArgs e)
     {
+        _sheetLifetime?.Cancel();
         (DataContext as SearchPageViewModel)?.SuspendCompletions();
         base.OnUnloaded(e);
     }
 
-    private void AdvancedOptionsTabControl_OnKeyDown(object? sender, KeyEventArgs e)
+    private void SelectTrendingType(object? sender, RoutedEventArgs e)
     {
-        if (sender is not TabbedPage
+        if (sender is FilterChip { Tag: SimpleWorkKind type } && DataContext is SearchPageViewModel vm)
+            vm.SelectedTrendingTagsType = type;
+    }
+
+    private void SubmitSearch(object? sender, RoutedEventArgs e)
+    {
+        Query.IsExpanded = false;
+        (DataContext as SearchPageViewModel)?.Search();
+    }
+
+    private async void OpenAdvancedOptions(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not SearchPageViewModel vm)
+            return;
+        var sheet = new SearchOptionsSheet { DataContext = vm };
+        sheet.Submit.Click += (_, _) => vm.Search(true);
+        await ShowSheetAsync(Strings.SearchAdvancedOptionsHeader(), sheet);
+    }
+
+    private async void OpenImageSearch(object? sender, RoutedEventArgs e)
+    {
+        var page = new SauceNaoSearchPage();
+        try
+        {
+            await ShowSheetAsync(Strings.SearchAdvancedOptionsSauceNaoTab(), page);
+        }
+        finally
+        {
+            (page.DataContext as SauceNaoSearchPageViewModel)?.Dispose();
+        }
+    }
+
+    private async Task ShowSheetAsync(string titleKey, Control content)
+    {
+        if (_sheetLifetime is not null || TopLevel.GetTopLevel(this)?.ViewContainer is not { } container)
+            return;
+        Query.IsExpanded = false;
+        using var lifetime = new CancellationTokenSource();
+        _sheetLifetime = lifetime;
+        try
+        {
+            await container.ShowReadingSheetAsync(titleKey, content, lifetime.Token);
+        }
+        finally
+        {
+            _sheetLifetime = null;
+        }
+    }
+
+    private void ExpandSearch(object? sender, RoutedEventArgs e) => Query.IsExpanded = Suggestions.ItemCount > 0;
+
+    private void OnSuggestionKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && Query.IsExpanded)
+        {
+            Query.Focus();
+            Query.IsExpanded = false;
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Down && Query.IsFocused && Suggestions.ItemCount > 0)
+        {
+            Query.IsExpanded = true;
+            e.Handled = TopLevel.GetTopLevel(this)?.FocusManager?.TryMoveFocus(NavigationDirection.Down) == true;
+        }
+    }
+
+    private void ChooseSuggestion(object? sender, RoutedEventArgs e)
+    {
+        if (sender is SuggestionChip { DataContext: SearchCompletionItem suggestion })
             {
-                CurrentPage: SauceNaoSearchPage
-                {
-                    DataContext: SauceNaoSearchPageViewModel viewModel
-                } page
+                (DataContext as SearchPageViewModel)?.CommitCompletion(suggestion);
+                Query.IsExpanded = false;
+                Query.Focus();
             }
-            || !viewModel.IsApiKeyExisted)
-            return;
-
-        _ = KeyboardShortcut.TryExecutePaste(e, viewModel.PasteCommand, page);
     }
 
-    private void SearchAutoCompleteBox_OnKeyDown(object? sender, KeyEventArgs e)
+    private void QueryChanged(object? sender, TextChangedEventArgs e)
     {
-        if (e.Handled || e.Key is not Key.Enter)
-            return;
-
-        if (DataContext is not SearchPageViewModel viewModel)
-            return;
-
-        if (SearchAutoCompleteBox.IsDropDownOpen && GetSelectedSearchCompletion() is { } completion)
+        if (IsLoaded)
         {
-            if (viewModel.CommitCompletion(completion))
-            {
-                if (completion.Kind is SearchCompletionKind.Tag)
-                    FocusSearchTextBoxToEnd();
-                e.Handled = true;
-                return;
-            }
-        }
-
-        viewModel.Search(AdvancedExpander.IsExpanded);
-        e.Handled = true;
-    }
-
-    private void SearchAutoCompleteBox_OnTemplateApplied(object? sender, TemplateAppliedEventArgs e)
-    {
-        DetachSearchSuggestionItemsControl();
-
-        _searchTextBox =
-            e.NameScope.Find<TextBox>(SearchTextBoxPart)
-            ?? SearchAutoCompleteBox.GetVisualDescendants().OfType<TextBox>().FirstOrDefault();
-        _searchSuggestionItemsControl = e.NameScope.Find<SelectingItemsControl>(SearchSelectingItemsControlPart);
-        if (_searchSuggestionItemsControl is not null)
-        {
-            _searchSuggestionItemsControl.SelectionChanged += SearchSuggestionItemsControl_OnSelectionChanged;
-            _searchSuggestionItemsControl.AddHandler(
-                InputElement.PointerPressedEvent,
-                SearchSuggestionItemsControl_OnPointerPressed,
-                RoutingStrategies.Bubble,
-                handledEventsToo: true);
+            (DataContext as SearchPageViewModel)?.UpdateSearchCompletions(Query.Text);
+            Query.IsExpanded = Query.IsFocused && Suggestions.ItemCount > 0;
         }
     }
 
-    private void DetachSearchSuggestionItemsControl()
-    {
-        if (_searchSuggestionItemsControl is not null)
-        {
-            _searchSuggestionItemsControl.SelectionChanged -= SearchSuggestionItemsControl_OnSelectionChanged;
-            _searchSuggestionItemsControl.RemoveHandler(
-                InputElement.PointerPressedEvent,
-                SearchSuggestionItemsControl_OnPointerPressed);
-        }
-
-        _searchSuggestionItemsControl = null;
-    }
-
-    private void SearchSuggestionItemsControl_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
-    {
-        if (DataContext is SearchPageViewModel viewModel && e.AddedItems.OfType<SearchCompletionItem>().LastOrDefault() is { } completion)
-            viewModel.SelectedSearchCompletion = completion;
-    }
-
-    private void SearchSuggestionItemsControl_OnPointerPressed(object? sender, PointerPressedEventArgs e)
-    {
-        if (!e.Properties.IsLeftButtonPressed || e.Source is not Control source)
-            return;
-
-        var completion = source.GetSelfAndVisualAncestors()
-            .OfType<Control>()
-            .Select(control => control.DataContext)
-            .OfType<SearchCompletionItem>()
-            .FirstOrDefault();
-
-        if (completion is not null && DataContext is SearchPageViewModel viewModel)
-        {
-            Dispatcher.UIThread.Post(() =>
-            {
-                if (viewModel.CommitCompletion(completion))
-                {
-                    if (completion.Kind is SearchCompletionKind.Tag)
-                        FocusSearchTextBoxToEnd();
-                }
-            });
-        }
-    }
-
-    private void SearchAutoCompleteBox_OnTapped(object? sender, TappedEventArgs e)
-    {
-        if (sender is AutoCompleteBox box)
-            box.IsDropDownOpen = true;
-    }
-
-    private string SearchAutoCompleteBox_OnSelectItem(string? text, object item)
-        => SearchAutoCompleteBox.Text ?? "";
-
-    private SearchCompletionItem? GetSelectedSearchCompletion()
-        => (DataContext as SearchPageViewModel)?.SelectedSearchCompletion
-           ?? SearchAutoCompleteBox.SelectedItem as SearchCompletionItem
-           ?? _searchSuggestionItemsControl?.SelectedItem as SearchCompletionItem;
-
-    private TextBox? GetSearchTextBox()
-        => _searchTextBox ??= SearchAutoCompleteBox.GetVisualDescendants().OfType<TextBox>().FirstOrDefault();
-
-    private void FocusSearchTextBoxToEnd()
-    {
-        if (GetSearchTextBox() is { } textBox)
-        {
-            _ = textBox.Focus();
-            textBox.CaretIndex = SearchAutoCompleteBox.Text?.Length ?? 0;
-            textBox.SelectionStart = textBox.CaretIndex;
-            textBox.SelectionEnd = textBox.CaretIndex;
-        }
-    }
 }

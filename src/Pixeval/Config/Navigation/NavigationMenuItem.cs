@@ -4,7 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using FluentIcons.Common;
+using MaterialSymbols;
 using Pixeval.Utilities;
 
 namespace Pixeval.Config;
@@ -12,10 +12,12 @@ namespace Pixeval.Config;
 public abstract record NavigationMenuItem(
     string InitialHeader,
     string? HeaderSource,
-    Symbol Icon,
+    MaterialSymbolCodepoint Icon,
     bool NeedLogin,
     IReadOnlyList<NavigationMenuItem> Children) : System.ComponentModel.INotifyPropertyChanged
 {
+    public string? IconSource { get; init; }
+
     public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
     public string Header
     {
@@ -46,7 +48,7 @@ public abstract record NavigationMenuItem(
                 null,
                 folder.HeaderSource ?? folder.Header,
                 null,
-                folder.Icon.ToString(),
+                folder.IconSource ?? folder.Icon.ToString(),
                 folder.Children.Select(child => child.ToYamlItem()).ToList()),
             _ => throw new InvalidOperationException("Unknown navigation menu item type")
         };
@@ -62,8 +64,8 @@ public abstract record NavigationMenuItem(
             else if (item.Header != definition.Header)
                 title = item.Header;
 
-            string? icon = null;
-            if (item.Icon != definition.Icon)
+            var icon = item.IconSource;
+            if (icon is null && item.Icon != definition.Icon)
                 icon = item.Icon.ToString();
 
             return new(item.PageKey, null, title, icon, null);
@@ -76,12 +78,12 @@ public sealed record NavigationPageItem(
     string PageKey,
     string InitialHeader,
     string? HeaderSource,
-    Symbol Icon,
+    MaterialSymbolCodepoint Icon,
     bool NeedLogin) : NavigationMenuItem(InitialHeader, HeaderSource, Icon, NeedLogin, []);
 
 public sealed record NavigationFolderItem(
     string InitialHeader,
     string? HeaderSource,
-    Symbol Icon,
+    MaterialSymbolCodepoint Icon,
     bool NeedLogin,
     IReadOnlyList<NavigationMenuItem> Children) : NavigationMenuItem(InitialHeader, HeaderSource, Icon, NeedLogin, Children);

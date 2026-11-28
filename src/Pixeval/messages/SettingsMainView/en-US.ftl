@@ -131,3 +131,5 @@ ReleaseNoteDialog-TitleFormatted = { "Release Notes " }{ $version }
 ReleaseNoteDialog-Empty = No release notes available
 
 SettingsSaved = Settings saved
+
+DeleteFileCacheEntry-Incomplete = Some cached files could not be cleared. Please try again.

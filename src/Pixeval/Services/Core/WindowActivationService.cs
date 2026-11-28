@@ -1,9 +1,6 @@
 using System;
-using System.Collections.Generic;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
-using Pixeval.Controls;
-using Pixeval.Localization;
 using Pixeval.Utilities;
 using Pixeval.Views.Settings;
 using Pixeval.Views.Shell;
@@ -28,7 +25,7 @@ internal sealed class WindowActivationService : IWindowActivationService
             if (App.AppViewModel.AppSettings.IsNewVersion
                 && await AppInfo.AppVersion.GetCurrentAppReleaseModelAsync() is { } currentRelease)
             {
-                await container.CreateAcknowledgementAsync(
+                await container.ShowReadingSheetAsync(
                     SettingsPage.ReleaseTitle,
                     SettingsPage.CreateReleaseNotes(currentRelease));
             }
@@ -37,17 +34,14 @@ internal sealed class WindowActivationService : IWindowActivationService
         }
 
         await AppInfo.AppVersion.CheckForUpdateAsync();
-        var dialogTasks = new List<Task<ContentDialogResult>>();
         if (App.AppViewModel.AppSettings.IsNewVersion)
-            dialogTasks.Add(container.CreateAcknowledgementAsync(
+            await container.ShowReadingSheetAsync(
                 SettingsPage.ReleaseTitle,
-                SettingsPage.CreateReleaseNotes(AppInfo.AppVersion.CurrentAppReleaseModel)));
+                SettingsPage.CreateReleaseNotes(AppInfo.AppVersion.CurrentAppReleaseModel));
         if (AppInfo.AppVersion is { UpdateAvailable: true, NewestAppReleaseModel: { } release })
-            dialogTasks.Add(container.CreateAcknowledgementAsync(
+            await container.ShowReadingSheetAsync(
                 SettingsPage.GetReleaseTitle(release.Version),
-                SettingsPage.CreateReleaseNotes(release)));
-
-        await Task.WhenAll(dialogTasks);
+                SettingsPage.CreateReleaseNotes(release));
     }
 
     private void StartAutomaticUpdate(ViewContainerBase container)

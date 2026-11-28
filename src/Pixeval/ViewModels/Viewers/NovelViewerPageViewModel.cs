@@ -71,7 +71,6 @@ public sealed partial class NovelViewerPageViewModel : PagedViewerViewModel, IDi
             {
                 _panePages.Add(comments);
                 _panePages.Add(related);
-                _panePages.Add(SettingsPage);
             }
             else
             {
@@ -269,7 +268,7 @@ public sealed partial class NovelViewerPageViewModel : PagedViewerViewModel, IDi
     private SettingsSubView? _settingsPage;
     private readonly List<INotifyPropertyChanged> _readingSettingsEntries = [];
 
-    private SettingsSubView SettingsPage
+    public SettingsSubView ReadingSettings
     {
         get
         {

@@ -88,9 +88,12 @@ public partial class PixivReplyBar : UserControl
         var content = ReplyContentTextBox.Text;
         if (string.IsNullOrEmpty(content) || content.Length > 140)
         {
-            _ = this.Dialogs.CreateAcknowledgementAsync(
+            if (TopLevel.GetTopLevel(this)?.ViewContainer is not { } viewContainer)
+                return;
+
+            _ = viewContainer.AcknowledgeAsync(
                 Strings.PixivReplyBarCommentIsTooShortOrTooLongToastTitle(),
-                Strings.PixivReplyBarCommentIsTooShortOrTooLongToastContentFormatted(count: content?.Length ?? 0));
+                Strings.PixivReplyBarCommentIsTooShortOrTooLongToastContentFormatted(content?.Length ?? 0));
             return;
         }
 

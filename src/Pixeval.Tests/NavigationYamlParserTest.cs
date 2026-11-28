@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.IO;
+using MaterialSymbols;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Pixeval.Localization;
 using Pixeval.Config;
@@ -75,6 +76,27 @@ public sealed class NavigationYamlParserTest
         Assert.Contains("- folder: Level1", yaml);
         Assert.Contains("- folder: Level2", yaml);
         Assert.Contains("- page: Search", yaml);
+    }
+
+    [TestMethod]
+    [DataRow("DesignIdeas", MaterialSymbolCodepoint.EmojiObjects)]
+    [DataRow("PeopleTeam", MaterialSymbolCodepoint.Groups)]
+    [DataRow("AutoAwesome", MaterialSymbolCodepoint.AutoAwesome)]
+    public void CustomIconsSurviveFormatting(string name, MaterialSymbolCodepoint symbol)
+    {
+        var result = NavigationYamlParser.Parse($"""
+            header:
+              - page: Search
+                icon: {name}
+            footer:
+              - page: Settings
+            """);
+
+        Assert.IsNotNull(result.Configuration);
+        Assert.AreEqual(symbol, result.Configuration.HeaderItems[0].Icon);
+        var formatted = NavigationYamlFormatter.Format(result.Configuration);
+        Assert.Contains($"icon: {name}", formatted);
+        Assert.AreEqual(symbol, NavigationYamlParser.Parse(formatted).Configuration?.HeaderItems[0].Icon);
     }
 
     [TestMethod]

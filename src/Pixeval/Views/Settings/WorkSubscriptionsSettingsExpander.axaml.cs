@@ -12,7 +12,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
-using CommunityToolkit.Avalonia.Controls;
+using Pixeval.Pixiv;
+using Microsoft.Extensions.DependencyInjection;
 using Pixeval.Controls;
 using Pixeval.Pixiv;
 using Pixeval.Localization;
@@ -23,7 +24,7 @@ using Pixeval.Utilities;
 
 namespace Pixeval.Views.Settings;
 
-public partial class WorkSubscriptionsSettingsExpander : SettingsExpander, IEntryControl<WorkSubscriptionsSettingsEntry>
+public partial class WorkSubscriptionsSettingsExpander : Expander, IEntryControl<WorkSubscriptionsSettingsEntry>
 {
     public static readonly DirectProperty<WorkSubscriptionsSettingsExpander, bool> IsAddingProperty =
         AvaloniaProperty.RegisterDirect<WorkSubscriptionsSettingsExpander, bool>(nameof(IsAdding), control => control.IsAdding);
@@ -268,7 +269,7 @@ public partial class WorkSubscriptionsSettingsExpander : SettingsExpander, IEntr
         }
     }
 
-    private void SubscriptionTypeComboBox_OnSelectionChanged(SymbolComboBox sender, EventArgs e)
+    private void SubscriptionTypeComboBox_OnSelectionChanged(EntryFilterMenu sender, EventArgs e)
     {
         UpdateWorkKindItems();
     }

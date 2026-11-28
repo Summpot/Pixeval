@@ -1,56 +1,50 @@
 <m3:Card
     x:Class="Pixeval.Views.Works.SeriesItem"
     xmlns="https://github.com/avaloniaui"
-    xmlns:appCommon="using:Pixeval.Common"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Pixeval.Controls"
-    xmlns:converters="using:Pixeval.Common.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
-    xmlns:markup="using:FluentIcons.Avalonia.Markup"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:pixeval="using:Pixeval"
-    xmlns:utilities="using:Pixeval.Common"
-    xmlns:viewModels="using:Pixeval.ViewModels.Works"
     x:DataType="{x:Type mako:Series}"
     Padding="0"
     AutomationProperties.Name="{Binding Title}"
-    Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerLow}}"
-    Design.DataContext="{x:Static utilities:DesignHelper.DesignSeriesViewModel}"
+    ContainerColor="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerLow}}"
+    Design.DataContext="{x:Static appCommon:DesignHelper.DesignSeriesViewModel}"
     Theme="{StaticResource ContentCardTheme}"
     ToolTip.Tip="{Binding Title}"
     mc:Ignorable="d"
     d:DesignHeight="220"
     d:DesignWidth="360"
+    xmlns:appCommon="using:Pixeval.Common"
+    xmlns:converters2="using:Pixeval.Common.Converters"
     xmlns:loc="using:Pixeval.Localization"
-    xmlns:entry="using:Pixeval.Views.Works"
-    xmlns:mako="using:Pixeval.Mako"
-    xmlns:di="using:Pixeval.Common.Markup">
+    xmlns:mako="using:Pixeval.Mako">
     <m3:Card.ContextMenu>
         <ContextMenu>
             <MenuItem
                 Click="LatestContentButton_OnClick"
                 Header="{CompiledBinding [SeriesPage-ViewLatestContent], Source={x:Static loc:LocalizationManager.Instance}}"
-                Icon="{markup:SymbolIcon ArrowRight}" />
+                Icon="{m3:Symbol ArrowRightAlt}" />
             <MenuItem
                 Click="AuthorButton_OnClick"
                 Header="{CompiledBinding [EntryItem-OpenUserInfoPage], Source={x:Static loc:LocalizationManager.Instance}}"
-                Icon="{markup:SymbolIcon Person}" />
+                Icon="{m3:Symbol Person}" />
             <Separator />
             <MenuItem
                 Click="{x:Static appCommon:AvaloniaHelper.LaunchUriTagInWebBrowser}"
                 Header="{CompiledBinding [EntryItem-OpenInWebBrowser], Source={x:Static loc:LocalizationManager.Instance}}"
-                Icon="{markup:SymbolIcon GlobeArrowUp}"
+                Icon="{m3:Symbol OpenInBrowser}"
                 Tag="{Binding WebsiteUri}" />
             <MenuItem
                 Click="{x:Static appCommon:AvaloniaHelper.CopyTagToClipboard}"
                 Header="{CompiledBinding [EntryItem-GenerateWebLink], Source={x:Static loc:LocalizationManager.Instance}}"
-                Icon="{markup:SymbolIcon LinkMultiple}"
+                Icon="{m3:Symbol Link}"
                 Tag="{Binding WebsiteUri}" />
             <MenuItem
                 Click="{x:Static appCommon:AvaloniaHelper.CopyTagToClipboard}"
                 Header="{CompiledBinding [EntryItem-GenerateLink], Source={x:Static loc:LocalizationManager.Instance}}"
-                Icon="{markup:SymbolIcon Link}"
+                Icon="{m3:Symbol Link}"
                 Tag="{Binding AppUri}" />
         </ContextMenu>
     </m3:Card.ContextMenu>
@@ -71,7 +65,7 @@
                 Text="{Binding Title}"
                 TextTrimming="CharacterEllipsis"
                 TextWrapping="Wrap"
-                Theme="{StaticResource BodyLargeStrongTextBlockStyle}" />
+                m3:MaterialText.Style="{m3:Typography TitleMedium}" />
             <Button
                 x:Name="AuthorButton"
                 Grid.Row="1"
@@ -82,7 +76,7 @@
                 Theme="{StaticResource MaterialTextButtonTheme}"
                 ToolTip.Tip="{Binding User.Value.Name}">
                 <TextBlock
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                    Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
                     MaxLines="1"
                     Text="{Binding User.Value.Name}"
                     TextTrimming="CharacterEllipsis"
@@ -93,17 +87,17 @@
                 ColumnDefinitions="Auto,*"
                 ColumnSpacing="8">
                 <controls:IconText
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                    Symbol="SquareMultiple"
+                    Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
+                    Symbol="FilterNone"
                     Text="{Binding PublishedContentCount}" />
                 <TextBlock
                     Grid.Column="1"
                     HorizontalAlignment="Right"
                     VerticalAlignment="Center"
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                    Text="{Binding LastPublishedContentDatetime, Converter={x:Static converters:PixevalConverters.DateTimeShortDate}}"
+                    Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
+                    Text="{Binding LastPublishedContentDatetime, Converter={x:Static converters2:PixevalConverters.DateTimeShortDate}}"
                     TextTrimming="CharacterEllipsis"
-                    Theme="{StaticResource CaptionTextBlockStyle}" />
+                    m3:MaterialText.Style="{m3:Typography BodySmall}" />
             </Grid>
             <Button
                 x:Name="LatestContentButton"
@@ -122,7 +116,7 @@
                     <ContentControl
                         Grid.Column="1"
                         VerticalAlignment="Center"
-                        Content="{markup:SymbolIcon ArrowRight}" />
+                        Content="{m3:Symbol ArrowForward}" />
                 </Grid>
             </Button>
         </Grid>

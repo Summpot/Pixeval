@@ -1,6 +1,7 @@
 using System.Threading.Tasks;
 using System;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Pixeval.Localization;
@@ -12,23 +13,27 @@ namespace Pixeval.Views.Search;
 
 public partial class SauceNaoSearchPage : ContentPage
 {
-    private bool _isPicking;
-    private int _attachmentVersion;
+    private object? _activePicker;
 
     public SauceNaoSearchPage()
     {
         InitializeComponent();
     }
 
-    private void OpenFileButton_OnClick(object? sender, RoutedEventArgs e) =>
-        this.RunInteraction(() => OpenFileButton_OnClickAsync(sender, e));
-
-    private async Task OpenFileButton_OnClickAsync(object? sender, RoutedEventArgs e)
+    private void OnSearchKeyDown(object? sender, KeyEventArgs e)
     {
-        if (_isPicking || DataContext is not SauceNaoSearchPageViewModel { IsApiKeyExisted: true } viewModel)
+        if (!KeyboardShortcut.IsEditableTextInput(e.Source) && DataContext is SauceNaoSearchPageViewModel { IsApiKeyExisted: true }
+            && DataContext is SauceNaoSearchPageViewModel viewModel)
+            KeyboardShortcut.TryExecutePaste(e, viewModel.PasteCommand, this);
+    }
+
+    private async void OpenFileButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (_activePicker is not null || DataContext is not SauceNaoSearchPageViewModel { IsApiKeyExisted: true }
+            || DataContext is not SauceNaoSearchPageViewModel viewModel
+            || TopLevel.GetTopLevel(this) is not { StorageProvider: { } provider })
             return;
-        var attachmentVersion = _attachmentVersion;
-        _isPicking = true;
+        var picker = _activePicker = new object();
         try
         {
             if (await this.StoragePicker.OpenFilesAsync(new FilePickerOpenOptions
@@ -38,19 +43,20 @@ public partial class SauceNaoSearchPage : ContentPage
             }) is not [{ } file])
                 return;
             using (file)
-                if (attachmentVersion == _attachmentVersion && ReferenceEquals(DataContext, viewModel))
+                if (ReferenceEquals(_activePicker, picker) && ReferenceEquals(DataContext, viewModel))
                     await viewModel.LoadFileAsync(file);
         }
         catch (Exception)
         {
-            if (attachmentVersion == _attachmentVersion)
+            if (ReferenceEquals(_activePicker, picker) && ReferenceEquals(DataContext, viewModel))
                 TopLevel.GetTopLevel(this)?.ViewContainer?.ShowError(
                     Strings.MiscExceptionEncountered(),
                     Strings.SearchSauceNAOImageLoadFailed());
         }
         finally
         {
-            _isPicking = false;
+            if (ReferenceEquals(_activePicker, picker))
+                _activePicker = null;
         }
     }
 
@@ -71,15 +77,12 @@ public partial class SauceNaoSearchPage : ContentPage
         base.OnLoaded(e);
 
         if (DataContext is SauceNaoSearchPageViewModel vm)
-        {
             vm.RefreshApiKeyState();
-            RaiseEvent(new ViewModelDisposalEventArgs(ViewModelDisposal.ViewModelDisposalEvent, vm));
-        }
     }
 
     protected override void OnUnloaded(RoutedEventArgs e)
     {
-        ++_attachmentVersion;
+        _activePicker = null;
         (DataContext as SauceNaoSearchPageViewModel)?.CancelLoad();
         base.OnUnloaded(e);
     }

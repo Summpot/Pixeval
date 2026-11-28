@@ -7,6 +7,7 @@ using Avalonia.Data;
 using Avalonia.Headless;
 using Avalonia.LogicalTree;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Pixeval.Utilities;
 using Pixeval.Views.Works;
 
 namespace Pixeval.Tests;
@@ -38,7 +39,9 @@ public sealed class WorkListBoxTest
                 builds++;
                 return new WorkItem { Content = new TextBlock { [!TextBlock.TextProperty] = new Binding(".") } };
             }));
-            var window = new Window { Width = 400, Height = 240, Content = list };
+            var window = new Window { Width = 400, Height = 240 };
+            MaterialAnimation.SetInitializeScope(window, true);
+            window.Content = list;
             try
             {
                 Pixeval.Common.MaterialAnimation.Initialize(window);
@@ -102,15 +105,16 @@ public sealed class WorkListBoxTest
 
             var container = (ListBoxItem) generator.CreateContainer("first", 0, key);
             generator.PrepareItemContainer(container, "first", 0);
-            var card = Assert.IsInstanceOfType<WorkItem>(container.Content);
-            Assert.AreEqual("first", container.DataContext);
-            var window = new Window { Content = container };
+            var card = (WorkItem) container.Content!;
+            var text = (TextBlock) card.Content!;
+            var window = new Window();
+            MaterialAnimation.SetInitializeScope(window, true);
+            window.Content = container;
             try
             {
                 Pixeval.Common.MaterialAnimation.Initialize(window);
                 window.Show();
                 window.UpdateLayout();
-                var text = (TextBlock) card.Content!;
                 Assert.AreEqual("first", text.Text);
                 Assert.AreSame(card, container.GetLogicalDescendants().OfType<WorkItem>().First());
 

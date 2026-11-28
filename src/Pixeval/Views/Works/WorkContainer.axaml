@@ -1,134 +1,129 @@
 <UserControl
     x:Class="Pixeval.Views.Works.WorkContainer"
     xmlns="https://github.com/avaloniaui"
+    xmlns:markup12="using:Pixeval.Common.Markup"
+    xmlns:options2="using:Pixeval.Config"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Pixeval.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:local="using:Pixeval"
-    xmlns:markup="using:FluentIcons.Avalonia.Markup"
-    xmlns:markup1="using:Pixeval.Common.Markup"
+    xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:options="using:Pixeval.Config"
-    xmlns:viewModels="using:Pixeval.ViewModels.Works"
-    xmlns:views="using:Pixeval.Views"
     xmlns:work="using:Pixeval.Views.Works"
-    x:DataType="{x:Type viewModels:IOperableViewViewModel}"
+    x:DataType="{x:Type works:IOperableViewViewModel}"
     mc:Ignorable="d"
     d:DesignHeight="450"
     d:DesignWidth="800"
+    xmlns:works="using:Pixeval.ViewModels.Works"
     xmlns:loc="using:Pixeval.Localization">
-    <DockPanel>
-        <DockPanel
-            DockPanel.Dock="Top"
-            IsVisible="{Binding !$parent[work:WorkContainer].IsCommandBarCollapsed, Mode=OneWay}"
-            LastChildFill="True">
-            <!--  Non-selection toolbar (right side)  -->
-            <CommandBar
-                x:Name="RightToolBar"
-                DefaultLabelPosition="Collapsed"
-                DockPanel.Dock="Right"
-                IsDynamicOverflowEnabled="True">
-                <CommandBarToggleButton
-                    x:Name="SelectionToggleButton"
-                    Icon="{markup:SymbolIcon Multiselect}"
-                    IsChecked="{Binding IsSelecting, Mode=TwoWay}"
-                    Label="{CompiledBinding [WorkContainer-SelectionButton-Label], Source={x:Static loc:LocalizationManager.Instance}}"
-                    ToolTip.Tip="{CompiledBinding [WorkContainer-SelectionButton-Label], Source={x:Static loc:LocalizationManager.Instance}}" />
-                <CommandBar.SecondaryCommands>
-                    <CommandBarButton
-                        x:Name="RefreshButton"
-                        Click="RefreshButton_OnClick"
-                        Icon="{markup:SymbolIcon ArrowClockwise}"
-                        IsEnabled="{Binding $parent[work:WorkContainer].IsRefreshEnabled}"
-                        IsVisible="{Binding $parent[work:WorkContainer].IsRefreshEnabled}"
-                        Label="{CompiledBinding [WorkContainer-RefreshButton-Label], Source={x:Static loc:LocalizationManager.Instance}}" />
-                </CommandBar.SecondaryCommands>
-            </CommandBar>
+    <Grid RowDefinitions="Auto,*,Auto">
+        <WrapPanel
+            x:Name="HeaderBar"
+            Margin="12,8"
+            IsVisible="{Binding !$parent[work:WorkContainer].IsCommandBarCollapsed}"
+            ItemSpacing="8"
+            LineSpacing="6">
+            <WrapPanel x:Name="PageFilters" IsVisible="{Binding !IsSelecting}" ItemSpacing="8" LineSpacing="6" />
+            <controls:EntryFilterMenu
+                x:Name="SortOptionComboBox"
+                Width="168"
+                IsVisible="{Binding !IsSelecting}"
+                Label="{CompiledBinding [Search-Common-SortOption], Source={x:Static loc:LocalizationManager.Instance}}"
+                ItemsSource="{markup12:EnumResources x:TypeArguments=options2:LocalSortOption}"
+                SelectionChanged="SortOptionComboBox_OnSelectionChanged" />
+            <work:WorkFilterAutoSuggestBox
+                x:Name="WorkFilterAutoSuggestBox"
+                Width="220"
+                MaxWidth="{Binding #HeaderBar.Bounds.Width}"
+                VerticalAlignment="Center"
+                Analyze="AnalyzeFilter"
+                IsVisible="{Binding !IsSelecting}"
+                SearchRequested="WorkFilterAutoSuggestBox_OnSearchRequested" />
+            <m3:FilterChip
+                x:Name="SelectionToggleButton"
+                VerticalAlignment="Center"
+                Click="OnToggleSelection"
+                IsSelected="{Binding IsSelecting}"
+                Content="{CompiledBinding [WorkContainer-SelectionButton-Label], Source={x:Static loc:LocalizationManager.Instance}}" />
+            <m3:IconButton
+                VerticalAlignment="Center"
+                AutomationProperties.Name="{CompiledBinding [WorkContainer-RefreshButton-Label], Source={x:Static loc:LocalizationManager.Instance}}"
+                Click="RefreshButton_OnClick"
+                IsVisible="{Binding $parent[work:WorkContainer].IsRefreshEnabled}"
+                Symbol="Refresh"
+                ToolTip.Tip="{CompiledBinding [WorkContainer-RefreshButton-Label], Source={x:Static loc:LocalizationManager.Instance}}" />
+            <WrapPanel x:Name="PageActions" VerticalAlignment="Center" ItemSpacing="4" />
+        </WrapPanel>
 
-            <Panel>
-                <!--  Other toolbar (invisible when selecting)  -->
-                <WrapPanel
-                    x:Name="ExtraCommandsBar"
-                    VerticalAlignment="Center"
-                    IsVisible="{Binding !IsSelecting}"
-                    ItemSpacing="5"
-                    LineSpacing="5"
-                    Orientation="Horizontal">
-                    <controls:SymbolComboBox
-                        x:Name="SortOptionComboBox"
-                        ItemsSource="{markup1:EnumResources x:TypeArguments=options:LocalSortOption}"
-                        SelectionChanged="SortOptionComboBox_OnSelectionChanged" />
-                    <work:WorkFilterAutoSuggestBox
-                        x:Name="WorkFilterAutoSuggestBox"
-                        Width="250"
-                        MaxWidth="{Binding #ExtraCommandsBar.Bounds.Width}"
-                        Analyze="AnalyzeFilter"
-                        SearchRequested="WorkFilterAutoSuggestBox_OnSearchRequested" />
-                </WrapPanel>
-
-                <!--  Selection toolbar (visible when selecting)  -->
-                <CommandBar
-                    x:Name="SelectionToolBar"
-                    DefaultLabelPosition="Right"
-                    IsDynamicOverflowEnabled="True"
-                    IsVisible="{Binding IsSelecting}">
-                    <CommandBarButton
+        <work:WorkView
+            x:Name="WorkView"
+            Grid.Row="1"
+            DataContextChanged="WorkView_OnDataContextChanged"
+            LayoutType="{Binding BrowsingExperienceSettings.ThumbnailLayout.ThumbnailLayoutType, Source={markup12:Service Type={x:Type options2:AppSettings}}, DataType={x:Type options2:AppSettings}}" />
+        <ScrollViewer
+            Grid.Row="2"
+            HorizontalScrollBarVisibility="Auto"
+            IsVisible="{Binding IsSelecting}"
+            VerticalScrollBarVisibility="Disabled">
+            <m3:HorizontalFloatingToolbar Margin="8" HorizontalAlignment="Center">
+                <StackPanel Orientation="Horizontal">
+                    <m3:IconButton
                         Click="SelectAllToggleButton_OnClicked"
-                        Icon="{markup:SymbolIcon SelectAllOn}"
-                        Label="{CompiledBinding [WorkContainer-SelectAllButton-Label], Source={x:Static loc:LocalizationManager.Instance}}" />
-                    <CommandBarButton
+                        Symbol="SelectAll"
+                        AutomationProperties.Name="{CompiledBinding [WorkContainer-SelectAllButton-Label], Source={x:Static loc:LocalizationManager.Instance}}"
+                        ToolTip.Tip="{CompiledBinding [WorkContainer-SelectAllButton-Label], Source={x:Static loc:LocalizationManager.Instance}}" />
+                    <m3:IconButton
                         Click="InvertSelectionButton_OnClicked"
-                        Icon="{markup:SymbolIcon CheckboxCheckedSync}"
-                        Label="{CompiledBinding [Misc-InvertSelection], Source={x:Static loc:LocalizationManager.Instance}}" />
-                    <CommandBarButton
+                        Symbol="IndeterminateCheckBox"
+                        AutomationProperties.Name="{CompiledBinding [Misc-InvertSelection], Source={x:Static loc:LocalizationManager.Instance}}"
+                        ToolTip.Tip="{CompiledBinding [Misc-InvertSelection], Source={x:Static loc:LocalizationManager.Instance}}" />
+                    <m3:IconButton
                         Click="CancelSelectionButton_OnClicked"
-                        Icon="{markup:SymbolIcon SelectAllOff}"
+                        Symbol="Deselect"
                         IsEnabled="{Binding !!SelectedEntries.Count}"
-                        Label="{Binding SelectedEntries.Count, Converter={x:Static work:WorkContainer.CancelSelectionButtonConverter}}" />
-                    <CommandBarButton
+                        AutomationProperties.Name="{Binding SelectedEntries.Count, Converter={x:Static work:WorkContainer.CancelSelectionButtonConverter}}"
+                        ToolTip.Tip="{Binding SelectedEntries.Count, Converter={x:Static work:WorkContainer.CancelSelectionButtonConverter}}" />
+                    <m3:IconButton
                         x:Name="AddAllToBookmarkButton"
                         Click="AddAllToBookmarkButton_OnClicked"
                         ContextRequested="AddAllToBookmarkButton_OnRightClicked"
-                        Icon="{markup:SymbolIcon Heart}"
-                        Label="{CompiledBinding [EntryItem-AddToBookmark], Source={x:Static loc:LocalizationManager.Instance}}">
-                        <CommandBarButton.IsEnabled>
+                        Symbol="Favorite"
+                        AutomationProperties.Name="{CompiledBinding [EntryItem-AddToBookmark], Source={x:Static loc:LocalizationManager.Instance}}"
+                        ToolTip.Tip="{CompiledBinding [EntryItem-AddToBookmark], Source={x:Static loc:LocalizationManager.Instance}}">
+                        <m3:IconButton.IsEnabled>
                             <MultiBinding Converter="{x:Static BoolConverters.And}">
                                 <Binding Path="!!SelectedEntries.Count" />
                                 <Binding Converter="{x:Static BoolConverters.Not}" Path="$parent[work:WorkContainer].IsBookmarkBatchPending" />
                             </MultiBinding>
-                        </CommandBarButton.IsEnabled>
-                    </CommandBarButton>
-                    <CommandBarButton
+                        </m3:IconButton.IsEnabled>
+                    </m3:IconButton>
+                    <m3:IconButton
                         x:Name="SaveAllButton"
                         Click="SaveAllButton_OnClicked"
-                        Icon="{markup:SymbolIcon Save}"
-                        Label="{CompiledBinding [EntryItem-Save], Source={x:Static loc:LocalizationManager.Instance}}">
-                        <CommandBarButton.IsEnabled>
+                        Symbol="Save"
+                        AutomationProperties.Name="{CompiledBinding [EntryItem-Save], Source={x:Static loc:LocalizationManager.Instance}}"
+                        ToolTip.Tip="{CompiledBinding [EntryItem-Save], Source={x:Static loc:LocalizationManager.Instance}}">
+                        <m3:IconButton.IsEnabled>
                             <MultiBinding Converter="{x:Static BoolConverters.And}">
                                 <Binding Path="!!SelectedEntries.Count" />
                                 <Binding Converter="{x:Static BoolConverters.Not}" Path="$parent[work:WorkContainer].IsSaveBatchPending" />
                             </MultiBinding>
-                        </CommandBarButton.IsEnabled>
-                    </CommandBarButton>
-                    <CommandBarButton
+                        </m3:IconButton.IsEnabled>
+                    </m3:IconButton>
+                    <m3:IconButton
                         x:Name="OpenAllInBrowserButton"
                         Click="OpenAllInBrowserButton_OnClicked"
-                        Icon="{markup:SymbolIcon GlobeArrowUp}"
-                        Label="{CompiledBinding [EntryItem-OpenInWebBrowser], Source={x:Static loc:LocalizationManager.Instance}}">
-                        <CommandBarButton.IsEnabled>
+                        Symbol="OpenInBrowser"
+                        AutomationProperties.Name="{CompiledBinding [EntryItem-OpenInWebBrowser], Source={x:Static loc:LocalizationManager.Instance}}"
+                        ToolTip.Tip="{CompiledBinding [EntryItem-OpenInWebBrowser], Source={x:Static loc:LocalizationManager.Instance}}">
+                        <m3:IconButton.IsEnabled>
                             <MultiBinding Converter="{x:Static BoolConverters.And}">
                                 <Binding Path="!!SelectedEntries.Count" />
                                 <Binding Converter="{x:Static BoolConverters.Not}" Path="$parent[work:WorkContainer].IsOpenInBrowserBatchPending" />
                             </MultiBinding>
-                        </CommandBarButton.IsEnabled>
-                    </CommandBarButton>
-                </CommandBar>
-            </Panel>
-        </DockPanel>
-
-        <work:WorkView
-            x:Name="WorkView"
-            DataContextChanged="WorkView_OnDataContextChanged"
-            LayoutType="{Binding BrowsingExperienceSettings.ThumbnailLayout.ThumbnailLayoutType, Source={markup1:Service Type={x:Type options:AppSettings}}, DataType={x:Type options:AppSettings}}" />
-    </DockPanel>
+                        </m3:IconButton.IsEnabled>
+                    </m3:IconButton>
+                </StackPanel>
+            </m3:HorizontalFloatingToolbar>
+        </ScrollViewer>
+    </Grid>
 </UserControl>

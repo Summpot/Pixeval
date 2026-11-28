@@ -2,7 +2,7 @@ CancelSelectionButtonDefaultLabel = Cancel selection
 
 CancelSelectionButtonFormatted = Cancel selection ({ $count })
 
-DeleteDownloadHistoryRecordsFormatted = { "Delete " }{ $count }{ " history records" }
+DeleteDownloadHistoryRecordsFormatted = History records removed: { $count }
 
 FetchingFolderSubtitleFormatted = { "Fetching illustrations, " }{ $count }{ " done" }
 
@@ -33,3 +33,5 @@ DeleteLocalFiles-Content = Also delete local files
 StatusFilter = Download status
 
 SelectedCountFormatted = Selected: { $arg0 }
+
+LocalFileRemovalFailedFormatted = Downloads with local files that could not be removed: { $count }

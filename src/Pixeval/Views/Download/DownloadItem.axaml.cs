@@ -2,6 +2,7 @@
 // Licensed under the GPL-3.0 License.
 
 using System;
+using Material3Expressive.Foundation.Overlays;
 using System.IO;
 using System.Threading.Tasks;
 using Avalonia.Controls;
@@ -88,7 +89,7 @@ public partial class DownloadItem : UserControl
         if (Item is not { } item)
             return;
 
-        _ = await this.Dialogs.CreateAcknowledgementAsync(
+        await TopLevel.GetTopLevel(this)!.ViewContainer!.AcknowledgeAsync(
                 Strings.DownloadItemErrorMessageDialogTitle(),
                 item.ErrorMessage);
     }
@@ -143,4 +144,10 @@ public partial class DownloadItem : UserControl
                 path);
         }
     }
+
+    private void OpenItemCommands(object? sender, RoutedEventArgs e) => ItemCommands.IsOpen = true;
+
+
+    private void DismissItemCommands(object? sender, DismissRequestedEventArgs e) => ItemCommands.IsOpen = false;
+
 }

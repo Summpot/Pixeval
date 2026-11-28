@@ -186,20 +186,37 @@ pub fn commit_file(temporary: &str, destination: &str, overwrite: bool) -> Resul
     std::fs::rename(temporary, destination).map_err(|err| format!("Rename error: {err}"))
 }
 
-pub fn remove_path(path: &str) {
+pub fn remove_path(path: &str) -> bool {
     let target = Path::new(path);
-    if target.is_dir() {
-        let _ = std::fs::remove_dir_all(target);
-    } else if target.exists() {
-        let _ = std::fs::remove_file(target);
-    }
-    let temp = format!("{path}.pixevaldownloading");
-    let _ = std::fs::remove_file(temp);
+    let result = if target.is_dir() {
+        std::fs::remove_dir_all(target)
+    } else {
+        std::fs::remove_file(target)
+    };
+    let temporary = std::fs::remove_file(format!("{path}.pixevaldownloading"));
+    [result, temporary].into_iter().all(|result| match result {
+        Ok(()) => true,
+        Err(error) => error.kind() == std::io::ErrorKind::NotFound,
+    })
 }
 
 #[cfg(test)]
 mod tests {
-    use super::commit_file;
+    use super::{commit_file, remove_path};
+
+    #[test]
+    fn cleanup_reports_partial_failure_and_accepts_already_absent_files() {
+        let directory = tempfile::tempdir().unwrap();
+        let destination = directory.path().join("work.jpg");
+        let partial = directory.path().join("work.jpg.pixevaldownloading");
+        std::fs::write(&destination, b"image").unwrap();
+        std::fs::create_dir(&partial).unwrap();
+
+        assert!(!remove_path(destination.to_str().unwrap()));
+        assert!(!destination.exists());
+        std::fs::remove_dir(partial).unwrap();
+        assert!(remove_path(destination.to_str().unwrap()));
+    }
 
     #[test]
     fn commit_keeps_existing_destination_until_overwrite() {

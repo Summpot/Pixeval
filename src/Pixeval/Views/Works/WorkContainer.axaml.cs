@@ -122,35 +122,12 @@ public partial class WorkContainer : UserControl
     public bool IsRefreshEnabled
     {
         get;
-        set
-        {
-            if (field == value)
-                return;
-
-            _ = SetAndRaise(IsRefreshEnabledProperty, ref field, value);
-            UpdateRefreshButton();
-            return;
-
-            void UpdateRefreshButton()
-            {
-                if (IsRefreshEnabled)
-                {
-                    if (!RightToolBar.SecondaryCommands.Contains(RefreshButton))
-                        RightToolBar.SecondaryCommands.Insert(0, RefreshButton);
-
-                    return;
-                }
-
-                _ = RightToolBar.SecondaryCommands.Remove(RefreshButton);
-            }
-        }
+        set => SetAndRaise(IsRefreshEnabledProperty, ref field, value);
     } = true;
 
     public event EventHandler<RoutedEventArgs>? RefreshRequested;
 
-    public AvaloniaList<Control> CommandBarElements { get; } = [];
-
-    public AvaloniaList<ICommandBarElement> CommandBarSubElements { get; } = [];
+    public Avalonia.Controls.Controls Filters => PageFilters.Children;
 
     private WorkContainerFilterCoordinator FilterCoordinator =>
         _filterCoordinator ??= new WorkContainerFilterCoordinator(this.GetRequiredUiService<LocalizedFilterSession>());
@@ -173,23 +150,6 @@ public partial class WorkContainer : UserControl
         _batchChannels = [_bookmarkChannel, _saveChannel, _openInBrowserChannel];
         InitializeComponent();
 
-        CommandBarElements.CollectionChanged += (_, e) =>
-        {
-            if (e is { Action: NotifyCollectionChangedAction.Add, NewItems: { } newItems })
-                foreach (Control argsNewItem in newItems)
-                    ExtraCommandsBar.Children.Insert(0, argsNewItem);
-            else
-                throw new ArgumentException("This collection does not support operations except the Add");
-        };
-
-        CommandBarSubElements.CollectionChanged += (_, e) =>
-        {
-            if (e is { Action: NotifyCollectionChangedAction.Add, NewItems: { } newItems })
-                foreach (ICommandBarElement argsNewItem in newItems)
-                    RightToolBar.SecondaryCommands.Add(argsNewItem);
-            else
-                throw new ArgumentException("This collection does not support operations except the Add");
-        };
     }
 
     internal bool IsCurrent(CancellationToken token, long accountId, long accountEpoch, AccountObserverState? accountState) =>
@@ -200,7 +160,7 @@ public partial class WorkContainer : UserControl
         && ReferenceEquals(_accountState, state)
         && Volatile.Read(ref state.Epoch) == accountEpoch;
 
-    internal void RestoreBatchFocus(CommandBarButton button)
+    internal void RestoreBatchFocus(Button button)
     {
         if (!IsLoaded)
             return;
@@ -211,8 +171,6 @@ public partial class WorkContainer : UserControl
             return;
         }
 
-        if (SelectionToolBar.IsOpen)
-            SelectionToolBar.IsOpen = false;
         if (SelectionToggleButton is { IsEffectivelyVisible: true, IsEffectivelyEnabled: true })
             _ = SelectionToggleButton.Focus();
     }
@@ -319,14 +277,17 @@ public partial class WorkContainer : UserControl
 
     private void CancelSelectionButton_OnClicked(object? sender, RoutedEventArgs e)
     {
-        var fromOverflow = SelectionToolBar.IsOpen;
-        SelectionToolBar.IsOpen = false;
         WorkView.WorkListBox.UnselectAll();
-        if (fromOverflow)
-            _ = SelectionToggleButton.Focus();
+        _ = SelectionToggleButton.Focus();
     }
 
-    private void SortOptionComboBox_OnSelectionChanged(SymbolComboBox sender, EventArgs e) => SetSortOption();
+    private void OnToggleSelection(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is IOperableViewViewModel vm)
+            vm.IsSelecting = !vm.IsSelecting;
+    }
+
+    private void SortOptionComboBox_OnSelectionChanged(EntryFilterMenu sender, EventArgs e) => SetSortOption();
 
     private void WorkView_OnDataContextChanged(object? sender, EventArgs args)
     {

@@ -149,7 +149,7 @@ public static class WorkContainerBatchOperations
                 sourceControl,
                 Strings.WorkContainerSelectedTooManyItemsForBookmarkTitle(),
                 Strings.WorkContainerSelectedTooManyItemsContent(),
-                token) is not ContentDialogResult.Primary)
+                token) is false)
             return;
 
         var fallbackCommands = sourceControl.GetRequiredUiService<WorkCommands>();
@@ -212,7 +212,7 @@ public static class WorkContainerBatchOperations
                 sourceControl,
                 Strings.WorkContainerSelectedTooManyItemsForSaveTitle(),
                 Strings.WorkContainerSelectedTooManyItemsContent(),
-                CancellationToken.None) is not ContentDialogResult.Primary)
+                CancellationToken.None) is false)
             return;
 
         var fallbackCommand = sourceControl.GetRequiredUiService<WorkCommands>().SaveCommand;
@@ -268,7 +268,7 @@ public static class WorkContainerBatchOperations
                 sourceControl,
                 Strings.WorkContainerSelectedTooManyItemsForOpenInBrowserTitle(),
                 Strings.WorkContainerSelectedTooManyItemsForOpenInBrowserContent(),
-                CancellationToken.None) is not ContentDialogResult.Primary)
+                CancellationToken.None) is false)
             return;
 
         foreach (var selectedEntry in targets)
@@ -282,7 +282,7 @@ public static class WorkContainerBatchOperations
         WorkContainer container,
         WorkContainer.BatchChannelState channel,
         Action<bool> setPending,
-        CommandBarButton button,
+        Button button,
         object[] targets,
         CancellationToken token,
         int confirmThresholdInclusive,
@@ -303,7 +303,7 @@ public static class WorkContainerBatchOperations
         try
         {
             if (targets.Length >= confirmThresholdInclusive
-                && await ShowOkCancelAsync(container, confirmTitle, confirmContent, token) is not ContentDialogResult.Primary)
+                && await ShowOkCancelAsync(container, confirmTitle, confirmContent, token) is false)
             {
                 restoreConfirmationFocus = !token.IsCancellationRequested;
                 return;
@@ -329,14 +329,14 @@ public static class WorkContainerBatchOperations
     private static WorkContainer? ResolveContainer(Control control) =>
         control as WorkContainer ?? control.FindAncestorOfType<WorkContainer>();
 
-    private static Task<ContentDialogResult> ShowOkCancelAsync(
+    private static Task<bool> ShowOkCancelAsync(
         Control sourceControl,
         string title,
         string content,
         CancellationToken token) =>
         TopLevel.GetTopLevel(sourceControl)?.ViewContainer is { } viewContainer
-            ? viewContainer.CreateOkCancelAsync(title, content, token)
-            : sourceControl.Dialogs.CreateOkCancelAsync(title, content, token);
+            ? viewContainer.ConfirmAsync(title, content, token)
+            : sourceControl.Dialogs.ConfirmAsync(title, content, token);
 
     private static void ShowInformationNotification(Control sourceControl, string title)
     {

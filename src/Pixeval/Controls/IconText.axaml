@@ -1,14 +1,14 @@
 <ResourceDictionary
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:fluent="using:FluentIcons.Avalonia"
+    xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
     xmlns:local="using:Pixeval.Controls">
 
     <Design.PreviewWith>
-        <StackPanel Background="{DynamicResource SystemRegionBrush}" Spacing="5">
+        <StackPanel Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.Surface}}" Spacing="5">
             <local:IconText Symbol="Accessibility" Text="123" />
             <local:IconText
-                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
                 IconSize="{StaticResource SmallIconFontSize}"
                 Symbol="Accessibility"
                 Text="123"
@@ -21,9 +21,10 @@
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type local:IconText}">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="5">
-                        <fluent:SymbolIcon
+                        <m3:MaterialSymbol
                             VerticalAlignment="Center"
-                            FontSize="{TemplateBinding IconSize}"
+                            Width="{TemplateBinding IconSize}"
+                            Height="{TemplateBinding IconSize}"
                             Symbol="{TemplateBinding Symbol}" />
                         <TextBlock
                             Grid.Column="1"

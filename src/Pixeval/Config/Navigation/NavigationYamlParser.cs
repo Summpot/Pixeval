@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Avalonia.Controls;
 using FluentIcons.Common;
+using MaterialSymbols;
 using Pixeval.Localization;
 using Pixeval.Config;
 using Pixeval.Utilities;
@@ -18,7 +19,7 @@ public static class NavigationYamlParser
     {
         var text = string.IsNullOrWhiteSpace(yaml) ? NavigationMenuYaml.DefaultYaml : yaml;
         var knownPages = NavigationPageRegistry.PagesByKey.Keys.ToList();
-        var knownIcons = Enum.GetNames<Symbol>().ToList();
+        var knownIcons = Enum.GetNames<Symbol>().Concat(Enum.GetNames<MaterialSymbolCodepoint>()).Distinct().ToList();
 
         var rawResult = PixevalConfigMethods.ParseNavigationYaml(text, knownPages, knownIcons, null);
 
@@ -99,14 +100,14 @@ public static class NavigationYamlParser
             header,
             headerSource,
             icon,
-            definition.NeedLogin);
+            definition.NeedLogin) { IconSource = source.Icon?.Trim() };
     }
 
     private static NavigationFolderItem BuildFolderItem(NavigationYamlItem source)
     {
         var folder = source.Folder!.Trim();
         var children = BuildItems(source.Children);
-        var icon = ResolveIcon(source.Icon, Symbol.Folder);
+        var icon = ResolveIcon(source.Icon, MaterialSymbolCodepoint.Folder);
         var (header, headerSource) = ResolveDisplayText(folder, folder);
         var needLogin = children.Count > 0 && children.All(static child => child.NeedLogin);
 
@@ -115,15 +116,17 @@ public static class NavigationYamlParser
             headerSource,
             icon,
             needLogin,
-            children);
+            children) { IconSource = source.Icon?.Trim() };
     }
 
-    private static Symbol ResolveIcon(string? icon, Symbol fallback)
+    private static MaterialSymbolCodepoint ResolveIcon(string? icon, MaterialSymbolCodepoint fallback)
     {
         if (string.IsNullOrWhiteSpace(icon))
             return fallback;
 
-        return Enum.TryParse<Symbol>(icon.Trim(), true, out var symbol) ? symbol : fallback;
+        if (Enum.TryParse<MaterialSymbolCodepoint>(icon.Trim(), true, out var material) && Enum.IsDefined(material))
+            return material;
+        return Enum.TryParse<Symbol>(icon.Trim(), true, out var symbol) ? MaterialIconMap.FromLegacy(symbol, fallback) : fallback;
     }
 
     private static (string Header, string? Source) ResolveDisplayText(string? text, string fallback)

@@ -4,16 +4,17 @@
 using System.Collections.Generic;
 using System.Net;
 using System.Text.RegularExpressions;
-using AutoSettingsPage.Avalonia;
 using AutoSettingsPage.Models;
 using Avalonia.Controls;
 using Avalonia.Data.Converters;
 using Avalonia.Media;
-using FluentIcons.Avalonia;
 using FluentIcons.Common;
+using Pixeval.Mako;
+using Material3Expressive.Foundation.Rendering;
+using MaterialSymbols;
 using Pixeval.Controls;
-using Pixeval.Pixiv;
-using Pixeval.Config;
+using Pixeval.Utilities;
+using Pixeval.Views.Settings;
 
 namespace Pixeval.Common.Converters;
 
@@ -25,43 +26,39 @@ public static partial class PixevalConverters
 
     public static readonly FuncValueConverter<int, int> PlusOne = new(i => i + 1);
 
-    public static readonly FuncValueConverter<object?, string> IntToString = new(value => value?.ToString() ?? "0");
- 
-    public static readonly FuncValueConverter<bool, IconVariant> BoolToIconVariant = new(value => value ? IconVariant.Color : IconVariant.Regular);
+    public static readonly FuncValueConverter<int, string> IntToString = new(value => value.ToString());
 
-    public static readonly FuncValueConverter<HeartButtonState, IconVariant> StateToIconVariant = new(value => value switch
+    public static readonly FuncValueConverter<bool, double> BooleanIconFill = new(value => value ? 1d : 0d);
+
+    public static readonly FuncValueConverter<HeartButtonState, bool> IsBookmarked = new(value => (value & HeartButtonState.Checked) != 0);
+
+    public static readonly FuncValueConverter<HeartButtonState, double> BookmarkIconFill = new(value => value switch
     {
-        _ when (value & HeartButtonState.Pending) is not 0 => IconVariant.Filled,
-        HeartButtonState.Checked => IconVariant.Color,
-        _ => IconVariant.Regular
+        _ when (value & HeartButtonState.Pending) is not 0 => 0.5d,
+        HeartButtonState.Checked => 1d,
+        _ => 0d
     });
 
     public static readonly FuncValueConverter<double, AspectRatio> ToAspectRatio = new(value => value);
 
     public static readonly EitherConverter EitherConverter = EitherConverter.Instance;
 
-    public static readonly FuncValueConverter<ISettingsEntry, Control?> SettingsEntryConverter = new(value =>
-    {
-        if (value is null)
-            return null;
-        LocalSettingsEntryHelper.Initialize();
-        return SettingsEntryHelper.GetControl(value);
-    });
+    public static readonly FuncValueConverter<ISettingsEntry, Control?> SettingsEntryConverter = new(value => value is null ? null : MaterialSettingsEntry.Create(value));
 
-    public static readonly FuncValueConverter<SafeRating, BadgeMode> SafeBadgeModeConverter = new(value =>
+    public static readonly FuncValueConverter<SafeRating, string?> SafeRatingLabel = new(value =>
         value switch
         {
-            { IsR18G: true } => BadgeMode.R18G,
-            { IsR18: true } => BadgeMode.R18,
-            _ => BadgeMode.None
+            { IsR18G: true } => "R18G",
+            { IsR18: true } => "R18",
+            _ => null
         });
 
-    public static readonly FuncValueConverter<Mako.XRestrict, BadgeMode> RestrictBadgeModeConverter = new(value =>
+    public static readonly FuncValueConverter<XRestrict, string?> RestrictLabel = new(value =>
         value switch
         {
-            Mako.XRestrict.R18G => BadgeMode.R18G,
-            Mako.XRestrict.R18 => BadgeMode.R18,
-            _ => BadgeMode.None
+            XRestrict.R18G => "R18G",
+            XRestrict.R18 => "R18",
+            _ => null
         });
 
     public static readonly StringFormatConverter StringFormatConverter = StringFormatConverter.Instance;
@@ -82,15 +79,11 @@ public static partial class PixevalConverters
             ? null
             : WebUtility.HtmlDecode(HtmlTagRegex.Replace(LineBreakRegex.Replace(value, "\n"), "")));
 
-    public static readonly FuncValueConverter<Symbol, SymbolIcon> SymbolIconConverter =
-        new(value => new SymbolIcon { Symbol = value });
+    public static readonly FuncValueConverter<Symbol, MaterialSymbol> LegacySymbolConverter =
+        new(value => new MaterialSymbol { Symbol = MaterialIconMap.FromLegacy(value) });
 
-    public static readonly FuncValueConverter<Symbol, SymbolIcon> ColorSymbolIconConverter =
-        new(value => new SymbolIcon
-        {
-            Symbol = value,
-            IconVariant = IconVariant.Color
-        });
+    public static readonly FuncValueConverter<MaterialSymbolCodepoint, MaterialSymbol> MaterialIconConverter =
+        new(value => new MaterialSymbol { Symbol = value });
 
     public static readonly FuncValueConverter<string, FontFamily?> FontFamilyConverter = new(static font => FontFamilyHelper.Create(font));
 

@@ -99,3 +99,13 @@ TabContextMenu-CloseOtherTabs = 关闭其他标签页
 TabContextMenu-CloseTabsToLeft = 关闭左侧标签页
 
 TabContextMenu-CloseTabsToRight = 关闭右侧标签页
+
+OpenNavigation = 打开导航
+
+AccountMenu = 账号菜单
+
+NewTab = 新建标签页
+
+CloseTab = 关闭当前标签页
+
+MoveTabToWindow = 将标签页移至新窗口

@@ -2,8 +2,7 @@
 // Licensed under the GPL-3.0 License.
 
 using Avalonia.Controls;
-using FluentIcons.Avalonia;
-using FluentIcons.Common;
+using Material3Expressive.Foundation.Rendering;
 using Pixeval.Utilities;
 
 namespace Pixeval.Views.Shell;
@@ -12,23 +11,7 @@ public class IconContentPage : ContentPage
 {
     protected IconContentPage()
     {
-        var tuple = AvaloniaHelper.GetPageHeader(GetType());
-        Header = tuple.Header;
-        var previousHeader = tuple.Header;
-        var localization = AppLocalization.Instance.Subscribe(() =>
-        {
-            if (!CheckAccess()) return;
-            var translated = AvaloniaHelper.GetPageHeader(GetType()).Header;
-            if (Equals(Header, previousHeader)) Header = translated;
-            previousHeader = translated;
-        });
-        Pixeval.ViewModels.ViewModelDisposal.Register(this, localization);
-        Icon = new SymbolIcon
-        {
-            Symbol = tuple.Symbol,
-            FontSize = 16,
-            IconVariant = IconVariant.Color
-        };
+        PagePresentation.Initialize(this);
     }
 }
 
@@ -36,23 +19,7 @@ public class IconNavigationPage : NavigationPage
 {
     protected IconNavigationPage()
     {
-        var tuple = AvaloniaHelper.GetPageHeader(GetType());
-        Header = tuple.Header;
-        var previousHeader = tuple.Header;
-        var localization = AppLocalization.Instance.Subscribe(() =>
-        {
-            if (!CheckAccess()) return;
-            var translated = AvaloniaHelper.GetPageHeader(GetType()).Header;
-            if (Equals(Header, previousHeader)) Header = translated;
-            previousHeader = translated;
-        });
-        Pixeval.ViewModels.ViewModelDisposal.Register(this, localization);
-        Icon = new SymbolIcon
-        {
-            Symbol = tuple.Symbol,
-            FontSize = 16,
-            IconVariant = IconVariant.Color
-        };
+        PagePresentation.Initialize(this);
     }
 }
 
@@ -60,22 +27,32 @@ public class IconTabbedPage : TabbedPage
 {
     protected IconTabbedPage()
     {
-        var tuple = AvaloniaHelper.GetPageHeader(GetType());
-        Header = tuple.Header;
+        PagePresentation.Initialize(this);
+    }
+}
+
+internal static class PagePresentation
+{
+    public static void Initialize(Page page)
+    {
+        var tuple = AvaloniaHelper.GetPageHeader(page.GetType());
+        page.Header = tuple.Header;
         var previousHeader = tuple.Header;
         var localization = AppLocalization.Instance.Subscribe(() =>
         {
-            if (!CheckAccess()) return;
-            var translated = AvaloniaHelper.GetPageHeader(GetType()).Header;
-            if (Equals(Header, previousHeader)) Header = translated;
+            if (!page.CheckAccess())
+                return;
+            var translated = AvaloniaHelper.GetPageHeader(page.GetType()).Header;
+            if (Equals(page.Header, previousHeader))
+                page.Header = translated;
             previousHeader = translated;
         });
-        Pixeval.ViewModels.ViewModelDisposal.Register(this, localization);
-        Icon = new SymbolIcon
+        ViewModelDisposal.Register(page, localization);
+        page.Icon = new MaterialSymbol
         {
-            Symbol = tuple.Symbol,
-            FontSize = 16,
-            IconVariant = IconVariant.Color
+            Symbol = MaterialIconMap.FromLegacy(tuple.Symbol),
+            Width = 16,
+            Height = 16
         };
     }
 }

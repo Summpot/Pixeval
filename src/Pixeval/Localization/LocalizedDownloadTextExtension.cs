@@ -53,6 +53,8 @@ public sealed class LocalizedDownloadTextExtension(string property) : MarkupExte
         public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture) =>
             (values.Count > 0 ? values[0] : null, property) switch
             {
+                (DownloadItemSnapshot item, nameof(DownloadItemSnapshot.GroupProgressMessage)) => item.GroupProgressMessage,
+                (DownloadFolderSnapshot folder, nameof(DownloadFolderSnapshot.GroupProgressMessage)) => folder.GroupProgressMessage,
                 (DownloadItemSnapshot item, "ProgressMessage") => item.ProgressMessage,
                 (DownloadItemSnapshot item, "ActionButtonContent") => item.ActionButtonContent,
                 (DownloadFolderSnapshot folder, "Title") => folder.Title,

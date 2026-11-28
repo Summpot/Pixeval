@@ -8,8 +8,8 @@ using System.Runtime.InteropServices;
 using Avalonia.Controls;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
-using FluentIcons.Avalonia;
-using FluentIcons.Common;
+using Material3Expressive.Foundation.Rendering;
+using MaterialSymbols;
 using Microsoft.Win32.SafeHandles;
 using Pixeval.Extensions.Common;
 using Pixeval.Localization;
@@ -69,7 +69,7 @@ public sealed partial class ExtensionsHostModel(
         ? nameof(Strings.ExtensionsPageCancelPendingUninstallExtensionsButtonLabel)
         : nameof(Strings.ExtensionsPageUninstallExtensionsButtonLabel));
 
-    public Symbol UninstallCommandIcon => IsPendingUninstall ? Symbol.Dismiss : Symbol.Delete;
+    public MaterialSymbolCodepoint UninstallCommandIcon => IsPendingUninstall ? MaterialSymbolCodepoint.Undo : MaterialSymbolCodepoint.Delete;
 
     private NativeLibrarySafeHandle? _handle;
 
@@ -103,15 +103,13 @@ public sealed partial class ExtensionsHostModel(
                 // ignored
             }
 
-            return CreateFallbackIcon();
+            return new MaterialSymbol { Symbol = MaterialSymbolCodepoint.Extension };
         }
     }
 
     public Dictionary<string, object?> Values { get; } = values;
 
     public IReadOnlyList<IExtension> Extensions { get; private set; } = host.Extensions;
-
-    private static SymbolIcon CreateFallbackIcon() => new() { Symbol = Symbol.PuzzlePiece };
 
     public void Dispose()
     {

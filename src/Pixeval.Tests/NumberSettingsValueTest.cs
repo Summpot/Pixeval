@@ -3,7 +3,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using AutoSettingsPage.Avalonia;
+using Pixeval.Views.Settings;
 using AutoSettingsPage.Models;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -42,8 +42,8 @@ public sealed class NumberSettingsValueTest
                 value => value.Fraction, (value, number) => value.Fraction = number) { Min = 0.25, Max = 4, Step = 0.25 };
             var integer = new NumberSettingsEntry<SampleSettings, int>(settings, "integer", "Integer", "Integer setting", default, null,
                 value => value.Integer, (value, number) => value.Integer = number) { Min = 1, Max = 10, Step = 1 };
-            var control = SettingsEntryHelper.GetControl(entry);
-            var integerControl = SettingsEntryHelper.GetControl(integer);
+            var control = MaterialSettingsEntry.Create(entry);
+            var integerControl = MaterialSettingsEntry.Create(integer);
             var window = new Window
             {
                 Width = 800, Height = 400, RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light,

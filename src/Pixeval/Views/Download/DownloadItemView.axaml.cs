@@ -181,14 +181,24 @@ public partial class DownloadItemView : ContentPage, IDisposable
         if (Page is not { } page || SelectedCount == 0)
             return;
 
-        var count = SelectedCount;
+        var removed = 0;
+        var incomplete = 0;
         foreach (var item in GetSelectedEntries())
-            page.Remove(item.Key, DeleteLocalFiles);
+        {
+            if (page.Remove(item.Key, DeleteLocalFiles) is not { } cleaned)
+                continue;
+            removed++;
+            if (!cleaned)
+                incomplete++;
+        }
 
         UnselectAll();
         _selectedKeys.Clear();
-        this.Notifications.ShowSuccess(
-            Strings.DownloadPageDeleteDownloadHistoryRecordsFormatted(count: count));
+        var message = Strings.DownloadPageDeleteDownloadHistoryRecordsFormatted(count: removed);
+        if (incomplete > 0)
+            this.Notifications.ShowWarning(message, Strings.DownloadPageLocalFileRemovalFailedFormatted(count: incomplete));
+        else
+            this.Notifications.ShowSuccess(message);
     }
 
     private void SelectAllButton_OnClicked(object? sender, RoutedEventArgs e) => SelectAll();
@@ -225,14 +235,14 @@ public partial class DownloadItemView : ContentPage, IDisposable
             Header = folder.Title;
     }
 
-    private void FilterGrid_OnSizeChanged(object? sender, SizeChangedEventArgs e)
+    private void ChooseStatus(object? sender, RoutedEventArgs e)
     {
-        var compact = e.NewSize.Width < 760;
-        FilterGrid.ColumnDefinitions = new ColumnDefinitions(compact ? "*" : "180,*,Auto");
-        Grid.SetColumn(FilterTextBox, compact ? 0 : 1);
-        Grid.SetRow(FilterTextBox, compact ? 1 : 0);
-        Grid.SetColumn(DeleteLocalFilesCheckBox, compact ? 0 : 2);
-        Grid.SetRow(DeleteLocalFilesCheckBox, compact ? 2 : 0);
+        if (sender is Control { Tag: DownloadListOption option } && DataContext is DownloadItemPageViewModel vm)
+        {
+            vm.CurrentOption = option;
+            if (option == DownloadListOption.CustomSearch)
+                FilterTextBox.Focus();
+        }
     }
 
     private void UpdateItemsSourceSubscription()

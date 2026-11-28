@@ -4,14 +4,6 @@
     <Project Path="src/lib/AutoSettingsPage/AutoSettingsPage.Avalonia/AutoSettingsPage.Avalonia.csproj" />
     <Project Path="src/lib/AutoSettingsPage/AutoSettingsPage/AutoSettingsPage.csproj" />
     <Project Path="src/lib/AutoSettingsPage/SettingsControls.Avalonia/SettingsControls.Avalonia.csproj" />
-    <Project Path="src/lib/FluentAvalonia/FluentAvalonia.csproj" />
-  </Folder>
-  <Folder Name="/Lib/Material/">
-    <Project Path="src/lib/Material3Expressive.Avalonia/modules/ComposeAnimation/ComposeAnimation.Avalonia/ComposeAnimation.Avalonia.csproj" />
-    <Project Path="src/lib/Material3Expressive.Avalonia/modules/ComposeAnimation/ComposeAnimation.Runtime/ComposeAnimation.Runtime.csproj" />
-    <Project Path="src/lib/Material3Expressive.Avalonia/modules/MaterialShapes/MaterialShapes/MaterialShapes.csproj" />
-    <Project Path="src/lib/Material3Expressive.Avalonia/modules/MaterialSkiaShadow/MaterialSkiaShadow.csproj" />
-    <Project Path="src/lib/Material3Expressive.Avalonia/src/Material3Expressive/Material3Expressive.csproj" />
   </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".editorconfig" />

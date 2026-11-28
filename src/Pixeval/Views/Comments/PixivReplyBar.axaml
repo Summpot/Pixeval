@@ -2,49 +2,41 @@
     x:Class="Pixeval.Views.Comments.PixivReplyBar"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:comment="using:Pixeval.Views.Comments"
     xmlns:controls="using:Pixeval.Controls"
-    xmlns:converters="using:Pixeval.Common.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:markup="using:FluentIcons.Avalonia.Markup"
+    xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:pixeval="using:Pixeval"
-    xmlns:utilities="using:Pixeval.Mako"
     x:Name="ReplyBarRoot"
     mc:Ignorable="d"
     d:DesignHeight="40"
     d:DesignWidth="350"
-    xmlns:loc="using:Pixeval.Localization"
-    xmlns:views="using:Pixeval.Views.Comments">
+    xmlns:mako="using:Pixeval.Mako"
+    xmlns:converters2="using:Pixeval.Common.Converters"
+    xmlns:loc="using:Pixeval.Localization">
     <Grid RowDefinitions="Auto,Auto" RowSpacing="4">
         <DockPanel HorizontalSpacing="8" LastChildFill="True">
-            <Button
+            <m3:IconButton
                 x:Name="EmojiButton"
-                MinWidth="40"
-                MinHeight="40"
-                Padding="8"
+                Symbol="Mood"
                 VerticalAlignment="Center"
                 AutomationProperties.Name="{CompiledBinding [PixivReplyBar-OpenEmoji], Source={x:Static loc:LocalizationManager.Instance}}"
-                Background="Transparent"
-                BorderThickness="0"
                 DockPanel.Dock="Left"
                 IsEnabled="{Binding !#ReplyBarRoot.IsSubmitting}"
-                Theme="{StaticResource TransparentButtonStyle}"
                 ToolTip.Tip="{CompiledBinding [PixivReplyBar-OpenEmoji], Source={x:Static loc:LocalizationManager.Instance}}">
-                <markup:SymbolIcon FontSize="16" Symbol="Emoji" />
-                <Button.Flyout>
+                <m3:IconButton.Flyout>
                     <Flyout Placement="TopEdgeAlignedLeft">
                         <TabControl
                             Width="300"
                             MaxWidth="{Binding #ReplyBarRoot.Bounds.Width}"
-                            SelectedIndex="0">
+                            SelectedIndex="0"
+                            Theme="{StaticResource MaterialTabControlTheme}">
                             <TabItem Header="{CompiledBinding [CommentRepliesBlock-EmojiButtonFlyoutEmojiSectionNavigationViewItem-Content], Source={x:Static loc:LocalizationManager.Instance}}">
                                 <ScrollViewer
                                     Width="300"
                                     Height="150"
                                     MaxWidth="{Binding #ReplyBarRoot.Bounds.Width}"
                                     HorizontalScrollBarVisibility="Disabled">
-                                    <ItemsControl ItemsSource="{x:Static utilities:CommentImageHelper.EmojiIds}">
+                                    <ItemsControl ItemsSource="{x:Static mako:CommentImageHelper.EmojiIds}">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate>
                                                 <WrapPanel ItemSpacing="4" LineSpacing="4" />
@@ -55,11 +47,11 @@
                                                 <Button
                                                     Padding="0"
                                                     Click="EmojiImage_OnClick"
-                                                    Theme="{StaticResource TransparentButtonStyle}">
+                                                    Theme="{StaticResource MaterialTextButtonTheme}">
                                                     <Image
                                                         Width="35"
                                                         Height="35"
-                                                        controls:Source.Cache="{Binding Converter={x:Static converters:PixevalConverters.StringFormatConverter}, ConverterParameter={x:Static utilities:CommentImageHelper.EmojiDownloadUrl}}"
+                                                        controls:Source.Cache="{Binding Converter={x:Static converters2:PixevalConverters.StringFormatConverter}, ConverterParameter={x:Static mako:CommentImageHelper.EmojiDownloadUrl}}"
                                                         Stretch="Uniform" />
                                                     <Button.Styles>
                                                         <Style Selector="Image">
@@ -78,7 +70,7 @@
                                     Height="150"
                                     MaxWidth="{Binding #ReplyBarRoot.Bounds.Width}"
                                     HorizontalScrollBarVisibility="Disabled">
-                                    <ItemsControl ItemsSource="{x:Static utilities:CommentImageHelper.StickerIds}">
+                                    <ItemsControl ItemsSource="{x:Static mako:CommentImageHelper.StickerIds}">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate>
                                                 <WrapPanel ItemSpacing="4" LineSpacing="4" />
@@ -89,11 +81,11 @@
                                                 <Button
                                                     Padding="0"
                                                     Click="StickerImage_OnClick"
-                                                    Theme="{StaticResource TransparentButtonStyle}">
+                                                    Theme="{StaticResource MaterialTextButtonTheme}">
                                                     <Image
                                                         Width="83"
                                                         Height="83"
-                                                        controls:Source.Cache="{Binding Converter={x:Static converters:PixevalConverters.StringFormatConverter}, ConverterParameter={x:Static utilities:CommentImageHelper.StickerDownloadUrl}}"
+                                                        controls:Source.Cache="{Binding Converter={x:Static converters2:PixevalConverters.StringFormatConverter}, ConverterParameter={x:Static mako:CommentImageHelper.StickerDownloadUrl}}"
                                                         Stretch="Uniform" />
                                                     <Button.Styles>
                                                         <Style Selector="Image">
@@ -108,31 +100,24 @@
                             </TabItem>
                         </TabControl>
                     </Flyout>
-                </Button.Flyout>
-            </Button>
-            <Button
+                </m3:IconButton.Flyout>
+            </m3:IconButton>
+            <m3:IconButton
                 x:Name="SendButton"
-                MinWidth="40"
-                MinHeight="40"
-                Padding="8"
+                Symbol="Send"
                 VerticalAlignment="Center"
                 AutomationProperties.Name="{CompiledBinding [PixivReplyBar-SendButton-ToolTip], Source={x:Static loc:LocalizationManager.Instance}}"
-                Background="Transparent"
-                BorderThickness="0"
                 Click="SendButton_OnClicked"
-                Content="{markup:SymbolIcon Send,
-                                            FontSize=16}"
                 DockPanel.Dock="Right"
                 IsEnabled="{Binding !#ReplyBarRoot.IsSubmitting}"
-                Theme="{StaticResource TransparentButtonStyle}"
                 ToolTip.Tip="{CompiledBinding [PixivReplyBar-SendButton-ToolTip], Source={x:Static loc:LocalizationManager.Instance}}" />
             <TextBox
                 x:Name="ReplyContentTextBox"
                 HorizontalAlignment="Stretch"
                 VerticalAlignment="Center"
                 AutomationProperties.Name="{CompiledBinding [PixivReplyBar-ReplyContentRichEditBox-PlaceholderText], Source={x:Static loc:LocalizationManager.Instance}}"
+                Theme="{StaticResource MaterialOutlinedTextFieldTheme}"
                 MaxLength="140"
-                Text="{Binding #ReplyBarRoot.ReplyText, Mode=TwoWay}"
                 PlaceholderText="{CompiledBinding [PixivReplyBar-ReplyContentRichEditBox-PlaceholderText], Source={x:Static loc:LocalizationManager.Instance}}" />
         </DockPanel>
         <ProgressBar

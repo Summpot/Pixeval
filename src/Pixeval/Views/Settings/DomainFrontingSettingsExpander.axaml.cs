@@ -5,12 +5,11 @@ using System.Linq;
 using AutoSettingsPage.Avalonia;
 using AutoSettingsPage.Models;
 using Avalonia;
-using CommunityToolkit.Avalonia.Controls;
-using Pixeval.Config;
+using Avalonia.Controls;
 
 namespace Pixeval.Views.Settings;
 
-public partial class DomainFrontingSettingsExpander : SettingsExpander, IEntryControl<IMultiValuesWithMainValueSettingsEntry<ISingleValueSettingsEntry<bool>>>
+public partial class DomainFrontingSettingsExpander : Expander, IEntryControl<IMultiValuesWithMainValueSettingsEntry<ISingleValueSettingsEntry<bool>>>
 {
     public ISettingsEntry? FirstIPSetSettingsEntry
     {
@@ -24,15 +23,14 @@ public partial class DomainFrontingSettingsExpander : SettingsExpander, IEntryCo
         {
             DataContext = value;
             FirstIPSetSettingsEntry = value.Entries.FirstOrDefault(static entry => entry is IIPSetSettingsEntry);
-            while (Items.Count > 1)
-                Items.RemoveAt(0);
+            NetworkOptions.Children.Clear();
             WrapPanel.Children.Clear();
             foreach (var entry in value.Entries)
             {
                 if (entry is IIPSetSettingsEntry valueEntry)
                     WrapPanel.Children.Add(SettingsEntryHelper.GetValueControl(valueEntry, value));
                 else
-                    Items.Insert(Items.Count - 1, SettingsEntryHelper.GetControl(entry));
+                    NetworkOptions.Children.Add(MaterialSettingsEntry.Create(entry));
             }
         }
     }

@@ -1,50 +1,55 @@
 <Styles
     xmlns="https://github.com/avaloniaui"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:autoSettingsPage="using:AutoSettingsPage.Avalonia"
     xmlns:edit="using:AvaloniaEdit"
-    xmlns:local="using:Pixeval.Themes"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
     xmlns:material="using:Material3Expressive.Styles"
     xmlns:smoothScroll="using:SmoothScroll.Avalonia.Controls"
-    xmlns:tabView="using:TabView.Avalonia"
-    xmlns:ui="using:FluentAvalonia.UI.Themes"
-    xmlns:utilities="using:Pixeval.Common">
+    xmlns:common="using:Pixeval.Common">
 
     <!--  Fluent supplies controls that Material has not implemented yet.  -->
-    <local:PixevalFluentTheme />
-    <tabView:TabsViewTheme />
-    <ui:FluentAvaloniaTheme />
-    <autoSettingsPage:AutoSettingsPageTheme />
+    <FluentTheme />
     <StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml" />
     <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
     <smoothScroll:ScrollViewDefaultTheme />
     <!--  Material already supplies the smooth presenter for native ScrollViewer.  -->
     <material:MaterialTheme />
-    <StyleInclude Source="/Themes/MaterialCompatibility.axaml" />
 
     <Style Selector=":is(TopLevel):not(:is(PopupRoot))">
-        <Setter Property="utilities:MaterialAnimation.InitializeScope" Value="True" />
+        <Setter Property="common:MaterialAnimation.InitializeScope" Value="True" />
     </Style>
     <Style Selector="Control">
-        <Setter Property="TextElement.FontFamily" Value="{DynamicResource ContentControlThemeFontFamily}" />
+        <Setter Property="TextElement.FontFamily" Value="{m3:Token {x:Static m3:MaterialTokens+Ref+Typeface.Plain}}" />
     </Style>
     <Style Selector="edit|TextEditor">
         <Setter Property="FontFamily" Value="{DynamicResource PixevalMonospaceFontFamily}" />
     </Style>
-    <StyleInclude Source="/Controls/FloatingCommandBarStyles.axaml" />
-    <StyleInclude Source="/Controls/CommandBarStyles.axaml" />
+    <Style Selector="ColorPicker /template/ DropDownButton">
+        <Setter Property="Padding" Value="8,0" />
+    </Style>
+    <Style Selector="ColorPicker /template/ Panel">
+        <Setter Property="MinWidth" Value="24" />
+        <Setter Property="MinHeight" Value="24" />
+    </Style>
+    <!-- The picker presents these ColorView template parts in a separate flyout. -->
+    <Style Selector="RadioButton#RgbRadioButton, RadioButton#HsvRadioButton">
+        <Setter Property="Padding" Value="8,0" />
+    </Style>
+    <Style Selector="ToolTip">
+        <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
 
     <Styles.Resources>
         <ResourceDictionary>
             <x:Double x:Key="SmallIconFontSize">16</x:Double>
-            <FontFamily x:Key="ContentControlThemeFontFamily">$Default</FontFamily>
+            <FontFamily x:Key="{x:Static m3:MaterialTokens+Ref+Typeface.Brand}">$Default</FontFamily>
+            <FontFamily x:Key="{x:Static m3:MaterialTokens+Ref+Typeface.Plain}">$Default</FontFamily>
             <FontFamily x:Key="PixevalMonospaceFontFamily">Cascadia Code,Cascadia Mono,SF Mono,Menlo,Monaco,Consolas,Liberation Mono,DejaVu Sans Mono,monospace</FontFamily>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceInclude Source="/Themes/Colors.axaml" />
-                <ResourceInclude Source="/Themes/Brushes.axaml" />
-                <ResourceInclude Source="/Themes/MaterialResources.axaml" />
+                <m3:MaterialResource>
+                    <m3:ColorScheme Seed="{DynamicResource SystemAccentColor}" />
+                </m3:MaterialResource>
                 <MergeResourceInclude Source="/Themes/Controls.axaml" />
-                <MergeResourceInclude Source="/Themes/WindowDrawnDecorations.axaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Styles.Resources>

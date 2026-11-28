@@ -10,8 +10,8 @@ namespace Pixeval.Views.Works;
 internal static class WorkSubscriptionButtonHelper
 {
     public static void UpdateVisibility(
-        CommandBarButton addButton,
-        CommandBarButton removeButton,
+        Button addButton,
+        Button removeButton,
         bool isSubscribed)
     {
         addButton.IsVisible = !isSubscribed;
@@ -19,8 +19,8 @@ internal static class WorkSubscriptionButtonHelper
     }
 
     public static async Task<TResult> RunAsync<TResult>(
-        CommandBarButton addButton,
-        CommandBarButton removeButton,
+        Button addButton,
+        Button removeButton,
         Func<Task<TResult>> operation,
         Action updateButtons)
     {

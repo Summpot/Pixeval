@@ -41,7 +41,7 @@ public class AppUpdateNotificationCoordinator : IAppUpdateNotificationCoordinato
                 if (_appSettings.IsNewVersion
                     && await AppInfo.AppVersion.GetCurrentAppReleaseModelAsync() is { } currentRelease)
                 {
-                    await _dialogs.CreateAcknowledgementAsync(
+                    await _dialogs.ShowReadingSheetAsync(
                         SettingsPage.ReleaseTitle,
                         SettingsPage.CreateReleaseNotes(currentRelease));
                 }
@@ -60,14 +60,14 @@ public class AppUpdateNotificationCoordinator : IAppUpdateNotificationCoordinato
 
             if (_appSettings.IsNewVersion)
             {
-                await _dialogs.CreateAcknowledgementAsync(
+                await _dialogs.ShowReadingSheetAsync(
                     SettingsPage.ReleaseTitle,
                     SettingsPage.CreateReleaseNotes(AppInfo.AppVersion.CurrentAppReleaseModel));
             }
 
             if (AppInfo.AppVersion is { UpdateAvailable: true, NewestAppReleaseModel: { } release })
             {
-                await _dialogs.CreateAcknowledgementAsync(
+                await _dialogs.ShowReadingSheetAsync(
                     SettingsPage.GetReleaseTitle(release.Version),
                     SettingsPage.CreateReleaseNotes(release));
             }

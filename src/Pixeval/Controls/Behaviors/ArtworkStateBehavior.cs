@@ -6,11 +6,10 @@ using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using FluentIcons.Avalonia;
-using FluentIcons.Common;
+using Material3Expressive.Components;
+using Material3Expressive.Foundation.Rendering;
 using Pixeval.Utilities;
 using Pixeval.ViewModels;
-using Pixeval.Common.Markup;
 
 namespace Pixeval.Controls;
 
@@ -38,6 +37,13 @@ public static class ArtworkStateBehavior
 
     static ArtworkStateBehavior()
     {
+        Button.CommandParameterProperty.Changed.AddClassHandler<IconToggleButton>((button, _) =>
+        {
+            if (GetTrackBookmark(button))
+                BindBookmark(button);
+            if (GetTrackWatchLater(button))
+                BindWatchLater(button);
+        });
         TrackBookmarkProperty.Changed.AddClassHandler<Control>(OnTrackBookmarkChanged);
         TrackWatchLaterProperty.Changed.AddClassHandler<Control>(OnTrackWatchLaterChanged);
     }
@@ -88,30 +94,25 @@ public static class ArtworkStateBehavior
     {
         UnbindBookmark(control);
 
-        if (control.DataContext is not { } artwork)
+        if ((control is IconToggleButton button ? button.CommandParameter : control.DataContext) is not { } artwork)
             return;
 
         var state = ArtworkUiStateStore.GetOrCreate(artwork);
 
-        if (control.GetUiService<WorkCommands>() is not { } commands)
-            return;
-
-        if (control is HeartButton heartButton)
+        if (control is IconToggleButton heartButton)
         {
-            heartButton.Command = commands.BookmarkCommand;
-            heartButton.CommandParameter = artwork;
-            heartButton.State = state.BookmarkState;
+            heartButton.IsChecked = (state.BookmarkState & HeartButtonState.Checked) != 0;
 
             void OnStateChanged(object? _, PropertyChangedEventArgs e)
             {
                 if (e.PropertyName == nameof(ArtworkUiState.BookmarkState))
-                    heartButton.State = state.BookmarkState;
+                    heartButton.IsChecked = (state.BookmarkState & HeartButtonState.Checked) != 0;
             }
 
             state.PropertyChanged += OnStateChanged;
             control.SetValue(BookmarkTrackerProperty, new ActionDisposable(() => state.PropertyChanged -= OnStateChanged));
         }
-        else if (control is MenuItem menuItem)
+        else if (control is MenuItem menuItem && control.GetUiService<WorkCommands>() is { } commands)
         {
             menuItem.Command = commands.BookmarkCommand;
             menuItem.CommandParameter = artwork;
@@ -139,11 +140,9 @@ public static class ArtworkStateBehavior
 
     private static void UpdateBookmarkIcon(MenuItem menuItem, HeartButtonState state)
     {
-        if (menuItem.Icon is SymbolIcon icon)
+        if (menuItem.Icon is MaterialSymbol icon)
         {
-            icon.IconVariant = (state & HeartButtonState.Checked) is not 0
-                ? IconVariant.Filled
-                : IconVariant.Regular;
+            icon.Fill = (state & HeartButtonState.Checked) is not 0 ? 1 : 0;
         }
     }
 
@@ -187,15 +186,25 @@ public static class ArtworkStateBehavior
     {
         UnbindWatchLater(control);
 
-        if (control.DataContext is not { } artwork)
+        if ((control is IconToggleButton button ? button.CommandParameter : control.DataContext) is not { } artwork)
             return;
 
         var state = ArtworkUiStateStore.GetOrCreate(artwork);
 
-        if (control.GetUiService<WorkCommands>() is not { } commands)
-            return;
+        if (control is IconToggleButton toggle)
+        {
+            toggle.IsChecked = state.IsInWatchLater;
 
-        if (control is MenuItem menuItem)
+            void OnStateChanged(object? _, PropertyChangedEventArgs e)
+            {
+                if (e.PropertyName == nameof(ArtworkUiState.IsInWatchLater))
+                    toggle.IsChecked = state.IsInWatchLater;
+            }
+
+            state.PropertyChanged += OnStateChanged;
+            control.SetValue(WatchLaterTrackerProperty, new ActionDisposable(() => state.PropertyChanged -= OnStateChanged));
+        }
+        else if (control is MenuItem menuItem && control.GetUiService<WorkCommands>() is { } commands)
         {
             menuItem.Command = commands.AddToWatchLaterCommand;
             menuItem.CommandParameter = artwork;
@@ -223,11 +232,9 @@ public static class ArtworkStateBehavior
 
     private static void UpdateWatchLaterIcon(MenuItem menuItem, bool isInWatchLater)
     {
-        if (menuItem.Icon is SymbolIcon icon)
+        if (menuItem.Icon is MaterialSymbol icon)
         {
-            icon.IconVariant = isInWatchLater
-                ? IconVariant.Filled
-                : IconVariant.Regular;
+            icon.Fill = isInWatchLater ? 1 : 0;
         }
     }
 }

@@ -1,13 +1,24 @@
-<views:IconContentPage
+<shell:IconContentPage
     x:Class="Pixeval.Views.Works.SpotlightPage"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Pixeval.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:entry="using:Pixeval.Views.Works"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:views="using:Pixeval.Views.Shell"
     mc:Ignorable="d"
     d:DesignHeight="450"
-    d:DesignWidth="800">
-    <entry:SpotlightView x:Name="SpotlightView" />
-</views:IconContentPage>
+    d:DesignWidth="800"
+    xmlns:shell="using:Pixeval.Views.Shell"
+    xmlns:loc="using:Pixeval.Localization">
+    <Grid RowDefinitions="Auto,*">
+        <controls:EntryFilterMenu
+            x:Name="CategoryMenu"
+            Width="200"
+            Margin="12,8"
+            HorizontalAlignment="Left"
+            Label="{CompiledBinding [MainPage-Tab-Spotlight], Source={x:Static loc:LocalizationManager.Instance}}"
+            SelectionChanged="OnCategoryChanged" />
+        <entry:SpotlightView x:Name="SpotlightView" Grid.Row="1" />
+    </Grid>
+</shell:IconContentPage>

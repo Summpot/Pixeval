@@ -1,20 +1,15 @@
 <m3:Card
     x:Class="Pixeval.Views.Works.SpotlightItem"
     xmlns="https://github.com/avaloniaui"
-    xmlns:appCommon="using:Pixeval.Common"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Pixeval.Controls"
-    xmlns:converters="using:Pixeval.Common.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:entry="using:Pixeval.Views.Works"
     xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:utilities="using:Pixeval.Utilities"
-    xmlns:viewModels="using:Pixeval.ViewModels"
     x:DataType="{x:Type mako:SpotlightArticle}"
     Padding="0"
     AutomationProperties.Name="{Binding Title}"
-    Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerLow}}"
+    ContainerColor="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerLow}}"
     Click="{x:Static appCommon:AvaloniaHelper.LaunchUriTagInWebBrowser}"
     Tag="{Binding ArticleUrl}"
     Theme="{StaticResource ContentCardTheme}"
@@ -22,6 +17,8 @@
     mc:Ignorable="d"
     d:DesignHeight="450"
     d:DesignWidth="800"
+    xmlns:appCommon="using:Pixeval.Common"
+    xmlns:converters2="using:Pixeval.Common.Converters"
     xmlns:mako="using:Pixeval.Mako">
     <DockPanel>
         <Grid
@@ -31,26 +28,27 @@
             DockPanel.Dock="Bottom"
             RowDefinitions="Auto,Auto"
             RowSpacing="8">
-            <ContentControl
+            <Border
                 Grid.Row="0"
                 Grid.Column="0"
-                Padding="5,0"
+                Padding="8,2"
                 HorizontalAlignment="Left"
-                Background="{Binding Category, Converter={x:Static entry:SpotlightItem.BackgroundBrushConverter}}"
-                CornerRadius="{StaticResource ControlCornerRadius}">
+                Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SecondaryContainer}}"
+                CornerRadius="{m3:Token {x:Static m3:MaterialTokens+Sys+Shape.Full}}">
                 <TextBlock
                     x:Name="CategoryText"
-                    Foreground="Black"
+                    m3:MaterialText.Style="{m3:Typography LabelMedium}"
+                    Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSecondaryContainer}}"
                     Text="{Binding SubcategoryLabel}"
                     TextTrimming="CharacterEllipsis"
                     ToolTip.Tip="{Binding SubcategoryLabel}" />
-            </ContentControl>
+            </Border>
             <TextBlock
                 Grid.Row="0"
                 Grid.Column="1"
                 VerticalAlignment="Center"
                 Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
-                Text="{Binding PublishDate, Converter={x:Static converters:PixevalConverters.DateTimeShortDate}}" />
+                Text="{Binding PublishDate, Converter={x:Static converters2:PixevalConverters.DateTimeShortDate}}" />
             <TextBlock
                 x:Name="TitleText"
                 Grid.Row="1"
@@ -60,7 +58,7 @@
                 Text="{Binding Title}"
                 TextTrimming="CharacterEllipsis"
                 TextWrapping="Wrap"
-                Theme="{StaticResource BodyLargeStrongTextBlockStyle}" />
+                m3:MaterialText.Style="{m3:Typography TitleMedium}" />
         </Grid>
         <Image controls:Source.Cache="{Binding ThumbnailUrl}" Stretch="UniformToFill" />
     </DockPanel>

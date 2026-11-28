@@ -1,30 +1,25 @@
 <m3:Card
     x:Class="Pixeval.Views.Works.UserItem"
     xmlns="https://github.com/avaloniaui"
+    xmlns:markup1="using:Pixeval.Common.Markup"
+    xmlns:utilities2="using:Pixeval.Common"
+    xmlns:viewModels2="using:Pixeval.ViewModels.Works"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Pixeval.Controls"
-    xmlns:converters="using:Pixeval.Common.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
-    xmlns:markup="using:FluentIcons.Avalonia.Markup"
-    xmlns:markup1="using:Pixeval.Common.Markup"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:pixeval="using:Pixeval"
-    xmlns:utilities="using:Pixeval.Common"
-    xmlns:viewModels="using:Pixeval.ViewModels.Works"
     x:DataType="{x:Type mako:User}"
     Padding="0"
     AutomationProperties.Name="{Binding Name}"
-    Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerLow}}"
-    Design.DataContext="{x:Static utilities:DesignHelper.DesignUserViewModel}"
+    ContainerColor="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerLow}}"
+    Design.DataContext="{x:Static utilities2:DesignHelper.DesignUserViewModel}"
     Theme="{StaticResource ContentCardTheme}"
     ToolTip.Tip="{Binding Name}"
     mc:Ignorable="d"
     d:DesignHeight="160"
     d:DesignWidth="300"
     xmlns:loc="using:Pixeval.Localization"
-    xmlns:animatedImage="using:AnimatedControls.Avalonia"
-    xmlns:entry="using:Pixeval.Views.Works"
     xmlns:mako="using:Pixeval.Mako">
     <Grid RowDefinitions="*,Auto">
         <Grid ColumnDefinitions="*,*,*">
@@ -51,22 +46,21 @@
                 Text="{Binding Name}"
                 TextTrimming="CharacterEllipsis"
                 TextWrapping="Wrap"
-                Theme="{StaticResource SubtitleTextBlockStyle}" />
+                m3:MaterialText.Style="{m3:Typography TitleMedium}" />
             <StackPanel Orientation="Horizontal" Spacing="5">
                 <ContentControl
                     VerticalAlignment="Center"
-                    Content="{markup:SymbolIcon Symbol=Guest,
-                                                FontSize=12}"
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    Content="{m3:Symbol PersonOutline, Size=12}"
+                    Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}" />
                 <TextBlock
                     VerticalAlignment="Center"
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                    Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
                     Text="{Binding UserId}"
-                    Theme="{StaticResource CaptionStrongTextBlockStyle}" />
-                <controls:PixevalBadge
-                    controls:UserStateBehavior.TrackFollow="True"
-                    Mode="Following"
-                    UseSmall="True" />
+                    m3:MaterialText.Style="{m3:Typography LabelMedium}" />
+                <m3:Badge
+                    IsVisible="{Binding IsFollowed}"
+                    Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.PrimaryContainer}}"
+                    Content="{CompiledBinding [Misc-PixevalBadge-Following], Source={x:Static loc:LocalizationManager.Instance}}" />
             </StackPanel>
         </StackPanel>
         <Button
@@ -91,30 +85,30 @@
                     <MenuItem
                         controls:UserStateBehavior.TrackFollow="True"
                         Header="{CompiledBinding [UserViewerPage-Follow], Source={x:Static loc:LocalizationManager.Instance}}"
-                        Icon="{markup1:SymbolIconEx Person}" />
+                        Icon="{m3:Symbol Person}" />
                     <Separator />
                     <MenuItem
-                        Click="{x:Static utilities:AvaloniaHelper.LaunchUriTagInWebBrowser}"
+                        Click="{x:Static utilities2:AvaloniaHelper.LaunchUriTagInWebBrowser}"
                         Header="{CompiledBinding [EntryItem-OpenInWebBrowser], Source={x:Static loc:LocalizationManager.Instance}}"
-                        Icon="{markup:SymbolIcon GlobeArrowUp}"
+                        Icon="{m3:Symbol OpenInBrowser}"
                         Tag="{Binding WebsiteUri}" />
 
                     <MenuItem
-                        Click="{x:Static utilities:AvaloniaHelper.CopyTagToClipboard}"
+                        Click="{x:Static utilities2:AvaloniaHelper.CopyTagToClipboard}"
                         Header="{CompiledBinding [EntryItem-GenerateWebLink], Source={x:Static loc:LocalizationManager.Instance}}"
-                        Icon="{markup:SymbolIcon LinkMultiple}"
+                        Icon="{m3:Symbol Link}"
                         Tag="{Binding WebsiteUri}" />
                     <MenuItem
-                        Click="{x:Static utilities:AvaloniaHelper.CopyTagToClipboard}"
+                        Click="{x:Static utilities2:AvaloniaHelper.CopyTagToClipboard}"
                         Header="{CompiledBinding [EntryItem-GenerateLink], Source={x:Static loc:LocalizationManager.Instance}}"
-                        Icon="{markup:SymbolIcon Link}"
+                        Icon="{m3:Symbol Link}"
                         Tag="{Binding AppUri}" />
                     <Separator />
                     <MenuItem
-                        Command="{Binding BlockUserCommand, Source={markup1:Service Type={x:Type viewModels:WorkCommands}}, DataType={x:Type viewModels:WorkCommands}}"
+                        Command="{Binding BlockUserCommand, Source={markup1:Service Type={x:Type viewModels2:WorkCommands}}, DataType={x:Type viewModels2:WorkCommands}}"
                         CommandParameter="{Binding}"
                         Header="{CompiledBinding [BlockedContent-BlockUser], Source={x:Static loc:LocalizationManager.Instance}}"
-                        Icon="{markup:SymbolIcon PersonProhibited}" />
+                        Icon="{m3:Symbol PersonOff}" />
                 </MenuFlyout>
             </Button.Flyout>
         </Button>

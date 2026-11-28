@@ -12,9 +12,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
-using CommunityToolkit.Avalonia.Controls;
-using Pixeval.Config;
-using Pixeval.Localization;
 using Pixeval.Mako;
 using Pixeval.Services.Core;
 using Pixeval.Storage;
@@ -22,7 +19,7 @@ using Pixeval.Utilities;
 
 namespace Pixeval.Views.Settings;
 
-public partial class BlockedUsersSettingsExpander : SettingsExpander, IEntryControl<BlockedUsersSettingsEntry>
+public partial class BlockedUsersSettingsExpander : Expander, IEntryControl<BlockedUsersSettingsEntry>
 {
     public static readonly DirectProperty<BlockedUsersSettingsExpander, bool> IsBusyProperty =
         AvaloniaProperty.RegisterDirect<BlockedUsersSettingsExpander, bool>(nameof(IsBusy), static control => control.IsBusy);

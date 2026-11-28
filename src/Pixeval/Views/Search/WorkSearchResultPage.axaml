@@ -1,22 +1,20 @@
-<views:IconContentPage
+<shell:IconContentPage
     x:Class="Pixeval.Views.Search.WorkSearchResultPage"
     xmlns="https://github.com/avaloniaui"
-    xmlns:nativeMako="clr-namespace:Pixeval.Mako"
+    xmlns:mako="using:Pixeval.Mako"
+    xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:di="using:Pixeval.Common.Markup"
-    xmlns:settings="using:Pixeval.Config"
     xmlns:controls="using:Pixeval.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:enum="using:Pixeval.Pixiv"
-    xmlns:mako="using:Pixeval.Mako"
-    xmlns:markup="using:FluentIcons.Avalonia.Markup"
-    xmlns:markup1="using:Pixeval.Common.Markup"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:views="using:Pixeval.Views.Shell"
     xmlns:work="using:Pixeval.Views.Works"
     mc:Ignorable="d"
     d:DesignHeight="450"
-    d:DesignWidth="800">
+    d:DesignWidth="800"
+    xmlns:shell="using:Pixeval.Views.Shell"
+    xmlns:di="using:Pixeval.Common.Markup"
+    xmlns:settings="using:Pixeval.Config"
+    xmlns:loc="using:Pixeval.Localization">
     <Grid RowDefinitions="Auto,*">
         <!-- Top Horizontal Popular Preview Strip -->
         <Border
@@ -25,8 +23,8 @@
             IsVisible="False"
             Margin="10,6,10,6"
             Padding="10,8"
-            Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+            Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerLow}}"
+            BorderBrush="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OutlineVariant}}"
             BorderThickness="1"
             CornerRadius="8">
             <DockPanel>
@@ -35,9 +33,7 @@
                     Orientation="Horizontal"
                     Spacing="8"
                     Margin="2,0,0,8">
-                    <ContentControl
-                        Content="{markup:SymbolIcon Sparkle, FontSize=16, IconVariant=Color}"
-                        VerticalAlignment="Center" />
+                    <m3:MaterialSymbol Width="16" Height="16" VerticalAlignment="Center" Symbol="AutoAwesome" />
                     <TextBlock
                         Text="热门预览 (Popular Preview)"
                         FontWeight="SemiBold"
@@ -68,7 +64,7 @@
                                             Height="110"
                                             CornerRadius="6"
                                             ClipToBounds="True"
-                                            Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                                            Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerHigh}}">
                                             <Image
                                                 controls:Source.Cache="{Binding ThumbnailUrl}"
                                                 Stretch="UniformToFill" />
@@ -97,7 +93,7 @@
                                             Height="110"
                                             CornerRadius="6"
                                             ClipToBounds="True"
-                                            Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                                            Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerHigh}}">
                                             <Image
                                                 controls:Source.Cache="{Binding ThumbnailUrl}"
                                                 Stretch="UniformToFill" />
@@ -118,15 +114,16 @@
         </Border>
 
         <work:WorkContainer Grid.Row="1" x:Name="WorkContainer" IsRefreshEnabled="False">
-            <work:WorkContainer.CommandBarElements>
-                <controls:SymbolComboBox
-                    x:Name="SimpleWorkTypeComboBox"
-                    IsEnabled="False"
-                    IsVisible="False"
-                    ItemsSource="{markup1:EnumResources x:TypeArguments=nativeMako:SimpleWorkKind}"
-                    SelectedValue="{Binding SearchSettings.DefaultSimpleWorkType, Source={di:Service Type={x:Type settings:AppSettings}}, DataType={x:Type settings:AppSettings}, Mode=OneTime}"
-                    SelectionChanged="WorkTypeComboBox_OnSelectionChanged" />
-            </work:WorkContainer.CommandBarElements>
-        </work:WorkContainer>
+        <work:WorkContainer.Filters>
+            <controls:EntryFilterMenu
+                x:Name="SimpleWorkTypeComboBox"
+                Label="{CompiledBinding [HomePage-Source-SimpleWorkTypeTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}"
+                IsEnabled="False"
+                IsVisible="False"
+                ItemsSource="{di:EnumResources x:TypeArguments=mako:SimpleWorkKind}"
+                SelectedValue="{Binding SearchSettings.DefaultSimpleWorkType, Source={di:Service Type={x:Type settings:AppSettings}}, DataType={x:Type settings:AppSettings}, Mode=OneTime}"
+                SelectionChanged="WorkTypeComboBox_OnSelectionChanged" />
+        </work:WorkContainer.Filters>
+    </work:WorkContainer>
     </Grid>
-</views:IconContentPage>
+</shell:IconContentPage>

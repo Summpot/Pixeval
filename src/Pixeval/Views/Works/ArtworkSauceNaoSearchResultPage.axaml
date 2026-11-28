@@ -5,7 +5,6 @@
     xmlns:controls="using:Pixeval.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:pixeval="using:Pixeval"
     xmlns:work="using:Pixeval.Views.Works"
     Header="{CompiledBinding [MainPage-Tab-SauceNaoResult], Source={x:Static loc:LocalizationManager.Instance}}"
     mc:Ignorable="d"
@@ -25,7 +24,7 @@
             DockPanel.Dock="Top"
             IsVisible="False"
             Spacing="8">
-            <controls:InfoBar x:Name="SearchError" Mode="Error" />
+            <controls:StatusCard x:Name="SearchError" Severity="Error" />
             <Button
                 x:Name="RetryButton"
                 HorizontalAlignment="Left"

@@ -1,114 +1,50 @@
 <UserControl
     x:Class="Pixeval.Views.Comments.CommentItem"
     xmlns="https://github.com/avaloniaui"
-    xmlns:loc="using:Pixeval.Localization"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Pixeval.Controls"
-    xmlns:converters="using:Pixeval.Common.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:fluent="using:FluentIcons.Avalonia"
     xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
-    xmlns:markup="using:FluentIcons.Avalonia.Markup"
-    xmlns:markup1="using:Pixeval.Common.Markup"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:pixeval="using:Pixeval"
-    xmlns:viewers="using:Pixeval.ViewModels.Viewers"
     x:DataType="{x:Type mako:CommentRecord}"
     mc:Ignorable="d"
     d:DesignHeight="120"
     d:DesignWidth="350"
-    xmlns:mako="using:Pixeval.Mako"
-    xmlns:services="using:Pixeval.Services.Core">
-    <m3:Card
-        Margin="4"
-        Padding="12"
-        Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerLow}}">
-        <DockPanel LastChildFill="True">
-            <!--  Bottom: Comment content or stamp  -->
-            <Panel Margin="57,5,0,0" DockPanel.Dock="Bottom">
-                <TextBlock
-                    x:Name="CommentText"
-                    controls:TranslatableTextBlockBehavior.IsEnabled="True"
-                    controls:TranslatableTextBlockBehavior.TextType="Comment"
-                    IsVisible="{Binding !IsStamp}"
-                    Text="{Binding DisplayText}"
-                    TextWrapping="Wrap" />
-                <Image
-                    x:Name="StickerImage"
-                    MaxHeight="100"
-                    HorizontalAlignment="Left"
-                    controls:Source.Cache="{Binding StampUrl}"
-                    IsVisible="{Binding IsStamp}"
-                    Stretch="Uniform" />
-            </Panel>
-
-            <!--  Right: Action buttons  -->
-            <StackPanel
-                Margin="5,0,0,0"
-                VerticalAlignment="Center"
-                DockPanel.Dock="Right"
-                Orientation="Horizontal"
-                Spacing="3">
-                <Button
-                    x:Name="DeleteButton"
-                    MinWidth="40"
-                    MinHeight="40"
-                    Padding="6"
-                    AutomationProperties.Name="{CompiledBinding [CommentItem-Delete], Source={x:Static loc:LocalizationManager.Instance}}"
-                    Background="Transparent"
-                    BorderThickness="0"
-                    Click="DeleteReplyButton_OnClicked"
-                    Content="{markup:SymbolIcon Delete}"
-                    Theme="{StaticResource TransparentButtonStyle}"
-                    ToolTip.Tip="{CompiledBinding [CommentItem-Delete], Source={x:Static loc:LocalizationManager.Instance}}" />
-                <Button
-                    x:Name="RepliesButton"
-                    MinWidth="40"
-                    MinHeight="40"
-                    Padding="6"
-                    AutomationProperties.Name="{CompiledBinding [CommentItem-Replies], Source={x:Static loc:LocalizationManager.Instance}}"
-                    Background="Transparent"
-                    BorderThickness="0"
-                    Click="OpenRepliesButton_OnClicked"
-                    Content="{markup1:EitherBinding {Binding HasReplies},
-                                                    {markup:SymbolIcon Chat,
-                                                                       IconVariant=Color},
-                                                    {markup:SymbolIcon ChatAdd},
-                                                    x:TypeArguments=fluent:SymbolIcon}"
-                    Theme="{StaticResource TransparentButtonStyle}"
-                    ToolTip.Tip="{CompiledBinding [CommentItem-Replies], Source={x:Static loc:LocalizationManager.Instance}}" />
-            </StackPanel>
-
-            <!--  Poster info  -->
-            <Button
-                x:Name="AuthorButton"
-                HorizontalAlignment="Stretch"
-                HorizontalContentAlignment="Stretch"
-                AutomationProperties.Name="{Binding User.Name}"
-                Background="Transparent"
-                BorderThickness="0"
+    xmlns:converters2="using:Pixeval.Common.Converters"
+    xmlns:markup="using:Pixeval.Common.Markup"
+    xmlns:loc="using:Pixeval.Localization"
+    xmlns:mako="using:Pixeval.Mako">
+    <m3:OutlinedCard Margin="4" Padding="8" HorizontalAlignment="Stretch">
+        <StackPanel Spacing="4">
+            <m3:ListItem
                 Click="PosterButton_OnClicked"
-                Theme="{StaticResource TransparentButtonStyle}"
-                ToolTip.Tip="{Binding User.Name}">
-                <DockPanel HorizontalSpacing="10" LastChildFill="True">
-                    <controls:AvatarImage
-                        Width="35"
-                        controls:Source.Cache="{Binding User.ProfileImageUrls.Medium}"
-                        DockPanel.Dock="Left" />
-                    <StackPanel Spacing="2">
-                        <TextBlock
-                            MaxLines="2"
-                            Text="{Binding User.Name}"
-                            TextTrimming="CharacterEllipsis"
-                            TextWrapping="Wrap"
-                            Theme="{StaticResource CaptionStrongTextBlockStyle}" />
-                        <TextBlock
-                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            Text="{Binding PostedAt, Converter={x:Static converters:PixevalConverters.DateTimeShortDate}}"
-                            Theme="{StaticResource CaptionStrongTextBlockStyle}" />
-                    </StackPanel>
-                </DockPanel>
-            </Button>
-        </DockPanel>
-    </m3:Card>
+                Content="{Binding User.Name}"
+                InteractionMode="Click"
+                SupportingContent="{Binding PostedAt, Converter={x:Static converters2:PixevalConverters.DateTimeShortDate}}">
+                <m3:ListItem.LeadingContent>
+                    <controls:AvatarImage Width="40" Height="40" controls:Source.Cache="{Binding User.ProfileImageUrls.Medium}" />
+                </m3:ListItem.LeadingContent>
+            </m3:ListItem>
+            <TextBlock
+                Margin="12,0"
+                controls:TranslatableTextBlockBehavior.IsEnabled="True"
+                controls:TranslatableTextBlockBehavior.TextType="Comment"
+                m3:MaterialText.Style="{m3:Typography BodyLarge}"
+                IsVisible="{Binding !IsStamp}"
+                Text="{Binding DisplayText}"
+                TextWrapping="Wrap" />
+            <Image MaxHeight="100" Margin="12,0" HorizontalAlignment="Left" controls:Source.Cache="{Binding StampUrl}" IsVisible="{Binding IsStamp}" Stretch="Uniform" />
+            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="4">
+                <m3:IconButton
+                    AutomationProperties.Name="{CompiledBinding [CommentItem-Delete], Source={x:Static loc:LocalizationManager.Instance}}"
+                    x:Name="DeleteButton" Click="DeleteReplyButton_OnClicked"
+                    Symbol="Delete"
+                    ToolTip.Tip="{CompiledBinding [CommentItem-Delete], Source={x:Static loc:LocalizationManager.Instance}}" />
+                <m3:AssistChip
+                    x:Name="RepliesButton" Click="OpenRepliesButton_OnClicked"
+                    Content="{CompiledBinding [CommentItem-Replies], Source={x:Static loc:LocalizationManager.Instance}}"
+                    LeadingIcon="{markup:EitherBinding {Binding HasReplies}, {m3:Symbol Forum}, {m3:Symbol AddComment}, x:TypeArguments=m3:MaterialSymbol}" />
+            </StackPanel>
+        </StackPanel>
+    </m3:OutlinedCard>
 </UserControl>

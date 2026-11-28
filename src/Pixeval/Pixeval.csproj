@@ -55,9 +55,9 @@
 		<PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.13" />
 		<PackageReference Include="Pixeval.Extensions.Common" Version="5.0.0" />
 		<PackageReference Include="Markdown.Avalonia" Version="12.0.0-a3" />
+		<PackageReference Include="Shirasagi0012.Material3Expressive.Avalonia" Version="0.1.0" />
 		<PackageReference Include="Shirasagi0012.SmoothScroll.Avalonia" Version="12.0.0.1" />
 		<PackageReference Include="Svg.Controls.Skia.Avalonia" Version="12.0.0.12" />
-		<PackageReference Include="TabView.Avalonia" Version="1.0.0" />
 		<PackageReference Include="Velopack" Version="1.3.39-g8d2844f" />
 		<!-- Match the HarfBuzz native sources bundled with StaticAvalonia / SkiaSharp 4. -->
 		<PackageReference Include="HarfBuzzSharp" Version="14.2.1.201" />
@@ -73,8 +73,6 @@
 		<ProjectReference Include="..\lib\AutoSettingsPage\AutoSettingsPage.Avalonia\AutoSettingsPage.Avalonia.csproj" />
 		<ProjectReference Include="..\lib\AutoSettingsPage\AutoSettingsPage\AutoSettingsPage.csproj" />
 		<ProjectReference Include="..\lib\AnimatedControls.Avalonia\AnimatedControls.Avalonia\AnimatedControls.Avalonia.csproj" />
-		<ProjectReference Include="..\lib\FluentAvalonia\FluentAvalonia.csproj" />
-		<ProjectReference Include="..\lib\Material3Expressive.Avalonia\src\Material3Expressive\Material3Expressive.csproj" />
 		<ProjectReference Include="..\Pixeval.Utilities\Pixeval.Utilities.csproj" />
 		<ProjectReference Include="..\Pixeval.SourceGen\Pixeval.SourceGen.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="False" />
 	</ItemGroup>

@@ -14,8 +14,10 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
-using FluentIcons.Avalonia;
-using FluentIcons.Common;
+using Material3Expressive.Components;
+using Material3Expressive.Foundation.Rendering;
+using MaterialSymbols;
+using Microsoft.Extensions.DependencyInjection;
 using Pixeval.Extensions.Common.Commands.Transformers;
 using Pixeval.Services.Background;
 
@@ -42,16 +44,10 @@ public static class TranslatableTextBlockBehavior
                 contentPresenter.Bind(ContentPresenter.ContentTemplateProperty,
                     presenter.GetObservable(ContentControl.ContentTemplateProperty));
 
-                return new Border
+                return new OutlinedCard
                 {
-                    Padding = new Thickness(0),
-                    [!Border.BackgroundProperty] =
-                        presenter.GetResourceObservable("LayerFillColorDefaultBrush").ToBinding(),
-                    [!Border.BorderBrushProperty] =
-                        presenter.GetResourceObservable("SurfaceStrokeColorFlyoutBrush").ToBinding(),
-                    BorderThickness = new Thickness(1),
-                    CornerRadius = new CornerRadius(6),
-                    Child = contentPresenter
+                    HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                    Content = contentPresenter
                 };
             }))
         }
@@ -333,10 +329,11 @@ public static class TranslatableTextBlockBehavior
         if (state.Flyout is not null)
             return;
 
-        var icon = new SymbolIcon
+        var icon = new MaterialSymbol
         {
-            FontSize = 15,
-            Symbol = Symbol.TranslateAuto
+            Width = 15,
+            Height = 15,
+            Symbol = MaterialSymbolCodepoint.Translate
         };
 
         var progress = new ProgressRing
@@ -386,7 +383,7 @@ public static class TranslatableTextBlockBehavior
             return;
 
         var isTranslating = GetIsTranslating(textBlock);
-        icon.Symbol = GetIsTranslated(textBlock) ? Symbol.TranslateOff : Symbol.TranslateAuto;
+        icon.Symbol = GetIsTranslated(textBlock) ? MaterialSymbolCodepoint.Undo : MaterialSymbolCodepoint.Translate;
         button.IsEnabled = !isTranslating;
         progress.IsActive = isTranslating;
         progress.Foreground = button.Foreground;
@@ -454,7 +451,7 @@ public static class TranslatableTextBlockBehavior
 
         public Button? Button { get; set; }
 
-        public SymbolIcon? Icon { get; set; }
+        public MaterialSymbol? Icon { get; set; }
 
         public ProgressRing? Progress { get; set; }
     }

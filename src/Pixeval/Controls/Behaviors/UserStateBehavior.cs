@@ -6,8 +6,7 @@ using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using FluentIcons.Avalonia;
-using FluentIcons.Common;
+using Material3Expressive.Foundation.Rendering;
 using Pixeval.Mako;
 using Pixeval.Utilities;
 using Pixeval.ViewModels;
@@ -103,7 +102,7 @@ public static class UserStateBehavior
                 localization.Dispose();
             }));
         }
-        else if (control is PixevalBadge badge)
+        else if (control is Material3Expressive.Components.Badge badge)
         {
             UpdateFollowBadge(badge, state.FollowState);
 
@@ -127,7 +126,7 @@ public static class UserStateBehavior
         }
     }
 
-    private static void UpdateFollowBadge(PixevalBadge badge, HeartButtonState state)
+    private static void UpdateFollowBadge(Material3Expressive.Components.Badge badge, HeartButtonState state)
     {
         badge.IsVisible = (state & HeartButtonState.Checked) is not 0;
     }
@@ -136,11 +135,9 @@ public static class UserStateBehavior
     {
         menuItem.SetCurrentValue(MenuItem.HeaderProperty, (state & HeartButtonState.Checked) is not 0
             ? Strings.UserViewerPageUnfollow() : Strings.UserViewerPageFollow());
-        if (menuItem.Icon is SymbolIcon icon)
+        if (menuItem.Icon is MaterialSymbol icon)
         {
-            icon.IconVariant = (state & HeartButtonState.Checked) is not 0
-                ? IconVariant.Filled
-                : IconVariant.Regular;
+            icon.Fill = (state & HeartButtonState.Checked) is not 0 ? 1 : 0;
         }
     }
 }

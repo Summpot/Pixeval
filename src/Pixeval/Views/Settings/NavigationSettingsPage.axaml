@@ -1,29 +1,23 @@
 <ContentPage
     x:Class="Pixeval.Views.Settings.NavigationSettingsPage"
     xmlns="https://github.com/avaloniaui"
-    xmlns:appCommon="using:Pixeval.Common"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:common="using:FluentIcons.Common"
-    xmlns:controls="using:CommunityToolkit.Avalonia.Controls"
+    xmlns:symbols="using:MaterialSymbols"
     xmlns:controls1="using:Pixeval.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:edit="using:AvaloniaEdit"
-    xmlns:fluent="using:FluentIcons.Avalonia"
     xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
-    xmlns:markup="using:FluentIcons.Avalonia.Markup"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:navigation="using:Pixeval.Config"
-    xmlns:pixeval="using:Pixeval"
     xmlns:settings="using:Pixeval.Views.Settings"
-    xmlns:utilities="using:Pixeval.Utilities"
     x:DataType="{x:Type settings:NavigationSettingsPage}"
     Header="{CompiledBinding [MainPage-Tab-NavigationSettings], Source={x:Static loc:LocalizationManager.Instance}}"
     mc:Ignorable="d"
     d:DesignHeight="720"
     d:DesignWidth="1100"
-    xmlns:loc="using:Pixeval.Localization"
     xmlns:core="using:Pixeval.Services.Core"
-    xmlns:common2="using:Pixeval.Common">
+    xmlns:config="using:Pixeval.Config"
+    xmlns:appCommon="using:Pixeval.Common"
+    xmlns:loc="using:Pixeval.Localization">
     <ContentPage.Styles>
         <Style Selector="ScrollViewer#ReferenceScroller">
             <Setter Property="Grid.Column" Value="1" />
@@ -37,154 +31,123 @@
             <Setter Property="MaxHeight" Value="220" />
         </Style>
     </ContentPage.Styles>
-    <NavigationPage.TopCommandBar>
-        <!--  Native overflow estimates uniform slots; reserve enough for the localized reset label.  -->
-        <CommandBar x:Name="EditorCommands" DefaultLabelPosition="Right" ItemWidthRight="240">
-            <CommandBarButton
-                x:Name="CanApplyButton"
-                Click="ApplyButton_OnClicked"
-                Icon="{markup:SymbolIcon Checkmark}"
-                Label="{CompiledBinding [NavigationSettingsPage-ApplyButton-Content], Source={x:Static loc:LocalizationManager.Instance}}"
-                ToolTip.Tip="{CompiledBinding [NavigationSettingsPage-ApplyButton-ToolTip], Source={x:Static loc:LocalizationManager.Instance}}" />
-            <CommandBarButton
-                Click="FormatButton_OnClicked"
-                Icon="{markup:SymbolIcon TextNumberFormat}"
-                Label="{CompiledBinding [NavigationSettingsPage-FormatButton-Content], Source={x:Static loc:LocalizationManager.Instance}}"
-                ToolTip.Tip="{CompiledBinding [NavigationSettingsPage-FormatButton-ToolTip], Source={x:Static loc:LocalizationManager.Instance}}" />
-            <CommandBarButton
-                Click="ResetButton_OnClicked"
-                Icon="{markup:SymbolIcon ArrowReset}"
-                Label="{CompiledBinding [NavigationSettingsPage-ResetButton-Content], Source={x:Static loc:LocalizationManager.Instance}}"
-                ToolTip.Tip="{CompiledBinding [NavigationSettingsPage-ResetButton-ToolTip], Source={x:Static loc:LocalizationManager.Instance}}" />
-            <CommandBarButton
-                Click="InsertFolderButton_OnClicked"
-                Icon="{markup:SymbolIcon DocumentFolder}"
-                Label="{CompiledBinding [NavigationSettingsPage-InsertFolderButton-Content], Source={x:Static loc:LocalizationManager.Instance}}"
-                ToolTip.Tip="{CompiledBinding [NavigationSettingsPage-InsertFolderButton-ToolTip], Source={x:Static loc:LocalizationManager.Instance}}" />
-        </CommandBar>
-    </NavigationPage.TopCommandBar>
-    <Grid
-        x:Name="EditorLayout"
-        Margin="12"
-        ColumnDefinitions="*,320"
-        ColumnSpacing="12"
-        RowDefinitions="*,Auto,Auto"
-        RowSpacing="12"
-        SizeChanged="EditorLayout_OnSizeChanged">
-        <Border
-            Grid.Row="0"
-            Grid.Column="0"
-            Padding="8"
-            Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerLowest}}"
-            BorderBrush="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OutlineVariant}}"
-            BorderThickness="1"
-            CornerRadius="16">
-            <edit:TextEditor
-                x:Name="YamlEditor"
-                Background="Transparent"
-                FontSize="14"
-                HorizontalScrollBarVisibility="Auto"
-                ShowLineNumbers="True"
-                TextChanged="YamlEditor_OnTextChanged"
-                VerticalScrollBarVisibility="Auto">
-                <edit:TextEditor.Options>
-                    <edit:TextEditorOptions
-                        AllowScrollBelowDocument="False"
-                        ConvertTabsToSpaces="True"
-                        IndentationSize="2" />
-                </edit:TextEditor.Options>
-            </edit:TextEditor>
-        </Border>
-
-        <ScrollViewer x:Name="ReferenceScroller">
-            <StackPanel Spacing="12">
-                <controls:SettingsExpander Header="{CompiledBinding [NavigationSettingsPage-ReferencePages-Header], Source={x:Static loc:LocalizationManager.Instance}}" HeaderIcon="{markup:SymbolIcon DocumentBulletList}">
-                    <controls:SettingsExpander.Items>
-                        <controls:SettingsCard
-                            Padding="8"
-                            HorizontalContentAlignment="Stretch"
-                            ContentAlignment="Vertical">
-                            <ItemsControl ItemsSource="{x:Static core:NavigationPageRegistry.Pages}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="{x:Type navigation:NavigationPageDefinition}">
-                                        <m3:Card
-                                            HorizontalAlignment="Stretch"
-                                            AutomationProperties.Name="{Binding Header}"
-                                            Click="{x:Static appCommon:AvaloniaHelper.CopyTagToClipboard}"
-                                            Tag="{Binding Key, StringFormat='- page: {0}'}"
-                                            Theme="{StaticResource ContentCardTheme}">
-                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                                                <fluent:SymbolIcon
-                                                    Grid.Column="0"
-                                                    FontSize="16"
-                                                    IconVariant="Color"
-                                                    Symbol="{Binding Icon}" />
-                                                <TextBlock
-                                                    Grid.Column="1"
-                                                    Text="{Binding Header}"
-                                                    TextTrimming="CharacterEllipsis" />
-                                                <TextBlock
-                                                    Grid.Column="2"
-                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                    Text="{Binding Key}" />
-                                            </Grid>
-                                        </m3:Card>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </controls:SettingsCard>
-                    </controls:SettingsExpander.Items>
-                </controls:SettingsExpander>
-                <controls:SettingsExpander Header="{CompiledBinding [NavigationSettingsPage-ReferenceIcons-Header], Source={x:Static loc:LocalizationManager.Instance}}" HeaderIcon="{markup:SymbolIcon Icons}">
-                    <controls:SettingsExpander.Items>
-                        <controls:SettingsCard
-                            Padding="8"
-                            HorizontalContentAlignment="Stretch"
-                            ContentAlignment="Vertical">
-                            <ItemsControl ItemsSource="{x:Static core:NavigationPageRegistry.ColorSymbols}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="{x:Type common:Symbol}">
-                                        <Button
-                                            Width="48"
-                                            Height="48"
-                                            Padding="2"
-                                            AutomationProperties.Name="{Binding StringFormat={}{0}}"
-                                            Click="{x:Static appCommon:AvaloniaHelper.CopyTagToClipboard}"
-                                            Tag="{Binding StringFormat={}{0}}"
-                                            Theme="{StaticResource TransparentButtonStyle}"
-                                            ToolTip.Tip="{Binding}">
-                                            <fluent:SymbolIcon IconVariant="Color" Symbol="{Binding}" />
-                                        </Button>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <controls1:AdaptiveGrid
-                                            ItemSize="48"
-                                            ItemSpacing="0"
-                                            LineSize="48"
-                                            LineSpacing="0" />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                            </ItemsControl>
-                        </controls:SettingsCard>
-                    </controls:SettingsExpander.Items>
-                </controls:SettingsExpander>
+    <DockPanel>
+        <m3:HorizontalFloatingToolbar Margin="12,8,12,0" HorizontalAlignment="Center" DockPanel.Dock="Top">
+            <StackPanel Orientation="Horizontal">
+                <m3:IconButton
+                    x:Name="CanApplyButton"
+                    AutomationProperties.Name="{CompiledBinding [NavigationSettingsPage-ApplyButton-Content], Source={x:Static loc:LocalizationManager.Instance}}"
+                    Click="ApplyButton_OnClicked"
+                    Symbol="Check"
+                    ToolTip.Tip="{CompiledBinding [NavigationSettingsPage-ApplyButton-ToolTip], Source={x:Static loc:LocalizationManager.Instance}}" />
+                <m3:IconButton
+                    AutomationProperties.Name="{CompiledBinding [NavigationSettingsPage-FormatButton-Content], Source={x:Static loc:LocalizationManager.Instance}}"
+                    Click="FormatButton_OnClicked"
+                    Symbol="FormatListNumbered"
+                    ToolTip.Tip="{CompiledBinding [NavigationSettingsPage-FormatButton-ToolTip], Source={x:Static loc:LocalizationManager.Instance}}" />
+                <m3:IconButton
+                    AutomationProperties.Name="{CompiledBinding [NavigationSettingsPage-ResetButton-Content], Source={x:Static loc:LocalizationManager.Instance}}"
+                    Click="ResetButton_OnClicked"
+                    Symbol="RestartAlt"
+                    ToolTip.Tip="{CompiledBinding [NavigationSettingsPage-ResetButton-ToolTip], Source={x:Static loc:LocalizationManager.Instance}}" />
+                <m3:IconButton
+                    AutomationProperties.Name="{CompiledBinding [NavigationSettingsPage-InsertFolderButton-Content], Source={x:Static loc:LocalizationManager.Instance}}"
+                    Click="InsertFolderButton_OnClicked"
+                    Symbol="CreateNewFolder"
+                    ToolTip.Tip="{CompiledBinding [NavigationSettingsPage-InsertFolderButton-ToolTip], Source={x:Static loc:LocalizationManager.Instance}}" />
             </StackPanel>
-        </ScrollViewer>
+        </m3:HorizontalFloatingToolbar>
+        <Grid
+            x:Name="EditorLayout"
+            Margin="12"
+            ColumnDefinitions="*,320"
+            ColumnSpacing="12"
+            RowDefinitions="*,Auto,Auto"
+            RowSpacing="12"
+            SizeChanged="EditorLayout_OnSizeChanged">
+            <m3:OutlinedCard
+                Padding="8"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Stretch"
+                HorizontalContentAlignment="Stretch"
+                VerticalContentAlignment="Stretch">
+                <edit:TextEditor
+                    x:Name="YamlEditor"
+                    Background="Transparent"
+                    FontSize="14"
+                    HorizontalScrollBarVisibility="Auto"
+                    ShowLineNumbers="True"
+                    TextChanged="YamlEditor_OnTextChanged"
+                    VerticalScrollBarVisibility="Auto">
+                    <edit:TextEditor.Options>
+                        <edit:TextEditorOptions
+                            AllowScrollBelowDocument="False"
+                            ConvertTabsToSpaces="True"
+                            IndentationSize="2" />
+                    </edit:TextEditor.Options>
+                </edit:TextEditor>
+            </m3:OutlinedCard>
 
-        <ScrollViewer
-            x:Name="DiagnosticsScroller"
-            Grid.Row="1"
-            Grid.Column="0"
-            MaxHeight="160"
-            Focusable="True"
-            HorizontalScrollBarVisibility="Disabled"
-            IsVisible="{Binding #StatusInfoBar.IsVisible}">
-            <controls1:InfoBar
-                x:Name="StatusInfoBar"
-                IsVisible="False"
-                Mode="Error" />
-        </ScrollViewer>
-    </Grid>
+            <ScrollViewer x:Name="ReferenceScroller">
+                <StackPanel Spacing="12">
+                    <Expander Header="{CompiledBinding [NavigationSettingsPage-ReferencePages-Header], Source={x:Static loc:LocalizationManager.Instance}}">
+                        <ItemsControl ItemsSource="{x:Static core:NavigationPageRegistry.Pages}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="{x:Type config:NavigationPageDefinition}">
+                                    <m3:ListItem
+                                        AutomationProperties.Name="{Binding Header}"
+                                        Click="{x:Static appCommon:AvaloniaHelper.CopyTagToClipboard}"
+                                        Content="{Binding Header}"
+                                        InteractionMode="Click"
+                                        SupportingContent="{Binding Key}"
+                                        Tag="{Binding Key, StringFormat='- page: {0}'}">
+                                        <m3:ListItem.LeadingContent>
+                                            <m3:MaterialSymbol Symbol="{Binding Icon}" />
+                                        </m3:ListItem.LeadingContent>
+                                    </m3:ListItem>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Expander>
+                    <Expander Header="{CompiledBinding [NavigationSettingsPage-ReferenceIcons-Header], Source={x:Static loc:LocalizationManager.Instance}}">
+                        <ItemsControl ItemsSource="{x:Static core:NavigationPageRegistry.Symbols}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="{x:Type symbols:MaterialSymbolCodepoint}">
+                                    <m3:IconButton
+                                        AutomationProperties.Name="{Binding StringFormat={}{0}}"
+                                        Click="{x:Static appCommon:AvaloniaHelper.CopyTagToClipboard}"
+                                        Symbol="{Binding}"
+                                        Tag="{Binding StringFormat={}{0}}"
+                                        ToolTip.Tip="{Binding}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <controls1:AdaptiveGrid
+                                        ItemSize="48"
+                                        ItemSpacing="0"
+                                        LineSize="48"
+                                        LineSpacing="0" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                    </Expander>
+                </StackPanel>
+            </ScrollViewer>
+
+            <ScrollViewer
+                x:Name="DiagnosticsScroller"
+                Grid.Row="1"
+                Grid.Column="0"
+                MaxHeight="160"
+                Focusable="True"
+                HorizontalScrollBarVisibility="Disabled"
+                IsVisible="{Binding #StatusInfoBar.IsVisible}">
+                <controls1:StatusCard
+                    x:Name="StatusInfoBar"
+                    IsVisible="False"
+                    Severity="Error" />
+            </ScrollViewer>
+        </Grid>
+    </DockPanel>
 </ContentPage>

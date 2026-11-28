@@ -1,17 +1,15 @@
 <UserControl
     x:Class="Pixeval.Views.Works.UserContainer"
     xmlns="https://github.com/avaloniaui"
-    xmlns:loc="using:Pixeval.Localization"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:controls="using:Pixeval.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:entry="using:Pixeval.Views.Works"
-    xmlns:markup="using:FluentIcons.Avalonia.Markup"
+    xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:pixeval="using:Pixeval"
     mc:Ignorable="d"
     d:DesignHeight="450"
-    d:DesignWidth="800">
+    d:DesignWidth="800"
+    xmlns:loc="using:Pixeval.Localization">
 
     <DockPanel>
         <Grid
@@ -19,18 +17,13 @@
             ColumnDefinitions="*,Auto"
             ColumnSpacing="8"
             DockPanel.Dock="Top">
-            <CommandBar
-                x:Name="RightToolBar"
+            <m3:IconButton
                 Grid.Column="1"
-                DefaultLabelPosition="Collapsed"
-                IsDynamicOverflowEnabled="True">
-                <CommandBarButton
-                    x:Name="RefreshButton"
-                    AutomationProperties.Name="{CompiledBinding [WorkContainer-RefreshButton-Label], Source={x:Static loc:LocalizationManager.Instance}}"
-                    Click="RefreshButton_OnClick"
-                    Icon="{markup:SymbolIcon ArrowClockwise}"
-                    Label="{CompiledBinding [WorkContainer-RefreshButton-Label], Source={x:Static loc:LocalizationManager.Instance}}" />
-            </CommandBar>
+                x:Name="RefreshButton"
+                AutomationProperties.Name="{CompiledBinding [WorkContainer-RefreshButton-Label], Source={x:Static loc:LocalizationManager.Instance}}"
+                Click="RefreshButton_OnClick"
+                Symbol="Refresh"
+                ToolTip.Tip="{CompiledBinding [WorkContainer-RefreshButton-Label], Source={x:Static loc:LocalizationManager.Instance}}" />
 
             <WrapPanel
                 x:Name="ExtraCommandsBar"

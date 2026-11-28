@@ -95,7 +95,7 @@ public partial class WorkBookmarksPage : IconContentPage
         if (tag is not null && selected.Name != tag)
             selected = new BookmarkTag(tag, 0, false);
         TagComboBox.ItemsSource = tag is null ? DefaultTags : [.. DefaultTags.Where(item => item.Name != tag), selected];
-        TagComboBox.SelectedItem = selected;
+        TagComboBox.SelectedValue = selected;
         User = user;
     }
 
@@ -158,7 +158,7 @@ public partial class WorkBookmarksPage : IconContentPage
         {
             _suppressChangeSource = true;
             TagComboBox.ItemsSource = DefaultTags;
-            TagComboBox.SelectedItem = AllBookmarkTag.Instance;
+            TagComboBox.SelectedValue = AllBookmarkTag.Instance;
             _suppressChangeSource = false;
         }
 
@@ -172,7 +172,7 @@ public partial class WorkBookmarksPage : IconContentPage
         PrivacyPolicyComboBox.IsEnabled = PrivacyPolicyComboBox.IsVisible = enabled;
     }
 
-    private void WorkTypeComboBox_OnSelectionChanged(SymbolComboBox sender, EventArgs e)
+    private void WorkTypeComboBox_OnSelectionChanged(EntryFilterMenu sender, EventArgs e)
     {
         if (!_initialized || !EnsureServices())
             return;
@@ -180,7 +180,7 @@ public partial class WorkBookmarksPage : IconContentPage
         ChangeSource();
     }
 
-    private void TagComboBox_OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    private void TagComboBox_OnSelectionChanged(EntryFilterMenu sender, EventArgs e)
     {
         if (!IsLoaded || _suppressChangeSource)
             return;
@@ -226,7 +226,7 @@ public partial class WorkBookmarksPage : IconContentPage
         {
             _suppressChangeSource = true;
             TagComboBox.ItemsSource = DefaultTags;
-            TagComboBox.SelectedItem = AllBookmarkTag.Instance;
+            TagComboBox.SelectedValue = AllBookmarkTag.Instance;
             _suppressChangeSource = false;
             return;
         }
@@ -242,13 +242,13 @@ public partial class WorkBookmarksPage : IconContentPage
 
             if (!IsLoaded || token.IsCancellationRequested || !ReferenceEquals(_tagLoadCancellation, cancellation))
                 return;
-            var selected = TagComboBox.SelectedItem is BookmarkTag tag ? tag : AllBookmarkTag.Instance;
+            var selected = TagComboBox.SelectedValue is BookmarkTag tag ? tag : AllBookmarkTag.Instance;
             if (!tags.Any(item => item.Name == selected.Name))
                 tags.Add(new BookmarkTag(selected.Name, 0, false));
 
             _suppressChangeSource = true;
             TagComboBox.ItemsSource = tags;
-            TagComboBox.SelectedItem = tags.First(item => item.Name == selected.Name);
+            TagComboBox.SelectedValue = tags.First(item => item.Name == selected.Name);
             _suppressChangeSource = false;
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
@@ -279,7 +279,7 @@ public partial class WorkBookmarksPage : IconContentPage
             return;
         }
 
-        var tag = (TagComboBox.SelectedItem as IBookmarkTag)?.Name;
+        var tag = (TagComboBox.SelectedValue as IBookmarkTag)?.Name;
         var workType = SimpleWorkTypeComboBox.GetSelectedValue<SimpleWorkKind>();
         var privacy = PrivacyPolicyComboBox.GetSelectedValue<PrivacyRestrict>();
         var workEntries = _client!.WorkBookmarksUnified(workType, _user.Id, privacy, tag);

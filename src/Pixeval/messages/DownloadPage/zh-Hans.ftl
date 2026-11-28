@@ -2,7 +2,7 @@ CancelSelectionButtonDefaultLabel = 取消选择
 
 CancelSelectionButtonFormatted = 取消选择（{ $count }）
 
-DeleteDownloadHistoryRecordsFormatted = { "删除 " }{ $count }{ " 条历史记录" }
+DeleteDownloadHistoryRecordsFormatted = 已移除 { $count } 条下载记录
 
 FetchingFolderSubtitleFormatted = { "正在获取中，已获取 " }{ $count }{ " 个作品" }
 
@@ -35,3 +35,5 @@ DeleteLocalFiles-Content = 同时删除本地文件
 StatusFilter = 下载状态
 
 SelectedCountFormatted = 已选择：{ $arg0 }
+
+LocalFileRemovalFailedFormatted = 有 { $count } 个下载任务的本地文件未能全部删除。

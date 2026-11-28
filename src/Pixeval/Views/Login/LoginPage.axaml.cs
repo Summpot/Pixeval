@@ -7,7 +7,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Web;
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform;
 using Pixeval.Config;
@@ -217,12 +216,6 @@ public partial class LoginPage : IconContentPage
         _loadUsersCancellationTokenSource?.Dispose();
         _loadUsersCancellationTokenSource = null;
         base.OnUnloaded(e);
-    }
-
-    private void RefreshTokenBox_OnTapped(object? sender, TappedEventArgs e)
-    {
-        if (sender is AutoCompleteBox box)
-            box.IsDropDownOpen = true;
     }
 
     private LoginAttempt? TryBeginLogin()

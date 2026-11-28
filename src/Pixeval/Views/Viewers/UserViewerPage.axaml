@@ -1,26 +1,22 @@
 <ContentPage
     x:Class="Pixeval.Views.Viewers.UserViewerPage"
     xmlns="https://github.com/avaloniaui"
-    xmlns:settings="using:Pixeval.Config"
-    xmlns:appCommon="using:Pixeval.Common"
+    xmlns:cfg="using:Pixeval.Config"
+    xmlns:di="using:Pixeval.Common.Markup"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Pixeval.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:markup="using:FluentIcons.Avalonia.Markup"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:pixeval="using:Pixeval"
-    xmlns:utilities="using:Pixeval.Common"
+    xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
     xmlns:viewers="using:Pixeval.ViewModels.Viewers"
-    xmlns:views="using:Pixeval.Config"
     x:DataType="{x:Type viewers:UserViewerPageViewModel}"
-    Design.DataContext="{x:Static utilities:DesignHelper.DesignUserViewerPageViewModel}"
+    Design.DataContext="{x:Static appCommon:DesignHelper.DesignUserViewerPageViewModel}"
     Header="{Binding Header}"
     mc:Ignorable="d"
     d:DesignHeight="600"
     d:DesignWidth="1200"
-    xmlns:loc="using:Pixeval.Localization"
-    xmlns:capability="using:Pixeval.Views.Works"
-    xmlns:di="using:Pixeval.Common.Markup">
+    xmlns:appCommon="using:Pixeval.Common"
+    xmlns:loc="using:Pixeval.Localization">
     <ContentPage.Icon>
         <Image
             Width="16"
@@ -29,180 +25,114 @@
     </ContentPage.Icon>
     <Grid>
         <DockPanel IsVisible="{Binding UserDetail, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <Expander
-                x:Name="UserInfoExpander"
-                Padding="0"
-                HorizontalAlignment="Stretch"
-                controls:Source.BackgroundCache="{Binding BackgroundUrl}"
-                DockPanel.Dock="Top"
-                ExpandDirection="Up"
-                IsExpanded="{Binding OpenUserInfo, Source={di:Service Type={x:Type settings:PixevalSettings}}, DataType={x:Type settings:PixevalSettings}, Mode=TwoWay}"
-                Theme="{StaticResource UserInfoExpanderTheme}">
-                <Expander.Header>
-                    <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
-                        <CommandBar
-                            x:Name="ProfileCommands"
-                            DefaultLabelPosition="Right"
-                            IsDynamicOverflowEnabled="True"
-                            ItemWidthRight="240">
-                            <CommandBarButton
-                                Command="{Binding FollowCommand}"
-                                Icon="{markup:SymbolIcon PersonAdd}"
-                                IsVisible="{Binding !IsFollowed}"
-                                Label="{CompiledBinding [UserViewerPage-Follow], Source={x:Static loc:LocalizationManager.Instance}}" />
-                            <CommandBarButton
-                                Command="{Binding FollowPrivatelyCommand}"
-                                Icon="{markup:SymbolIcon PersonLock}"
-                                IsVisible="{Binding !IsFollowed}"
-                                Label="{CompiledBinding [UserViewerPage-PrivateFollow], Source={x:Static loc:LocalizationManager.Instance}}" />
-                            <CommandBarButton
-                                Command="{Binding UnfollowCommand}"
-                                Icon="{markup:SymbolIcon PersonDelete}"
-                                IsVisible="{Binding IsFollowed}"
-                                Label="{CompiledBinding [UserViewerPage-Unfollow], Source={x:Static loc:LocalizationManager.Instance}}" />
-                            <CommandBarSeparator />
-                            <CommandBarButton
-                                Click="{x:Static appCommon:AvaloniaHelper.CopyTagToClipboard}"
-                                Icon="{markup:SymbolIcon Link}"
-                                Label="{CompiledBinding [EntryItem-GenerateLink], Source={x:Static loc:LocalizationManager.Instance}}"
-                                Tag="{Binding UserDetail.Value.UserEntity.AppUri, FallbackValue={x:Null}}" />
-                            <CommandBarButton
-                                Click="{x:Static appCommon:AvaloniaHelper.CopyTagToClipboard}"
-                                Icon="{markup:SymbolIcon LinkMultiple}"
-                                Label="{CompiledBinding [EntryItem-GenerateWebLink], Source={x:Static loc:LocalizationManager.Instance}}"
-                                Tag="{Binding UserDetail.Value.UserEntity.WebsiteUri, FallbackValue={x:Null}}" />
-                            <CommandBarButton
-                                Click="{x:Static appCommon:AvaloniaHelper.LaunchUriTagInWebBrowser}"
-                                Icon="{markup:SymbolIcon GlobeArrowUp}"
-                                Label="{CompiledBinding [EntryItem-OpenInWebBrowser], Source={x:Static loc:LocalizationManager.Instance}}"
-                                Tag="{Binding UserDetail.Value.UserEntity.WebsiteUri, FallbackValue={x:Null}}" />
-                            <CommandBar.SecondaryCommands>
-                                <CommandBarButton
-                                    Command="{Binding BlockUserCommand}"
-                                    Icon="{markup:SymbolIcon PersonProhibited}"
-                                    Label="{CompiledBinding [BlockedContent-BlockUser], Source={x:Static loc:LocalizationManager.Instance}}" />
-                            </CommandBar.SecondaryCommands>
-                        </CommandBar>
-
-                        <WrapPanel
-                            Grid.Row="1"
-                            VerticalAlignment="Center"
-                            ItemSpacing="16"
-                            LineSpacing="8">
-                            <!--  头像  -->
-                            <controls:AvatarImage
-                                Width="40"
-                                Height="40"
-                                VerticalAlignment="Center"
-                                controls:Source.Cache="{Binding AvatarUrl}"
-                                IsVisible="{Binding !#UserInfoExpander.IsExpanded}" />
-
-                            <!--  用户名、ID、简介  -->
-                            <StackPanel
-                                MaxWidth="150"
-                                VerticalAlignment="Center"
-                                IsVisible="{Binding !#UserInfoExpander.IsExpanded}"
-                                Spacing="6">
-                                <TextBlock
-                                    MaxLines="1"
-                                    Text="{Binding UserDetail.Value.UserEntity.Name, FallbackValue={x:Null}}"
-                                    TextTrimming="CharacterEllipsis"
-                                    Theme="{StaticResource CaptionStrongTextBlockStyle}"
-                                    ToolTip.Tip="{Binding UserDetail.Value.UserEntity.Name, FallbackValue={x:Null}}" />
+            <m3:OutlinedCard Margin="8" HorizontalAlignment="Stretch" DockPanel.Dock="Top">
+                <ScrollViewer MaxHeight="280" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="16,12" Spacing="8">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                            <controls:AvatarImage Width="56" Height="56" controls:Source.Cache="{Binding AvatarUrl}" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock m3:MaterialText.Style="{m3:Typography TitleLarge}" Text="{Binding Header}" TextWrapping="Wrap" />
                                 <SelectableTextBlock
-                                    x:Name="CollapsedProfileIdText"
-                                    FontSize="13"
-                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                    m3:MaterialText.Style="{m3:Typography LabelMedium}"
+                                    Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
                                     Text="{Binding Id}" />
+                                <m3:Badge HorizontalAlignment="Left" Content="Premium" IsVisible="{Binding UserDetail.Value.UserProfile.IsPremium, FallbackValue=False}" />
                             </StackPanel>
+                            <m3:IconToggleButton
+                                x:Name="DetailsToggle"
+                                Grid.Column="2"
+                                AutomationProperties.Name="{CompiledBinding [EntryItem-OpenUserInfoPage], Source={x:Static loc:LocalizationManager.Instance}}"
+                                CheckedChangeRequested="ToggleDetails"
+                                IsChecked="{Binding OpenUserInfo, Source={di:Service Type={x:Type cfg:PixevalSettings}}, DataType={x:Type cfg:PixevalSettings}, Mode=TwoWay}"
+                                Symbol="Info"
+                                ToolTip.Tip="{CompiledBinding [EntryItem-OpenUserInfoPage], Source={x:Static loc:LocalizationManager.Instance}}" />
+                        </Grid>
+                        <StackPanel IsVisible="{Binding #DetailsToggle.IsChecked}" Spacing="8">
+                            <Image Height="80" controls:Source.Cache="{Binding BackgroundUrl}" Stretch="UniformToFill" />
+                            <SelectableTextBlock
+                                controls:TranslatableTextBlockBehavior.IsEnabled="True"
+                                controls:TranslatableTextBlockBehavior.TextType="UserComment"
+                                Text="{Binding UserDetail.Value.UserEntity.Description, FallbackValue={x:Null}}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                        <WrapPanel ItemSpacing="16" LineSpacing="4">
                             <controls:IconText
-                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                Symbol="PersonHeart"
+                                Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
+                                Symbol="Favorite"
                                 Text="{Binding UserDetail.Value.UserProfile.TotalFollowUsers, FallbackValue={x:Null}}" />
                             <controls:IconText
-                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                Symbol="People"
+                                Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
+                                Symbol="Group"
                                 Text="{Binding UserDetail.Value.UserProfile.TotalMyPixivUsers, FallbackValue={x:Null}}" />
                             <controls:IconText
-                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
                                 Symbol="Image"
                                 Text="{Binding UserDetail.Value.UserProfile.TotalIllustrations, FallbackValue={x:Null}}" />
                             <controls:IconText
-                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                Symbol="ImageMultiple"
+                                Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
+                                Symbol="Collections"
                                 Text="{Binding UserDetail.Value.UserProfile.TotalManga, FallbackValue={x:Null}}" />
                             <controls:IconText
-                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                Symbol="BookOpen"
+                                Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
+                                Symbol="MenuBook"
                                 Text="{Binding UserDetail.Value.UserProfile.TotalNovelSeries, FallbackValue={x:Null}}" />
                         </WrapPanel>
-                        <ProgressBar
-                            Grid.Row="2"
-                            Height="4"
-                            AutomationProperties.Name="{CompiledBinding [EntryViewerPage-LoadingTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}"
-                            IsIndeterminate="True"
-                            IsVisible="{Binding IsChangingFollow}" />
-                    </Grid>
-                </Expander.Header>
-                <Border MinHeight="210" Background="{DynamicResource PixevalTranslucentBackground}">
-                    <ScrollViewer
-                        x:Name="ProfileDetailsScroller"
-                        MaxHeight="280"
-                        AutomationProperties.Name="{Binding Header}"
-                        Focusable="True"
-                        HorizontalScrollBarVisibility="Disabled">
-                        <!--  用户信息  -->
-                        <Grid
-                            Margin="16"
-                            VerticalAlignment="Stretch"
-                            ColumnDefinitions="64,*"
-                            ColumnSpacing="16">
-                            <!--  头像  -->
-                            <controls:AvatarImage
-                                Width="64"
-                                Height="64"
-                                VerticalAlignment="Top"
-                                controls:Source.Cache="{Binding AvatarUrl}" />
-
-                            <!--  用户名、ID、简介  -->
-                            <Border
-                                Grid.Column="1"
-                                MaxWidth="650"
-                                Padding="12"
-                                HorizontalAlignment="Stretch"
-                                VerticalAlignment="Center"
-                                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                                CornerRadius="16">
-                                <StackPanel Spacing="6">
-                                    <DockPanel HorizontalSpacing="8">
-                                        <controls:PixevalBadge
-                                            DockPanel.Dock="Right"
-                                            IsVisible="{Binding UserDetail.Value.UserProfile.IsPremium, FallbackValue={x:Null}}"
-                                            Mode="Premium" />
-                                        <TextBlock
-                                            x:Name="ProfileName"
-                                            Text="{Binding UserDetail.Value.UserEntity.Name, FallbackValue={x:Null}}"
-                                            TextWrapping="Wrap"
-                                            Theme="{StaticResource TitleTextBlockStyle}" />
-                                    </DockPanel>
-                                    <SelectableTextBlock
-                                        x:Name="ProfileIdText"
-                                        FontSize="13"
-                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                        Text="{Binding Id}" />
-                                    <SelectableTextBlock
-                                        controls:TranslatableTextBlockBehavior.IsEnabled="True"
-                                        controls:TranslatableTextBlockBehavior.TextType="UserComment"
-                                        Text="{Binding UserDetail.Value.UserEntity.Description, FallbackValue={x:Null}}"
-                                        TextWrapping="Wrap" />
-                                </StackPanel>
-                            </Border>
-                        </Grid>
-                    </ScrollViewer>
-                </Border>
-            </Expander>
-            <TabbedPage Pages="{Binding TabPages}" />
+                        <WrapPanel ItemSpacing="4" LineSpacing="4">
+                            <m3:AssistChip
+                                Command="{Binding FollowCommand}"
+                                IsVisible="{Binding !IsFollowed}"
+                                Content="{CompiledBinding [UserViewerPage-Follow], Source={x:Static loc:LocalizationManager.Instance}}"
+                                LeadingIcon="{m3:Symbol PersonAdd}" />
+                            <m3:AssistChip
+                                Command="{Binding FollowPrivatelyCommand}"
+                                IsVisible="{Binding !IsFollowed}"
+                                Content="{CompiledBinding [UserViewerPage-PrivateFollow], Source={x:Static loc:LocalizationManager.Instance}}"
+                                LeadingIcon="{m3:Symbol Lock}" />
+                            <m3:AssistChip
+                                Command="{Binding UnfollowCommand}"
+                                IsVisible="{Binding IsFollowed}"
+                                Content="{CompiledBinding [UserViewerPage-Unfollow], Source={x:Static loc:LocalizationManager.Instance}}"
+                                LeadingIcon="{m3:Symbol PersonRemove}" />
+                            <m3:IconButton
+                                Click="{x:Static appCommon:AvaloniaHelper.CopyTagToClipboard}"
+                                Tag="{Binding UserDetail.Value.UserEntity.AppUri, FallbackValue={x:Null}}"
+                                Symbol="Link"
+                                AutomationProperties.Name="{CompiledBinding [EntryItem-GenerateLink], Source={x:Static loc:LocalizationManager.Instance}}"
+                                ToolTip.Tip="{CompiledBinding [EntryItem-GenerateLink], Source={x:Static loc:LocalizationManager.Instance}}" />
+                            <m3:IconButton
+                                Click="{x:Static appCommon:AvaloniaHelper.CopyTagToClipboard}"
+                                Tag="{Binding UserDetail.Value.UserEntity.WebsiteUri, FallbackValue={x:Null}}"
+                                Symbol="Share"
+                                AutomationProperties.Name="{CompiledBinding [EntryItem-GenerateWebLink], Source={x:Static loc:LocalizationManager.Instance}}"
+                                ToolTip.Tip="{CompiledBinding [EntryItem-GenerateWebLink], Source={x:Static loc:LocalizationManager.Instance}}" />
+                            <m3:IconButton
+                                Click="{x:Static appCommon:AvaloniaHelper.LaunchUriTagInWebBrowser}"
+                                Tag="{Binding UserDetail.Value.UserEntity.WebsiteUri, FallbackValue={x:Null}}"
+                                Symbol="OpenInBrowser"
+                                AutomationProperties.Name="{CompiledBinding [EntryItem-OpenInWebBrowser], Source={x:Static loc:LocalizationManager.Instance}}"
+                                ToolTip.Tip="{CompiledBinding [EntryItem-OpenInWebBrowser], Source={x:Static loc:LocalizationManager.Instance}}" />
+                            <m3:IconButton
+                                Command="{Binding BlockUserCommand}"
+                                Symbol="Block"
+                                AutomationProperties.Name="{CompiledBinding [BlockedContent-BlockUser], Source={x:Static loc:LocalizationManager.Instance}}"
+                                ToolTip.Tip="{CompiledBinding [BlockedContent-BlockUser], Source={x:Static loc:LocalizationManager.Instance}}" />
+                        </WrapPanel>
+                        <m3:LinearProgressIndicator IsIndeterminate="True" IsVisible="{Binding IsChangingFollow}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </m3:OutlinedCard>
+            <TabControl
+                m3:TabRowAppearance.IsScrollable="True"
+                ItemsSource="{Binding TabPages}"
+                SelectedIndex="0"
+                Theme="{StaticResource MaterialTabControlTheme}">
+                <TabControl.ItemTemplate>
+                    <DataTemplate x:DataType="ContentPage">
+                        <TextBlock Text="{Binding Header}" />
+                    </DataTemplate>
+                </TabControl.ItemTemplate>
+            </TabControl>
         </DockPanel>
-        <controls:ViewerStateOverlay ErrorMessage="{Binding LoadErrorMessage}" IsLoading="{Binding IsLoading}" />
+        <controls:ContentStateView ErrorMessage="{Binding LoadErrorMessage}" IsLoading="{Binding IsLoading}" />
     </Grid>
 </ContentPage>

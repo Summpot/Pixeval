@@ -67,7 +67,7 @@ public partial class WorkRankingPage : IconContentPage
             Strings.WorkRankingPageInvalidDateTitle(),
             Strings.WorkRankingPageInvalidDateContent(MaxDate.ToString("d")));
 
-    private void SimpleWorkTypeComboBox_OnSelectionChanged(SymbolComboBox sender, EventArgs e)
+    private void SimpleWorkTypeComboBox_OnSelectionChanged(EntryFilterMenu sender, EventArgs e)
     {
         _changingOptions = true;
         try { ChangeEnumSource(); }
@@ -84,7 +84,7 @@ public partial class WorkRankingPage : IconContentPage
             : _settings.SearchSettings.RankOptions.NovelRankOption;
     }
 
-    private void RankOptionComboBox_OnSelectionChanged(SymbolComboBox sender, EventArgs e)
+    private void RankOptionComboBox_OnSelectionChanged(EntryFilterMenu sender, EventArgs e)
     {
         if (!_changingOptions && RankOptionComboBox.SelectedValue is not null)
             ChangeSource();

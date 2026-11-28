@@ -1,146 +1,134 @@
-<views:IconContentPage
+<shell:IconContentPage
     x:Class="Pixeval.Views.Search.SearchPage"
     xmlns="https://github.com/avaloniaui"
     xmlns:di="using:Pixeval.Common.Markup"
-    xmlns:nativeStorage="using:Pixeval.Storage"
+    xmlns:searchVm="using:Pixeval.ViewModels.Search"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Pixeval.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:database="using:Pixeval.Storage"
-    xmlns:enum="using:Pixeval.Pixiv"
-    xmlns:fluent="using:FluentIcons.Avalonia"
     xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
-    xmlns:markup="using:FluentIcons.Avalonia.Markup"
-    xmlns:markup1="using:Pixeval.Common.Markup"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:model="using:Pixeval.Mako"
-    xmlns:pixeval="using:Pixeval"
     xmlns:search="using:Pixeval.Views.Search"
-    xmlns:viewModels="using:Pixeval.ViewModels.Search"
-    xmlns:views="using:Pixeval.Views.Shell"
-    x:DataType="{x:Type viewModels:SearchPageViewModel}"
-    DataContext="{markup1:Service Type={x:Type viewModels:SearchPageViewModel}}"
+    x:DataType="{x:Type searchVm:SearchPageViewModel}"
+    DataContext="{di:Service Type={x:Type searchVm:SearchPageViewModel}}"
     mc:Ignorable="d"
     d:DesignHeight="450"
     d:DesignWidth="800"
-    xmlns:nativeMako="clr-namespace:Pixeval.Mako"
-    xmlns:loc="using:Pixeval.Localization"
-    xmlns:storage="using:Pixeval.Storage">
-    <views:IconContentPage.Resources>
-        <DataTemplate x:DataType="search:SearchCompletionItem" x:Key="SearchCompletionTemplate">
-            <StackPanel Margin="12,6" Spacing="1">
-                <TextBlock FontWeight="SemiBold" Text="{Binding Text}" />
-                <TextBlock
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                    Text="{Binding Description}"
-                    TextTrimming="CharacterEllipsis"
-                    Theme="{StaticResource CaptionTextBlockStyle}" />
-            </StackPanel>
-        </DataTemplate>
-    </views:IconContentPage.Resources>
-
-    <ScrollViewer>
-        <DockPanel
-            Margin="20"
-            HorizontalSpacing="5"
-            VerticalSpacing="12">
-            <Expander
-                x:Name="AdvancedExpander"
-                HorizontalAlignment="Stretch"
-                AutomationProperties.Name="{CompiledBinding [Search-AdvancedOptions-Header], Source={x:Static loc:LocalizationManager.Instance}}"
-                DockPanel.Dock="Top">
-                <Expander.Header>
-                    <AutoCompleteBox
-                        x:Name="SearchAutoCompleteBox"
+    xmlns:shell="using:Pixeval.Views.Shell"
+    xmlns:loc="using:Pixeval.Localization">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="16" Spacing="12">
+            <StackPanel Spacing="4" KeyDown="OnSuggestionKeyDown">
+                <m3:SearchBar MaxWidth="720" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                    <m3:SearchBarInputField
+                        x:Name="Query"
+                        HorizontalAlignment="Stretch"
+                        m3:MaterialTextField.LeadingIcon="{m3:Symbol Search}"
                         AutomationProperties.Name="{CompiledBinding [Search-SearchBox-PlaceholderText], Source={x:Static loc:LocalizationManager.Instance}}"
-                        FilterMode="None"
-                        IsTextCompletionEnabled="False"
-                        ItemSelector="SearchAutoCompleteBox_OnSelectItem"
-                        ItemTemplate="{StaticResource SearchCompletionTemplate}"
-                        MinimumPrefixLength="1"
+                        ExpansionRequested="ExpandSearch"
                         PlaceholderText="{CompiledBinding [Search-SearchBox-PlaceholderText], Source={x:Static loc:LocalizationManager.Instance}}"
-                        Tapped="SearchAutoCompleteBox_OnTapped"
-                        TemplateApplied="SearchAutoCompleteBox_OnTemplateApplied"
+                        SearchRequested="SubmitSearch"
                         Text="{Binding SearchText, Mode=TwoWay}"
-                        ItemsSource="{Binding SearchCompletionItems}" SelectedItem="{Binding SelectedSearchCompletion, Mode=TwoWay}">
-                        <AutoCompleteBox.InnerRightContent>
+                        TextChanged="QueryChanged">
+                        <m3:MaterialTextField.TrailingIcon>
                             <m3:IconButton
                                 AutomationProperties.Name="{CompiledBinding [MainPage-Tab-Search], Source={x:Static loc:LocalizationManager.Instance}}"
-                                Command="{Binding SearchCommand}" CommandParameter="{Binding #AdvancedExpander.IsExpanded}"
-                                Symbol="Search" />
-                        </AutoCompleteBox.InnerRightContent>
-                    </AutoCompleteBox>
-                </Expander.Header>
-                <TabbedPage
-                    x:Name="AdvancedOptionsTabControl"
-                    KeyDown="AdvancedOptionsTabControl_OnKeyDown"
-                    SelectedIndex="{Binding SelectedAdvancedOptionsType, Mode=TwoWay}">
-                    <search:IllustrationSearchOptionsPage DataContext="{Binding IllustrationForm}" />
-                    <search:NovelSearchOptionsPage DataContext="{Binding NovelForm}" />
-                    <search:SauceNaoSearchPage />
-                </TabbedPage>
-            </Expander>
-            <ScrollViewer MaxHeight="200" DockPanel.Dock="Top">
-                <ItemsControl ItemsSource="{Binding SearchTags}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <WrapPanel ItemSpacing="5" LineSpacing="5" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate DataType="{x:Type x:String}">
-                            <m3:SuggestionChip
-                                Command="{Binding OpenPinnedTagCommand, Source={di:Service Type={x:Type viewModels:SearchPageViewModel}}, DataType={x:Type viewModels:SearchPageViewModel}}" CommandParameter="{Binding}"
-                                Content="{Binding}"
-                                LeadingIcon="{markup:SymbolIcon Pin}">
-                                <m3:SuggestionChip.ContextMenu>
-                                    <ContextMenu>
-                                        <MenuItem
-                                            Command="{Binding CopyCommand, Source={di:Service Type={x:Type viewModels:SearchPageViewModel}}, DataType={x:Type viewModels:SearchPageViewModel}}" CommandParameter="{Binding}"
-                                            Header="{CompiledBinding [Search-SearchHistory-Copy], Source={x:Static loc:LocalizationManager.Instance}}"
-                                            Icon="{markup:SymbolIcon Copy}" />
-                                        <MenuItem
-                                            Command="{Binding UnpinCommand, Source={di:Service Type={x:Type viewModels:SearchPageViewModel}}, DataType={x:Type viewModels:SearchPageViewModel}}" CommandParameter="{Binding}"
-                                            Header="{CompiledBinding [Search-SearchHistory-Unpin], Source={x:Static loc:LocalizationManager.Instance}}"
-                                            Icon="{markup:SymbolIcon PinOff}" />
-                                    </ContextMenu>
-                                </m3:SuggestionChip.ContextMenu>
-                            </m3:SuggestionChip>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                    <ItemsControl.DataTemplates>
-                        <DataTemplate DataType="{x:Type nativeStorage:SearchHistoryRecord}">
-                            <m3:SuggestionChip Command="{Binding OpenHistoryCommand, Source={di:Service Type={x:Type viewModels:SearchPageViewModel}}, DataType={x:Type viewModels:SearchPageViewModel}}" CommandParameter="{Binding}">
-                                <m3:SuggestionChip.Content>
-                                    <StackPanel Spacing="2">
-                                        <TextBlock Text="{Binding Value}" TextWrapping="Wrap" />
-                                        <TextBlock
-                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                            IsVisible="{Binding TranslatedName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                            Text="{Binding TranslatedName}"
-                                            TextWrapping="Wrap" />
-                                    </StackPanel>
-                                </m3:SuggestionChip.Content>
-                                <m3:SuggestionChip.ContextMenu>
-                                    <ContextMenu>
-                                        <MenuItem
-                                            Command="{Binding CopyCommand, Source={di:Service Type={x:Type viewModels:SearchPageViewModel}}, DataType={x:Type viewModels:SearchPageViewModel}}" CommandParameter="{Binding}"
-                                            Header="{CompiledBinding [Search-SearchHistory-Copy], Source={x:Static loc:LocalizationManager.Instance}}"
-                                            Icon="{markup:SymbolIcon Copy}" />
-                                        <MenuItem
-                                            Command="{Binding AddPinnedTagCommand, Source={di:Service Type={x:Type viewModels:SearchPageViewModel}}, DataType={x:Type viewModels:SearchPageViewModel}}" CommandParameter="{Binding}"
-                                            Header="{CompiledBinding [Search-SearchHistory-AddPinnedTag], Source={x:Static loc:LocalizationManager.Instance}}"
-                                            Icon="{markup:SymbolIcon Pin}" />
-                                        <MenuItem
-                                            Command="{Binding DeleteHistoryCommand, Source={di:Service Type={x:Type viewModels:SearchPageViewModel}}, DataType={x:Type viewModels:SearchPageViewModel}}" CommandParameter="{Binding}"
-                                            Header="{CompiledBinding [Search-SearchHistory-Delete], Source={x:Static loc:LocalizationManager.Instance}}"
-                                            Icon="{markup:SymbolIcon Delete}" />
-                                    </ContextMenu>
-                                </m3:SuggestionChip.ContextMenu>
-                            </m3:SuggestionChip>
-                        </DataTemplate>
-                    </ItemsControl.DataTemplates>
-                </ItemsControl>
+                                Click="SubmitSearch"
+                                Symbol="ArrowForward" />
+                        </m3:MaterialTextField.TrailingIcon>
+                    </m3:SearchBarInputField>
+                </m3:SearchBar>
+                <ScrollViewer MaxWidth="720" MaxHeight="240" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding #Query.IsExpanded}">
+                    <ItemsControl x:Name="Suggestions" Margin="12,4">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel ItemSpacing="8" LineSpacing="4" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="search:SearchCompletionItem">
+                                <m3:SuggestionChip Click="ChooseSuggestion" Content="{Binding Text}" ToolTip.Tip="{Binding Description}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </StackPanel>
+            <WrapPanel ItemSpacing="8" LineSpacing="4">
+                <m3:AssistChip
+                    Click="OpenAdvancedOptions"
+                    Content="{CompiledBinding [Search-AdvancedOptions-Header], Source={x:Static loc:LocalizationManager.Instance}}"
+                    LeadingIcon="{m3:Symbol Tune}" />
+                <m3:AssistChip
+                    Click="OpenImageSearch"
+                    Content="{CompiledBinding [Search-AdvancedOptions-SauceNaoTab], Source={x:Static loc:LocalizationManager.Instance}}"
+                    LeadingIcon="{m3:Symbol ImageSearch}" />
+            </WrapPanel>
+            <ScrollViewer MaxHeight="200" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="4">
+                    <ItemsControl ItemsSource="{Binding PinnedTags}" IsVisible="{Binding !!PinnedTags.Count}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel ItemSpacing="8" LineSpacing="4" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type x:String}">
+                                <m3:SuggestionChip
+                                    Command="{Binding OpenPinnedTagCommand, Source={di:Service Type={x:Type searchVm:SearchPageViewModel}}, DataType={x:Type searchVm:SearchPageViewModel}}" CommandParameter="{Binding}"
+                                    Content="{Binding}"
+                                    LeadingIcon="{m3:Symbol PushPin}">
+                                    <m3:SuggestionChip.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem
+                                                Command="{Binding CopyCommand, Source={di:Service Type={x:Type searchVm:SearchPageViewModel}}, DataType={x:Type searchVm:SearchPageViewModel}}" CommandParameter="{Binding}"
+                                                Header="{CompiledBinding [Search-SearchHistory-Copy], Source={x:Static loc:LocalizationManager.Instance}}"
+                                                Icon="{m3:Symbol ContentCopy}" />
+                                            <MenuItem
+                                                Command="{Binding UnpinCommand, Source={di:Service Type={x:Type searchVm:SearchPageViewModel}}, DataType={x:Type searchVm:SearchPageViewModel}}" CommandParameter="{Binding}"
+                                                Header="{CompiledBinding [Search-SearchHistory-Unpin], Source={x:Static loc:LocalizationManager.Instance}}"
+                                                Icon="{m3:Symbol KeepOff}" />
+                                        </ContextMenu>
+                                    </m3:SuggestionChip.ContextMenu>
+                                </m3:SuggestionChip>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <ItemsControl ItemsSource="{Binding SearchHistories}" IsVisible="{Binding !!SearchHistories.Count}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel ItemSpacing="8" LineSpacing="4" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type database:SearchHistoryRecord}">
+                                <m3:SuggestionChip Command="{Binding OpenHistoryCommand, Source={di:Service Type={x:Type searchVm:SearchPageViewModel}}, DataType={x:Type searchVm:SearchPageViewModel}}" CommandParameter="{Binding}">
+                                    <m3:SuggestionChip.Content>
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="{Binding Value}" TextWrapping="Wrap" />
+                                            <TextBlock
+                                                Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
+                                                IsVisible="{Binding TranslatedName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                                Text="{Binding TranslatedName}"
+                                                TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </m3:SuggestionChip.Content>
+                                    <m3:SuggestionChip.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem
+                                                Command="{Binding CopyCommand, Source={di:Service Type={x:Type searchVm:SearchPageViewModel}}, DataType={x:Type searchVm:SearchPageViewModel}}" CommandParameter="{Binding}"
+                                                Header="{CompiledBinding [Search-SearchHistory-Copy], Source={x:Static loc:LocalizationManager.Instance}}"
+                                                Icon="{m3:Symbol ContentCopy}" />
+                                            <MenuItem
+                                                Command="{Binding AddPinnedTagCommand, Source={di:Service Type={x:Type searchVm:SearchPageViewModel}}, DataType={x:Type searchVm:SearchPageViewModel}}" CommandParameter="{Binding}"
+                                                Header="{CompiledBinding [Search-SearchHistory-AddPinnedTag], Source={x:Static loc:LocalizationManager.Instance}}"
+                                                Icon="{m3:Symbol PushPin}" />
+                                            <MenuItem
+                                                Command="{Binding DeleteHistoryCommand, Source={di:Service Type={x:Type searchVm:SearchPageViewModel}}, DataType={x:Type searchVm:SearchPageViewModel}}" CommandParameter="{Binding}"
+                                                Header="{CompiledBinding [Search-SearchHistory-Delete], Source={x:Static loc:LocalizationManager.Instance}}"
+                                                Icon="{m3:Symbol Delete}" />
+                                        </ContextMenu>
+                                    </m3:SuggestionChip.ContextMenu>
+                                </m3:SuggestionChip>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
             </ScrollViewer>
             <DockPanel VerticalSpacing="5">
                 <WrapPanel
@@ -152,16 +140,16 @@
                         m3:MaterialText.Style="{m3:Typography TitleMedium}"
                         Text="{CompiledBinding [Search-TrendingHeaderTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}"
                         TextWrapping="Wrap" />
-                    <TabStrip
-                        ItemsSource="{markup1:EnumResources x:TypeArguments=nativeMako:SimpleWorkKind}"
-                        SelectedValue="{Binding SelectedTrendingTagsType, Mode=TwoWay}"
-                        SelectedValueBinding="{Binding Value, DataType={x:Type controls:SymbolComboBoxItem}}">
-                        <TabStrip.ItemTemplate>
-                            <DataTemplate DataType="{x:Type controls:SymbolComboBoxItem}">
-                                <controls:IconText Symbol="{Binding Symbol}" Text="{Binding Description}" />
-                            </DataTemplate>
-                        </TabStrip.ItemTemplate>
-                    </TabStrip>
+                    <m3:FilterChip
+                        Click="SelectTrendingType"
+                        Content="{CompiledBinding [Search-AdvancedOptions-IllustrationTab], Source={x:Static loc:LocalizationManager.Instance}}"
+                        IsSelected="{Binding SelectedTrendingTagsType, Converter={x:Static search:SearchPage.IsIllustration}}"
+                        Tag="{x:Static model:SimpleWorkKind.Illustration}" />
+                    <m3:FilterChip
+                        Click="SelectTrendingType"
+                        Content="{CompiledBinding [Search-AdvancedOptions-NovelTab], Source={x:Static loc:LocalizationManager.Instance}}"
+                        IsSelected="{Binding SelectedTrendingTagsType, Converter={x:Static search:SearchPage.IsNovel}}"
+                        Tag="{x:Static model:SimpleWorkKind.Novel}" />
                 </WrapPanel>
                 <ItemsControl ItemsSource="{Binding TrendingTags}">
                     <ItemsControl.ItemsPanel>
@@ -179,8 +167,8 @@
                                 HorizontalAlignment="Stretch"
                                 VerticalAlignment="Stretch"
                                 AutomationProperties.Name="{Binding Tag}"
-                                Command="{Binding OpenTrendingTagCommand, Source={di:Service Type={x:Type viewModels:SearchPageViewModel}}, DataType={x:Type viewModels:SearchPageViewModel}}" CommandParameter="{Binding}"
-                                Theme="{StaticResource ContentCardTheme}"
+                                Command="{Binding OpenTrendingTagCommand, Source={di:Service Type={x:Type searchVm:SearchPageViewModel}}, DataType={x:Type searchVm:SearchPageViewModel}}" CommandParameter="{Binding}"
+                                IsClickable="True"
                                 ToolTip.Tip="{Binding Tag}">
                                 <m3:Card.Content>
                                     <DockPanel VerticalSpacing="5">
@@ -194,13 +182,13 @@
                                         <TextBlock
                                             HorizontalAlignment="Center"
                                             DockPanel.Dock="Top"
-                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                            Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
                                             IsVisible="{Binding TranslatedName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                             MaxLines="2"
                                             Text="{Binding TranslatedName}"
                                             TextTrimming="CharacterEllipsis"
                                             TextWrapping="Wrap" />
-                                        <Border ClipToBounds="True" CornerRadius="{StaticResource ControlCornerRadius}">
+                                        <Border ClipToBounds="True" CornerRadius="{m3:Token {x:Static m3:MaterialTokens+Sys+Shape.Medium}}">
                                             <Image controls:Source.Cache="{Binding Illust.ImageUrls.Medium}" Stretch="UniformToFill" />
                                         </Border>
                                     </DockPanel>
@@ -210,6 +198,6 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </DockPanel>
-        </DockPanel>
+        </StackPanel>
     </ScrollViewer>
-</views:IconContentPage>
+</shell:IconContentPage>

@@ -1,0 +1,24 @@
+<UserControl
+    x:Class="Pixeval.Views.Shell.ReadingSheetContent"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
+    xmlns:loc="using:Pixeval.Localization">
+    <Grid Margin="24,0,24,24" RowDefinitions="Auto,*,Auto" RowSpacing="12">
+        <TextBlock
+            x:Name="Heading"
+            m3:MaterialText.Style="{m3:Typography HeadlineSmall}"
+            TextWrapping="Wrap" />
+        <ContentControl
+            x:Name="Body"
+            Grid.Row="1"
+            HorizontalContentAlignment="Stretch"
+            VerticalContentAlignment="Stretch" />
+        <Button
+            x:Name="CloseButton"
+            Grid.Row="2"
+            HorizontalAlignment="Right"
+            Content="{CompiledBinding [ContentDialog-OkButtonContent], Source={x:Static loc:LocalizationManager.Instance}}"
+            Theme="{StaticResource MaterialTextButtonTheme}" />
+    </Grid>
+</UserControl>

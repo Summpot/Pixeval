@@ -398,6 +398,8 @@ public partial class ContinuousImageViewer : ImageViewerBase
         ViewerScrollView.GestureBindings = IsHorizontal
             ? ImageViewerScrollGestureProfiles.Horizontal
             : ImageViewerScrollGestureProfiles.Vertical;
+        ViewerScrollView.HorizontalScrollBarVisibility = IsHorizontal ? ScrollBarVisibilityMode.Auto : ScrollBarVisibilityMode.Hidden;
+        ViewerScrollView.VerticalScrollBarVisibility = IsHorizontal ? ScrollBarVisibilityMode.Hidden : ScrollBarVisibilityMode.Auto;
     }
 
     private void ImageItemsControl_OnContainerPrepared(object? sender, ContainerPreparedEventArgs e) => ViewerScrollView.RegisterAnchorCandidate(e.Container);

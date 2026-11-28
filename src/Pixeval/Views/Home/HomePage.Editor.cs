@@ -1,33 +1,39 @@
 // Copyright (c) Pixeval.
 // Licensed under the GPL-3.0 License.
 
-using System;
+using System.Threading;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
+using Avalonia.Interactivity;
 using CommunityToolkit.Mvvm.Input;
 using Pixeval.Config;
 using Pixeval.Localization;
 using Pixeval.Utilities;
-using Pixeval.Views.Works;
 
 namespace Pixeval.Views.Home;
 
 public sealed partial class HomePage
 {
-    private void RankingDate_OnTemplateApplied(object? sender, TemplateAppliedEventArgs e)
+    private CancellationTokenSource? _editorLifetime;
+
+    private void ToggleEditing(object? sender, RoutedEventArgs e) => ViewModel.IsEditMode = !ViewModel.IsEditMode;
+
+    private async void OpenEditor(object? sender, RoutedEventArgs e)
     {
-        // DisplayDateEnd alone does not reject dates entered through the text box.
-        if (sender is CalendarDatePicker { BlackoutDates: { } dates })
+        if (_editorLifetime is not null || TopLevel.GetTopLevel(this)?.ViewContainer is not { } container)
+            return;
+
+        using var lifetime = new CancellationTokenSource();
+        _editorLifetime = lifetime;
+        try
         {
-            dates.Clear();
-            dates.Add(new(WorkRankingPage.MaxDate.Date.AddDays(1), DateTime.MaxValue.Date));
+            await container.ShowReadingSheetAsync(Strings.HomePageEditPaneTitleTextBlockText(),
+                new HomeLayoutEditor(this), lifetime.Token);
+        }
+        finally
+        {
+            _editorLifetime = null;
         }
     }
-
-    private void RankingDate_OnDateValidationError(object? sender, CalendarDatePickerDateValidationErrorEventArgs e) =>
-        TopLevel.GetTopLevel(this)?.ViewContainer?.ShowWarning(
-            Strings.WorkRankingPageInvalidDateTitle(),
-            Strings.WorkRankingPageInvalidDateContent(WorkRankingPage.MaxDate.ToString("d")));
 
     [RelayCommand]
     private void AddConfiguredCard()
@@ -65,7 +71,8 @@ public sealed partial class HomePage
             _cards.Add(card);
             SelectCard(card);
             SaveLayout();
-            AddCardControl(card);
+            AddCardControl(draft);
+            ArrangeCards();
             RefreshSelectionVisuals();
         }
         finally
@@ -221,6 +228,7 @@ public sealed partial class HomePage
             _activeCardControl = null;
 
         RemoveCardControl(card);
+        ArrangeCards();
         if (_selectedCard == card)
             SelectCard(null);
 

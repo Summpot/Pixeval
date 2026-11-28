@@ -3,17 +3,13 @@
 
 using System;
 using AutoSettingsPage.Avalonia;
-using CommunityToolkit.Avalonia.Controls;
-using Pixeval.Localization;
-using Pixeval.Download;
-using Pixeval.Config;
-using Pixeval.Mako;
+using Avalonia.Controls;
 using Pixeval.Utilities;
 using Pixeval.Common.IO;
 
 namespace Pixeval.Views.Settings;
 
-public partial class DownloadMacroSettingsExpander : SettingsExpander, IEntryControl<DownloadMacroSettingsEntry>
+public partial class DownloadMacroSettingsExpander : Expander, IEntryControl<DownloadMacroSettingsEntry>
 {
     private readonly IDisposable _languageSubscription;
     private readonly MacroEditorColorizer _colorizer = new();

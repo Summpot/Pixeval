@@ -3,57 +3,56 @@
 
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Input;
+using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Controls.Notifications;
 using Avalonia.Controls.Primitives;
-using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
-using CommunityToolkit.Mvvm.Input;
+using Avalonia.VisualTree;
+using Material3Expressive.Components;
+using Material3Expressive.Foundation.Rendering;
 using Microsoft.Extensions.DependencyInjection;
-using Pixeval.Controls;
-using Pixeval.Services.Media;
+using Pixeval.Config;
 using Pixeval.Utilities;
-using Pixeval.ViewModels;
-using TabView.Avalonia;
+using Pixeval.Views.Login;
+using Pixeval.Views.Viewers;
 
 namespace Pixeval.Views.Shell;
 
-public sealed partial class TabViewContainer : ViewContainerBase
+public partial class TabViewContainer : ViewContainerBase
 {
-    private static IUiHost? Host;
-    private static INavigationService? Navigation;
+    private const double RailBreakpoint = 720;
 
-    private readonly IAppUpdateNotificationCoordinator _updateCoordinator;
+    internal bool EnableTabTearOff { get; set; }
+
+    public static readonly DirectProperty<TabViewContainer, Page?> SelectedPageProperty =
+        AvaloniaProperty.RegisterDirect<TabViewContainer, Page?>(nameof(SelectedPage), container => container.SelectedPage);
+
+    private readonly List<Page> _recentPages = [];
+    private readonly List<(Control Control, NavigationMenuItem Item)> _destinations = [];
+    private NavigationPageDefinition? _newTabPage;
+    private TopLevel? _host;
+    private IDisposable? _localization;
+    private bool _activated;
     private readonly IUiHost _uiHost;
+    private readonly IAppUpdateNotificationCoordinator _updates;
     private readonly IServiceProvider _services;
+    private readonly IUserSessionService _session;
+    public IUserSessionService Session => _session;
+    private readonly NavigationMenuDocument _document;
     private readonly INavigationService _navigation;
-    private CancellationTokenSource? _loggingInHintCancellationTokenSource;
 
-    public static ICommand OpenNavigationItemCommand { get; } = new RelayCommand<Control>(static control =>
-    {
-        if (control is not null && Host?.Container is TabViewContainer { DataContext: TabViewContainerViewModel vm })
-            vm.OpenNavigationItem(control);
-        else if (control?.DataContext is NavigationPageItem { PageType: { } type } && Navigation is { } navigation)
-        {
-            if (!navigation.TrySelectExisting(type))
-                navigation.NavigateTo(type);
-        }
-    });
+    protected override Panel DialogPanel => DialogDeclarations;
 
-    static TabViewContainer()
+    public Page? SelectedPage
     {
-        RegisterNavigationItemInputHandlers<Button>();
-        RegisterNavigationItemInputHandlers<MenuItem>();
-        ContextRequestedEvent.AddClassHandler<TabsViewItem>(
-            TabContextMenuHelper.AttachToTabsViewItem,
-            RoutingStrategies.Bubble,
-            handledEventsToo: true);
+        get;
+        private set => SetAndRaise(SelectedPageProperty, ref field, value);
     }
 
     public TabViewContainer(
@@ -63,291 +62,366 @@ public sealed partial class TabViewContainer : ViewContainerBase
         IServiceProvider services)
     {
         _services = services;
-        UiServices.SetProvider(this, services);
-        Source.SetImageProvider(this, services.GetService<IImageProviderService>());
-        _updateCoordinator = updateCoordinator;
         _uiHost = uiHost;
+        _updates = updateCoordinator;
+        _session = services.GetRequiredService<IUserSessionService>();
+        _document = services.GetRequiredService<NavigationMenuDocument>();
         _navigation = navigation;
-        Host = uiHost;
-        Navigation = navigation;
+        UiServices.SetProvider(this, services);
+        Pixeval.Controls.Source.SetImageProvider(this, services.GetService<IImageProviderService>());
         DataContext = ActivatorUtilities.CreateInstance<TabViewContainerViewModel>(services);
         InitializeComponent();
-
-        AddHandler(ViewModelDisposal.ViewModelDisposalEvent, OnViewModelDisposal, RoutingStrategies.Bubble, handledEventsToo: true);
-        AddHandler(ViewModelDisposal.RequestDisposeEvent, OnRequestDispose, RoutingStrategies.Bubble, handledEventsToo: true);
-
-        _loggingInHintCancellationTokenSource = new();
-        _ = ShowLoggingInHintAsync(_loggingInHintCancellationTokenSource.Token);
+        SizeChanged += (_, args) => UpdateLayoutMode(args.NewSize.Width);
+        UpdateLayoutMode(Bounds.Width);
+        AddHandler(ViewModelDisposal.ViewModelDisposalEvent, OnViewModelDisposal, handledEventsToo: true);
+        AddHandler(ViewModelDisposal.RequestDisposeEvent, OnRequestDispose, handledEventsToo: true);
     }
 
-    private async Task ShowLoggingInHintAsync(CancellationToken token)
+    private void UpdateLayoutMode(double width)
     {
-        try
-        {
-            await Task.Delay(5000, token);
-            if (token.IsCancellationRequested)
-                return;
-
-            if (Dispatcher.UIThread.CheckAccess())
-                LoggingInDescriptionTextBlock.IsVisible = true;
-            else
-                await Dispatcher.UIThread.InvokeAsync(() =>
-                {
-                    if (!token.IsCancellationRequested)
-                        LoggingInDescriptionTextBlock.IsVisible = true;
-                });
-        }
-        catch (OperationCanceledException) when (token.IsCancellationRequested)
-        {
-        }
+        RailScroller.IsVisible = width >= RailBreakpoint;
+        MenuButton.IsVisible = Drawer.GesturesEnabled = !RailScroller.IsVisible;
+        if (RailScroller.IsVisible && Drawer.State.TargetValue is DrawerValue.Open)
+            _ = CloseDrawerAsync();
     }
 
-    public void SetInterTabController(bool set)
-    {
-        TabsControl.InterTabController = set
-            ? new InterTabController { InterTabClient = new PixevalInterTabClient(_updateCoordinator, _uiHost, _navigation, _services) }
-            : null;
-    }
-
-    protected override void OnLoaded(RoutedEventArgs e)
+    protected override async void OnLoaded(RoutedEventArgs e)
     {
         base.OnLoaded(e);
-        if (TopLevel.GetTopLevel(this) is not { } topLevel)
+        _host = TopLevel.GetTopLevel(this);
+        if (_host is null)
             return;
-
-        if (topLevel is Window window)
+        _uiHost.Attach(this, _host);
+        _host.BackRequested += OnBackRequested;
+        if (_host is Window window)
         {
             window.Closed -= OnWindowClosed;
             window.Closed += OnWindowClosed;
         }
-        var imageProvider = _services.GetService<IImageProviderService>();
-        Source.SetImageProvider(topLevel, imageProvider);
-        Source.SetImageProvider(this, imageProvider);
-        Manager = new WindowNotificationManager(topLevel)
+        _session.PropertyChanged += OnSettingsChanged;
+        _document.Changed += ReloadNavigation;
+        _localization = AppLocalization.Instance.Subscribe(ReloadNavigation);
+        ReloadNavigation();
+        if (!_activated)
         {
-            MaxItems = 3,
-            Position = NotificationPosition.BottomRight
-        };
-        FlushPendingNotifications();
-        RegisterContentDialogHost(topLevel);
-        _uiHost.Attach(this, topLevel);
-
-        _ = _updateCoordinator.CheckAndNotifyUpdatesAsync();
-    }
-
-    protected override void OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs e)
-    {
-        _uiHost.Detach(this);
-        base.OnDetachedFromVisualTree(e);
-    }
-
-    public event EventHandler<Page>? PageOpened;
-
-    public override void NavigateTo(Page page, bool removeCurrentPage = false)
-    {
-        if (TabsControl.Pages is not IList<Page> pages)
-            throw new InvalidOperationException($"{nameof(TabsControl)} must use a mutable {nameof(TabsControl.Pages)} collection.");
-
-        pages.Add(page);
-
-        var selected = TabsControl.SelectedPage;
-        TabsControl.SelectedIndex = pages.Count - 1;
-
-        if (removeCurrentPage && selected is not null)
-        {
-            ClosePage(selected);
+            _activated = true;
+            await _updates.CheckAndNotifyUpdatesAsync();
         }
-        PageOpened?.Invoke(this, page);
     }
 
-    private void OnWindowClosed(object? sender, EventArgs args)
+    protected override void OnUnloaded(RoutedEventArgs e)
+    {
+        _session.PropertyChanged -= OnSettingsChanged;
+        _document.Changed -= ReloadNavigation;
+        _localization?.Dispose();
+        _localization = null;
+        if (_host is not null)
+            _host.BackRequested -= OnBackRequested;
+        _uiHost.Detach(this);
+        _host = null;
+        base.OnUnloaded(e);
+    }
+
+    private void OnWindowClosed(object? sender, EventArgs e)
     {
         if (sender is Window window)
             window.Closed -= OnWindowClosed;
-        _loggingInHintCancellationTokenSource?.Cancel();
-        _loggingInHintCancellationTokenSource?.Dispose();
-        _loggingInHintCancellationTokenSource = null;
-        if (Manager is { } manager)
-        {
-            manager.CloseAll();
-            AdornerLayer.SetAdornedElement(manager, null);
-            if (manager.Parent is Panel panel)
-                _ = panel.Children.Remove(manager);
-            Manager = null;
-        }
-        CloseAllPages();
-        if (DataContext is IDisposable disposable)
-            disposable.Dispose();
-        DataContext = null;
+        CloseNotifications();
+        foreach (var page in _recentPages.ToArray())
+            DisposePage(page);
+        SelectedPage = null;
+        Tabs.Items.Clear();
+        _recentPages.Clear();
+        (DataContext as IDisposable)?.Dispose();
     }
 
-    public IReadOnlyList<Page> Pages => TabsControl.Pages?.ToArray() ?? [];
-
-    public Page? SelectedPage => TabsControl.SelectedPage;
-
-    public void SelectPage(Page page)
+    private async void OnBackRequested(object? sender, RoutedEventArgs e)
     {
-        if (TabsControl.Pages is IList<Page> pages && pages.Contains(page))
-            TabsControl.SelectedIndex = pages.IndexOf(page);
-    }
-
-    public void ClosePage(Page page)
-    {
-        if (TabsControl.Pages is not IList<Page> pages || !pages.Contains(page))
+        if (e.Handled || DialogPanel.Children.Count > 0 || Drawer.State.TargetValue is DrawerValue.Open || SelectedPage is not { } page)
             return;
-        RequestClose(page);
-        _ = pages.Remove(page);
+        var frame = page.GetVisualDescendants().Prepend(page).OfType<NavigationPage>()
+            .LastOrDefault(candidate => candidate.IsEffectivelyVisible
+                && (candidate.IsNavigating || candidate.ModalStack.Count > 0 || candidate.CanGoBack));
+        if (frame is not null)
+        {
+            e.Handled = true;
+            if (frame.IsNavigating)
+                return;
+            if (frame.ModalStack.Count > 0)
+                await frame.PopModalAsync();
+            else
+                await frame.PopAsync();
+        }
+        else if (_recentPages.Count > 1)
+        {
+            e.Handled = true;
+            RemovePage(page, dispose: true);
+        }
     }
 
-    private static void RequestClose(Control page)
+    public override void NavigateTo(Page page, bool removeCurrentPage = false)
     {
-        var args = new RoutedEventArgs(ViewModelDisposal.RequestDisposeEvent, page);
-        page.RaiseEvent(args);
-        if (!args.Handled)
+        var previous = SelectedPage;
+        if (!_recentPages.Contains(page))
+        {
+            var tab = new Tab { Tag = page, ContentLayout = TabContentLayout.Leading };
+            tab[!ContentControl.ContentProperty] = page.GetObservable(Page.HeaderProperty).ToBinding();
+            tab[!Tab.IconProperty] = page.GetObservable(Page.IconProperty).ToBinding();
+            tab.Click += (_, _) => SelectPage(page);
+            tab.ContextRequested += (_, args) =>
+            {
+                tab.ContextMenu = CreateTabMenu(page);
+                tab.ContextMenu.Open(tab);
+                args.Handled = true;
+            };
+            Tabs.Items.Add(tab);
+        }
+        SelectPage(page);
+        if (removeCurrentPage && previous is not null && !ReferenceEquals(previous, page))
+            RemovePage(previous, dispose: true);
+    }
+
+    private void SelectPage(Page page)
+    {
+        _ = _recentPages.Remove(page);
+        _recentPages.Add(page);
+        SelectedPage = page;
+        UpdateSelection();
+    }
+
+    private void RemovePage(Page page, bool dispose)
+    {
+        if (!_recentPages.Remove(page))
+            return;
+        if (dispose)
+            DisposePage(page);
+        var tab = Tabs.Items.OfType<Tab>().First(item => ReferenceEquals(item.Tag, page));
+        tab.ClearValue(Tab.IconProperty);
+        _ = Tabs.Items.Remove(tab);
+        if (ReferenceEquals(SelectedPage, page))
+            SelectedPage = _recentPages.LastOrDefault();
+        UpdateSelection();
+    }
+
+    private static void DisposePage(Page page)
+    {
+        var request = new RoutedEventArgs(ViewModelDisposal.RequestDisposeEvent, page);
+        page.RaiseEvent(request);
+        if (!request.Handled)
             ViewModelDisposal.Dispose(page);
     }
 
-    public void CloseAllPages()
+    private void UpdateSelection()
     {
-        foreach (var page in Pages)
-            ClosePage(page);
-    }
-
-    public void ReloadNavigation() => (DataContext as TabViewContainerViewModel)?.RebuildNavigation();
-
-    public bool TrySelectPage(Type pageType)
-    {
-        if (TabsControl.Pages is not IList<Page> pages)
-            return false;
-
-        if (TabsControl.SelectedPage?.GetType() == pageType)
-            return true;
-
-        for (var index = pages.Count - 1; index >= 0; --index)
+        var index = -1;
+        for (var i = 0; i < Tabs.Items.Count; i++)
         {
-            if (pages[index].GetType() != pageType)
-                continue;
-
-            TabsControl.SelectedIndex = index;
-            return true;
+            var tab = (Tab) Tabs.Items[i]!;
+            tab.IsSelected = ReferenceEquals(tab.Tag, SelectedPage);
+            if (tab.IsSelected)
+                index = i;
         }
-
-        return false;
+        Tabs.SelectedIndex = index;
+        Tabs.IsVisible = CloseTabButton.IsVisible = Tabs.Items.Count > 1;
+        UpdateNavigationState();
     }
 
-    private static void RegisterNavigationItemInputHandlers<T>() where T : Control
+    private ContextMenu CreateTabMenu(Page page)
     {
-        PointerReleasedEvent.AddClassHandler<T>(NavigationItem_OnPointerReleased, RoutingStrategies.Bubble, handledEventsToo: true);
-        ContextRequestedEvent.AddClassHandler<T>(NavigationItem_OnContextRequested, RoutingStrategies.Bubble, handledEventsToo: true);
-    }
-
-    private static void NavigationItem_OnPointerReleased(object? sender, PointerReleasedEventArgs e)
-    {
-        if (e.InitialPressMouseButton is MouseButton.Middle
-            && sender is Control control
-            && IsNavigationItemControl(control)
-            && TryOpenNewTab(control))
-            e.Handled = true;
-    }
-
-    private static void NavigationItem_OnContextRequested(object? sender, ContextRequestedEventArgs e)
-    {
-        if (sender is Control control
-            && IsNavigationItemControl(control)
-            && TryOpenNewTab(control))
-            e.Handled = true;
-    }
-
-    private static bool TryOpenNewTab(Control control)
-    {
-        if (Host?.Container is TabViewContainer { DataContext: TabViewContainerViewModel vm })
-            return vm.TryOpenNavigationItem(control, openNew: true);
-
-        if (control.DataContext is NavigationPageItem { PageType: { } type } && Navigation is { } navigation)
+        var pages = Tabs.Items.OfType<Tab>().Select(tab => (Page) tab.Tag!).ToArray();
+        var menu = new ContextMenu();
+        AddMenuAction(Strings.MainPageCloseTab(), pages.Length > 1, () => RemovePage(page, dispose: true));
+        foreach (var (scope, label) in new[]
         {
-            navigation.NavigateTo(type);
-            return true;
+            (TabCloseScope.Others, Strings.MainPageTabContextMenuCloseOtherTabs()),
+            (TabCloseScope.Left, Strings.MainPageTabContextMenuCloseTabsToLeft()),
+            (TabCloseScope.Right, Strings.MainPageTabContextMenuCloseTabsToRight())
+        })
+        {
+            var targets = TabClosePlanner.GetTargets(pages, page, scope);
+            AddMenuAction(label, targets.Count > 0, () =>
+            {
+                SelectPage(page);
+                foreach (var target in targets)
+                    RemovePage(target, dispose: true);
+            });
         }
+        if (EnableTabTearOff && _host is Window source)
+            AddMenuAction(Strings.MainPageMoveTabToWindow(), pages.Length > 1, () =>
+            {
+                var container = ActivatorUtilities.CreateInstance<TabViewContainer>(_services);
+                container.EnableTabTearOff = true;
+                var window = new Window().Fork(source);
+                window.Content = container;
+                RemovePage(page, dispose: false);
+                container.NavigateTo(page);
+                window.Show();
+            });
+        return menu;
 
-        return false;
+        void AddMenuAction(string label, bool enabled, Action action)
+        {
+            var item = new MenuItem { Header = label, IsEnabled = enabled };
+            item.Click += (_, _) => action();
+            menu.Items.Add(item);
+        }
     }
 
-    private static bool IsNavigationItemControl(Control control) => control switch
+    public void ReloadNavigation()
     {
-        Button { Command: { } command } => ReferenceEquals(command, OpenNavigationItemCommand),
-        MenuItem { Command: { } command } => ReferenceEquals(command, OpenNavigationItemCommand),
-        _ => false
-    };
+        var navigation = NavigationYamlParser.ParseOrDefault(_document.Text);
+        _newTabPage = navigation.NewTabPage;
+        Rail.Items.Clear();
+        DrawerItems.Children.Clear();
+        _destinations.Clear();
+        foreach (var item in navigation.HeaderItems.Concat(navigation.FooterItems))
+        {
+            var button = new NavigationRailItem { Icon = Icon(item), Label = item.Header, Width = 88 };
+            AutomationProperties.SetName(button, item.Header);
+            ToolTip.SetTip(button, item.Header);
+            if (item is NavigationPageItem page)
+                button.Click += (_, _) => OpenDestination(page);
+            else
+            {
+                var flyout = new MenuFlyout();
+                foreach (var child in item.Children)
+                    flyout.Items.Add(CreateMenuItem(child));
+                button.Flyout = flyout;
+            }
+            Rail.Items.Add(button);
+            _destinations.Add((button, item));
+            AddDrawerItem(item, 0);
+        }
+        UpdateNavigationState();
+    }
 
-    private void TabsView_OnAddTabButtonClick(TabsView sender, EventArgs e) =>
-        (DataContext as TabViewContainerViewModel)?.CreateNewTabCommand.Execute(null);
-
-    private void TabsView_OnTabClosing(TabsView sender, TabClosingEventArgs e)
+    private MenuItem CreateMenuItem(NavigationMenuItem item)
     {
-        if (e.Item is not Control control || sender.Pages is not IReadOnlyCollection<Page> pages)
+        var menu = new MenuItem { Header = item.Header, Icon = Icon(item) };
+        if (item is NavigationPageItem page)
+            menu.Click += (_, _) => OpenDestination(page);
+        foreach (var child in item.Children)
+            menu.Items.Add(CreateMenuItem(child));
+        _destinations.Add((menu, item));
+        return menu;
+    }
+
+    private void AddDrawerItem(NavigationMenuItem item, int depth)
+    {
+        if (item is NavigationPageItem page)
+        {
+            var button = new NavigationDrawerItem { Content = item.Header, Icon = Icon(item), Margin = new Thickness(depth * 12, 0, 0, 0) };
+            button.Click += async (_, _) =>
+            {
+                OpenDestination(page);
+                await CloseDrawerAsync();
+            };
+            DrawerItems.Children.Add(button);
+            _destinations.Add((button, item));
             return;
+        }
 
-        if (sender.SelectedIndex < pages.Count - 1)
-            sender.SelectedIndex++;
-        else if (sender.SelectedIndex > 0)
-            sender.SelectedIndex--;
+        DrawerItems.Children.Add(new TextBlock { Text = item.Header, Margin = new Thickness(16 + depth * 12, 16, 16, 4) });
+        foreach (var child in item.Children)
+            AddDrawerItem(child, depth + 1);
+    }
 
-        var args = new RoutedEventArgs(ViewModelDisposal.RequestDisposeEvent, control);
-        control.RaiseEvent(args);
-        if (!args.Handled)
+    private static MaterialSymbol Icon(NavigationMenuItem item) => new() { Symbol = item.Icon };
+
+    public bool TrySelectPage(Type type)
+    {
+        if (_recentPages.LastOrDefault(page => page.GetType() == type) is not { } page)
+            return false;
+        SelectPage(page);
+        return true;
+    }
+
+    private void OpenDestination(NavigationPageItem item)
+    {
+        if (item.NeedLogin && !_session.IsLoggedIn)
+            return;
+        if (_recentPages.LastOrDefault(page => NavigationPageRegistry.IsDestination(page, item.PageType)) is { } existing)
+            SelectPage(existing);
+        else if (NavigationPageRegistry.TryGetPage(item.PageKey, out var definition))
+            NavigateTo(NavigationPageRegistry.MarkDestination(_navigation.CreatePage(definition.PageType)));
+    }
+
+    private void UpdateNavigationState()
+    {
+        var loggedIn = _session.IsLoggedIn;
+        NewTabButton.IsVisible = _newTabPage is { } target && (!target.NeedLogin || loggedIn);
+        foreach (var (control, item) in _destinations)
         {
-            ViewModelDisposal.Dispose(control);
-            control.DataContext = null;
+            control.IsEnabled = !item.NeedLogin || loggedIn;
+            if (control is NavigationRailItem rail)
+                rail.IsSelected = ContainsPage(item);
+            else if (control is NavigationDrawerItem drawer)
+                drawer.IsSelected = ContainsPage(item);
         }
     }
+
+    private bool ContainsPage(NavigationMenuItem item) => item is NavigationPageItem page
+        ? NavigationPageRegistry.IsDestination(SelectedPage, page.PageType)
+        : item.Children.Any(ContainsPage);
+
+    private void OnSettingsChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is not nameof(IUserSessionService.IsLoggedIn))
+            return;
+        if (Dispatcher.UIThread.CheckAccess())
+            UpdateNavigationState();
+        else
+            Dispatcher.UIThread.Post(UpdateNavigationState);
+    }
+
+    private async void OpenDrawer(object? sender, RoutedEventArgs e)
+    {
+        try { await Drawer.State.OpenAsync(); }
+        catch (OperationCanceledException) { }
+    }
+
+    private async Task CloseDrawerAsync()
+    {
+        try { await Drawer.State.CloseAsync(); }
+        catch (OperationCanceledException) { }
+    }
+
+    private void OpenNewTab(object? sender, RoutedEventArgs e)
+    {
+        if (_newTabPage is { } target && (!target.NeedLogin || _session.IsLoggedIn))
+            NavigateTo(NavigationPageRegistry.MarkDestination(_navigation.CreatePage(target.PageType)));
+    }
+
+    private void CloseCurrentTab(object? sender, RoutedEventArgs e)
+    {
+        if (SelectedPage is { } page && _recentPages.Count > 1)
+            RemovePage(page, dispose: true);
+    }
+
+    private void OpenMyPage_OnClick(object? sender, RoutedEventArgs e) => _navigation.NavigateToUser(_session.CurrentUserId, this);
+
+    private void SwitchAccount_OnClicked(object? sender, RoutedEventArgs e) =>
+        _navigation.NavigateToLogin(sourceControl: this);
 
     private void OnViewModelDisposal(object? sender, ViewModelDisposalEventArgs e)
     {
-        if (e.Source is not Control source || TabsControl.Pages is not IReadOnlyCollection<Page> pages)
+        if (e.Source is not Control source)
             return;
-
-        var page = source is Page sourcePage && pages.Contains(sourcePage)
-            ? sourcePage
-            : source.GetLogicalAncestors().OfType<Page>().FirstOrDefault(pages.Contains);
+        var page = source as Page;
+        if (page is null || !_recentPages.Contains(page))
+            page = source.GetLogicalAncestors().OfType<Page>().FirstOrDefault(_recentPages.Contains);
         if (page is null)
             return;
-
         ViewModelDisposal.Register(page, e.Disposable);
         e.Handled = true;
     }
 
     private static void OnRequestDispose(object? sender, RoutedEventArgs e)
     {
-        if (e.Source is not Control control)
-            return;
-        ViewModelDisposal.Dispose(control);
-        e.Handled = true;
-    }
-
-    private sealed class PixevalInterTabClient(
-        IAppUpdateNotificationCoordinator updateCoordinator,
-        IUiHost uiHost,
-        INavigationService navigation,
-        IServiceProvider services) : IInterTabClient
-    {
-        public TabsHost GetNewHost(InterTabController controller, TabsHost host)
+        if (e.Source is Control control)
         {
-            var container = new TabViewContainer(updateCoordinator, uiHost, navigation, services);
-            var window = new Window { Content = container }.Fork(host.Window);
-            container.SetInterTabController(true);
-            window.Closed += static (sender, _) =>
-            {
-                if (sender is Window { Content: TabViewContainer c })
-                {
-                    foreach (var page in c.TabsControl.Pages ?? [])
-                        ViewModelDisposal.Dispose(page);
-                    if (c.DataContext is IDisposable disposable)
-                        disposable.Dispose();
-                    c.DataContext = null;
-                }
-            };
-
-            return new TabsHost(window, container.TabsControl);
+            ViewModelDisposal.Dispose(control);
+            e.Handled = true;
         }
     }
 }

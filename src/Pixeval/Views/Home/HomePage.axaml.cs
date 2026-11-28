@@ -1,7 +1,6 @@
 // Copyright (c) Pixeval.
 // Licensed under the GPL-3.0 License.
 
-using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using Avalonia.Controls;
@@ -10,7 +9,7 @@ using Pixeval.ViewModels.Home;
 
 namespace Pixeval.Views.Home;
 
-public sealed partial class HomePage : DrawerPage
+public sealed partial class HomePage : ContentPage
 {
     public const decimal MinimumGridSize = 1;
     public const decimal MaximumGridSize = 12;
@@ -29,13 +28,18 @@ public sealed partial class HomePage : DrawerPage
     {
         DataContext = ViewModel = viewModel;
         InitializeComponent();
-        SizeChanged += (_, e) => DrawerLength = Math.Min(320, Math.Max(0, e.NewSize.Width));
+        DetachedFromVisualTree += (_, _) => _editorLifetime?.Cancel();
 
         _cards = session.Cards;
         ViewModel.PropertyChanged += ViewModel_OnPropertyChanged;
         UpdateGridSizeControls();
 
         RefreshGrid();
+        SizeChanged += (_, e) =>
+        {
+            if ((e.PreviousSize.Width < CompactWidth) != (e.NewSize.Width < CompactWidth))
+                ArrangeCards();
+        };
     }
 
     private int RowCount => ViewModel.RowCount;

@@ -3,7 +3,7 @@
 
 using System;
 using System.Diagnostics.CodeAnalysis;
-using FluentIcons.Common;
+using MaterialSymbols;
 
 namespace Pixeval.Config;
 
@@ -12,7 +12,7 @@ public sealed record NavigationPageDefinition(
     [property: DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)]
     [param: DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)]
     Type PageType,
-    Symbol Icon,
+    MaterialSymbolCodepoint Icon,
     string HeaderResource,
     string InitialHeader,
     bool NeedLogin)

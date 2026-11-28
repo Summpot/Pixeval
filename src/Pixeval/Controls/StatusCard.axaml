@@ -1,0 +1,50 @@
+<UserControl
+    x:Class="Pixeval.Controls.StatusCard"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:local="using:Pixeval.Controls"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
+    x:Name="Root"
+    AutomationProperties.LiveSetting="Polite">
+    <UserControl.Styles>
+        <Style Selector="m3|Card">
+            <Setter Property="ContainerColor" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SecondaryContainer}}" />
+            <Setter Property="ContentColor" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSecondaryContainer}}" />
+        </Style>
+        <Style Selector="local|StatusCard[Severity=Success] m3|Card">
+            <Setter Property="ContainerColor" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.PrimaryContainer}}" />
+            <Setter Property="ContentColor" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnPrimaryContainer}}" />
+        </Style>
+        <Style Selector="local|StatusCard[Severity=Warning] m3|Card">
+            <Setter Property="ContainerColor" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.TertiaryContainer}}" />
+            <Setter Property="ContentColor" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnTertiaryContainer}}" />
+        </Style>
+        <Style Selector="local|StatusCard[Severity=Error] m3|Card">
+            <Setter Property="ContainerColor" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.ErrorContainer}}" />
+            <Setter Property="ContentColor" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnErrorContainer}}" />
+        </Style>
+        <Style Selector="m3|MaterialSymbol">
+            <Setter Property="Symbol" Value="Info" />
+        </Style>
+        <Style Selector="local|StatusCard[Severity=Success] m3|MaterialSymbol">
+            <Setter Property="Symbol" Value="CheckCircle" />
+        </Style>
+        <Style Selector="local|StatusCard[Severity=Warning] m3|MaterialSymbol">
+            <Setter Property="Symbol" Value="Warning" />
+        </Style>
+        <Style Selector="local|StatusCard[Severity=Error] m3|MaterialSymbol">
+            <Setter Property="Symbol" Value="Error" />
+        </Style>
+    </UserControl.Styles>
+    <m3:Card HorizontalContentAlignment="Stretch">
+        <Grid Margin="16,12" ColumnDefinitions="Auto,*" ColumnSpacing="12">
+            <m3:MaterialSymbol VerticalAlignment="Top" />
+            <TextBlock
+                Grid.Column="1"
+                VerticalAlignment="Center"
+                m3:MaterialText.Style="{m3:Typography BodyMedium}"
+                Text="{Binding #Root.Text}"
+                TextWrapping="Wrap" />
+        </Grid>
+    </m3:Card>
+</UserControl>

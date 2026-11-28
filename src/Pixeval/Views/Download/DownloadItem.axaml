@@ -4,12 +4,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Pixeval.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:local="using:Pixeval"
     xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
-    xmlns:markup="using:FluentIcons.Avalonia.Markup"
-    xmlns:markup1="using:Pixeval.Common.Markup"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:viewModels="using:Pixeval.ViewModels"
     x:DataType="{x:Type download:DownloadItemSnapshot}"
     x:Name="Root"
     mc:Ignorable="d"
@@ -17,103 +13,64 @@
     d:DesignWidth="800"
     xmlns:loc="using:Pixeval.Localization"
     xmlns:download="using:Pixeval.Download">
-    <m3:Card
-        Padding="12"
-        Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerLow}}"
-        CornerRadius="16">
-        <Grid
-            ColumnDefinitions="Auto,*"
-            ColumnSpacing="12"
-            RowDefinitions="Auto,Auto"
-            RowSpacing="8">
-            <Image
-                Grid.Column="0"
-                Width="56"
-                Height="56"
+    <Grid RowDefinitions="Auto,Auto">
+        <m3:ListItem
+            Content="{Binding Title}"
+            OverlineContent="{Binding Author}"
+            ToolTip.Tip="{Binding Title}">
+            <m3:ListItem.LeadingContent>
+                <Image Width="48" Height="48" controls:Source.Cache="{Binding ThumbnailUrl}" Stretch="UniformToFill" />
+            </m3:ListItem.LeadingContent>
+            <m3:ListItem.SupportingContent>
+                <StackPanel Spacing="4">
+                    <ProgressBar
+                        AutomationProperties.Name="{loc:LocalizedDownloadText ProgressMessage}"
+                        IsIndeterminate="{Binding IsPending}"
+                        Maximum="100"
+                        Theme="{StaticResource MaterialProgressBarTheme}"
+                        Value="{Binding ProgressPercentage}" />
+                    <TextBlock Text="{loc:LocalizedDownloadText ProgressMessage}" TextWrapping="Wrap" />
+                    <TextBlock IsVisible="{Binding ShowGroupStats}" Text="{loc:LocalizedDownloadText GroupProgressMessage}" TextWrapping="Wrap" />
+                </StackPanel>
+            </m3:ListItem.SupportingContent>
+        </m3:ListItem>
+        <WrapPanel Grid.Row="1" Margin="12,0" HorizontalAlignment="Right" ItemSpacing="4">
+            <m3:AssistChip
                 VerticalAlignment="Center"
-                controls:Source.Cache="{Binding ThumbnailUrl}"
-                Stretch="UniformToFill" />
-
-            <CommandBar
-                x:Name="ItemCommands"
-                Grid.Row="1"
-                Grid.ColumnSpan="2"
-                HorizontalAlignment="Stretch"
-                DefaultLabelPosition="Right"
-                IsDynamicOverflowEnabled="True">
-                <CommandBarButton
-                    x:Name="PrimaryActionButton"
-                    Click="ActionButton_OnClicked"
-                    Icon="{markup1:SymbolIconEx Symbol={Binding ActionButtonSymbol}}"
-                    IsEnabled="{Binding IsItemEnabled}"
-                    Label="{loc:LocalizedDownloadText ActionButtonContent}" />
-                <CommandBar.SecondaryCommands>
-                    <CommandBarButton
-                        Click="ResetItem_OnClicked"
-                        DataContext="{Binding #Root.DataContext}"
-                        Icon="{markup:SymbolIcon ArrowRepeatAll}"
-                        IsEnabled="{Binding IsResetItemEnabled}"
-                        Label="{CompiledBinding [DownloadItem-ResetItem-Label], Source={x:Static loc:LocalizationManager.Instance}}" />
-                    <CommandBarButton
-                        Click="CancelDownloadItem_OnClicked"
-                        DataContext="{Binding #Root.DataContext}"
-                        Icon="{markup:SymbolIcon Dismiss}"
-                        IsEnabled="{Binding IsCancelItemEnabled}"
-                        Label="{CompiledBinding [DownloadItem-CancelDownloadItem-Label], Source={x:Static loc:LocalizationManager.Instance}}" />
-                    <CommandBarButton
-                        Click="OpenDownloadLocationItem_OnClicked"
-                        DataContext="{Binding #Root.DataContext}"
-                        Icon="{markup:SymbolIcon FolderArrowRight}"
-                        Label="{CompiledBinding [DownloadItem-OpenDownloadLocationItem-Label], Source={x:Static loc:LocalizationManager.Instance}}" />
-                    <CommandBarButton
-                        Click="GoToPageItem_OnClicked"
-                        DataContext="{Binding #Root.DataContext}"
-                        Icon="{markup:SymbolIcon Open}"
-                        Label="{CompiledBinding [DownloadItem-GoToPageItem-Label], Source={x:Static loc:LocalizationManager.Instance}}" />
-                    <CommandBarButton
-                        Click="CheckErrorMessageInDetail_OnClicked"
-                        DataContext="{Binding #Root.DataContext}"
-                        Icon="{markup:SymbolIcon ErrorCircle}"
-                        IsEnabled="{Binding IsError}"
-                        Label="{CompiledBinding [DownloadItem-CheckErrorMessageInDetailItem-Label], Source={x:Static loc:LocalizationManager.Instance}}" />
-                </CommandBar.SecondaryCommands>
-            </CommandBar>
-
-            <StackPanel Grid.Column="1" Spacing="4">
-                <TextBlock
-                    x:Name="TitleText"
-                    AutomationProperties.Name="{Binding Title}"
-                    FontWeight="SemiBold"
-                    MaxLines="2"
-                    Text="{Binding Title}"
-                    TextTrimming="CharacterEllipsis"
-                    TextWrapping="Wrap"
-                    ToolTip.Tip="{Binding Title}" />
-                <TextBlock
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                    MaxLines="1"
-                    Text="{Binding Author}"
-                    TextTrimming="CharacterEllipsis"
-                    ToolTip.Tip="{Binding Author}" />
-                <ProgressBar
-                    AutomationProperties.Name="{loc:LocalizedDownloadText ProgressMessage}"
-                    IsIndeterminate="{Binding IsPending}"
-                    Maximum="100"
-                    Value="{Binding ProgressPercentage}" />
-                <TextBlock
-                    x:Name="ProgressText"
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                    MaxLines="1"
-                    Text="{loc:LocalizedDownloadText ProgressMessage}"
-                    TextTrimming="CharacterEllipsis"
-                    ToolTip.Tip="{loc:LocalizedDownloadText ProgressMessage}" />
-                <TextBlock
-                    x:Name="GroupStatsText"
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                    IsVisible="{Binding ShowGroupStats}"
-                    Text="{Binding GroupProgressMessage}"
-                    TextWrapping="Wrap" />
-            </StackPanel>
-        </Grid>
-    </m3:Card>
+                Click="ActionButton_OnClicked"
+                Content="{loc:LocalizedDownloadText ActionButtonContent}"
+                IsEnabled="{Binding IsItemEnabled}" />
+            <m3:IconButton
+                x:Name="MoreButton"
+                AutomationProperties.Name="{CompiledBinding [Misc-MoreCommands], Source={x:Static loc:LocalizationManager.Instance}}"
+                Click="OpenItemCommands"
+                Symbol="MoreVert"
+                ToolTip.Tip="{CompiledBinding [Misc-MoreCommands], Source={x:Static loc:LocalizationManager.Instance}}" />
+        </WrapPanel>
+        <m3:DropdownMenu x:Name="ItemCommands" DismissRequested="DismissItemCommands" PlacementTarget="{Binding #MoreButton}">
+            <m3:DropdownMenuItem
+                Click="ResetItem_OnClicked"
+                LeadingIcon="{m3:Symbol Replay}"
+                IsEnabled="{Binding IsResetItemEnabled}"
+                Content="{CompiledBinding [DownloadItem-ResetItem-Label], Source={x:Static loc:LocalizationManager.Instance}}" />
+            <m3:DropdownMenuItem
+                Click="CancelDownloadItem_OnClicked"
+                LeadingIcon="{m3:Symbol Close}"
+                IsEnabled="{Binding IsCancelItemEnabled}"
+                Content="{CompiledBinding [DownloadItem-CancelDownloadItem-Label], Source={x:Static loc:LocalizationManager.Instance}}" />
+            <m3:DropdownMenuItem
+                Click="OpenDownloadLocationItem_OnClicked"
+                LeadingIcon="{m3:Symbol FolderOpen}"
+                Content="{CompiledBinding [DownloadItem-OpenDownloadLocationItem-Label], Source={x:Static loc:LocalizationManager.Instance}}" />
+            <m3:DropdownMenuItem
+                Click="GoToPageItem_OnClicked"
+                LeadingIcon="{m3:Symbol OpenInNew}"
+                Content="{CompiledBinding [DownloadItem-GoToPageItem-Label], Source={x:Static loc:LocalizationManager.Instance}}" />
+            <m3:DropdownMenuItem
+                Click="CheckErrorMessageInDetail_OnClicked"
+                LeadingIcon="{m3:Symbol Error}"
+                IsEnabled="{Binding IsError}"
+                Content="{CompiledBinding [DownloadItem-CheckErrorMessageInDetailItem-Label], Source={x:Static loc:LocalizationManager.Instance}}" />
+        </m3:DropdownMenu>
+    </Grid>
 </UserControl>

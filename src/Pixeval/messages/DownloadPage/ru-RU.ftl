@@ -2,7 +2,7 @@ CancelSelectionButtonDefaultLabel = Снять выделение
 
 CancelSelectionButtonFormatted = Снять выделение ({ $count })
 
-DeleteDownloadHistoryRecordsFormatted = { "Удалить записей из истории: " }{ $count }
+DeleteDownloadHistoryRecordsFormatted = Удалено записей из истории: { $count }
 
 FolderSubtitleFormatted = { "Задач скачивания: " }{ $count }
 
@@ -31,3 +31,5 @@ DeleteLocalFiles-Content = Также удалить локальные файл
 StatusFilter = Состояние загрузки
 
 SelectedCountFormatted = Выбрано: { $arg0 }
+
+LocalFileRemovalFailedFormatted = Не удалось удалить все локальные файлы для загрузок: { $count }.

@@ -1,19 +1,18 @@
 <UserControl
     x:Class="Pixeval.Views.Viewers.SingleImageViewer"
     xmlns="https://github.com/avaloniaui"
+    xmlns:symbols="using:MaterialSymbols"
+    xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ai="using:AnimatedControls.Avalonia"
-    xmlns:common="using:FluentIcons.Common"
     xmlns:controls="using:Pixeval.Controls"
-    xmlns:converters="using:Pixeval.Common.Converters"
     xmlns:local="using:Pixeval.Views.Viewers"
-    xmlns:markup="using:FluentIcons.Avalonia.Markup"
-    xmlns:markup1="using:Pixeval.Common.Markup"
-    xmlns:pixeval="using:Pixeval"
     xmlns:scroll="using:SmoothScroll.Avalonia.Controls"
     xmlns:vm="using:Pixeval.ViewModels.Viewers"
     x:DataType="{x:Type vm:SingleViewerViewModel}"
     x:Name="Root"
+    xmlns:markup="using:Pixeval.Common.Markup"
+    xmlns:converters2="using:Pixeval.Common.Converters"
     xmlns:loc="using:Pixeval.Localization">
     <UserControl.Resources>
         <DataTemplate x:Key="ScrollableImageTemplate" DataType="{x:Type vm:SingleViewerViewModel}">
@@ -65,54 +64,54 @@
             <!--  播放/暂停（仅动图可见）  -->
             <MenuItem
                 Command="{Binding PlayPauseCommand}"
-                Header="{markup1:EitherBinding {Binding IsPlaying},
+                Header="{markup:EitherBinding {Binding IsPlaying},
                                                {CompiledBinding [Misc-Pause], Source={x:Static loc:LocalizationManager.Instance}},
                                                {CompiledBinding [Misc-Play], Source={x:Static loc:LocalizationManager.Instance}},
                                                x:TypeArguments=x:Object}"
-                Icon="{markup1:SymbolIconEx Symbol={markup1:EitherBinding {Binding IsPlaying},
-                                                                          Pause,
-                                                                          Play,
-                                                                          x:TypeArguments=common:Symbol}}"
                 InputGesture="Space"
                 IsChecked="{Binding IsPlaying, Mode=TwoWay}"
                 IsVisible="{Binding IsPicGif}"
-                ToggleType="CheckBox" />
+                ToggleType="CheckBox">
+                <MenuItem.Icon>
+                    <m3:MaterialSymbol Symbol="{markup:EitherBinding {Binding IsPlaying}, Pause, PlayArrow, x:TypeArguments=symbols:MaterialSymbolCodepoint}" />
+                </MenuItem.Icon>
+            </MenuItem>
             <!--  保存  -->
             <MenuItem
                 Command="{Binding CopyCommand}"
                 CommandParameter="{Binding $self}"
                 Header="{CompiledBinding [EntryViewerPage-Copy], Source={x:Static loc:LocalizationManager.Instance}}"
-                Icon="{markup:SymbolIcon Copy}"
-                InputGesture="{markup1:PlatformCommandGesture C}"
+                Icon="{m3:Symbol ContentCopy}"
+                InputGesture="{markup:PlatformCommandGesture C}"
                 IsVisible="{Binding IsPicGif, Converter={x:Static BoolConverters.Not}}" />
             <MenuItem
                 Command="{Binding SaveAsCommand}"
                 CommandParameter="{Binding $self}"
                 Header="{CompiledBinding [EntryViewerPage-SaveAs], Source={x:Static loc:LocalizationManager.Instance}}"
-                Icon="{markup:SymbolIcon SaveEdit}"
-                InputGesture="{markup1:PlatformCommandGesture S,
+                Icon="{m3:Symbol SaveAs}"
+                InputGesture="{markup:PlatformCommandGesture S,
                                                               AdditionalModifiers=Shift}" />
             <MenuItem
                 Command="{Binding SaveImageCommand}"
                 CommandParameter="{Binding $self}"
                 Header="{CompiledBinding [EntryViewerPage-SaveImage], Source={x:Static loc:LocalizationManager.Instance}}"
-                Icon="{markup:SymbolIcon Save}" />
+                Icon="{m3:Symbol Save}" />
             <MenuItem
                 Command="{Binding ViewOriginalCommand}"
                 CommandParameter="{Binding $self}"
                 Header="{CompiledBinding [EntryViewerPage-ViewOriginal], Source={x:Static loc:LocalizationManager.Instance}}"
-                Icon="{markup:SymbolIcon ImageGlobe}" />
+                Icon="{m3:Symbol ImageSearch}" />
             <Separator IsVisible="{Binding HasTransformerExtensions}" />
             <MenuItem
                 Command="{Binding PrimaryTransformerExtensionItem.Command, FallbackValue={x:Null}}"
                 CommandParameter="{Binding $self}"
                 Header="{Binding PrimaryTransformerExtensionItem.Label, FallbackValue={x:Null}}"
-                Icon="{markup1:SymbolIconEx Symbol={Binding PrimaryTransformerExtensionItem.Symbol}}"
+                Icon="{Binding PrimaryTransformerExtensionItem.Symbol, Converter={x:Static converters2:PixevalConverters.LegacySymbolConverter}}"
                 IsVisible="{Binding HasTransformerExtensions}"
                 ToolTip.Tip="{Binding PrimaryTransformerExtensionItem.Description, FallbackValue={x:Null}}" />
             <MenuItem
                 Header="{CompiledBinding [EntryViewerPage-OtherImageTransformerExtensions], Source={x:Static loc:LocalizationManager.Instance}}"
-                Icon="{markup:SymbolIcon ImageMultiple}"
+                Icon="{m3:Symbol PhotoLibrary}"
                 IsVisible="{Binding HasTransformerExtensions}"
                 ItemsSource="{Binding TransformerExtensionItems}">
                 <MenuItem.ItemContainerTheme>
@@ -123,7 +122,7 @@
                         <Setter Property="Command" Value="{Binding Command}" />
                         <Setter Property="CommandParameter" Value="{Binding $self}" />
                         <Setter Property="Header" Value="{Binding Label}" />
-                        <Setter Property="Icon" Value="{Binding Symbol, Converter={x:Static converters:PixevalConverters.SymbolIconConverter}}" />
+                        <Setter Property="Icon" Value="{Binding Symbol, Converter={x:Static converters2:PixevalConverters.LegacySymbolConverter}}" />
                         <Setter Property="ToolTip.Tip" Value="{Binding Description}" />
                     </ControlTheme>
                 </MenuItem.ItemContainerTheme>
@@ -133,15 +132,15 @@
             <MenuItem
                 Command="{Binding RotateClockwiseCommand}"
                 Header="{CompiledBinding [EntryViewerPage-RotateClockwise], Source={x:Static loc:LocalizationManager.Instance}}"
-                Icon="{markup:SymbolIcon ArrowRotateClockwise}" />
+                Icon="{m3:Symbol RotateRight}" />
             <MenuItem
                 Command="{Binding RotateCounterclockwiseCommand}"
                 Header="{CompiledBinding [EntryViewerPage-RotateCounterclockwise], Source={x:Static loc:LocalizationManager.Instance}}"
-                Icon="{markup:SymbolIcon ArrowRotateCounterclockwise}" />
+                Icon="{m3:Symbol RotateLeft}" />
             <MenuItem
                 Command="{Binding MirrorCommand}"
                 Header="{CompiledBinding [EntryViewerPage-Mirror], Source={x:Static loc:LocalizationManager.Instance}}"
-                Icon="{markup:SymbolIcon FlipHorizontal}"
+                Icon="{m3:Symbol Flip}"
                 IsChecked="{Binding IsMirrored, Mode=TwoWay}"
                 ToggleType="CheckBox" />
         </ContextMenu>
@@ -151,9 +150,8 @@
             x:Name="ImagePresenter"
             IsHitTestVisible="{Binding HasDisplayImage}"
             PropertyChanged="ImagePresenter_OnPropertyChanged" />
-        <controls:ViewerStateOverlay
+        <controls:ContentStateView
             ErrorMessage="{Binding LoadErrorMessage}"
-            IsVisible="{Binding LoadErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
             RetryCommand="{Binding RetryImageCommand}" />
     </Grid>
 </UserControl>

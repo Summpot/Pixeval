@@ -23,6 +23,7 @@ using CommunityToolkit.Avalonia.Controls;
 using CommunityToolkit.Mvvm.Input;
 using ComposeAnimation;
 using Material3Expressive.Components;
+using Material3Expressive.Tokens;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Pixeval.Controls;
 using Pixeval.Common;
@@ -72,12 +73,11 @@ public sealed class MaterialThemeIntegrationTest
 
                 var lightForeground = GetColor(button.Foreground);
                 var lightSurface = GetColor(window.Background);
-                var lightCard = GetResourceColor(window, "CardBackgroundFillColorDefaultBrush");
+
                 Application.Current.RequestedThemeVariant = ThemeVariant.Dark;
                 Render(window);
                 Assert.AreNotEqual(lightForeground, GetColor(button.Foreground));
                 Assert.AreNotEqual(lightSurface, GetColor(window.Background));
-                Assert.AreNotEqual(lightCard, GetResourceColor(window, "CardBackgroundFillColorDefaultBrush"));
 
                 Assert.IsTrue(textBox.Focus());
                 textBox.SelectAll();
@@ -114,7 +114,7 @@ public sealed class MaterialThemeIntegrationTest
                 Render(window);
                 App.ApplyAppFontFamily(["fonts:PixevalCjk#Noto Sans SC"]);
                 Render(window);
-                var expected = (FontFamily) Application.Current!.Resources["ContentControlThemeFontFamily"]!;
+                var expected = (FontFamily) Application.Current!.Resources[MaterialTokens.Ref.Typeface.Plain]!;
                 var label = button.GetVisualDescendants().OfType<ContentPresenter>()
                     .Single(presenter => presenter.Name is "PART_ContentPresenter");
                 var editor = textBox.GetVisualDescendants().OfType<TextPresenter>().Single();
@@ -165,7 +165,7 @@ public sealed class MaterialThemeIntegrationTest
     }
 
     [TestMethod]
-    public async Task SettingsCardsRespectLocalDarkThemeWithinLightApplication()
+    public async Task CardsRespectLocalDarkThemeWithinLightApplication()
     {
         await using var session = HeadlessUnitTestSession.StartNew(typeof(MaterialTestApplication));
         await session.Dispatch(() =>
@@ -174,8 +174,8 @@ public sealed class MaterialThemeIntegrationTest
             Application.Current!.RequestedThemeVariant = ThemeVariant.Light;
             var lightToggle = new ToggleSwitch();
             var darkToggle = new ToggleSwitch();
-            var lightCard = new SettingsCard { Header = "Setting", Description = "Description", Content = lightToggle };
-            var darkCard = new SettingsCard { Header = "Setting", Description = "Description", Content = darkToggle };
+            var lightCard = new OutlinedCard { Content = lightToggle };
+            var darkCard = new OutlinedCard { Content = darkToggle };
             window.Content = new StackPanel
             {
                 Children =
@@ -284,7 +284,7 @@ public sealed class MaterialThemeIntegrationTest
     }
 
     [TestMethod]
-    public async Task ExistingCompactControlsKeepVisibleEditableContent()
+    public async Task TransparentButtonKeepsVisibleContent()
     {
         await using var session = HeadlessUnitTestSession.StartNew(typeof(MaterialTestApplication));
         await session.Dispatch(() =>
@@ -295,8 +295,7 @@ public sealed class MaterialThemeIntegrationTest
                 Content = "Artwork action",
                 Theme = (ControlTheme) window.FindResource("TransparentButtonStyle")!
             };
-            var tokens = new TokenizingBox { Width = 320 };
-            window.Content = new StackPanel { Children = { button, tokens } };
+            window.Content = button;
             try
             {
                 Pixeval.Common.MaterialAnimation.Initialize(window);
@@ -305,55 +304,6 @@ public sealed class MaterialThemeIntegrationTest
                 var buttonContent = button.GetVisualDescendants().OfType<ContentPresenter>()
                     .Single(presenter => presenter.Name is "PART_ContentPresenter");
                 Assert.IsTrue(buttonContent.Bounds.Width > 0 && buttonContent.Bounds.Height > 0);
-                var editor = tokens.GetVisualDescendants().OfType<TextBox>().Single();
-                Assert.IsTrue(editor.Bounds.Height <= tokens.Bounds.Height);
-                Assert.IsTrue(editor.Focus());
-                window.KeyTextInput("tag");
-                Assert.AreEqual("tag", tokens.Text);
-                Assert.IsEmpty(animationFailures);
-            }
-            finally
-            {
-                window.Close();
-            }
-        }, CancellationToken.None);
-    }
-
-    [TestMethod]
-    [DataRow(false)]
-    [DataRow(true)]
-    public async Task ExistingDialogCompletesItsPrimaryAction(bool dark)
-    {
-        await using var session = HeadlessUnitTestSession.StartNew(typeof(MaterialTestApplication));
-        await session.DispatchAsync(async () =>
-        {
-            var window = CreateWindow(out var animationFailures);
-            Application.Current!.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
-            window.Content = new Border();
-            try
-            {
-                Pixeval.Common.MaterialAnimation.Initialize(window);
-                window.Show();
-                Render(window);
-                var host = new ContentDialogHost(window);
-                var dialog = new ContentDialog
-                {
-                    Title = "Existing dialog",
-                    Content = "Keep Pixeval's dialog lifecycle.",
-                    PrimaryButtonText = "Confirm",
-                    CloseButtonText = "Cancel",
-                    DefaultButton = ContentDialogButton.Primary
-                };
-                var completion = dialog.ShowAsync(host);
-                Render(window);
-                Assert.IsTrue(host.IsOpen);
-                Assert.IsTrue(dialog.Bounds.Width > 0 && dialog.Bounds.Height > 0);
-                var primary = dialog.GetVisualDescendants().OfType<Button>()
-                    .Single(candidate => candidate.Name is "PART_PrimaryButton");
-                primary.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                Assert.AreEqual(ContentDialogResult.Primary, await completion.WaitAsync(TimeSpan.FromSeconds(5)));
-                Assert.IsFalse(host.IsOpen);
-                Assert.IsEmpty(host.Dialogs);
                 Assert.IsEmpty(animationFailures);
             }
             finally
@@ -509,12 +459,6 @@ public sealed class MaterialThemeIntegrationTest
 
     private static Color GetColor(IBrush? brush) => Assert.IsInstanceOfType<ISolidColorBrush>(brush).Color;
 
-    private static Color GetResourceColor(Control control, string key)
-    {
-        Assert.IsTrue(control.TryFindResource(key, control.ActualThemeVariant, out var resource));
-        return GetColor(Assert.IsInstanceOfType<IBrush>(resource));
-    }
-
     private static void Render(Window window)
     {
         window.UpdateLayout();
@@ -529,8 +473,6 @@ public sealed class MaterialThemeIntegrationTest
         public override void Initialize()
         {
             // Match App.Initialize: localized shared styles need language resources before loading.
-            var project = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Pixeval"));
-
             AppLocalization.Instance.SetLanguage("zh-Hans");
             Styles.Add((Styles) AvaloniaXamlLoader.Load(new Uri("avares://Pixeval/Themes/PixevalTheme.axaml")));
         }

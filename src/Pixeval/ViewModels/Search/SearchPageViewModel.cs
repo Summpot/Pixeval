@@ -115,9 +115,9 @@ public partial class SearchPageViewModel : ViewModelBase
 
     public NovelSearchFormViewModel NovelForm { get; }
 
-    private ObservableCollection<SearchHistoryRecord> SearchHistories => _searchHistory.Entries;
+    public ObservableCollection<SearchHistoryRecord> SearchHistories => _searchHistory.Entries;
 
-    private ObservableCollection<string> PinnedTags => _appSettings.BrowsingExperienceSettings.PinnedTags;
+    public ObservableCollection<string> PinnedTags => _appSettings.BrowsingExperienceSettings.PinnedTags;
 
     public ObservableCollection<object> SearchTags { get; } = [];
 

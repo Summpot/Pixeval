@@ -31,7 +31,7 @@ public sealed class UiServicesTest
     public async Task ServicesWithoutHostAreSilentNoOps()
     {
         var host = new UiHost();
-        Assert.AreEqual(ContentDialogResult.None, await new DialogService(host).CreateOkCancelAsync("t", null));
+        Assert.IsFalse(await new DialogService(host).ConfirmAsync("t", ""));
         Assert.IsNull(await new ClipboardService(host).GetTextAsync());
         await new LauncherService(host).LaunchUriAsync(new Uri("https://example.com"));
         Assert.AreEqual(0, (await new StoragePickerService(host).OpenFilesAsync(new())).Count);

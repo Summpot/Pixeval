@@ -219,6 +219,8 @@ public sealed partial class SingleViewerViewModel : ViewModelBase, IDisposable
     private readonly MakoClient _makoClient;
     private readonly ExtensionService _extensions;
 
+    public int PageNumber => Index + 1;
+
     public int Index { get; }
 
     [ObservableProperty]

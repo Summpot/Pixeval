@@ -84,7 +84,7 @@ public partial class WorkSearchResultPage : IconContentPage
         base.OnUnloaded(e);
     }
 
-    private void WorkTypeComboBox_OnSelectionChanged(SymbolComboBox sender, EventArgs e)
+    private void WorkTypeComboBox_OnSelectionChanged(EntryFilterMenu sender, EventArgs e)
     {
         ChangeSource();
         _ = LoadPopularPreviewAsync(_searchText, SimpleWorkTypeComboBox.GetSelectedValue<SimpleWorkKind>());

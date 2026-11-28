@@ -1,30 +1,24 @@
 <ContentPage
     x:Class="Pixeval.Views.Viewers.IllustrationViewerPage"
-    controls:IllustrationAutoPlayBehavior.IsEnabled="True"
     xmlns="https://github.com/avaloniaui"
-    xmlns:settings="using:Pixeval.Config"
+    xmlns:ss="using:SmoothScroll.Avalonia.Controls"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:common="using:FluentIcons.Common"
+    xmlns:symbols="using:MaterialSymbols"
     xmlns:controls="using:Pixeval.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="using:Pixeval.Views.Viewers"
     xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
-    xmlns:markup="using:FluentIcons.Avalonia.Markup"
-    xmlns:markup1="using:Pixeval.Common.Markup"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:options="using:Pixeval.Config"
-    xmlns:pixeval="using:Pixeval"
-    xmlns:ss="using:SmoothScroll.Avalonia.Controls"
     xmlns:viewers="using:Pixeval.ViewModels.Viewers"
-    xmlns:views="using:Pixeval.Config"
     x:DataType="{x:Type viewers:IllustrationViewerPageViewModel}"
     x:Name="Root"
     Header="{Binding Title, FallbackValue={x:Null}}"
     mc:Ignorable="d"
     d:DesignHeight="450"
     d:DesignWidth="800"
-    xmlns:loc="using:Pixeval.Localization"
-    xmlns:di="using:Pixeval.Common.Markup">
+    xmlns:di="using:Pixeval.Common.Markup"
+    xmlns:settings="using:Pixeval.Config"
+    xmlns:loc="using:Pixeval.Localization">
     <ContentPage.Icon>
         <Image
             Width="16"
@@ -34,38 +28,6 @@
     </ContentPage.Icon>
 
     <ContentPage.Styles>
-        <Style Selector="controls|FloatingPaneView#EntryViewerFloatingPaneView">
-            <Setter Property="DockedPaneSize" Value="360" />
-            <Setter Property="FloatingPaneMargin" Value="16" />
-            <Setter Property="FloatingPaneWidth" Value="360" />
-            <Setter Property="PaneVerticalAlignment" Value="Top" />
-            <Setter Property="Transitions">
-                <Transitions>
-                    <DoubleTransition
-                        Delay="0:0:0.1"
-                        Easing="CubicEaseOut"
-                        Property="DockProgress"
-                        Duration="0:0:0.3" />
-                </Transitions>
-            </Setter>
-
-            <Style Selector="^ Border#FloatingPaneBorder">
-                <Setter Property="Background" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainer}}" />
-                <Setter Property="CornerRadius" Value="16" />
-                <Setter Property="HorizontalAlignment" Value="Stretch" />
-                <Setter Property="VerticalAlignment" Value="Stretch" />
-            </Style>
-
-            <Style Selector="^:docked">
-                <Setter Property="PaneVerticalAlignment" Value="Top" />
-
-                <Style Selector="^ Border#FloatingPaneBorder">
-                    <Setter Property="Background" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainer}}" />
-                    <Setter Property="CornerRadius" Value="0" />
-                </Style>
-            </Style>
-        </Style>
-
         <Style Selector="local|ImageViewerWrapper#I">
             <Setter Property="ClipToBounds" Value="False" />
 
@@ -102,349 +64,315 @@
             </Style>
         </Style>
 
-        <Style Selector="Border#FloatingToolbarPane">
-            <Setter Property="Opacity" Value="0" />
-            <Setter Property="Transitions">
-                <Transitions>
-                    <DoubleTransition Property="Opacity" Duration="0:0:0.2" />
-                </Transitions>
-            </Setter>
-        </Style>
-
-        <Style Selector="Border#FloatingToolbarPane.proximity">
-            <Setter Property="Opacity" Value="0.5" />
-        </Style>
-
-        <Style Selector="Border#FloatingToolbarPane.close-proximity">
-            <Setter Property="Opacity" Value="1" />
-        </Style>
-
-        <Style Selector="Border#FloatingToolbarPane.temporary-visible">
-            <Setter Property="Opacity" Value="1" />
-        </Style>
-
-        <Style Selector="Border#FloatingToolbarPane:focus-within, Border#FloatingToolbarPane.command-menu-open">
-            <Setter Property="Opacity" Value="1" />
-        </Style>
     </ContentPage.Styles>
 
-    <Grid>
-        <!--  主体区域：FloatingPaneView + 图片查看器  -->
-        <controls:FloatingPaneView
-            x:Name="EntryViewerFloatingPaneView"
-            Grid.Row="0"
-            IsDocked="{Binding OpenWorkInfo, Source={di:Service Type={x:Type settings:PixevalSettings}}, DataType={x:Type settings:PixevalSettings}, Mode=TwoWay}"
-            PaneVerticalAlignment="Top">
-            <controls:FloatingPaneView.Pane>
-                <Border Name="FloatingPaneBorder">
-                    <Border.Transitions>
-                        <Transitions>
-                            <CornerRadiusTransition
-                                Delay="0:0:0.1"
-                                Easing="CubicEaseOut"
-                                Property="CornerRadius"
-                                Duration="0:0:0.3" />
-                            <BrushTransition
-                                Delay="0:0:0.1"
-                                Property="Background"
-                                Duration="0:0:0.3" />
-                        </Transitions>
-                    </Border.Transitions>
-                    <local:IllustrationViewerInfoPane IsDocked="{Binding #EntryViewerFloatingPaneView.IsDocked, Mode=TwoWay}" IsLocked="{Binding #EntryViewerFloatingPaneView.IsLocked, Mode=TwoWay}" />
-                </Border>
-            </controls:FloatingPaneView.Pane>
-            <Panel>
-                <Panel Background="Transparent">
-                    <!--  图片查看器  -->
+    <Grid x:Name="ViewerLayout" ColumnDefinitions="*,Auto" SizeChanged="ViewerLayout_OnSizeChanged">
+        <Panel x:Name="ImageArea">
+            <local:ImageViewerWrapper
+                x:Name="I"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Stretch"
+                CurrentWorkIndex="{Binding #Root.((viewers:IllustrationViewerPageViewModel)DataContext)?.CurrentWorkIndex}"
+                DataContext="{Binding CurrentImage}" />
 
-                    <local:ImageViewerWrapper
-                        x:Name="I"
-                        HorizontalAlignment="Stretch"
-                        VerticalAlignment="Stretch"
-                        CurrentWorkIndex="{Binding #Root.((viewers:IllustrationViewerPageViewModel)DataContext)?.CurrentWorkIndex}"
-                        DataContext="{Binding CurrentImage}" />
+            <controls:ContentStateView
+                ErrorMessage="{Binding LoadErrorMessage}"
+                IsLoading="{Binding IsLoading}"
+                RetryCommand="{Binding RetryCommand}" />
 
-                    <controls:ViewerStateOverlay
-                        ErrorMessage="{Binding LoadErrorMessage}"
-                        IsLoading="{Binding IsLoading}"
-                        RetryCommand="{Binding RetryCommand}" />
-
-                    <!--  左翻页按钮  -->
-                    <controls:PageButton
-                        HorizontalAlignment="Left"
-                        VerticalAlignment="Stretch"
-                        Command="{Binding PrevCommand}"
-                        ContextRequested="PrevButton_OnRightClick"
-                        Symbol="ChevronLeft"
-                        ToolTipText="{Binding PrevButtonText}">
-                        <controls:PageButton.IsVisible>
-                            <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                <Binding Converter="{x:Static StringConverters.IsNotNullOrEmpty}" Path="PrevButtonText" />
-                                <Binding Path="#I.IsSwipeMode" />
-                            </MultiBinding>
-                        </controls:PageButton.IsVisible>
-                    </controls:PageButton>
-
-                    <!--  右翻页按钮  -->
-                    <controls:PageButton
-                        HorizontalAlignment="Right"
-                        VerticalAlignment="Stretch"
-                        Command="{Binding NextCommand}"
-                        ContextRequested="NextButton_OnRightClick"
-                        Symbol="ChevronRight"
-                        ToolTipText="{Binding NextButtonText}">
-                        <controls:PageButton.IsVisible>
-                            <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                <Binding Converter="{x:Static StringConverters.IsNotNullOrEmpty}" Path="NextButtonText" />
-                                <Binding Path="#I.IsSwipeMode" />
-                            </MultiBinding>
-                        </controls:PageButton.IsVisible>
-                    </controls:PageButton>
-
-                    <Border
-                        x:Name="FloatingToolbarPane"
-                        Margin="32"
-                        Padding="10"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Bottom"
-                        controls:FloatingPane.IsEnabled="True"
-                        Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerHigh}}"
-                        Classes.command-menu-open="{Binding #ZoomPane.IsOpen}"
-                        ClipToBounds="False"
-                        CornerRadius="20"
-                        IsVisible="{Binding CurrentImage, Converter={x:Static ObjectConverters.IsNotNull}}">
-                        <StackPanel Spacing="8">
-                            <controls:PagePreviewSlider
-                                Padding="5"
-                                HorizontalAlignment="Stretch"
-                                ItemsSource="{Binding CurrentImage.Images, FallbackValue={x:Null}}"
-                                SelectedIndex="{Binding CurrentPageIndex, Mode=TwoWay}">
-                                <controls:PagePreviewSlider.ItemTemplate>
-                                    <DataTemplate x:DataType="{x:Type viewers:SingleViewerViewModel}">
-                                        <Border
-                                            MaxWidth="100"
-                                            MaxHeight="96"
-                                            ClipToBounds="True"
-                                            CornerRadius="{StaticResource ControlCornerRadius}">
-                                            <Image Source="{Binding ThumbnailSource}" Stretch="Uniform" />
-                                        </Border>
-                                    </DataTemplate>
-                                </controls:PagePreviewSlider.ItemTemplate>
-                            </controls:PagePreviewSlider>
-
-                            <CommandBar
-                                x:Name="ZoomPane"
-                                HorizontalAlignment="Stretch"
-                                VerticalAlignment="Top"
-                                BorderBrush="Transparent"
-                                BorderThickness="0"
-                                Classes="floating-command-bar"
-                                CornerRadius="0"
-                                Theme="{StaticResource FloatingCommandBarTheme}">
-                                <CommandBar.PrimaryCommands>
-                                    <CommandBarToggleButton
-                                        Command="{Binding CurrentImage.CurrentPage.PlayPauseCommand, FallbackValue={x:Null}}"
-                                        DataContext="{Binding #Root.DataContext}"
-                                        Icon="{markup1:SymbolIconEx Symbol={markup1:EitherBinding {Binding CurrentImage.CurrentPage.IsPlaying, FallbackValue={x:False}},
-                                                                                                  Pause,
-                                                                                                  Play,
-                                                                                                  x:TypeArguments=common:Symbol}}"
-                                        IsChecked="{Binding CurrentImage.CurrentPage.IsPlaying, Mode=TwoWay, FallbackValue={x:False}}"
-                                        IsEnabled="{Binding CurrentImage.CurrentPage.LoadSuccessfully, FallbackValue={x:False}}"
-                                        Label="{markup1:EitherBinding {Binding CurrentImage.CurrentPage.IsPlaying, FallbackValue={x:False}},
-                                                                      {CompiledBinding [Misc-Pause], Source={x:Static loc:LocalizationManager.Instance}},
-                                                                      {CompiledBinding [Misc-Play], Source={x:Static loc:LocalizationManager.Instance}},
-                                                                      x:TypeArguments=x:Object}">
-                                        <CommandBarToggleButton.IsVisible>
-                                            <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                                <Binding FallbackValue="False" Path="CurrentImage.CurrentPage.IsPicGif" />
-                                                <Binding Mode="OneTime" Path="#I.IsSwipeMode" />
-                                            </MultiBinding>
-                                        </CommandBarToggleButton.IsVisible>
-                                    </CommandBarToggleButton>
-                                    <CommandBarButton
-                                        Command="{Binding CurrentImage.CurrentPage.RotateCounterclockwiseCommand, FallbackValue={x:Null}}"
-                                        DataContext="{Binding #Root.DataContext}"
-                                        Icon="{markup:SymbolIcon ArrowRotateCounterclockwise}"
-                                        IsVisible="{Binding #I.IsSwipeMode, Mode=OneTime}"
-                                        Label="{CompiledBinding [EntryViewerPage-RotateCounterclockwise], Source={x:Static loc:LocalizationManager.Instance}}" />
-                                    <CommandBarToggleButton
-                                        Command="{Binding CurrentImage.CurrentPage.MirrorCommand, FallbackValue={x:Null}}"
-                                        DataContext="{Binding #Root.DataContext}"
-                                        Icon="{markup:SymbolIcon FlipHorizontal}"
-                                        IsChecked="{Binding CurrentImage.CurrentPage.IsMirrored, Mode=TwoWay, FallbackValue={x:False}}"
-                                        IsVisible="{Binding #I.IsSwipeMode, Mode=OneTime}"
-                                        Label="{CompiledBinding [EntryViewerPage-Mirror], Source={x:Static loc:LocalizationManager.Instance}}" />
-                                    <CommandBarButton
-                                        Command="{Binding CurrentImage.CurrentPage.RotateClockwiseCommand, FallbackValue={x:Null}}"
-                                        DataContext="{Binding #Root.DataContext}"
-                                        Icon="{markup:SymbolIcon ArrowRotateClockwise}"
-                                        IsVisible="{Binding #I.IsSwipeMode, Mode=OneTime}"
-                                        Label="{CompiledBinding [EntryViewerPage-RotateClockwise], Source={x:Static loc:LocalizationManager.Instance}}" />
-                                    <CommandBarSeparator x:Name="SwipeTransformSeparator" IsVisible="{Binding #I.IsSwipeMode, Mode=OneTime}" />
-                                    <CommandBarButton
-                                        Command="{Binding CurrentImage.CurrentPage.ZoomOutCommand, FallbackValue={x:Null}}"
-                                        DataContext="{Binding #Root.DataContext}"
-                                        Icon="{markup:SymbolIcon ZoomOut}"
-                                        IsVisible="{Binding #I.IsSwipeMode, Mode=OneTime}"
-                                        Label="{CompiledBinding [EntryViewerPage-ZoomOut], Source={x:Static loc:LocalizationManager.Instance}}" />
-                                    <CommandBarButton
-                                        Command="{Binding #I.ImageViewer.ZoomOutCommand}"
-                                        DataContext="{Binding #Root.DataContext}"
-                                        Icon="{markup:SymbolIcon ZoomOut}"
-                                        IsVisible="{Binding #I.IsSwipeMode, Converter={x:Static BoolConverters.Not}, Mode=OneTime}"
-                                        Label="{CompiledBinding [EntryViewerPage-ZoomOut], Source={x:Static loc:LocalizationManager.Instance}}" />
-                                    <controls:CommandBarElementContainer IsVisible="{Binding #I.IsSwipeMode, Mode=OneTime}">
-                                        <TextBlock Text="{Binding CurrentImage.CurrentPage.ZoomFactor, StringFormat={}{0:P0}, FallbackValue=100%}" />
-                                    </controls:CommandBarElementContainer>
-                                    <controls:CommandBarElementContainer DataContext="{Binding #Root.DataContext}">
-                                        <controls:CommandBarElementContainer.IsVisible>
-                                            <Binding
-                                                Converter="{x:Static BoolConverters.Not}"
-                                                Mode="OneTime"
-                                                Path="#I.IsSwipeMode" />
-                                        </controls:CommandBarElementContainer.IsVisible>
-                                        <TextBlock Text="{Binding #I.ImageViewer.ZoomFactor, StringFormat={}{0:P0}}" />
-                                    </controls:CommandBarElementContainer>
-                                    <CommandBarButton
-                                        Command="{Binding CurrentImage.CurrentPage.ZoomInCommand, FallbackValue={x:Null}}"
-                                        DataContext="{Binding #Root.DataContext}"
-                                        Icon="{markup:SymbolIcon ZoomIn}"
-                                        IsVisible="{Binding #I.IsSwipeMode, Mode=OneTime}"
-                                        Label="{CompiledBinding [EntryViewerPage-ZoomIn], Source={x:Static loc:LocalizationManager.Instance}}" />
-                                    <CommandBarButton
-                                        Command="{Binding #I.ImageViewer.ZoomInCommand}"
-                                        DataContext="{Binding #Root.DataContext}"
-                                        Icon="{markup:SymbolIcon ZoomIn}"
-                                        IsVisible="{Binding #I.IsSwipeMode, Converter={x:Static BoolConverters.Not}, Mode=OneTime}"
-                                        Label="{CompiledBinding [EntryViewerPage-ZoomIn], Source={x:Static loc:LocalizationManager.Instance}}" />
-                                    <CommandBarButton
-                                        Command="{Binding CurrentImage.CurrentPage.ZoomToOriginalCommand, FallbackValue={x:Null}}"
-                                        DataContext="{Binding #Root.DataContext}"
-                                        Icon="{markup:SymbolIcon RatioOneToOne}"
-                                        IsVisible="{Binding #I.IsSwipeMode, Mode=OneTime}"
-                                        Label="{CompiledBinding [EntryViewerPage-ZoomToOriginal], Source={x:Static loc:LocalizationManager.Instance}}" />
-                                    <CommandBarButton
-                                        Command="{Binding #I.ImageViewer.ZoomToOriginalCommand}"
-                                        DataContext="{Binding #Root.DataContext}"
-                                        Icon="{markup:SymbolIcon RatioOneToOne}"
-                                        IsVisible="{Binding #I.IsSwipeMode, Converter={x:Static BoolConverters.Not}, Mode=OneTime}"
-                                        Label="{CompiledBinding [EntryViewerPage-ZoomToOriginal], Source={x:Static loc:LocalizationManager.Instance}}" />
-                                    <CommandBarButton
-                                        Command="{Binding #I.SwipeImageViewer.CurrentPage.ZoomToFitCommand, FallbackValue={x:Null}}"
-                                        DataContext="{Binding #Root.DataContext}"
-                                        Icon="{markup:SymbolIcon PageFit}"
-                                        IsVisible="{Binding #I.IsSwipeMode, Mode=OneTime}"
-                                        Label="{CompiledBinding [EntryViewerPage-ZoomToFit], Source={x:Static loc:LocalizationManager.Instance}}" />
-                                    <CommandBarSeparator />
-                                    <CommandBarToggleButton
-                                        DataContext="{Binding #Root.DataContext}"
-                                        Icon="{markup:SymbolIcon SlidePlay}"
-                                        IsChecked="{Binding IsAutoPlaying}"
-                                        Label="{CompiledBinding [EntryViewerPage-AutoPlay], Source={x:Static loc:LocalizationManager.Instance}}">
-                                        <CommandBarToggleButton.ContextMenu>
-                                            <ContextMenu Opened="AutoPlayMenuFlyout_OnOpened">
-                                                <MenuItem
-                                                    x:Name="AutoPlayInterval1SecondMenuItem"
-                                                    Click="AutoPlayIntervalMenuItem_OnClick"
-                                                    GroupName="AutoPlayInterval"
-                                                    Header="{CompiledBinding [EntryViewerPage-AutoPlayInterval-Seconds1], Source={x:Static loc:LocalizationManager.Instance}}"
-                                                    Tag="{markup1:Int32 1}"
-                                                    ToggleType="Radio" />
-                                                <MenuItem
-                                                    x:Name="AutoPlayInterval3SecondsMenuItem"
-                                                    Click="AutoPlayIntervalMenuItem_OnClick"
-                                                    GroupName="AutoPlayInterval"
-                                                    Header="{CompiledBinding [EntryViewerPage-AutoPlayInterval-Seconds3], Source={x:Static loc:LocalizationManager.Instance}}"
-                                                    Tag="{markup1:Int32 3}"
-                                                    ToggleType="Radio" />
-                                                <MenuItem
-                                                    x:Name="AutoPlayInterval5SecondsMenuItem"
-                                                    Click="AutoPlayIntervalMenuItem_OnClick"
-                                                    GroupName="AutoPlayInterval"
-                                                    Header="{CompiledBinding [EntryViewerPage-AutoPlayInterval-Seconds5], Source={x:Static loc:LocalizationManager.Instance}}"
-                                                    Tag="{markup1:Int32 5}"
-                                                    ToggleType="Radio" />
-                                                <MenuItem
-                                                    x:Name="AutoPlayInterval10SecondsMenuItem"
-                                                    Click="AutoPlayIntervalMenuItem_OnClick"
-                                                    GroupName="AutoPlayInterval"
-                                                    Header="{CompiledBinding [EntryViewerPage-AutoPlayInterval-Seconds10], Source={x:Static loc:LocalizationManager.Instance}}"
-                                                    Tag="{markup1:Int32 10}"
-                                                    ToggleType="Radio" />
-                                                <MenuItem
-                                                    x:Name="AutoPlayInterval15SecondsMenuItem"
-                                                    Click="AutoPlayIntervalMenuItem_OnClick"
-                                                    GroupName="AutoPlayInterval"
-                                                    Header="{CompiledBinding [EntryViewerPage-AutoPlayInterval-Seconds15], Source={x:Static loc:LocalizationManager.Instance}}"
-                                                    Tag="{markup1:Int32 15}"
-                                                    ToggleType="Radio" />
-                                                <MenuItem
-                                                    x:Name="AutoPlayInterval30SecondsMenuItem"
-                                                    Click="AutoPlayIntervalMenuItem_OnClick"
-                                                    GroupName="AutoPlayInterval"
-                                                    Header="{CompiledBinding [EntryViewerPage-AutoPlayInterval-Seconds30], Source={x:Static loc:LocalizationManager.Instance}}"
-                                                    Tag="{markup1:Int32 30}"
-                                                    ToggleType="Radio" />
-                                                <Separator />
-                                                <MenuItem
-                                                    x:Name="AutoPlaySequentialModeMenuItem"
-                                                    Click="AutoPlayModeMenuItem_OnClick"
-                                                    GroupName="AutoPlayMode"
-                                                    Header="{CompiledBinding [Enum-IllustrationViewerAutoPlayMode-Sequential], Source={x:Static loc:LocalizationManager.Instance}}"
-                                                    Tag="{x:Static options:IllustrationViewerAutoPlayMode.Sequential}"
-                                                    ToggleType="Radio" />
-                                                <MenuItem
-                                                    x:Name="AutoPlayLoopPlaybackModeMenuItem"
-                                                    Click="AutoPlayModeMenuItem_OnClick"
-                                                    GroupName="AutoPlayMode"
-                                                    Header="{CompiledBinding [Enum-IllustrationViewerAutoPlayMode-Loop], Source={x:Static loc:LocalizationManager.Instance}}"
-                                                    Tag="{x:Static options:IllustrationViewerAutoPlayMode.Loop}"
-                                                    ToggleType="Radio" />
-                                                <Separator />
-                                                <MenuItem
-                                                    x:Name="AutoPlayCurrentWorkScopeMenuItem"
-                                                    Click="AutoPlayScopeMenuItem_OnClick"
-                                                    GroupName="AutoPlayScope"
-                                                    Header="{CompiledBinding [Enum-IllustrationViewerAutoPlayScope-CurrentWork], Source={x:Static loc:LocalizationManager.Instance}}"
-                                                    Tag="{x:Static options:IllustrationViewerAutoPlayScope.CurrentWork}"
-                                                    ToggleType="Radio" />
-                                                <MenuItem
-                                                    x:Name="AutoPlayAllWorksScopeMenuItem"
-                                                    Click="AutoPlayScopeMenuItem_OnClick"
-                                                    GroupName="AutoPlayScope"
-                                                    Header="{CompiledBinding [Enum-IllustrationViewerAutoPlayScope-AllWorks], Source={x:Static loc:LocalizationManager.Instance}}"
-                                                    Tag="{x:Static options:IllustrationViewerAutoPlayScope.AllWorks}"
-                                                    ToggleType="Radio" />
-                                            </ContextMenu>
-                                        </CommandBarToggleButton.ContextMenu>
-                                    </CommandBarToggleButton>
-                                    <CommandBarButton
-                                        Command="{Binding PrevCommand}"
-                                        ContextRequested="PrevButton_OnRightClick"
-                                        DataContext="{Binding #Root.DataContext}"
-                                        Icon="{markup:SymbolIcon ChevronLeft}"
-                                        IsEnabled="{Binding PrevButtonText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                        Label="{Binding PrevButtonText}" />
-                                    <CommandBarButton
-                                        Command="{Binding NextCommand}"
-                                        ContextRequested="NextButton_OnRightClick"
-                                        DataContext="{Binding #Root.DataContext}"
-                                        Icon="{markup:SymbolIcon ChevronRight}"
-                                        IsEnabled="{Binding NextButtonText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                        Label="{Binding NextButtonText}" />
-                                </CommandBar.PrimaryCommands>
-                            </CommandBar>
+            <m3:HorizontalFloatingToolbar
+                x:Name="ViewerToolbar"
+                Margin="8"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Bottom"
+                IsVisible="{Binding CurrentImage, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <Grid RowDefinitions="Auto,Auto" RowSpacing="4">
+                    <Grid Margin="8,0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                        <m3:IconButton
+                            AutomationProperties.Name="{CompiledBinding [EntryViewerPage-PageSelector], Source={x:Static loc:LocalizationManager.Instance}}"
+                            Click="OpenPageGallery"
+                            Symbol="PhotoLibrary"
+                            ToolTip.Tip="{CompiledBinding [EntryViewerPage-PageSelector], Source={x:Static loc:LocalizationManager.Instance}}" />
+                        <Slider
+                            Grid.Column="1"
+                            MinWidth="80"
+                            AutomationProperties.Name="{CompiledBinding [EntryViewerPage-PageSelector], Source={x:Static loc:LocalizationManager.Instance}}"
+                            IsSnapToTickEnabled="True"
+                            SmallChange="1"
+                            LargeChange="1"
+                            Maximum="{Binding PageCount}"
+                            Minimum="1"
+                            TickFrequency="1"
+                            Value="{Binding PageNumber, Mode=TwoWay}" />
+                        <StackPanel Grid.Column="2" VerticalAlignment="Center" Orientation="Horizontal" Spacing="3">
+                            <TextBlock Text="{Binding PageNumber}" />
+                            <TextBlock Text="/" />
+                            <TextBlock Text="{Binding PageCount}" />
                         </StackPanel>
-                    </Border>
-                </Panel>
-                <ProgressBar
-                    VerticalAlignment="Top"
-                    IsHitTestVisible="False"
-                    IsIndeterminate="{Binding CurrentImage.CurrentPage.IsLoadingIndeterminate, FallbackValue=True, TargetNullValue=True}"
-                    IsVisible="{Binding CurrentImage.CurrentPage.IsLoading, FallbackValue=False, TargetNullValue=False}"
-                    Value="{Binding CurrentImage.CurrentPage.LoadingProgress, FallbackValue=0, TargetNullValue=0}" />
-            </Panel>
-        </controls:FloatingPaneView>
+                    </Grid>
+                    <WrapPanel Grid.Row="1" HorizontalAlignment="Center">
+                        <m3:IconToggleButton
+                            Command="{Binding CurrentImage.CurrentPage.PlayPauseCommand, FallbackValue={x:Null}}"
+                            Symbol="{di:EitherBinding {Binding CurrentImage.CurrentPage.IsPlaying, FallbackValue=False}, Pause, PlayArrow, x:TypeArguments=symbols:MaterialSymbolCodepoint}"
+                            IsChecked="{Binding CurrentImage.CurrentPage.IsPlaying, Mode=OneWay, FallbackValue={x:False}}"
+                            IsEnabled="{Binding CurrentImage.CurrentPage.LoadSuccessfully, FallbackValue={x:False}}"
+                            AutomationProperties.Name="{di:EitherBinding {Binding CurrentImage.CurrentPage.IsPlaying, FallbackValue={x:False}},
+                                                          {CompiledBinding [Misc-Pause], Source={x:Static loc:LocalizationManager.Instance}},
+                                                          {CompiledBinding [Misc-Play], Source={x:Static loc:LocalizationManager.Instance}},
+                                                          x:TypeArguments=x:Object}"
+                            ToolTip.Tip="{di:EitherBinding {Binding CurrentImage.CurrentPage.IsPlaying, FallbackValue={x:False}},
+                                                          {CompiledBinding [Misc-Pause], Source={x:Static loc:LocalizationManager.Instance}},
+                                                          {CompiledBinding [Misc-Play], Source={x:Static loc:LocalizationManager.Instance}},
+                                                          x:TypeArguments=x:Object}">
+                            <m3:IconToggleButton.IsVisible>
+                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                    <Binding FallbackValue="False" Path="CurrentImage.CurrentPage.IsPicGif" />
+                                    <Binding Mode="OneTime" Path="#I.IsSwipeMode" />
+                                </MultiBinding>
+                            </m3:IconToggleButton.IsVisible>
+                        </m3:IconToggleButton>
+                        <m3:IconButton
+                            Command="{Binding CurrentImage.CurrentPage.RotateCounterclockwiseCommand, FallbackValue={x:Null}}"
+                            Symbol="RotateLeft"
+                            IsVisible="{Binding #I.IsSwipeMode, Mode=OneTime}"
+                            AutomationProperties.Name="{CompiledBinding [EntryViewerPage-RotateCounterclockwise], Source={x:Static loc:LocalizationManager.Instance}}"
+                            ToolTip.Tip="{CompiledBinding [EntryViewerPage-RotateCounterclockwise], Source={x:Static loc:LocalizationManager.Instance}}" />
+                        <m3:IconToggleButton
+                            Command="{Binding CurrentImage.CurrentPage.MirrorCommand, FallbackValue={x:Null}}"
+                            Symbol="Flip"
+                            IsChecked="{Binding CurrentImage.CurrentPage.IsMirrored, Mode=OneWay, FallbackValue={x:False}}"
+                            IsVisible="{Binding #I.IsSwipeMode, Mode=OneTime}"
+                            AutomationProperties.Name="{CompiledBinding [EntryViewerPage-Mirror], Source={x:Static loc:LocalizationManager.Instance}}"
+                            ToolTip.Tip="{CompiledBinding [EntryViewerPage-Mirror], Source={x:Static loc:LocalizationManager.Instance}}" />
+                        <m3:IconButton
+                            Command="{Binding CurrentImage.CurrentPage.RotateClockwiseCommand, FallbackValue={x:Null}}"
+                            Symbol="RotateRight"
+                            IsVisible="{Binding #I.IsSwipeMode, Mode=OneTime}"
+                            AutomationProperties.Name="{CompiledBinding [EntryViewerPage-RotateClockwise], Source={x:Static loc:LocalizationManager.Instance}}"
+                            ToolTip.Tip="{CompiledBinding [EntryViewerPage-RotateClockwise], Source={x:Static loc:LocalizationManager.Instance}}" />
+                        <m3:IconButton
+                            Command="{Binding CurrentImage.CurrentPage.ZoomOutCommand, FallbackValue={x:Null}}"
+                            Symbol="ZoomOut"
+                            IsVisible="{Binding #I.IsSwipeMode, Mode=OneTime}"
+                            AutomationProperties.Name="{CompiledBinding [EntryViewerPage-ZoomOut], Source={x:Static loc:LocalizationManager.Instance}}"
+                            ToolTip.Tip="{CompiledBinding [EntryViewerPage-ZoomOut], Source={x:Static loc:LocalizationManager.Instance}}" />
+                        <m3:IconButton
+                            Command="{Binding #I.ImageViewer.ZoomOutCommand}"
+                            Symbol="ZoomOut"
+                            IsVisible="{Binding #I.IsSwipeMode, Converter={x:Static BoolConverters.Not}, Mode=OneTime}"
+                            AutomationProperties.Name="{CompiledBinding [EntryViewerPage-ZoomOut], Source={x:Static loc:LocalizationManager.Instance}}"
+                            ToolTip.Tip="{CompiledBinding [EntryViewerPage-ZoomOut], Source={x:Static loc:LocalizationManager.Instance}}" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            IsVisible="{Binding #I.IsSwipeMode}"
+                            Text="{Binding CurrentImage.CurrentPage.ZoomFactor, StringFormat={}{0:P0}, FallbackValue=100%}" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            IsVisible="{Binding !#I.IsSwipeMode}"
+                            Text="{Binding #I.ImageViewer.ZoomFactor, StringFormat={}{0:P0}}" />
+                        <m3:IconButton
+                            Command="{Binding CurrentImage.CurrentPage.ZoomInCommand, FallbackValue={x:Null}}"
+                            Symbol="ZoomIn"
+                            IsVisible="{Binding #I.IsSwipeMode, Mode=OneTime}"
+                            AutomationProperties.Name="{CompiledBinding [EntryViewerPage-ZoomIn], Source={x:Static loc:LocalizationManager.Instance}}"
+                            ToolTip.Tip="{CompiledBinding [EntryViewerPage-ZoomIn], Source={x:Static loc:LocalizationManager.Instance}}" />
+                        <m3:IconButton
+                            Command="{Binding #I.ImageViewer.ZoomInCommand}"
+                            Symbol="ZoomIn"
+                            IsVisible="{Binding #I.IsSwipeMode, Converter={x:Static BoolConverters.Not}, Mode=OneTime}"
+                            AutomationProperties.Name="{CompiledBinding [EntryViewerPage-ZoomIn], Source={x:Static loc:LocalizationManager.Instance}}"
+                            ToolTip.Tip="{CompiledBinding [EntryViewerPage-ZoomIn], Source={x:Static loc:LocalizationManager.Instance}}" />
+                        <m3:IconButton
+                            Command="{Binding CurrentImage.CurrentPage.ZoomToOriginalCommand, FallbackValue={x:Null}}"
+                            Symbol="AspectRatio"
+                            IsVisible="{Binding #I.IsSwipeMode, Mode=OneTime}"
+                            AutomationProperties.Name="{CompiledBinding [EntryViewerPage-ZoomToOriginal], Source={x:Static loc:LocalizationManager.Instance}}"
+                            ToolTip.Tip="{CompiledBinding [EntryViewerPage-ZoomToOriginal], Source={x:Static loc:LocalizationManager.Instance}}" />
+                        <m3:IconButton
+                            Command="{Binding #I.ImageViewer.ZoomToOriginalCommand}"
+                            Symbol="AspectRatio"
+                            IsVisible="{Binding #I.IsSwipeMode, Converter={x:Static BoolConverters.Not}, Mode=OneTime}"
+                            AutomationProperties.Name="{CompiledBinding [EntryViewerPage-ZoomToOriginal], Source={x:Static loc:LocalizationManager.Instance}}"
+                            ToolTip.Tip="{CompiledBinding [EntryViewerPage-ZoomToOriginal], Source={x:Static loc:LocalizationManager.Instance}}" />
+                        <m3:IconButton
+                            Command="{Binding #I.SwipeImageViewer.CurrentPage.ZoomToFitCommand, FallbackValue={x:Null}}"
+                            Symbol="FitScreen"
+                            IsVisible="{Binding #I.IsSwipeMode, Mode=OneTime}"
+                            AutomationProperties.Name="{CompiledBinding [EntryViewerPage-ZoomToFit], Source={x:Static loc:LocalizationManager.Instance}}"
+                            ToolTip.Tip="{CompiledBinding [EntryViewerPage-ZoomToFit], Source={x:Static loc:LocalizationManager.Instance}}" />
+                        <m3:IconToggleButton
+                            Symbol="Slideshow"
+                            Click="ToggleAutoPlay"
+                            IsChecked="{Binding IsAutoPlaying}"
+                            AutomationProperties.Name="{CompiledBinding [EntryViewerPage-AutoPlay], Source={x:Static loc:LocalizationManager.Instance}}"
+                            ToolTip.Tip="{CompiledBinding [EntryViewerPage-AutoPlay], Source={x:Static loc:LocalizationManager.Instance}}">
+                            <m3:IconToggleButton.ContextMenu>
+                                <ContextMenu Opened="AutoPlayMenuFlyout_OnOpened">
+                                    <MenuItem
+                                        x:Name="AutoPlayInterval1SecondMenuItem"
+                                        Click="AutoPlayIntervalMenuItem_OnClick"
+                                        GroupName="AutoPlayInterval"
+                                        Header="{CompiledBinding [EntryViewerPage-AutoPlayInterval-Seconds1], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        Tag="{di:Int32 1}"
+                                        ToggleType="Radio" />
+                                    <MenuItem
+                                        x:Name="AutoPlayInterval3SecondsMenuItem"
+                                        Click="AutoPlayIntervalMenuItem_OnClick"
+                                        GroupName="AutoPlayInterval"
+                                        Header="{CompiledBinding [EntryViewerPage-AutoPlayInterval-Seconds3], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        Tag="{di:Int32 3}"
+                                        ToggleType="Radio" />
+                                    <MenuItem
+                                        x:Name="AutoPlayInterval5SecondsMenuItem"
+                                        Click="AutoPlayIntervalMenuItem_OnClick"
+                                        GroupName="AutoPlayInterval"
+                                        Header="{CompiledBinding [EntryViewerPage-AutoPlayInterval-Seconds5], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        Tag="{di:Int32 5}"
+                                        ToggleType="Radio" />
+                                    <MenuItem
+                                        x:Name="AutoPlayInterval10SecondsMenuItem"
+                                        Click="AutoPlayIntervalMenuItem_OnClick"
+                                        GroupName="AutoPlayInterval"
+                                        Header="{CompiledBinding [EntryViewerPage-AutoPlayInterval-Seconds10], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        Tag="{di:Int32 10}"
+                                        ToggleType="Radio" />
+                                    <MenuItem
+                                        x:Name="AutoPlayInterval15SecondsMenuItem"
+                                        Click="AutoPlayIntervalMenuItem_OnClick"
+                                        GroupName="AutoPlayInterval"
+                                        Header="{CompiledBinding [EntryViewerPage-AutoPlayInterval-Seconds15], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        Tag="{di:Int32 15}"
+                                        ToggleType="Radio" />
+                                    <MenuItem
+                                        x:Name="AutoPlayInterval30SecondsMenuItem"
+                                        Click="AutoPlayIntervalMenuItem_OnClick"
+                                        GroupName="AutoPlayInterval"
+                                        Header="{CompiledBinding [EntryViewerPage-AutoPlayInterval-Seconds30], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        Tag="{di:Int32 30}"
+                                        ToggleType="Radio" />
+                                    <Separator />
+                                    <MenuItem
+                                        x:Name="AutoPlaySequentialModeMenuItem"
+                                        Click="AutoPlayModeMenuItem_OnClick"
+                                        GroupName="AutoPlayMode"
+                                        Header="{CompiledBinding [Enum-IllustrationViewerAutoPlayMode-Sequential], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        Tag="{x:Static settings:IllustrationViewerAutoPlayMode.Sequential}"
+                                        ToggleType="Radio" />
+                                    <MenuItem
+                                        x:Name="AutoPlayLoopPlaybackModeMenuItem"
+                                        Click="AutoPlayModeMenuItem_OnClick"
+                                        GroupName="AutoPlayMode"
+                                        Header="{CompiledBinding [Enum-IllustrationViewerAutoPlayMode-Loop], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        Tag="{x:Static settings:IllustrationViewerAutoPlayMode.Loop}"
+                                        ToggleType="Radio" />
+                                    <Separator />
+                                    <MenuItem
+                                        x:Name="AutoPlayCurrentWorkScopeMenuItem"
+                                        Click="AutoPlayScopeMenuItem_OnClick"
+                                        GroupName="AutoPlayScope"
+                                        Header="{CompiledBinding [Enum-IllustrationViewerAutoPlayScope-CurrentWork], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        Tag="{x:Static settings:IllustrationViewerAutoPlayScope.CurrentWork}"
+                                        ToggleType="Radio" />
+                                    <MenuItem
+                                        x:Name="AutoPlayAllWorksScopeMenuItem"
+                                        Click="AutoPlayScopeMenuItem_OnClick"
+                                        GroupName="AutoPlayScope"
+                                        Header="{CompiledBinding [Enum-IllustrationViewerAutoPlayScope-AllWorks], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        Tag="{x:Static settings:IllustrationViewerAutoPlayScope.AllWorks}"
+                                        ToggleType="Radio" />
+                                </ContextMenu>
+                            </m3:IconToggleButton.ContextMenu>
+                        </m3:IconToggleButton>
+                        <m3:IconButton
+                            Command="{Binding PrevCommand}"
+                            ContextRequested="PrevButton_OnRightClick"
+                            Symbol="ChevronLeft"
+                            IsEnabled="{Binding PrevButtonText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                            AutomationProperties.Name="{Binding PrevButtonText}"
+                            ToolTip.Tip="{Binding PrevButtonText}" />
+                        <m3:IconButton
+                            Command="{Binding NextCommand}"
+                            ContextRequested="NextButton_OnRightClick"
+                            Symbol="ChevronRight"
+                            IsEnabled="{Binding NextButtonText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                            AutomationProperties.Name="{Binding NextButtonText}"
+                            ToolTip.Tip="{Binding NextButtonText}" />
+                    </WrapPanel>
+                </Grid>
+            </m3:HorizontalFloatingToolbar>
+            <m3:IconButton
+                x:Name="InformationButton"
+                Margin="12"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Top"
+                AutomationProperties.Name="{CompiledBinding [EntryViewerPage-InfoAndComments], Source={x:Static loc:LocalizationManager.Instance}}"
+                Click="ToggleInformation"
+                Symbol="Info"
+                Theme="{StaticResource MaterialTonalIconButtonTheme}"
+                ToolTip.Tip="{CompiledBinding [EntryViewerPage-InfoAndComments], Source={x:Static loc:LocalizationManager.Instance}}" />
+            <ProgressBar
+                VerticalAlignment="Top"
+                IsHitTestVisible="False"
+                IsIndeterminate="{Binding CurrentImage.CurrentPage.IsLoadingIndeterminate, FallbackValue=True, TargetNullValue=True}"
+                IsVisible="{Binding CurrentImage.CurrentPage.IsLoading, FallbackValue=False, TargetNullValue=False}"
+                Value="{Binding CurrentImage.CurrentPage.LoadingProgress, FallbackValue=0, TargetNullValue=0}" />
+        </Panel>
+        <m3:MaterialSurface
+            x:Name="InformationSurface"
+            Grid.Column="1"
+            Width="360"
+            Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainer}}">
+            <Grid RowDefinitions="Auto,*">
+                <Grid Margin="12,4" ColumnDefinitions="*,Auto">
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        m3:MaterialText.Style="{m3:Typography TitleMedium}"
+                        Text="{CompiledBinding [EntryViewerPage-InfoAndComments], Source={x:Static loc:LocalizationManager.Instance}}" />
+                    <m3:IconButton
+                        x:Name="CloseInformationButton"
+                        Grid.Column="1"
+                        AutomationProperties.Name="{CompiledBinding [EntryViewerPage-InfoAndComments], Source={x:Static loc:LocalizationManager.Instance}}"
+                        Click="ToggleInformation"
+                        Symbol="Close" />
+                </Grid>
+                <local:IllustrationViewerInfoPane Grid.Row="1" />
+            </Grid>
+        </m3:MaterialSurface>
+        <m3:ModalBottomSheet x:Name="PageGallery" DismissRequested="ClosePageGallery">
+            <Grid Height="240" Margin="16,4,16,12" RowDefinitions="Auto,*">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        m3:MaterialText.Style="{m3:Typography TitleMedium}"
+                        Text="{CompiledBinding [EntryViewerPage-PageSelector], Source={x:Static loc:LocalizationManager.Instance}}" />
+                    <m3:IconButton
+                        Grid.Column="1"
+                        AutomationProperties.Name="{CompiledBinding [Misc-CloseBottomList], Source={x:Static loc:LocalizationManager.Instance}}"
+                        Click="ClosePageGallery"
+                        Symbol="Close" />
+                </Grid>
+                <ListBox
+                    x:Name="GalleryList"
+                    Grid.Row="1"
+                    ItemsSource="{Binding CurrentImage.Images, FallbackValue={x:Null}}"
+                    ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                    ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                    SelectedIndex="{Binding CurrentPageIndex, Mode=TwoWay}">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <VirtualizingStackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="viewers:SingleViewerViewModel">
+                            <StackPanel Width="104" Margin="4" Spacing="4">
+                                <Image Height="100" Source="{Binding ThumbnailSource}" Stretch="Uniform" />
+                                <TextBlock HorizontalAlignment="Center" Text="{Binding PageNumber}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+        </m3:ModalBottomSheet>
     </Grid>
 </ContentPage>

@@ -8,7 +8,6 @@ using AutoSettingsPage.Models;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using CommunityToolkit.Avalonia.Controls;
 using CommunityToolkit.Mvvm.Input;
 using Pixeval.ViewModels.Settings;
 
@@ -23,21 +22,9 @@ public partial class SettingsMainView : ContentPage
     private bool _isNavigating;
     private SettingsPageViewModel? _attachedViewModel;
 
-    internal Func<Task>? PurgeCacheAsyncHook
-    {
-        get;
-        set
-        {
-            field = value;
-            if (DataContext is SettingsPageViewModel vm)
-                vm.PurgeCacheAsyncHook = value;
-        }
-    }
-
     public SettingsMainView()
     {
         InitializeComponent();
-        AddHandler(KeyDownEvent, OnSettingsCardKeyDown);
     }
 
     /// <inheritdoc />
@@ -81,7 +68,6 @@ public partial class SettingsMainView : ContentPage
         _attachedViewModel = vm;
         if (vm is null)
             return;
-        vm.PurgeCacheAsyncHook = PurgeCacheAsyncHook;
         vm.AttachViewLifetime(RestoreResetCardFocus);
     }
 
@@ -96,18 +82,6 @@ public partial class SettingsMainView : ContentPage
     {
         if (IsLoaded && ResetDefaultSettingsCard is { IsEffectivelyVisible: true, IsEffectivelyEnabled: true, Focusable: true })
             _ = ResetDefaultSettingsCard.Focus();
-    }
-
-    private void OnSettingsCardKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (!e.Handled
-            && e.KeyModifiers is KeyModifiers.None
-            && e.Key is Key.Enter or Key.Space
-            && e.Source is SettingsCard { IsClickEnabled: true, IsEffectivelyEnabled: true } card)
-        {
-            e.Handled = true;
-            card.RaiseEvent(new RoutedEventArgs(SettingsCard.ClickEvent, card));
-        }
     }
 
     private async Task PushAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TPage>(object? parameter = null) where TPage : Page

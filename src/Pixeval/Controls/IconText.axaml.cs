@@ -4,14 +4,14 @@
 using Avalonia;
 using Avalonia.Controls.Primitives;
 using Avalonia.Styling;
-using FluentIcons.Common;
+using MaterialSymbols;
 
 namespace Pixeval.Controls;
 
 public class IconText : TemplatedControl
 {
-    public static readonly StyledProperty<Symbol> SymbolProperty =
-        AvaloniaProperty.Register<IconText, Symbol>(nameof(Symbol));
+    public static readonly StyledProperty<MaterialSymbolCodepoint> SymbolProperty =
+        AvaloniaProperty.Register<IconText, MaterialSymbolCodepoint>(nameof(Symbol));
 
     public static readonly StyledProperty<string?> TextProperty =
         AvaloniaProperty.Register<IconText, string?>(nameof(Text));
@@ -22,7 +22,7 @@ public class IconText : TemplatedControl
     public static readonly StyledProperty<ControlTheme> TextThemeProperty =
         AvaloniaProperty.Register<IconText, ControlTheme>(nameof(TextTheme));
 
-    public Symbol Symbol
+    public MaterialSymbolCodepoint Symbol
     {
         get => GetValue(SymbolProperty);
         set => SetValue(SymbolProperty, value);

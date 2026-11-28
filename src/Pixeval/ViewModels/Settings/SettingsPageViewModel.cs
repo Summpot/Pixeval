@@ -52,13 +52,12 @@ public partial class SettingsPageViewModel : ViewModelBase
     [ObservableProperty]
     public partial bool IsPurgeCachePending { get; set; }
 
-    internal Func<Task>? PurgeCacheAsyncHook { get; set; }
 
     /// <summary>
     /// Mode of the update status <see cref="InfoBar"/>.
     /// </summary>
     [ObservableProperty]
-    public partial InfoBarMode UpdateStatusMode { get; set; } = InfoBarMode.Info;
+    public partial StatusSeverity UpdateStatusMode { get; set; } = StatusSeverity.Info;
 
     /// <summary>
     /// Text of the update status <see cref="InfoBar"/>.
@@ -307,12 +306,12 @@ public partial class SettingsPageViewModel : ViewModelBase
         var updateState = AppInfo.AppVersion.UpdateState;
         var (mode, resource) = updateState switch
         {
-            UpdateState.UpToDate => (InfoBarMode.Success, nameof(Strings.SettingsMainViewIsUpToDate)),
-            UpdateState.MajorUpdate => (InfoBarMode.Warning, nameof(Strings.SettingsMainViewUpdateAvailableMajor)),
-            UpdateState.MinorUpdate => (InfoBarMode.Warning, nameof(Strings.SettingsMainViewUpdateAvailableMinor)),
-            UpdateState.BuildUpdate => (InfoBarMode.Warning, nameof(Strings.SettingsMainViewUpdateAvailableBuild)),
-            UpdateState.Insider => (InfoBarMode.Info, nameof(Strings.SettingsMainViewIsInsider)),
-            UpdateState.Unknown => (InfoBarMode.Info, nameof(Strings.SettingsMainViewUpdateAvailableUnknown)),
+            UpdateState.UpToDate => (StatusSeverity.Success, nameof(Strings.SettingsMainViewIsUpToDate)),
+            UpdateState.MajorUpdate => (StatusSeverity.Warning, nameof(Strings.SettingsMainViewUpdateAvailableMajor)),
+            UpdateState.MinorUpdate => (StatusSeverity.Warning, nameof(Strings.SettingsMainViewUpdateAvailableMinor)),
+            UpdateState.BuildUpdate => (StatusSeverity.Warning, nameof(Strings.SettingsMainViewUpdateAvailableBuild)),
+            UpdateState.Insider => (StatusSeverity.Info, nameof(Strings.SettingsMainViewIsInsider)),
+            UpdateState.Unknown => (StatusSeverity.Info, nameof(Strings.SettingsMainViewUpdateAvailableUnknown)),
             _ => throw new ArgumentOutOfRangeException(nameof(updateState), updateState, null)
         };
         UpdateStatusMode = mode;
@@ -338,14 +337,14 @@ public partial class SettingsPageViewModel : ViewModelBase
         var restoreFocus = false;
         try
         {
-            var result = await _dialogs.CreateOkCancelAsync(
+            var result = await _dialogs.ConfirmAsync(
                 Strings.SettingsMainViewResetSettingConfirmationDialogTitle(),
                 Strings.SettingsMainViewResetSettingConfirmationDialogContent(),
                 lifetime.Token);
             if (!IsCurrentLifetime(lifetime) || !ReferenceEquals(_activeResetOperation, operation))
                 return;
 
-            if (result is not ContentDialogResult.Primary)
+            if (!result)
             {
                 restoreFocus = true;
                 return;
@@ -386,21 +385,14 @@ public partial class SettingsPageViewModel : ViewModelBase
         var operation = new object();
         _activeReleaseNotesOperation = operation;
         using var dialogCts = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
-        var dialog = new ContentDialog
-        {
-            Title = Strings.SettingsMainViewReleaseNoteDialogTitle(),
-            Content = new ProgressBar
-            {
-                IsIndeterminate = true
-            },
-            PrimaryButtonText = Strings.ContentDialogOkButtonContent(),
-            DefaultButton = ContentDialogButton.Primary
-        };
-
         try
         {
-            _ = PopulateReleaseNotesAsync(dialog, lifetime, operation, dialogCts.Token);
-            _ = await _dialogs.ShowContentDialogAsync(dialog, lifetime.Token);
+            var content = await Views.Settings.SettingsPage.GetReleaseNotesAsync(dialogCts.Token);
+            if (IsCurrentLifetime(lifetime))
+            {
+                RefreshUpdateStatus();
+                await _dialogs.ShowReadingSheetAsync(Views.Settings.SettingsPage.ReleaseTitle, content, lifetime.Token);
+            }
         }
         catch (OperationCanceledException) when (lifetime.Token.IsCancellationRequested)
         {
@@ -413,39 +405,6 @@ public partial class SettingsPageViewModel : ViewModelBase
         }
     }
 
-    private async Task PopulateReleaseNotesAsync(
-        ContentDialog dialog,
-        ViewLifetime lifetime,
-        object operation,
-        CancellationToken dialogToken)
-    {
-        try
-        {
-            var control = await Views.Settings.SettingsPage.GetReleaseNotesAsync(dialogToken);
-            if (dialogToken.IsCancellationRequested
-                || !IsCurrentLifetime(lifetime)
-                || !ReferenceEquals(_activeReleaseNotesOperation, operation))
-                return;
-
-            RefreshUpdateStatus();
-            dialog.Title = Views.Settings.SettingsPage.ReleaseTitle;
-            dialog.Content = control;
-        }
-        catch (OperationCanceledException) when (dialogToken.IsCancellationRequested)
-        {
-        }
-        catch
-        {
-            if (!dialogToken.IsCancellationRequested
-                && IsCurrentLifetime(lifetime)
-                && ReferenceEquals(_activeReleaseNotesOperation, operation))
-            {
-                dialog.Title = Views.Settings.SettingsPage.ReleaseTitle;
-                dialog.Content = Views.Settings.SettingsPage.CreateReleaseNotes(null);
-            }
-        }
-    }
-
     [RelayCommand]
     private async Task CheckForUpdateAsync()
     {
@@ -455,7 +414,7 @@ public partial class SettingsPageViewModel : ViewModelBase
         var operation = new object();
         _activeUpdateOperation = operation;
         IsUpdateCheckPending = true;
-        UpdateStatusMode = InfoBarMode.Info;
+        UpdateStatusMode = StatusSeverity.Info;
         SetUpdateStatus(() => Strings.SettingsMainViewCheckingForUpdate());
         var downloadCompleted = false;
         try
@@ -471,13 +430,7 @@ public partial class SettingsPageViewModel : ViewModelBase
 
             if (!AppInfo.AppVersion.UsesVelopack)
             {
-                _ = await _dialogs.ShowContentDialogAsync(new()
-                {
-                    Title = Views.Settings.SettingsPage.GetReleaseTitle(release.Version),
-                    Content = Views.Settings.SettingsPage.CreateReleaseNotes(release),
-                    PrimaryButtonText = Strings.ContentDialogOkButtonContent(),
-                    DefaultButton = ContentDialogButton.Primary
-                }, lifetime.Token);
+                await _dialogs.ShowReadingSheetAsync(Views.Settings.SettingsPage.GetReleaseTitle(release.Version), Views.Settings.SettingsPage.CreateReleaseNotes(release), lifetime.Token);
                 return;
             }
 
@@ -523,7 +476,7 @@ public partial class SettingsPageViewModel : ViewModelBase
                 if (!IsCurrentLifetime(lifetime) || !ReferenceEquals(_activeUpdateOperation, operation))
                     return;
 
-                UpdateStatusMode = InfoBarMode.Error;
+                UpdateStatusMode = StatusSeverity.Error;
                 SetUpdateStatus(() => Strings.SettingsMainViewUpdateDownloadFailed());
                 _notifications.ShowError(
                     Strings.SettingsMainViewUpdateDownloadFailed(),
@@ -536,7 +489,7 @@ public partial class SettingsPageViewModel : ViewModelBase
 
             var readyVersion = AppInfo.AppVersion.PendingUpdateVersion?.ToString() ?? release.Version;
             var readyMessage = Strings.SettingsMainViewUpdateDownloadReadyFormatted(version: readyVersion);
-            UpdateStatusMode = InfoBarMode.Success;
+            UpdateStatusMode = StatusSeverity.Success;
             SetUpdateStatus(() => Strings.SettingsMainViewUpdateDownloadReadyFormatted(version: readyVersion));
             _notifications.ShowSuccess(readyMessage);
         }
@@ -556,7 +509,7 @@ public partial class SettingsPageViewModel : ViewModelBase
 
     private void ReportUpdateProgress(int value)
     {
-        UpdateStatusMode = InfoBarMode.Info;
+        UpdateStatusMode = StatusSeverity.Info;
         SetUpdateStatus(() => Strings.SettingsMainViewUpdateDownloadProgressFormatted(progress: value));
     }
 
@@ -705,14 +658,17 @@ public partial class SettingsPageViewModel : ViewModelBase
             IsPurgeCachePending = true;
             try
             {
-                await (PurgeCacheAsyncHook is { } hook
-                    ? hook()
-                    : _serviceProvider.GetRequiredService<IImageProviderService>().PurgeCacheAsync());
+                await _serviceProvider.GetRequiredService<IImageProviderService>().PurgeCacheAsync(lifetime.Token);
                 if (IsCurrentLifetime(lifetime) && ReferenceEquals(_activePurgeCacheOperation, operation))
                     _notifications.ShowSuccess(Strings.EnumClearDataKindFileCache());
             }
             catch (OperationCanceledException) when (lifetime.Token.IsCancellationRequested)
             {
+            }
+            catch (Exception ex)
+            {
+                if (IsCurrentLifetime(lifetime))
+                    _notifications.ShowWarning(Strings.SettingsMainViewDeleteFileCacheEntryIncomplete(), ex.Message);
             }
             finally
             {
@@ -734,6 +690,11 @@ public partial class SettingsPageViewModel : ViewModelBase
                 _serviceProvider.GetRequiredService<SearchHistorySession>().Clear();
                 break;
             case ClearDataKind.BrowseHistory:
+                if (CaptureLifetime() is not { } historyLifetime ||
+                    !await _dialogs.ConfirmAsync(Strings.SettingsMainViewDeleteBrowseHistoriesEntryHeader(),
+                        Strings.SettingsMainViewResetSettingConfirmationDialogContent(), historyLifetime.Token) ||
+                    !IsCurrentLifetime(historyLifetime))
+                    return;
                 _serviceProvider.GetRequiredService<StorageEngine>().HistoryRepository.Clear();
                 break;
             case ClearDataKind.DownloadHistory:
@@ -746,12 +707,12 @@ public partial class SettingsPageViewModel : ViewModelBase
                 throw new ArgumentOutOfRangeException(nameof(kind), kind, null);
         }
 
-        _notifications.ShowSuccess(Strings.GetString(kind switch
+        _notifications.ShowSuccess(kind switch
         {
-            ClearDataKind.BrowseHistory => nameof(Strings.EnumClearDataKindBrowseHistory),
-            ClearDataKind.SearchHistory => nameof(Strings.EnumClearDataKindSearchHistory),
-            _ => nameof(Strings.EnumClearDataKindDownloadHistory)
-        }));
+            ClearDataKind.BrowseHistory => Strings.EnumClearDataKindBrowseHistory(),
+            ClearDataKind.SearchHistory => Strings.EnumClearDataKindSearchHistory(),
+            _ => Strings.EnumClearDataKindDownloadHistory()
+        });
     }
 
     /// <summary>

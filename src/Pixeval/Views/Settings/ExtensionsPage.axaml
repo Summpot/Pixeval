@@ -1,130 +1,124 @@
-<views:IconContentPage
+<shell:IconContentPage
     x:Class="Pixeval.Views.Settings.ExtensionsPage"
     xmlns="https://github.com/avaloniaui"
-    xmlns:localSettings="using:Pixeval.Views.Settings"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:controls="using:CommunityToolkit.Avalonia.Controls"
-    xmlns:converters="using:Pixeval.Common.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:extensions="using:Pixeval.Services.Background"
     xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
-    xmlns:markup="using:FluentIcons.Avalonia.Markup"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:pixeval="using:Pixeval"
-    xmlns:views="using:Pixeval.Views"
     mc:Ignorable="d"
     d:DesignHeight="800"
     d:DesignWidth="600"
-    xmlns:loc="using:Pixeval.Localization"
     xmlns:shell="using:Pixeval.Views.Shell"
-    xmlns:settings="using:Pixeval.Views.Settings">
-    <DockPanel>
-        <WrapPanel
-            Margin="20"
-            DockPanel.Dock="Top"
-            ItemSpacing="20"
-            LineSpacing="8"
-            Orientation="Horizontal">
+    xmlns:background="using:Pixeval.Services.Background"
+    xmlns:localSettings="using:Pixeval.Views.Settings"
+    xmlns:converters2="using:Pixeval.Common.Converters"
+    xmlns:loc="using:Pixeval.Localization">
+    <ScrollViewer>
+        <StackPanel Margin="20" Spacing="12">
             <TextBlock
-                MaxWidth="{Binding $parent[WrapPanel].Bounds.Width}"
+                m3:MaterialText.Style="{m3:Typography HeadlineMedium}"
                 Text="{CompiledBinding [ExtensionsPage-TitleTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}"
-                TextWrapping="Wrap"
-                Theme="{StaticResource TitleTextBlockStyle}" />
-            <TextBlock VerticalAlignment="Bottom" Theme="{StaticResource SubtitleTextBlockStyle}">
+                TextWrapping="Wrap" />
+            <TextBlock m3:MaterialText.Style="{m3:Typography BodyMedium}" TextWrapping="Wrap">
                 <Run Text="{CompiledBinding [ExtensionsPage-SubtitleTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}" />
-                <Run Text="{x:Static extensions:ExtensionService.CurrentVersion}" />
+                <Run Text="{x:Static background:ExtensionService.CurrentVersion}" />
             </TextBlock>
-        </WrapPanel>
-        <CommandBar
-            x:Name="ManagementCommandBar"
-            DefaultLabelPosition="Right"
-            DockPanel.Dock="Top"
-            IsDynamicOverflowEnabled="True"
-            ItemWidthRight="320">
-            <CommandBarButton
-                x:Name="AddExtensionsButton"
-                Click="AddExtensionsOnClick"
-                Icon="{markup:SymbolIcon PlugConnectedAdd}"
-                IsEnabled="{Binding !$parent[localSettings:ExtensionsPage].IsInstallingExtensions}"
-                Label="{CompiledBinding [ExtensionsPage-AddExtensionsButton-Label], Source={x:Static loc:LocalizationManager.Instance}}" />
-            <CommandBarButton
-                Click="OpenExtensionsOnClick"
-                Icon="{markup:SymbolIcon FolderAdd}"
-                Label="{CompiledBinding [ExtensionsPage-OpenExtensionsButton-Label], Source={x:Static loc:LocalizationManager.Instance}}" />
-            <CommandBarButton
-                Click="UninstallAllExtensionsOnClick"
-                Icon="{markup:SymbolIcon Delete}"
-                Label="{CompiledBinding [ExtensionsPage-UninstallAllExtensionsButton-Label], Source={x:Static loc:LocalizationManager.Instance}}" />
-            <CommandBarButton
-                Click="UninstallOutdatedExtensionsOnClick"
-                Icon="{markup:SymbolIcon Alert}"
-                Label="{CompiledBinding [ExtensionsPage-UninstallOutdatedExtensionsButton-Label], Source={x:Static loc:LocalizationManager.Instance}}" />
-        </CommandBar>
-        <ScrollViewer Margin="20,10,20,20">
+            <WrapPanel ItemSpacing="8" LineSpacing="4">
+                <m3:AssistChip
+                    x:Name="AddExtensionsButton"
+                    Click="AddExtensionsOnClick"
+                    Content="{CompiledBinding [ExtensionsPage-AddExtensionsButton-Label], Source={x:Static loc:LocalizationManager.Instance}}"
+                    IsEnabled="{Binding !$parent[localSettings:ExtensionsPage].IsInstallingExtensions}"
+                    LeadingIcon="{m3:Symbol Add}" />
+                <m3:AssistChip
+                    Click="OpenExtensionsOnClick"
+                    Content="{CompiledBinding [ExtensionsPage-OpenExtensionsButton-Label], Source={x:Static loc:LocalizationManager.Instance}}"
+                    LeadingIcon="{m3:Symbol FolderOpen}" />
+                <m3:IconButton
+                    AutomationProperties.Name="{CompiledBinding [Misc-MoreCommands], Source={x:Static loc:LocalizationManager.Instance}}"
+                    Symbol="MoreVert"
+                    ToolTip.Tip="{CompiledBinding [Misc-MoreCommands], Source={x:Static loc:LocalizationManager.Instance}}">
+                    <Button.Flyout>
+                        <MenuFlyout>
+                            <MenuItem
+                                Click="UninstallOutdatedExtensionsOnClick"
+                                Header="{CompiledBinding [ExtensionsPage-UninstallOutdatedExtensionsButton-Label], Source={x:Static loc:LocalizationManager.Instance}}"
+                                Icon="{m3:Symbol Update}" />
+                            <MenuItem
+                                Click="UninstallAllExtensionsOnClick"
+                                Header="{CompiledBinding [ExtensionsPage-UninstallAllExtensionsButton-Label], Source={x:Static loc:LocalizationManager.Instance}}"
+                                Icon="{m3:Symbol Delete}" />
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </m3:IconButton>
+            </WrapPanel>
             <ItemsControl ItemsSource="{Binding $parent[localSettings:ExtensionsPage].Models}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="8" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="{x:Type extensions:ExtensionsHostModel}">
-                        <controls:SettingsCard
-                            Margin="0,0,0,8"
-                            Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerLow}}"
-                            BorderBrush="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OutlineVariant}}"
-                            CornerRadius="16"
-                            Description="{Binding Description}"
-                            HeaderIcon="{Binding Icon}">
-                            <controls:SettingsCard.Header>
-                                <StackPanel Spacing="4">
-                                    <HyperlinkButton
-                                        Padding="4,2"
-                                        HorizontalContentAlignment="Left"
-                                        Content="{Binding Name}"
-                                        CornerRadius="4"
-                                        FontWeight="Bold"
-                                        NavigateUri="{Binding Link}" />
-                                    <TextBlock
-                                        Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
-                                        Text="{Binding Author}"
-                                        TextWrapping="Wrap" />
-                                </StackPanel>
-                            </controls:SettingsCard.Header>
-                            <StackPanel Orientation="Horizontal" Spacing="10">
-                                <ToggleSwitch AutomationProperties.Name="{Binding Name}" IsChecked="{Binding IsActive, Mode=TwoWay}" />
-                                <CommandBar DefaultLabelPosition="Collapsed">
-                                    <CommandBarButton
+                    <DataTemplate x:DataType="{x:Type background:ExtensionsHostModel}">
+                        <m3:OutlinedCard HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                            <StackPanel>
+                                <m3:ListItem OverlineContent="{Binding Author}">
+                                    <m3:ListItem.LeadingContent>
+                                        <ContentPresenter Width="40" Height="40" Content="{Binding Icon}" />
+                                    </m3:ListItem.LeadingContent>
+                                    <HyperlinkButton Content="{Binding Name}" NavigateUri="{Binding Link}" />
+                                    <m3:ListItem.SupportingContent>
+                                        <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
+                                    </m3:ListItem.SupportingContent>
+                                </m3:ListItem>
+                                <WrapPanel Margin="12,0,12,4" HorizontalAlignment="Right" ItemSpacing="4">
+                                    <ToggleSwitch
+                                        AutomationProperties.Name="{Binding Name}"
+                                        IsChecked="{Binding IsActive, Mode=TwoWay}"
+                                        Theme="{StaticResource MaterialToggleSwitchTheme}" />
+                                    <m3:IconButton
+                                        AutomationProperties.Name="{CompiledBinding [ExtensionsPage-ExtensionsPriorityUpButton-Label], Source={x:Static loc:LocalizationManager.Instance}}"
                                         Click="ExtensionsPriorityUpOnClick"
-                                        Icon="{markup:SymbolIcon ChevronUp}"
-                                        Label="{CompiledBinding [ExtensionsPage-ExtensionsPriorityUpButton-Label], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        Symbol="KeyboardArrowUp"
                                         ToolTip.Tip="{CompiledBinding [ExtensionsPage-ExtensionsPriorityUpButton-Label], Source={x:Static loc:LocalizationManager.Instance}}" />
-                                    <CommandBarButton
+                                    <m3:IconButton
+                                        AutomationProperties.Name="{CompiledBinding [ExtensionsPage-ExtensionsPriorityDownButton-Label], Source={x:Static loc:LocalizationManager.Instance}}"
                                         Click="ExtensionsPriorityDownOnClick"
-                                        Icon="{markup:SymbolIcon ChevronDown}"
-                                        Label="{CompiledBinding [ExtensionsPage-ExtensionsPriorityDownButton-Label], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        Symbol="KeyboardArrowDown"
                                         ToolTip.Tip="{CompiledBinding [ExtensionsPage-ExtensionsPriorityDownButton-Label], Source={x:Static loc:LocalizationManager.Instance}}" />
-                                    <CommandBar.SecondaryCommands>
-                                        <CommandBarButton
-                                            Click="ExtensionsHelpOnClick"
-                                            Icon="{markup:SymbolIcon BookQuestionMark}"
-                                            IsVisible="{Binding HelpLink, Converter={x:Static ObjectConverters.IsNotNull}}"
-                                            Label="{CompiledBinding [ExtensionsPage-ExtensionsHelpButton-Label], Source={x:Static loc:LocalizationManager.Instance}}"
-                                            Tag="{Binding HelpLink}" />
-                                        <CommandBarButton
-                                            Click="ExtensionsPriorityTopOnClick"
-                                            Icon="{markup:SymbolIcon ChevronDoubleUp}"
-                                            Label="{CompiledBinding [ExtensionsPage-ExtensionsPriorityTopButton-Label], Source={x:Static loc:LocalizationManager.Instance}}" />
-                                        <CommandBarButton
-                                            Click="ExtensionsPriorityBottomOnClick"
-                                            Icon="{markup:SymbolIcon ChevronDoubleDown}"
-                                            Label="{CompiledBinding [ExtensionsPage-ExtensionsPriorityBottomButton-Label], Source={x:Static loc:LocalizationManager.Instance}}" />
-                                        <CommandBarButton
-                                            Click="UninstallHostOnClick"
-                                            Icon="{Binding UninstallCommandIcon, Converter={x:Static converters:PixevalConverters.SymbolIconConverter}}"
-                                            Label="{Binding UninstallCommandLabel}" />
-                                    </CommandBar.SecondaryCommands>
-                                </CommandBar>
+                                    <m3:IconButton
+                                        AutomationProperties.Name="{CompiledBinding [Misc-MoreCommands], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        Symbol="MoreVert"
+                                        ToolTip.Tip="{CompiledBinding [Misc-MoreCommands], Source={x:Static loc:LocalizationManager.Instance}}">
+                                        <Button.Flyout>
+                                            <MenuFlyout>
+                                                <MenuItem
+                                                    Click="ExtensionsHelpOnClick"
+                                                    Header="{CompiledBinding [ExtensionsPage-ExtensionsHelpButton-Label], Source={x:Static loc:LocalizationManager.Instance}}"
+                                                    Icon="{m3:Symbol Help}"
+                                                    IsVisible="{Binding HelpLink, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                                    Tag="{Binding HelpLink}" />
+                                                <MenuItem
+                                                    Click="ExtensionsPriorityTopOnClick"
+                                                    Header="{CompiledBinding [ExtensionsPage-ExtensionsPriorityTopButton-Label], Source={x:Static loc:LocalizationManager.Instance}}"
+                                                    Icon="{m3:Symbol VerticalAlignTop}" />
+                                                <MenuItem
+                                                    Click="ExtensionsPriorityBottomOnClick"
+                                                    Header="{CompiledBinding [ExtensionsPage-ExtensionsPriorityBottomButton-Label], Source={x:Static loc:LocalizationManager.Instance}}"
+                                                    Icon="{m3:Symbol VerticalAlignBottom}" />
+                                                <MenuItem
+                                                    Click="UninstallHostOnClick"
+                                                    Header="{Binding UninstallCommandLabel}"
+                                                    Icon="{Binding UninstallCommandIcon, Converter={x:Static converters2:PixevalConverters.MaterialIconConverter}}" />
+                                            </MenuFlyout>
+                                        </Button.Flyout>
+                                    </m3:IconButton>
+                                </WrapPanel>
                             </StackPanel>
-                        </controls:SettingsCard>
+                        </m3:OutlinedCard>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
-        </ScrollViewer>
-    </DockPanel>
-</views:IconContentPage>
+        </StackPanel>
+    </ScrollViewer>
+</shell:IconContentPage>

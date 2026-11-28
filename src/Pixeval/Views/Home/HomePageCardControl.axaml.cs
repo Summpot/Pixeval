@@ -9,8 +9,7 @@ using Avalonia.Interactivity;
 using Avalonia.Input;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.Input;
-using FluentIcons.Common;
-using Pixeval.Config;
+using MaterialSymbols;
 using Pixeval.Utilities;
 using Pixeval.ViewModels.Home;
 
@@ -58,15 +57,8 @@ public sealed partial class HomePageCardControl : UserControl, IDisposable
         UpdateBackground();
     }
 
-    public HomePageCardControl()
+    public HomePageCardControl() : this(new HomePageCardLayout(), 1, 1, DesignDefinition, false)
     {
-        Card = new();
-        Definition = DesignDefinition;
-        RowCount = 1;
-        ColumnCount = 1;
-        PreviewViewModel = new(Card, Definition.CreatePreviewSourceAsync);
-        _loadPreview = false;
-        InitializeComponent();
     }
 
     private static HomeCardDefinition DesignDefinition { get; } = new(
@@ -94,7 +86,7 @@ public sealed partial class HomePageCardControl : UserControl, IDisposable
 
     public string CardTitle => Definition.BuildTitle(Card);
 
-    public Symbol CardSymbol => Definition.Symbol;
+    public MaterialSymbolCodepoint CardSymbol => MaterialIconMap.FromLegacy(Definition.Symbol);
 
     public bool IsEditing
     {
@@ -120,7 +112,10 @@ public sealed partial class HomePageCardControl : UserControl, IDisposable
 
     public void UpdateBackground()
     {
-        CardBorder.Background = new SolidColorBrush(Color.FromUInt32(Card.BackgroundColor));
+        if (Card.BackgroundColor == 0)
+            CardSurface.ClearValue(Material3Expressive.Components.Card.ContainerColorProperty);
+        else
+            CardSurface.ContainerColor = Color.FromUInt32(Card.BackgroundColor);
     }
 
     protected override void OnLoaded(RoutedEventArgs e)
@@ -159,6 +154,12 @@ public sealed partial class HomePageCardControl : UserControl, IDisposable
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
+        if (!e.Handled && e.Key is Key.Escape && e.KeyModifiers is KeyModifiers.None && _pointerEditState is not null)
+        {
+            CompleteEdit(commit: false);
+            e.Handled = true;
+            return;
+        }
         if (_isDisposed || !IsEditing || !ReferenceEquals(e.Source, this)
             || e.Key is not (Key.Enter or Key.Space) || e.KeyModifiers != KeyModifiers.None)
             return;
@@ -210,7 +211,7 @@ public sealed partial class HomePageCardControl : UserControl, IDisposable
         _openRequestVersion++;
         OpenPreviewItemCommand.NotifyCanExecuteChanged();
         OpenCardPageCommand.NotifyCanExecuteChanged();
-        CompleteEdit(false);
+        CompleteEdit(commit: false);
         CardSelected = null;
         EditPreview = null;
         EditCompleted = null;

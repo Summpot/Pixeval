@@ -2,7 +2,8 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:animatedImage="using:AnimatedControls.Avalonia"
-    xmlns:controls="using:Pixeval.Controls">
+    xmlns:controls="using:Pixeval.Controls"
+    xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia">
     <ControlTheme x:Key="{x:Type controls:AvatarImage}" TargetType="{x:Type controls:AvatarImage}">
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="VerticalAlignment" Value="Stretch" />
@@ -14,7 +15,12 @@
                     AspectRatio="1:1">
                     <Border ClipToBounds="True" CornerRadius="1000">
                         <Panel>
-                            <controls:Skeleton IsVisible="{TemplateBinding Source, Converter={x:Static ObjectConverters.IsNull}}" />
+                            <m3:MaterialSymbol
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
+                                IsVisible="{TemplateBinding Source, Converter={x:Static ObjectConverters.IsNull}}"
+                                Symbol="Person" />
                             <animatedImage:AnimatedImage
                                 IsPlaying="{TemplateBinding IsPlaying}"
                                 Source="{TemplateBinding Source}"

@@ -65,15 +65,10 @@ public sealed class ImageViewerLoadingTest
                 var page = new IllustrationViewerPage(pageModel);
                 var wrapper = page.FindControl<ImageViewerWrapper>("I")!;
                 var viewer = wrapper.ImageViewer;
-                var tabs = new TabView.Avalonia.TabsView
-                {
-                    Pages = new Avalonia.Collections.AvaloniaList<Page> { new ContentPage() }
-                };
-                window.Content = tabs;
+                window.Content = new ContentPage();
                 Pixeval.Common.MaterialAnimation.Initialize(window);
                 window.Show();
-                ((IList<Page>) tabs.Pages).Add(page);
-                tabs.SelectedIndex = 1;
+                window.Content = page;
                 Assert.AreSame(model, pageModel.CurrentImage);
                 for (var i = 0; i < 100 && !model.Images[0].LoadSuccessfully; i++)
                     await Task.Delay(20);

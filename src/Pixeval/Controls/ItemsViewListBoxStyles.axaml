@@ -5,22 +5,6 @@
     xmlns:controls="using:Pixeval.Controls"
     xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia">
 
-    <Design.PreviewWith>
-        <ListBox Background="{DynamicResource SystemRegionBrush}" SelectionMode="Multiple">
-            <!--
-            <ListBox.Styles>
-                <controls:ListBoxStyles />
-            </ListBox.Styles>
-            -->
-            <ListBoxItem Padding="30,10" Content="Item 1" />
-            <ListBoxItem
-                Padding="30,10"
-                Content="Item 2"
-                IsSelected="True" />
-            <ListBoxItem Padding="30,10" Content="Item 3" />
-        </ListBox>
-    </Design.PreviewWith>
-
     <Styles.Resources>
         <ControlTheme
             x:Key="{x:Type ListBoxItem}"
@@ -42,35 +26,25 @@
                             <!--  Tint above the content so opaque cards also show the selection.  -->
                             <Border
                                 Name="StateMask"
-                                CornerRadius="{StaticResource ControlCornerRadius}"
+                                CornerRadius="{m3:Token {x:Static m3:MaterialTokens+Comp+FilledCard.ContainerShape}}"
                                 IsHitTestVisible="False"
                                 IsVisible="False" />
-                            <controls:ListBoxItemCheckBox
-                                Name="SelectionCheckBox"
-                                Margin="1"
+                            <Border
+                                Name="SelectionIndicator"
+                                Margin="6"
+                                Padding="2"
                                 HorizontalAlignment="Right"
                                 VerticalAlignment="Top"
-                                IsChecked="{TemplateBinding IsSelected,
-                                                            Mode=TwoWay}"
+                                Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerHigh}}"
+                                CornerRadius="{m3:Token {x:Static m3:MaterialTokens+Sys+Shape.Full}}"
                                 IsVisible="False">
-                                <controls:ListBoxItemCheckBox.Resources>
-                                    <ResourceDictionary>
-                                        <ResourceDictionary.ThemeDictionaries>
-                                            <ResourceDictionary x:Key="Light">
-                                                <StaticResource x:Key="{x:Static m3:MaterialTokens+Comp+CheckBox.UncheckedBoxColor}" ResourceKey="ControlOnImageFillColorDefault" />
-                                            </ResourceDictionary>
-                                            <ResourceDictionary x:Key="Dark">
-                                                <StaticResource x:Key="{x:Static m3:MaterialTokens+Comp+CheckBox.UncheckedBoxColor}" ResourceKey="ControlOnImageFillColorDefault" />
-                                            </ResourceDictionary>
-                                        </ResourceDictionary.ThemeDictionaries>
-                                    </ResourceDictionary>
-                                </controls:ListBoxItemCheckBox.Resources>
-                            </controls:ListBoxItemCheckBox>
+                                <controls:ListBoxItemCheckBox IsChecked="{Binding $parent[ListBoxItem].IsSelected, Mode=OneWay}" />
+                            </Border>
                             <Border
                                 Name="SelectionBorder"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="{StaticResource ControlCornerRadius}"
+                                CornerRadius="{m3:Token {x:Static m3:MaterialTokens+Comp+FilledCard.ContainerShape}}"
                                 IsHitTestVisible="False"
                                 IsVisible="False" />
                             <!--  Keep keyboard focus above opaque cards and selection tint.  -->
@@ -79,7 +53,7 @@
                                 Margin="3"
                                 BorderBrush="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.Primary}}"
                                 BorderThickness="2"
-                                CornerRadius="{StaticResource ControlCornerRadius}"
+                                CornerRadius="{m3:Token {x:Static m3:MaterialTokens+Comp+FilledCard.ContainerShape}}"
                                 IsHitTestVisible="False"
                                 IsVisible="False" />
                         </Panel>
@@ -88,7 +62,8 @@
             </Setter>
 
             <Style Selector="^:pointerover /template/ Border#StateMask">
-                <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                <Setter Property="Background" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurface}}" />
+                <Setter Property="Opacity" Value="0.08" />
                 <Setter Property="IsVisible" Value="True" />
             </Style>
             <Style Selector="^:focus-visible /template/ Border#KeyboardFocusBorder">
@@ -97,7 +72,7 @@
         </ControlTheme>
     </Styles.Resources>
 
-    <Style Selector="ListBox[SelectionMode=Multiple] ListBoxItem /template/ CheckBox#SelectionCheckBox">
+    <Style Selector="ListBox[SelectionMode=Multiple] ListBoxItem /template/ Border#SelectionIndicator">
         <Setter Property="IsVisible" Value="True" />
     </Style>
 
@@ -106,11 +81,11 @@
     </Style>
 
     <Style Selector="ListBox[SelectionMode=Multiple] ListBoxItem:selected">
-        <Setter Property="BorderBrush" Value="{DynamicResource SystemFillColorAttentionBrush}" />
+        <Setter Property="BorderBrush" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.Primary}}" />
     </Style>
 
     <Style Selector="ListBox[SelectionMode=Multiple] ListBoxItem:selected /template/ Border#StateMask">
-        <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+        <Setter Property="Background" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.Primary}}" />
         <Setter Property="IsVisible" Value="True" />
         <Setter Property="Opacity" Value="0.16" />
     </Style>

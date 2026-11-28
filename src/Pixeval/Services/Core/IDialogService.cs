@@ -10,11 +10,7 @@ namespace Pixeval.Services.Core;
 
 public interface IDialogService
 {
-    Task<ContentDialogResult> ShowContentDialogAsync(ContentDialog dialog, CancellationToken token = default);
+    Task<bool> ConfirmAsync(string title, string message, CancellationToken token = default);
 
-    Task<ContentDialogResult> CreateOkCancelAsync(string title, object? content, CancellationToken token = default);
-
-    Task<ContentDialogResult> CreateAcknowledgementAsync(string title, object? content, CancellationToken token = default);
-
-    Task<ContentDialogResult> CreateAcknowledgementTaskAsync(string title, Func<ContentDialog, Task> updateAsync, CancellationToken token = default);
+    Task ShowReadingSheetAsync(string title, Avalonia.Controls.Control content, CancellationToken token = default);
 }
