@@ -2,6 +2,7 @@
   <Folder Name="/Lib/">
     <Project Path="src/lib/AnimatedControls.Avalonia/AnimatedControls.Avalonia/AnimatedControls.Avalonia.csproj" />
     <Project Path="src/lib/AutoSettingsPage/AutoSettingsPage/AutoSettingsPage.csproj" />
+    <Project Path="src/lib/Material3Expressive.Avalonia/src/Material3Expressive/Material3Expressive.csproj" />
   </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".editorconfig" />
