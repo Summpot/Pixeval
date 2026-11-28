@@ -22,7 +22,7 @@
             BorderThickness="0"
             Command="{Binding $parent[viewers:WorkInfoPane].OpenAuthorCommand}"
             CommandParameter="{Binding}"
-            Theme="{StaticResource TransparentButtonStyle}">
+            Theme="{StaticResource MaterialTextButtonTheme}">
             <Grid ColumnDefinitions="50,*" ColumnSpacing="12">
                 <controls:AvatarImage
                     Width="50"
@@ -32,7 +32,7 @@
                     <TextBlock
                         Text="{Binding Name}"
                         TextWrapping="Wrap"
-                        Theme="{StaticResource SubtitleTextBlockStyle}" />
+                        m3:MaterialText.Style="{m3:Typography TitleMedium}" />
                     <StackPanel Orientation="Horizontal" Spacing="5">
                         <TextBlock
                             VerticalAlignment="Center"
@@ -48,7 +48,7 @@
                             BorderThickness="0"
                             Click="{x:Static utilities:AvaloniaHelper.CopyTagToClipboard}"
                             Tag="{Binding Id}"
-                            Theme="{StaticResource TransparentButtonStyle}"
+                            Theme="{StaticResource MaterialTextButtonTheme}"
                             ToolTip.Tip="{I18N {x:Static pixeval:WorkInfoPageResources.CopyId}}">
                             <m3:MaterialSymbol Width="12" Height="12" Symbol="ContentCopy" />
                         </Button>
@@ -76,7 +76,7 @@
             BorderThickness="0"
             Command="{Binding $parent[viewers:WorkInfoPane].OpenAuthorCommand}"
             CommandParameter="{Binding}"
-            Theme="{StaticResource TransparentButtonStyle}">
+            Theme="{StaticResource MaterialTextButtonTheme}">
             <Grid ColumnDefinitions="28,*" ColumnSpacing="12">
                 <controls:AvatarImage
                     Width="28"
@@ -86,7 +86,7 @@
                     <TextBlock
                         Text="{Binding Name}"
                         TextWrapping="Wrap"
-                        Theme="{StaticResource SubtitleTextBlockStyle}" />
+                        m3:MaterialText.Style="{m3:Typography TitleMedium}" />
                 </StackPanel>
             </Grid>
             <Button.ContextMenu>
@@ -127,7 +127,7 @@
                                 IsVisible="{Binding Title, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                 Text="{Binding Title}"
                                 TextWrapping="Wrap"
-                                Theme="{StaticResource TitleTextBlockStyle}" />
+                                m3:MaterialText.Style="{m3:Typography TitleLarge}" />
                             <ContentPresenter
                                 Grid.Column="1"
                                 Content="{TemplateBinding ActionZone}"
@@ -164,7 +164,7 @@
                                 Click="{x:Static utilities:AvaloniaHelper.CopyTagToClipboard}"
                                 Content="{m3:Symbol ContentCopy, Size=12}"
                                 Tag="{Binding Id}"
-                                Theme="{StaticResource TransparentButtonStyle}"
+                                Theme="{StaticResource MaterialTextButtonTheme}"
                                 ToolTip.Tip="{I18N {x:Static pixeval:WorkInfoPageResources.CopyId}}" />
                         </StackPanel>
 
@@ -205,7 +205,7 @@
                                             controls:TranslatableTextBlockBehavior.TextType="WorkTag"
                                             IsVisible="{Binding Key.Name, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                             Text="{Binding Key.Name}"
-                                            Theme="{StaticResource BodyStrongTextBlockStyle}" />
+                                            m3:MaterialText.Style="{m3:Typography LabelLarge}" />
                                         <ItemsControl ItemsSource="{Binding}">
                                             <ItemsControl.ItemsPanel>
                                                 <ItemsPanelTemplate>
@@ -279,7 +279,7 @@
                                 Text="{Binding Title}"
                                 TextTrimming="CharacterEllipsis"
                                 TextWrapping="Wrap"
-                                Theme="{StaticResource TitleTextBlockStyle}"
+                                m3:MaterialText.Style="{m3:Typography TitleLarge}"
                                 ToolTip.Tip="{Binding Title}" />
                             <ContentPresenter
                                 Grid.Column="1"

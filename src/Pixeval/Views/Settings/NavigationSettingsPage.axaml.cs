@@ -23,6 +23,7 @@ public sealed partial class NavigationSettingsPage : ContentPage
         InitializeComponent();
         DataContext = this;
         YamlEditor.TextArea.TextView.LineTransformers.Add(_colorizer);
+        YamlEditor.ActualThemeVariantChanged += (_, _) => YamlEditor.TextArea.TextView.Redraw();
         SetEditorText(App.AppViewModel.NavigationMenuYamlText);
         ValidateCurrentText();
     }
@@ -102,7 +103,7 @@ public sealed partial class NavigationSettingsPage : ContentPage
         var result = NavigationYamlParser.Parse(YamlEditor.Text);
 
         _colorizer.Update(result.Diagnostics, YamlEditor.Text?.Length ?? 0);
-        YamlEditor.TextArea.TextView.InvalidateVisual();
+        YamlEditor.TextArea.TextView.Redraw();
         CanApplyButton.IsEnabled = result.Configuration is not null;
         StatusInfoBar.Text = GetStatusText(result);
         StatusInfoBar.IsVisible = !result.IsValid;

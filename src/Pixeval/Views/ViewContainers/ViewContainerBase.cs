@@ -7,8 +7,15 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using Material3Expressive.Components;
 using Pixeval.I18N;
+using MaterialSymbols;
 
 namespace Pixeval.Views.ViewContainers;
+
+public sealed record NotificationVisuals(string Message, string? ActionLabel, SnackbarDuration Duration,
+    MaterialSymbolCodepoint Symbol) : ISnackbarVisuals
+{
+    public bool WithDismissAction => true;
+}
 
 public abstract partial class ViewContainerBase : ContentControl
 {
@@ -19,28 +26,29 @@ public abstract partial class ViewContainerBase : ContentControl
     public abstract void NavigateTo(Page page, bool removeCurrentPage = false);
 
     public void ShowInformation(string title, string? content = null) =>
-        _ = ShowMessageAsync(title, content, SnackbarDuration.Short);
+        _ = ShowMessageAsync(title, content, SnackbarDuration.Short, MaterialSymbolCodepoint.Info);
 
-    public void ShowSuccess(string title, string? content = null) => ShowInformation(title, content);
+    public void ShowSuccess(string title, string? content = null) =>
+        _ = ShowMessageAsync(title, content, SnackbarDuration.Short, MaterialSymbolCodepoint.CheckCircle);
 
     public void ShowWarning(string title, string? content = null) =>
-        _ = ShowMessageAsync(title, content, SnackbarDuration.Long);
+        _ = ShowMessageAsync(title, content, SnackbarDuration.Long, MaterialSymbolCodepoint.Warning);
 
     public void ShowError(string title, string? content = null) =>
-        _ = ShowMessageAsync(title, content, SnackbarDuration.Long, showErrorDetails: true);
+        _ = ShowMessageAsync(title, content, SnackbarDuration.Long, MaterialSymbolCodepoint.Error);
 
-    private async Task ShowMessageAsync(string title, string? content, SnackbarDuration duration, bool showErrorDetails = false)
+    private async Task ShowMessageAsync(string title, string? content, SnackbarDuration duration, MaterialSymbolCodepoint symbol)
     {
         if (_notificationLifetime.IsCancellationRequested)
             return;
 
         var token = _notificationLifetime.Token;
-        var hasDetails = showErrorDetails && !string.IsNullOrWhiteSpace(content);
+        var hasDetails = symbol == MaterialSymbolCodepoint.Error && !string.IsNullOrWhiteSpace(content);
         var message = hasDetails || string.IsNullOrWhiteSpace(content) ? title : $"{title}\n{content}";
         var action = hasDetails ? I18NManager.GetResource(DownloadItemResources.CheckErrorMessageInDetailItem.Label) : null;
         try
         {
-            if (await Messages.ShowSnackbarAsync(message, action, withDismissAction: true, duration: duration, cancellationToken: token)
+            if (await Messages.ShowSnackbarAsync(new NotificationVisuals(message, action, duration, symbol), token)
                 is SnackbarResult.ActionPerformed && !token.IsCancellationRequested)
                 await AcknowledgeAsync(title, content);
         }

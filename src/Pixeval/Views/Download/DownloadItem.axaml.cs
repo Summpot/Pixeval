@@ -90,30 +90,18 @@ public partial class DownloadItem : UserControl
 
         try
         {
-            var info = new DirectoryInfo(path);
-            if (info.Exists)
-            {
-                _ = await launcher.LaunchDirectoryInfoAsync(info);
+            var directory = new DirectoryInfo(path);
+            if (directory.Exists ? await launcher.LaunchDirectoryInfoAsync(directory)
+                : File.Exists(path) && await launcher.LaunchFileInfoAsync(new FileInfo(path)))
                 return;
-            }
 
-            var file = new FileInfo(path);
-            if (file.Exists)
-            {
-                _ = await launcher.LaunchFileInfoAsync(file);
-                return;
-            }
-            // todo not exists
             TopLevel.GetTopLevel(this)?.ViewContainer?.ShowError(
-                I18NManager.GetResource(DownloadItemResources.ActionButtonContentOpen),
-                path);
+                I18NManager.GetResource(DownloadItemResources.ActionButtonContentOpen), path);
         }
-        catch
+        catch (Exception ex)
         {
-            // TODO: Show error message
             TopLevel.GetTopLevel(this)?.ViewContainer?.ShowError(
-                I18NManager.GetResource(DownloadItemResources.ActionButtonContentOpen),
-                path);
+                I18NManager.GetResource(DownloadItemResources.ActionButtonContentOpen), ex.Message);
         }
     }
 }

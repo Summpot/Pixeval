@@ -280,7 +280,7 @@ public sealed class MaterialThemeIntegrationTest
     }
 
     [TestMethod]
-    public async Task TransparentButtonKeepsVisibleContent()
+    public async Task TextButtonKeepsVisibleContent()
     {
         await using var session = HeadlessUnitTestSession.StartNew(typeof(MaterialTestApplication));
         await session.Dispatch(() =>
@@ -289,7 +289,7 @@ public sealed class MaterialThemeIntegrationTest
             var button = new Button
             {
                 Content = "Artwork action",
-                Theme = (ControlTheme) window.FindResource("TransparentButtonStyle")!
+                Theme = (ControlTheme) window.FindResource("MaterialTextButtonTheme")!
             };
             window.Content = button;
             try

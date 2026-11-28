@@ -17,7 +17,6 @@ using AvaloniaEdit;
 using ColorTextBlock.Avalonia;
 using CommunityToolkit.Mvvm.Input;
 using Markdown.Avalonia;
-using Markdown.Avalonia.StyleCollections;
 using Markdown.Avalonia.Svg;
 using Markdown.Avalonia.SyntaxHigh;
 using Markdown.Avalonia.Utils;
@@ -111,8 +110,7 @@ public class MarkdownBox : MarkdownScrollViewer
         SelectionEnabled = true;
         Cursor = TextCursor;
         Classes.Add("PixevalMarkdownBox");
-        MarkdownStyle = new MarkdownStyleFluentTheme();
-        Styles.Add(new MarkdownBoxStyles());
+        MarkdownStyle = new MarkdownBoxStyles();
         Plugins.Plugins.Add(new PixevalMarkdownPlugin());
         Plugins.Plugins.Add(new SyntaxHighlight());
         Plugins.Plugins.Add(new PixevalHtmlPlugin());

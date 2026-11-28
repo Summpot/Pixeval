@@ -16,10 +16,10 @@
                             DockPanel.Dock="Left" />
                         <StackPanel VerticalAlignment="Center" Spacing="2">
                             <TextBlock
-                                FontWeight="SemiBold"
+                                m3:MaterialText.Style="{m3:Typography TitleMedium}"
                                 Text="{Binding UserDisplayName, RelativeSource={RelativeSource TemplatedParent}}"
                                 TextTrimming="CharacterEllipsis" />
-                            <TextBlock
+                            <TextBlock m3:MaterialText.Style="{m3:Typography BodyMedium}"
                                 Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
                                 Text="{Binding AccountDisplay, RelativeSource={RelativeSource TemplatedParent}}"
                                 TextTrimming="CharacterEllipsis" />

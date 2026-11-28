@@ -13,7 +13,7 @@
                     HorizontalAlignment="Stretch"
                     VerticalAlignment="Stretch"
                     AspectRatio="1:1">
-                    <Border ClipToBounds="True" CornerRadius="1000">
+                    <Border ClipToBounds="True" CornerRadius="{m3:Token {x:Static m3:MaterialTokens+Sys+Shape.Full}}">
                         <Panel>
                             <m3:MaterialSymbol
                                 HorizontalAlignment="Center"

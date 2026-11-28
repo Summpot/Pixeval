@@ -175,11 +175,11 @@
 
 ### 6.4 Stage C：修复亮暗主题缺陷与遗留控件/样式清零
 
-- [ ] **修复语法高亮器亮暗主题对比度**：改造 `src/Pixeval/Views/Settings/NavigationYamlEditorColorizer.cs` 与 `src/Pixeval/Views/Settings/MacroEditorColorizer.cs`，使其根据当前 `ActualThemeVariant` 或 M3E `ColorScheme` 动态选用高对比度亮/暗色画刷，解决浅色主题下文字难以辨认的问题。
-- [ ] **规范 Markdown 渲染与注音回退**：将 `src/Pixeval/Controls/Markdown/RubyInline.cs` 中的 `Brushes.Black` 回退替换为主题感知的 `OnSurface` 画刷；移除 `src/Pixeval/Controls/Markdown/MarkdownBox.cs` 对 `MarkdownStyleFluentTheme` 的隐式依赖，并将 `MarkdownBoxStyles.axaml` 中的字号与圆角字面量替换为 M3E `Typography` / `Shape` Token。
-- [ ] **替换 `ProgressRing` 并删除死控件**：用 M3E `CircularProgressIndicator`/`LoadingIndicator` + `IconButton` 改造 `src/Pixeval/Controls/TranslatableTextBlockBehavior.cs`，删除 `src/Pixeval/Controls/ProgressRing.cs` 以及零引用的 `FloatingPane.cs`、`FloatingPaneHost.cs`、`Panels/FloatingDockHost.cs`。
-- [ ] **清零 WinUI 样式别名与阴影残余**：替换 `WorkInfoPane.axaml`、`NovelItem.axaml`、`IconText.axaml` 中残留的 `TransparentButtonStyle`、`ControlCornerRadius` 与 `*TextBlockStyle`，随后从 `src/Pixeval/Themes/Controls.axaml` 删除这些遗留定义与硬编码 `#0C000000` 阴影梯度；完善 `AvatarImage.axaml`（使用 `Shape.Full`）与 `UserBasicInfoPresenter.axaml`（补齐 `Typography`）。
-- [ ] **补全反馈与下载细节**：在 `ViewContainerBase.cs` 中区分 `Snackbar` 的 Info / Success / Warning / Error 视觉反馈；清理 `DownloadItem.axaml.cs` 中的 `// todo` 错误提示占位，并按需为活跃下载任务接入 `m3:LinearWavyProgressIndicator`。
+- [x] **修复语法高亮器亮暗主题对比度**：改造 `src/Pixeval/Views/Settings/NavigationYamlEditorColorizer.cs` 与 `src/Pixeval/Views/Settings/MacroEditorColorizer.cs`，使其根据当前 `ActualThemeVariant` 或 M3E `ColorScheme` 动态选用高对比度亮/暗色画刷，解决浅色主题下文字难以辨认的问题。
+- [x] **规范 Markdown 渲染与注音回退**：将 `src/Pixeval/Controls/Markdown/RubyInline.cs` 中的 `Brushes.Black` 回退替换为主题感知的 `OnSurface` 画刷；移除 `src/Pixeval/Controls/Markdown/MarkdownBox.cs` 对 `MarkdownStyleFluentTheme` 的隐式依赖，并将 `MarkdownBoxStyles.axaml` 中的字号与圆角字面量替换为 M3E `Typography` / `Shape` Token。
+- [x] **替换 `ProgressRing` 并删除死控件**：用 M3E `CircularProgressIndicator`/`LoadingIndicator` + `IconButton` 改造 `src/Pixeval/Controls/TranslatableTextBlockBehavior.cs`，删除 `src/Pixeval/Controls/ProgressRing.cs` 以及零引用的 `FloatingPane.cs`、`FloatingPaneHost.cs`、`Panels/FloatingDockHost.cs`。
+- [x] **清零 WinUI 样式别名与阴影残余**：替换 `WorkInfoPane.axaml`、`NovelItem.axaml`、`IconText.axaml` 中残留的 `TransparentButtonStyle`、`ControlCornerRadius` 与 `*TextBlockStyle`，随后从 `src/Pixeval/Themes/Controls.axaml` 删除这些遗留定义与硬编码 `#0C000000` 阴影梯度；完善 `AvatarImage.axaml`（使用 `Shape.Full`）与 `UserBasicInfoPresenter.axaml`（补齐 `Typography`）。
+- [x] **补全反馈与下载细节**：在 `ViewContainerBase.cs` 中区分 `Snackbar` 的 Info / Success / Warning / Error 视觉反馈；清理 `DownloadItem.axaml.cs` 中的 `// todo` 错误提示占位，并按需为活跃下载任务接入 `m3:LinearWavyProgressIndicator`。
 
 ### 6.5 Stage D：解耦 `AutoSettingsPage.Avalonia` 与收敛 Fluent/图标依赖
 
