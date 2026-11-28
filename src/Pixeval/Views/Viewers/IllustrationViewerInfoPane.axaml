@@ -19,29 +19,7 @@
     xmlns:appCommon="using:Pixeval.Common"
     xmlns:loc="using:Pixeval.Localization">
 
-    <UserControl.Resources>
-        <ControlTheme x:Key="IllustrationInformationTabs" TargetType="TabbedPage">
-            <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurface}}" />
-            <Setter Property="Template">
-                <ControlTemplate>
-                    <Grid>
-                        <TabControl
-                            x:Name="PART_TabControl"
-                            HorizontalContentAlignment="Stretch"
-                            VerticalContentAlignment="Stretch"
-                            m3:TabRowAppearance.EdgePadding="0"
-                            m3:TabRowAppearance.IsScrollable="True"
-                            m3:TabRowAppearance.Variant="Secondary"
-                            Background="Transparent"
-                            Foreground="{TemplateBinding Foreground}"
-                            PageTransition="{TemplateBinding PageTransition}"
-                            Theme="{StaticResource MaterialTabControlTheme}">
-                        </TabControl>
-                    </Grid>
-                </ControlTemplate>
-            </Setter>
-        </ControlTheme>
-    </UserControl.Resources>
+
 
     <DockPanel>
         <StackPanel DockPanel.Dock="Bottom">
@@ -58,6 +36,7 @@
                 ScrollViewer.VerticalScrollBarVisibility="Disabled"
                 SelectedIndex="{Binding CurrentWorkIndex}"
                 SelectionMode="Single">
+                <ListBox.Styles><controls:ItemsViewListBoxStyles /></ListBox.Styles>
                 <ListBox.ItemsPanel>
                     <ItemsPanelTemplate>
                         <controls:VirtualizingStackPanel Orientation="Horizontal" Spacing="5" />
@@ -119,7 +98,7 @@
                 Background="Transparent"
                 Pages="{Binding PanePages}"
                 TabPlacement="Top"
-                Theme="{StaticResource IllustrationInformationTabs}" />
+                Theme="{StaticResource ReaderInformationTabs}" />
         </DockPanel>
     </DockPanel>
 </UserControl>

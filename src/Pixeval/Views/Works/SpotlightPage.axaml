@@ -2,6 +2,7 @@
     x:Class="Pixeval.Views.Works.SpotlightPage"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
     xmlns:controls="using:Pixeval.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:entry="using:Pixeval.Views.Works"
@@ -12,13 +13,17 @@
     xmlns:shell="using:Pixeval.Views.Shell"
     xmlns:loc="using:Pixeval.Localization">
     <Grid RowDefinitions="Auto,*">
-        <controls:EntryFilterMenu
+        <Grid ColumnDefinitions="*,Auto" Margin="12,8">
+            <m3:IconButton Grid.Column="1" Symbol="Refresh" Click="Refresh"
+                AutomationProperties.Name="{CompiledBinding [WorkContainer-RefreshButton-Label], Source={x:Static loc:LocalizationManager.Instance}}"
+                ToolTip.Tip="{CompiledBinding [WorkContainer-RefreshButton-Label], Source={x:Static loc:LocalizationManager.Instance}}" />
+            <controls:EntryFilterMenu
             x:Name="CategoryMenu"
             Width="200"
-            Margin="12,8"
             HorizontalAlignment="Left"
             Label="{CompiledBinding [MainPage-Tab-Spotlight], Source={x:Static loc:LocalizationManager.Instance}}"
             SelectionChanged="OnCategoryChanged" />
+        </Grid>
         <entry:SpotlightView x:Name="SpotlightView" Grid.Row="1" />
     </Grid>
 </shell:IconContentPage>

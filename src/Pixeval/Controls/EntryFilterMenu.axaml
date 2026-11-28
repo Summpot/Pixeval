@@ -4,6 +4,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
     MinWidth="144">
+    <Panel>
+        <m3:SingleChoiceSegmentedButtonRow x:Name="Segments" IsVisible="False" />
     <m3:ExposedDropdownMenuBox x:Name="Picker" ExpandedChangeRequested="OnExpandedChangeRequested">
         <m3:ExposedDropdownMenuBox.Menu>
             <m3:ExposedDropdownMenu x:Name="Choices" />
@@ -14,4 +16,5 @@
             IsReadOnly="True"
             Theme="{StaticResource MaterialOutlinedExposedDropdownTextFieldTheme}" />
     </m3:ExposedDropdownMenuBox>
+    </Panel>
 </UserControl>

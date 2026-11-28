@@ -167,13 +167,13 @@
 
 ### 6.3 Stage B：清除高可见度 Fluent 泄漏与核心交互补齐
 
-- [ ] **替换作品筛选 `AutoCompleteBox`**：用 M3E `TextField`（Outlined）+ `ExposedDropdownMenu` / M3E `ListItem` 建议弹层重写 `src/Pixeval/Views/Work/WorkFilterAutoSuggestBox.axaml(.cs)`，完整保留 `Pixeval.Filters` 语法补全与键盘交互。
-- [ ] **统一阅读器侧栏与页签**：重构 `src/Pixeval/Views/Viewers/NovelViewerPage.axaml(.cs)`，以 M3E `MaterialSurface` 侧栏 + `MaterialTabControlTheme` 替换 Fluent `<SplitView>` 与裸 `<TabbedPage>`（与 `IllustrationViewerInfoPane.axaml` 保持一致）。
-- [ ] **优化图像查看器工具栏**：在 `src/Pixeval/Views/Viewers/IllustrationViewerPage.axaml` 中当 `PageCount <= 1` 时隐藏无效的 `1..1` 页码 `Slider` 行，为页码与缩放文本补齐 M3E `Typography` Token 并精简 `HorizontalFloatingToolbar` 布局。
-- [ ] **消除列表 `ListBoxItem` Fluent 泄漏与双重悬停**：为 `UserView`、`SeriesView`、`SpotlightView`、`CommentView`、`GalleryList`、`ThumbnailListBox` 与 `NovelList` 提供统一的 M3E `ListBoxItem` 样式与圆角缩略图裁切；消除 `WorkView` 中 `ItemsViewListBoxStyles.axaml` 与可点击 `m3:Card` 叠加的双重 hover 状态层；为 `CommentView` 补齐虚拟化面板与 `StatusCard` 错误状态。
-- [ ] **规范 `FlyoutPresenter` 与标签选择器**：在 `Themes/Controls.axaml` 为 `FlyoutPresenter` 提供 M3E `SurfaceContainerHigh` + Shape Token 容器样式（或将 `BookmarkTagSelectorFlyoutHelper` 迁至 `ModalBottomSheet`），并将 `TagSelector.axaml(.cs)` 中用户新增标签改为可移除的 `InputChip`。
-- [ ] **升级搜索页与高级选项弹窗**：将 `src/Pixeval/Views/Search/SearchPage.axaml(.cs)` 升级为标准 `DockedSearchBar` / `SearchBarState` + `ListItem` 补全列表（完整显示标题与描述且无布局跳动），修复搜索历史双行 `SuggestionChip` 溢出，消除 `SearchOptionsSheet.axaml` 与 `ReadingSheetContent.axaml` 的底部双主按钮冲突，并统一 `IllustrationSearchOptionsPage` / `NovelSearchOptionsPage` 的下拉框拉伸与表单排版。
-- [ ] **统一列表顶部筛选栏**：对齐 Work / User / Series / Spotlight / History 顶栏结构（为 `SpotlightPage` 补齐刷新按钮）；对 `SimpleWorkType`、`PrivacyPolicy` 等 2–3 项切换改用 `SingleChoiceSegmentedButtonRow` / `FilterChip`；将 `EntryFilterMenu.axaml.cs` 的 `Label`/`ItemsSource`/`SelectedValue` 升级为可绑定的 Avalonia `StyledProperty`。
+- [x] **替换作品筛选 `AutoCompleteBox`**：用 M3E `TextField`（Outlined）+ `ExposedDropdownMenu` / M3E `ListItem` 建议弹层重写 `src/Pixeval/Views/Work/WorkFilterAutoSuggestBox.axaml(.cs)`，完整保留 `Pixeval.Filters` 语法补全与键盘交互。
+- [x] **统一阅读器侧栏与页签**：重构 `src/Pixeval/Views/Viewers/NovelViewerPage.axaml(.cs)`，以 M3E `MaterialSurface` 侧栏 + `MaterialTabControlTheme` 替换 Fluent `<SplitView>` 与裸 `<TabbedPage>`（与 `IllustrationViewerInfoPane.axaml` 保持一致）。
+- [x] **优化图像查看器工具栏**：在 `src/Pixeval/Views/Viewers/IllustrationViewerPage.axaml` 中当 `PageCount <= 1` 时隐藏无效的 `1..1` 页码 `Slider` 行，为页码与缩放文本补齐 M3E `Typography` Token 并精简 `HorizontalFloatingToolbar` 布局。
+- [x] **消除列表 `ListBoxItem` Fluent 泄漏与双重悬停**：为 `UserView`、`SeriesView`、`SpotlightView`、`CommentView`、`GalleryList`、`ThumbnailListBox` 与 `NovelList` 提供统一的 M3E `ListBoxItem` 样式与圆角缩略图裁切；消除 `WorkView` 中 `ItemsViewListBoxStyles.axaml` 与可点击 `m3:Card` 叠加的双重 hover 状态层；为 `CommentView` 补齐虚拟化面板与 `StatusCard` 错误状态。
+- [x] **规范 `FlyoutPresenter` 与标签选择器**：在 `Themes/Controls.axaml` 为 `FlyoutPresenter` 提供 M3E `SurfaceContainerHigh` + Shape Token 容器样式（或将 `BookmarkTagSelectorFlyoutHelper` 迁至 `ModalBottomSheet`），并将 `TagSelector.axaml(.cs)` 中用户新增标签改为可移除的 `InputChip`。
+- [x] **升级搜索页与高级选项弹窗**：将 `src/Pixeval/Views/Search/SearchPage.axaml(.cs)` 升级为标准 `DockedSearchBar` / `SearchBarState` + `ListItem` 补全列表（完整显示标题与描述且无布局跳动），修复搜索历史双行 `SuggestionChip` 溢出，消除 `SearchOptionsSheet.axaml` 与 `ReadingSheetContent.axaml` 的底部双主按钮冲突，并统一 `IllustrationSearchOptionsPage` / `NovelSearchOptionsPage` 的下拉框拉伸与表单排版。
+- [x] **统一列表顶部筛选栏**：对齐 Work / User / Series / Spotlight / History 顶栏结构（为 `SpotlightPage` 补齐刷新按钮）；对 `SimpleWorkType`、`PrivacyPolicy` 等 2–3 项切换改用 `SingleChoiceSegmentedButtonRow` / `FilterChip`；将 `EntryFilterMenu.axaml.cs` 的 `Label`/`ItemsSource`/`SelectedValue` 升级为可绑定的 Avalonia `StyledProperty`。
 
 ### 6.4 Stage C：修复亮暗主题缺陷与遗留控件/样式清零
 

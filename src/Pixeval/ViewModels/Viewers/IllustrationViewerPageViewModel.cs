@@ -309,6 +309,7 @@ public sealed partial class IllustrationViewerPageViewModel : PagedViewerViewMod
             OnPropertyChanged();
             ResetCurrentPageIndex();
             OnPropertyChanged(nameof(PageCount));
+            OnPropertyChanged(nameof(IsMultiPage));
             NotifyCurrentIllustrationChanged();
         }
     } = null!;
@@ -553,6 +554,8 @@ public sealed partial class IllustrationViewerPageViewModel : PagedViewerViewMod
         if (e.PropertyName is nameof(ImageViewerViewModel.SelectedPageIndex))
             CurrentPageIndex = CurrentImage?.SelectedPageIndex ?? 0;
     }
+
+    public bool IsMultiPage => PageCount > 1;
 
     public override int PageCount => CurrentImage?.PageCount ?? 0;
 

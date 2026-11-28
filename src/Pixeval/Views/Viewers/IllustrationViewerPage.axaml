@@ -87,7 +87,7 @@
                 VerticalAlignment="Bottom"
                 IsVisible="{Binding CurrentImage, Converter={x:Static ObjectConverters.IsNotNull}}">
                 <Grid RowDefinitions="Auto,Auto" RowSpacing="4">
-                    <Grid Margin="8,0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                    <Grid IsVisible="{Binding IsMultiPage}" Margin="8,0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                         <m3:IconButton
                             AutomationProperties.Name="{CompiledBinding [EntryViewerPage-PageSelector], Source={x:Static loc:LocalizationManager.Instance}}"
                             Click="OpenPageGallery"
@@ -105,9 +105,9 @@
                             TickFrequency="1"
                             Value="{Binding PageNumber, Mode=TwoWay}" />
                         <StackPanel Grid.Column="2" VerticalAlignment="Center" Orientation="Horizontal" Spacing="3">
-                            <TextBlock Text="{Binding PageNumber}" />
-                            <TextBlock Text="/" />
-                            <TextBlock Text="{Binding PageCount}" />
+                            <TextBlock m3:MaterialText.Style="{m3:Typography LabelLarge}" Text="{Binding PageNumber}" />
+                            <TextBlock m3:MaterialText.Style="{m3:Typography LabelLarge}" Text="/" />
+                            <TextBlock m3:MaterialText.Style="{m3:Typography LabelLarge}" Text="{Binding PageCount}" />
                         </StackPanel>
                     </Grid>
                     <WrapPanel Grid.Row="1" HorizontalAlignment="Center">
@@ -163,11 +163,11 @@
                             AutomationProperties.Name="{CompiledBinding [EntryViewerPage-ZoomOut], Source={x:Static loc:LocalizationManager.Instance}}"
                             ToolTip.Tip="{CompiledBinding [EntryViewerPage-ZoomOut], Source={x:Static loc:LocalizationManager.Instance}}" />
                         <TextBlock
-                            VerticalAlignment="Center"
+                            m3:MaterialText.Style="{m3:Typography LabelLarge}" VerticalAlignment="Center"
                             IsVisible="{Binding #I.IsSwipeMode}"
                             Text="{Binding CurrentImage.CurrentPage.ZoomFactor, StringFormat={}{0:P0}, FallbackValue=100%}" />
                         <TextBlock
-                            VerticalAlignment="Center"
+                            m3:MaterialText.Style="{m3:Typography LabelLarge}" VerticalAlignment="Center"
                             IsVisible="{Binding !#I.IsSwipeMode}"
                             Text="{Binding #I.ImageViewer.ZoomFactor, StringFormat={}{0:P0}}" />
                         <m3:IconButton
@@ -358,6 +358,7 @@
                     ScrollViewer.HorizontalScrollBarVisibility="Auto"
                     ScrollViewer.VerticalScrollBarVisibility="Disabled"
                     SelectedIndex="{Binding CurrentPageIndex, Mode=TwoWay}">
+                <ListBox.Styles><controls:ItemsViewListBoxStyles /></ListBox.Styles>
                     <ListBox.ItemsPanel>
                         <ItemsPanelTemplate>
                             <VirtualizingStackPanel Orientation="Horizontal" />
@@ -366,7 +367,9 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="viewers:SingleViewerViewModel">
                             <StackPanel Width="104" Margin="4" Spacing="4">
-                                <Image Height="100" Source="{Binding ThumbnailSource}" Stretch="Uniform" />
+                                <Border ClipToBounds="True" CornerRadius="{m3:Token {x:Static m3:MaterialTokens+Sys+Shape.Medium}}">
+                                    <Image Height="100" Source="{Binding ThumbnailSource}" Stretch="Uniform" />
+                                </Border>
                                 <TextBlock HorizontalAlignment="Center" Text="{Binding PageNumber}" />
                             </StackPanel>
                         </DataTemplate>

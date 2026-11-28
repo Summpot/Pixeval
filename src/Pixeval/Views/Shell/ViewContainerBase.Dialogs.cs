@@ -46,10 +46,11 @@ public abstract partial class ViewContainerBase
         }
     }
 
-    public Task ShowReadingSheetAsync(string title, Control content, CancellationToken token = default)
+    public Task ShowReadingSheetAsync(string title, Control content, CancellationToken token = default, bool showCloseButton = true)
     {
         var result = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var body = new ReadingSheetContent(title, content);
+        body.CloseButton.IsVisible = showCloseButton;
         var sheet = new ModalBottomSheet { Content = body };
         body.CloseButton.Click += (_, _) => result.TrySetResult(false);
         sheet.DismissRequested += (_, _) => result.TrySetResult(false);

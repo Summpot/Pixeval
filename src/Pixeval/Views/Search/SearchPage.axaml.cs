@@ -1,6 +1,7 @@
 // Copyright (c) Pixeval.
 // Licensed under the GPL-3.0 License.
 
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
@@ -41,7 +42,7 @@ public partial class SearchPage : IconContentPage
 
     private void SubmitSearch(object? sender, RoutedEventArgs e)
     {
-        Query.IsExpanded = false;
+        CollapseSearch();
         (DataContext as SearchPageViewModel)?.Search();
     }
 
@@ -71,12 +72,12 @@ public partial class SearchPage : IconContentPage
     {
         if (_sheetLifetime is not null || TopLevel.GetTopLevel(this)?.ViewContainer is not { } container)
             return;
-        Query.IsExpanded = false;
+        CollapseSearch();
         using var lifetime = new CancellationTokenSource();
         _sheetLifetime = lifetime;
         try
         {
-            await container.ShowReadingSheetAsync(titleKey, content, lifetime.Token);
+            await container.ShowReadingSheetAsync(titleKey, content, lifetime.Token, showCloseButton: content is not SearchOptionsSheet);
         }
         finally
         {
@@ -84,29 +85,24 @@ public partial class SearchPage : IconContentPage
         }
     }
 
-    private void ExpandSearch(object? sender, RoutedEventArgs e) => Query.IsExpanded = Suggestions.ItemCount > 0;
+    private async void CollapseSearch()
+    {
+        try { await SearchPopup.State.AnimateToCollapsedAsync(); }
+        catch (OperationCanceledException) { }
+    }
 
     private void OnSuggestionKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape && Query.IsExpanded)
-        {
-            Query.Focus();
-            Query.IsExpanded = false;
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Down && Query.IsFocused && Suggestions.ItemCount > 0)
-        {
-            Query.IsExpanded = true;
+        if (e.Key == Key.Down && Query.IsFocused && Suggestions.ItemCount > 0)
             e.Handled = TopLevel.GetTopLevel(this)?.FocusManager?.TryMoveFocus(NavigationDirection.Down) == true;
-        }
     }
 
     private void ChooseSuggestion(object? sender, RoutedEventArgs e)
     {
-        if (sender is SuggestionChip { DataContext: SearchCompletionItem suggestion })
+        if (sender is ListItem { DataContext: SearchCompletionItem suggestion })
             {
                 (DataContext as SearchPageViewModel)?.CommitCompletion(suggestion);
-                Query.IsExpanded = false;
+                CollapseSearch();
                 Query.Focus();
             }
     }
@@ -116,7 +112,6 @@ public partial class SearchPage : IconContentPage
         if (IsLoaded)
         {
             (DataContext as SearchPageViewModel)?.UpdateSearchCompletions(Query.Text);
-            Query.IsExpanded = Query.IsFocused && Suggestions.ItemCount > 0;
         }
     }
 

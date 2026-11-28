@@ -29,6 +29,8 @@ public partial class SpotlightPage : IconContentPage
         }
     }
 
+    private void Refresh(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => ChangeSource();
+
     private void OnCategoryChanged(Pixeval.Controls.EntryFilterMenu menu, System.EventArgs args) => ChangeSource();
 
     private void ChangeSource()

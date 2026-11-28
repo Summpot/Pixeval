@@ -6,6 +6,7 @@ using System.Collections;
 using System.Linq;
 using Avalonia;
 using Avalonia.Automation;
+using Avalonia.Data;
 using Avalonia.Controls;
 using Material3Expressive.Components;
 using Material3Expressive.Foundation.Rendering;
@@ -18,48 +19,60 @@ public partial class EntryFilterMenu : UserControl
 
     public static readonly StyledProperty<string?> LabelProperty =
         AvaloniaProperty.Register<EntryFilterMenu, string?>(nameof(Label));
+    public static readonly StyledProperty<IEnumerable> ItemsSourceProperty =
+        AvaloniaProperty.Register<EntryFilterMenu, IEnumerable>(nameof(ItemsSource), Array.Empty<object>());
+    public static readonly StyledProperty<object?> SelectedValueProperty =
+        AvaloniaProperty.Register<EntryFilterMenu, object?>(nameof(SelectedValue), defaultBindingMode: BindingMode.TwoWay);
 
-    public string? Label
-    {
-        get => GetValue(LabelProperty);
-        set => SetValue(LabelProperty, value);
-    }
+    public string? Label { get => GetValue(LabelProperty); set => SetValue(LabelProperty, value); }
+    public IEnumerable ItemsSource { get => GetValue(ItemsSourceProperty); set => SetValue(ItemsSourceProperty, value); }
+    public object? SelectedValue { get => GetValue(SelectedValueProperty); set => SetValue(SelectedValueProperty, value); }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == LabelProperty && Field is { } field)
+        if (change.Property == LabelProperty)
         {
-            AutomationProperties.SetName(field, Label);
-            MaterialTextField.SetLabel(field, Label);
+            AutomationProperties.SetName(Field, Label);
+            AutomationProperties.SetName(Segments, Label);
+            MaterialTextField.SetLabel(Field, Label);
         }
-    }
-
-    public IEnumerable ItemsSource
-    {
-        get;
-        set
+        else if (change.Property == ItemsSourceProperty)
         {
-            field = value;
-            var options = value.Cast<object>();
-            var current = options.FirstOrDefault(option => Equals(ValueOf(option), SelectedValue));
-            SelectedValue = ValueOf(current ?? options.FirstOrDefault());
+            var options = ItemsSource.Cast<object>().ToArray();
+            var segmented = options.Length is 2 or 3 &&
+                ValueOf(options[0]) is SimpleWorkKind or PrivacyRestrict;
+            Segments.Items.Clear();
+            Segments.IsVisible = segmented;
+            Picker.IsVisible = !segmented;
+            if (segmented)
+            {
+                foreach (var option in options)
+                {
+                    var item = new SegmentedButton { Content = option.ToString(), Tag = ValueOf(option) };
+                    item.Click += (_, _) => SetCurrentValue(SelectedValueProperty, item.Tag);
+                    Segments.Items.Add(item);
+                }
+            }
+            if (!options.Any(option => Equals(ValueOf(option), SelectedValue)))
+                SetCurrentValue(SelectedValueProperty, ValueOf(options.FirstOrDefault()));
+            UpdateSelection();
             if (Picker.IsExpanded)
                 PopulateChoices();
         }
-    } = Array.Empty<object>();
-
-    public object? SelectedValue
-    {
-        get;
-        set
+        else if (change.Property == SelectedValueProperty)
         {
-            var changed = !Equals(field, value);
-            field = value;
-            Field.Text = ItemsSource.Cast<object>().FirstOrDefault(option => Equals(ValueOf(option), value))?.ToString();
-            if (changed && IsLoaded)
+            UpdateSelection();
+            if (IsLoaded)
                 SelectionChanged?.Invoke(this, EventArgs.Empty);
         }
+    }
+
+    private void UpdateSelection()
+    {
+        Field.Text = ItemsSource.Cast<object>().FirstOrDefault(option => Equals(ValueOf(option), SelectedValue))?.ToString();
+        foreach (var segment in Segments.Items.OfType<SegmentedButton>())
+            segment.IsSelected = Equals(segment.Tag, SelectedValue);
     }
 
     public T GetSelectedValue<T>() => (T)SelectedValue!;
@@ -90,7 +103,7 @@ public partial class EntryFilterMenu : UserControl
             item.Click += (_, _) =>
             {
                 Picker.IsExpanded = false;
-                SelectedValue = ValueOf(option);
+                SetCurrentValue(SelectedValueProperty, ValueOf(option));
             };
             Choices.Items.Add(item);
         }
