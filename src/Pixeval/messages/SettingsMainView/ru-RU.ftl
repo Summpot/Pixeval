@@ -137,3 +137,5 @@ ReleaseNoteDialog-Empty = Журнал изменений отсутствует
 SettingsSaved = Настройки сохранены
 
 DeleteFileCacheEntry-Incomplete = Не удалось полностью очистить файловый кэш. Попробуйте ещё раз.
+
+ReleaseNoteDialog-DontShowAgain = Больше не показывать

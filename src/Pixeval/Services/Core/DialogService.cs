@@ -17,8 +17,8 @@ public sealed class DialogService : IDialogService
     public Task<bool> ConfirmAsync(string title, string message, CancellationToken token = default) =>
         _host.Container?.ConfirmAsync(title, message, token) ?? Task.FromResult(false);
 
-    public Task ShowReadingSheetAsync(string title, Avalonia.Controls.Control content, CancellationToken token = default) =>
-        _host.Container?.ShowReadingSheetAsync(title, content, token) ?? Task.CompletedTask;
+    public Task<bool> ShowReadingSheetAsync(string title, Avalonia.Controls.Control content, CancellationToken token = default, string? secondaryAction = null) =>
+        _host.Container?.ShowReadingSheetAsync(title, content, token, secondaryAction: secondaryAction) ?? Task.FromResult(false);
 }
 
 public sealed class NullDialogService : IDialogService
@@ -27,5 +27,5 @@ public sealed class NullDialogService : IDialogService
 
     public Task<bool> ConfirmAsync(string title, string message, CancellationToken token = default) => Task.FromResult(false);
 
-    public Task ShowReadingSheetAsync(string title, Avalonia.Controls.Control content, CancellationToken token = default) => Task.CompletedTask;
+    public Task<bool> ShowReadingSheetAsync(string title, Avalonia.Controls.Control content, CancellationToken token = default, string? secondaryAction = null) => Task.FromResult(false);
 }

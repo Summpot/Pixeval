@@ -261,3 +261,5 @@ NovelSettingsLineHeightEntry-Description = 正文行距
 NovelSettingsMaxWidthEntry-Header = 页面宽度
 
 NovelSettingsMaxWidthEntry-Description = 页面的最大宽度
+
+ShowReleaseNotesEntry-Header = 启动时显示更新日志

@@ -9,20 +9,20 @@
     xmlns:markup="using:Pixeval.Common.Markup"
     xmlns:settings2="using:Pixeval.ViewModels.Settings"
     xmlns:loc="using:Pixeval.Localization">
-    <StackPanel Spacing="10">
-        <Expander>
-            <Expander.Header>
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                    <m3:MaterialSymbol Symbol="SmartToy" />
-                    <TextBlock
-                        Grid.Column="1"
-                        Text="{CompiledBinding [HelpPage-McpHelpExpander-Header], Source={x:Static loc:LocalizationManager.Instance}}"
-                        TextWrapping="Wrap" />
-                </Grid>
-            </Expander.Header>
-            <local:MarkdownBox Markdown="{CompiledBinding [McpHelp], Source={x:Static loc:LocalizedHelp.Instance}}" />
-        </Expander>
-        <m3:OutlinedCard HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+    <m3:Card Classes="settingsGroup">
+        <StackPanel>
+            <Expander>
+                <Expander.Header>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                        <m3:MaterialSymbol Symbol="SmartToy" />
+                        <TextBlock
+                            Grid.Column="1"
+                            Text="{CompiledBinding [HelpPage-McpHelpExpander-Header], Source={x:Static loc:LocalizationManager.Instance}}"
+                            TextWrapping="Wrap" />
+                    </Grid>
+                </Expander.Header>
+                <local:MarkdownBox Markdown="{CompiledBinding [McpHelp], Source={x:Static loc:LocalizedHelp.Instance}}" />
+            </Expander>
             <Grid ColumnDefinitions="*,Auto">
                 <m3:IconButton
                     x:Name="RefreshMcpToolsButton"
@@ -117,6 +117,6 @@
                     </StackPanel>
                 </Expander>
             </Grid>
-        </m3:OutlinedCard>
-    </StackPanel>
+        </StackPanel>
+    </m3:Card>
 </UserControl>

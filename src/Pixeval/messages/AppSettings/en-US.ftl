@@ -223,3 +223,5 @@ NovelSettingsLineHeightEntry-Description = Body line spacing
 NovelSettingsMaxWidthEntry-Header = Page width
 
 NovelSettingsMaxWidthEntry-Description = Maximum page width
+
+ShowReleaseNotesEntry-Header = Show release notes on startup

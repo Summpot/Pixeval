@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:avalonia="using:Pixeval.Config"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
     xmlns:local="using:Pixeval.Views.Settings"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:models="using:AutoSettingsPage.Models"
@@ -18,10 +19,9 @@
         <ContentPresenter Content="{Binding Converter={x:Static avalonia:SettingsEntryHelper.DescriptionConverter}}" />
         <ContentControl x:Name="MainRow" HorizontalContentAlignment="Stretch" />
         <StackPanel x:Name="NetworkOptions" />
-        <GroupBox
-            Header="{Binding $parent[local:DomainFrontingSettingsExpander].FirstIPSetSettingsEntry.Header}"
-            HorizontalContentAlignment="Stretch">
+        <m3:Card Padding="12" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
             <StackPanel Spacing="8">
+                <TextBlock Classes="settingsSectionHeading" Text="{Binding $parent[local:DomainFrontingSettingsExpander].FirstIPSetSettingsEntry.Header}" />
                 <ContentPresenter Content="{Binding $parent[local:DomainFrontingSettingsExpander].FirstIPSetSettingsEntry, Converter={x:Static avalonia:SettingsEntryHelper.DescriptionConverter}}" />
                 <WrapPanel
                     x:Name="WrapPanel"
@@ -35,6 +35,6 @@
                     </WrapPanel.Styles>
                 </WrapPanel>
             </StackPanel>
-        </GroupBox>
+        </m3:Card>
     </StackPanel>
 </Expander>

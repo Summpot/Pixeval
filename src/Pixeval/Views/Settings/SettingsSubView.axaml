@@ -1,26 +1,31 @@
 <ContentPage
+    x:Name="Root"
     x:Class="Pixeval.Views.Settings.SettingsSubView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:models="using:AutoSettingsPage.Models"
+    Classes="settingsPage"
     mc:Ignorable="d"
     d:DesignHeight="450"
     d:DesignWidth="800"
     xmlns:converters2="using:Pixeval.Common.Converters">
-    <ScrollViewer>
-        <ItemsControl x:Name="ItemsControl" Margin="20">
-            <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <StackPanel Spacing="8" />
-                </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="{x:Type models:ISettingsEntry}">
-                    <ContentPresenter Content="{Binding Converter={x:Static converters2:PixevalConverters.SettingsEntryConverter}}" />
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <Panel Classes="settingsViewport">
+            <StackPanel Classes="settingsDetail">
+                <TextBlock Classes="settingsSectionHeading" Text="{Binding #Root.Header}" />
+                <m3:Card Classes="settingsGroup">
+                    <ItemsControl x:Name="ItemsControl">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="{x:Type models:ISettingsEntry}">
+                                <ContentPresenter Content="{Binding Converter={x:Static converters2:PixevalConverters.SettingsEntryConverter}}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </m3:Card>
+            </StackPanel>
+        </Panel>
     </ScrollViewer>
 </ContentPage>

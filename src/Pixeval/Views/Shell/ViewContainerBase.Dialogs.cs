@@ -47,11 +47,18 @@ public abstract partial class ViewContainerBase
         }
     }
 
-    public async Task ShowReadingSheetAsync(string title, Control content, CancellationToken token = default, bool showCloseButton = true)
+    public async Task<bool> ShowReadingSheetAsync(string title, Control content, CancellationToken token = default,
+        bool showCloseButton = true, string? secondaryAction = null)
     {
         var result = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var body = new ReadingSheetContent(title, content);
         body.CloseButton.IsVisible = showCloseButton;
+        if (secondaryAction is not null)
+        {
+            body.SecondaryButton.Content = secondaryAction;
+            body.SecondaryButton.IsVisible = true;
+            body.SecondaryButton.Click += (_, _) => result.TrySetResult(true);
+        }
         var sheet = new ModalBottomSheet { Content = body };
         body.CloseButton.Click += (_, _) => result.TrySetResult(false);
         sheet.DismissRequested += (_, _) => result.TrySetResult(false);
@@ -64,7 +71,7 @@ public abstract partial class ViewContainerBase
         DialogPanel.SizeChanged += OnSizeChanged;
         try
         {
-            await PresentAsync(sheet, ModalBottomSheet.IsOpenProperty, ModalBottomSheet.IsPresentedProperty, result, token);
+            return await PresentAsync(sheet, ModalBottomSheet.IsOpenProperty, ModalBottomSheet.IsPresentedProperty, result, token);
         }
         finally
         {

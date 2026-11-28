@@ -13,6 +13,9 @@ public record ApplicationSettingsGroup
 {
     public DateTime LastCheckedUpdate { get; set; } = DateTime.MinValue;
 
+    [SettingsEntry(Symbol.Info, nameof(Strings.AppSettingsShowReleaseNotesEntryHeader), null)]
+    public bool ShowReleaseNotesOnStartup { get; set; } = true;
+
     public double WindowWidth { get; set; } = 800;
 
     public double WindowHeight { get; set; } = 600;

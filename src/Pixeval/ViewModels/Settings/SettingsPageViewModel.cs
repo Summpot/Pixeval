@@ -132,6 +132,7 @@ public partial class SettingsPageViewModel : ViewModelBase
                         ApplicationTheme.Dark => ThemeVariant.Dark,
                         _ => ThemeVariant.Default
                     })
+                .Bool(t => t.ShowReleaseNotesOnStartup)
                 .Font(t => t.AppFontFamily, entry => entry.ValueChanged += App.ApplyAppFontFamily)
                 .MultiValuesWithSwitch(t => t.FileCache, t => t.LimitFileCacheSize,
                     entry => entry.Int(t => t.FileCacheSizeLimitInMegabytes, 1, 0x100000, 0x80,

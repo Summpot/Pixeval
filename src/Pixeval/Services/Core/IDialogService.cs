@@ -12,5 +12,7 @@ public interface IDialogService
 {
     Task<bool> ConfirmAsync(string title, string message, CancellationToken token = default);
 
-    Task ShowReadingSheetAsync(string title, Avalonia.Controls.Control content, CancellationToken token = default);
+    /// <returns>True only when the user chooses the optional secondary action.</returns>
+    Task<bool> ShowReadingSheetAsync(string title, Avalonia.Controls.Control content,
+        CancellationToken token = default, string? secondaryAction = null);
 }

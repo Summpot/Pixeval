@@ -7,77 +7,81 @@
     xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:settings="using:Pixeval.Views.Settings"
+    Classes="settingsPage"
     mc:Ignorable="d"
     d:DesignHeight="800"
     d:DesignWidth="600"
     xmlns:shell="using:Pixeval.Views.Shell"
     xmlns:loc="using:Pixeval.Localization">
-    <ScrollViewer>
-        <StackPanel Margin="20" Spacing="8">
-            <m3:OutlinedCard HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                <StackPanel>
-                    <Expander>
-                        <Expander.Header>
-                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                                <m3:MaterialSymbol Symbol="Edit" />
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <Panel Classes="settingsViewport">
+            <StackPanel Classes="settingsDetail">
+                <TextBlock Classes="settingsSectionHeading" Text="{CompiledBinding [MainPage-Tab-Help], Source={x:Static loc:LocalizationManager.Instance}}" />
+                <m3:Card Classes="settingsGroup">
+                    <StackPanel>
+                        <Expander>
+                            <Expander.Header>
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                    <m3:MaterialSymbol Symbol="Edit" />
+                                    <TextBlock
+                                        Grid.Column="1"
+                                        Text="{CompiledBinding [HelpPage-DownloadMacroHelpExpander-Header], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        TextWrapping="Wrap" />
+                                </Grid>
+                            </Expander.Header>
+                            <local:MarkdownBox Markdown="{CompiledBinding [DownloadMacroHelp], Source={x:Static loc:LocalizedHelp.Instance}}" />
+                        </Expander>
+                        <Expander>
+                            <Expander.Header>
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                    <m3:MaterialSymbol Symbol="FilterAlt" />
+                                    <TextBlock
+                                        Grid.Column="1"
+                                        Text="{CompiledBinding [HelpPage-QueryFilterHelpExpander-Header], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        TextWrapping="Wrap" />
+                                </Grid>
+                            </Expander.Header>
+                            <StackPanel Spacing="12">
                                 <TextBlock
-                                    Grid.Column="1"
-                                    Text="{CompiledBinding [HelpPage-DownloadMacroHelpExpander-Header], Source={x:Static loc:LocalizationManager.Instance}}"
-                                    TextWrapping="Wrap" />
-                            </Grid>
-                        </Expander.Header>
-                        <local:MarkdownBox Markdown="{CompiledBinding [DownloadMacroHelp], Source={x:Static loc:LocalizedHelp.Instance}}" />
-                    </Expander>
-                    <Expander>
-                        <Expander.Header>
-                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                                <m3:MaterialSymbol Symbol="FilterAlt" />
+                                    Text="{CompiledBinding [HelpPage-QueryFilterSimpleHelpHeader-Text], Source={x:Static loc:LocalizationManager.Instance}}"
+                                    TextWrapping="Wrap"
+                                    m3:MaterialText.Style="{m3:Typography TitleMedium}" />
+                                <local:MarkdownBox Markdown="{CompiledBinding [QueryFilterSimpleHelp], Source={x:Static loc:LocalizedHelp.Instance}}" />
                                 <TextBlock
-                                    Grid.Column="1"
-                                    Text="{CompiledBinding [HelpPage-QueryFilterHelpExpander-Header], Source={x:Static loc:LocalizationManager.Instance}}"
-                                    TextWrapping="Wrap" />
-                            </Grid>
-                        </Expander.Header>
-                        <StackPanel Spacing="12">
-                            <TextBlock
-                                Text="{CompiledBinding [HelpPage-QueryFilterSimpleHelpHeader-Text], Source={x:Static loc:LocalizationManager.Instance}}"
-                                TextWrapping="Wrap"
-                                m3:MaterialText.Style="{m3:Typography TitleMedium}" />
-                            <local:MarkdownBox Markdown="{CompiledBinding [QueryFilterSimpleHelp], Source={x:Static loc:LocalizedHelp.Instance}}" />
-                            <TextBlock
-                                Text="{CompiledBinding [HelpPage-QueryFilterHelpHeader-Text], Source={x:Static loc:LocalizationManager.Instance}}"
-                                TextWrapping="Wrap"
-                                m3:MaterialText.Style="{m3:Typography TitleMedium}" />
-                            <local:MarkdownBox Markdown="{CompiledBinding [QueryFilterHelp], Source={x:Static loc:LocalizedHelp.Instance}}" />
-                        </StackPanel>
-                    </Expander>
-                    <Expander>
-                        <Expander.Header>
-                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                                <m3:MaterialSymbol Symbol="Notifications" />
-                                <TextBlock
-                                    Grid.Column="1"
-                                    Text="{CompiledBinding [HelpPage-WorkSubscriptionsHelpExpander-Header], Source={x:Static loc:LocalizationManager.Instance}}"
-                                    TextWrapping="Wrap" />
-                            </Grid>
-                        </Expander.Header>
-                        <local:MarkdownBox Markdown="{CompiledBinding [WorkSubscriptionsHelp], Source={x:Static loc:LocalizedHelp.Instance}}" />
-                    </Expander>
-                    <Expander>
-                        <Expander.Header>
-                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                                <m3:MaterialSymbol Symbol="Extension" />
-                                <TextBlock
-                                    Grid.Column="1"
-                                    Text="{CompiledBinding [HelpPage-ExtensionsHelpExpander-Header], Source={x:Static loc:LocalizationManager.Instance}}"
-                                    TextWrapping="Wrap" />
-                            </Grid>
-                        </Expander.Header>
-                        <local:MarkdownBox Markdown="{CompiledBinding [ExtensionsHelp], Source={x:Static loc:LocalizedHelp.Instance}}" />
-                    </Expander>
-                </StackPanel>
-            </m3:OutlinedCard>
-            <settings:McpHelpSection />
-        </StackPanel>
+                                    Text="{CompiledBinding [HelpPage-QueryFilterHelpHeader-Text], Source={x:Static loc:LocalizationManager.Instance}}"
+                                    TextWrapping="Wrap"
+                                    m3:MaterialText.Style="{m3:Typography TitleMedium}" />
+                                <local:MarkdownBox Markdown="{CompiledBinding [QueryFilterHelp], Source={x:Static loc:LocalizedHelp.Instance}}" />
+                            </StackPanel>
+                        </Expander>
+                        <Expander>
+                            <Expander.Header>
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                    <m3:MaterialSymbol Symbol="Notifications" />
+                                    <TextBlock
+                                        Grid.Column="1"
+                                        Text="{CompiledBinding [HelpPage-WorkSubscriptionsHelpExpander-Header], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        TextWrapping="Wrap" />
+                                </Grid>
+                            </Expander.Header>
+                            <local:MarkdownBox Markdown="{CompiledBinding [WorkSubscriptionsHelp], Source={x:Static loc:LocalizedHelp.Instance}}" />
+                        </Expander>
+                        <Expander>
+                            <Expander.Header>
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                    <m3:MaterialSymbol Symbol="Extension" />
+                                    <TextBlock
+                                        Grid.Column="1"
+                                        Text="{CompiledBinding [HelpPage-ExtensionsHelpExpander-Header], Source={x:Static loc:LocalizationManager.Instance}}"
+                                        TextWrapping="Wrap" />
+                                </Grid>
+                            </Expander.Header>
+                            <local:MarkdownBox Markdown="{CompiledBinding [ExtensionsHelp], Source={x:Static loc:LocalizedHelp.Instance}}" />
+                        </Expander>
+                    </StackPanel>
+                </m3:Card>
+                <settings:McpHelpSection />
+            </StackPanel>
+        </Panel>
     </ScrollViewer>
 </shell:IconContentPage>

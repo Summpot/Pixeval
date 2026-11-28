@@ -14,11 +14,15 @@
             Grid.Row="1"
             HorizontalContentAlignment="Stretch"
             VerticalContentAlignment="Stretch" />
-        <Button
-            x:Name="CloseButton"
-            Grid.Row="2"
-            HorizontalAlignment="Right"
-            Content="{CompiledBinding [ContentDialog-OkButtonContent], Source={x:Static loc:LocalizationManager.Instance}}"
-            Theme="{StaticResource MaterialTextButtonTheme}" />
+        <WrapPanel Grid.Row="2" HorizontalAlignment="Right" ItemSpacing="8">
+            <Button
+                x:Name="SecondaryButton"
+                IsVisible="False"
+                Theme="{StaticResource MaterialTextButtonTheme}" />
+            <Button
+                x:Name="CloseButton"
+                Content="{CompiledBinding [ContentDialog-OkButtonContent], Source={x:Static loc:LocalizationManager.Instance}}"
+                Theme="{StaticResource MaterialTextButtonTheme}" />
+        </WrapPanel>
     </Grid>
 </UserControl>

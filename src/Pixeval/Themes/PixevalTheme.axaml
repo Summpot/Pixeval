@@ -16,6 +16,7 @@
     <smoothScroll:ScrollViewDefaultTheme />
     <!--  Material already supplies the smooth presenter for native ScrollViewer.  -->
     <material:MaterialTheme />
+    <StyleInclude Source="/Themes/Settings.axaml" />
 
     <Style Selector=":is(TopLevel):not(:is(PopupRoot))">
         <Setter Property="common:MaterialAnimation.InitializeScope" Value="True" />

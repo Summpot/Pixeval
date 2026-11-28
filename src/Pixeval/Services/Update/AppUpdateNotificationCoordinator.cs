@@ -18,6 +18,7 @@ public class AppUpdateNotificationCoordinator : IAppUpdateNotificationCoordinato
     private readonly INotificationService _notifications;
     private readonly FileLogger? _logger;
     private bool _automaticUpdateStarted;
+    private bool _checkingForUpdates;
 
     public AppUpdateNotificationCoordinator(
         AppSettings appSettings,
@@ -33,17 +34,19 @@ public class AppUpdateNotificationCoordinator : IAppUpdateNotificationCoordinato
 
     public async Task CheckAndNotifyUpdatesAsync()
     {
+        if (_checkingForUpdates)
+            return;
+
+        _checkingForUpdates = true;
         try
         {
             if (AppInfo.AppVersion.UsesVelopack)
             {
                 StartAutomaticUpdate();
-                if (_appSettings.IsNewVersion
+                if (_appSettings.ApplicationSettings.ShowReleaseNotesOnStartup && _appSettings.IsNewVersion
                     && await AppInfo.AppVersion.GetCurrentAppReleaseModelAsync() is { } currentRelease)
                 {
-                    await _dialogs.ShowReadingSheetAsync(
-                        SettingsPage.ReleaseTitle,
-                        SettingsPage.CreateReleaseNotes(currentRelease));
+                    await ShowReleaseAnnouncementAsync(SettingsPage.ReleaseTitle, currentRelease);
                 }
 
                 return;
@@ -60,21 +63,32 @@ public class AppUpdateNotificationCoordinator : IAppUpdateNotificationCoordinato
 
             if (_appSettings.IsNewVersion)
             {
-                await _dialogs.ShowReadingSheetAsync(
-                    SettingsPage.ReleaseTitle,
-                    SettingsPage.CreateReleaseNotes(AppInfo.AppVersion.CurrentAppReleaseModel));
+                await ShowReleaseAnnouncementAsync(SettingsPage.ReleaseTitle, AppInfo.AppVersion.CurrentAppReleaseModel);
             }
 
             if (AppInfo.AppVersion is { UpdateAvailable: true, NewestAppReleaseModel: { } release })
             {
-                await _dialogs.ShowReadingSheetAsync(
-                    SettingsPage.GetReleaseTitle(release.Version),
-                    SettingsPage.CreateReleaseNotes(release));
+                await ShowReleaseAnnouncementAsync(SettingsPage.GetReleaseTitle(release.Version), release);
             }
         }
         catch (Exception ex)
         {
             _logger?.LogError(nameof(CheckAndNotifyUpdatesAsync), ex);
+        }
+        finally
+        {
+            _checkingForUpdates = false;
+        }
+    }
+
+    private async Task ShowReleaseAnnouncementAsync(string title, Pixeval.Update.AppRelease? release)
+    {
+        if (_appSettings.ApplicationSettings.ShowReleaseNotesOnStartup
+            && await _dialogs.ShowReadingSheetAsync(title, SettingsPage.CreateReleaseNotes(release),
+                secondaryAction: Strings.SettingsMainViewReleaseNoteDialogDontShowAgain()))
+        {
+            _appSettings.ApplicationSettings.ShowReleaseNotesOnStartup = false;
+            AppInfo.SaveAppSettings(_appSettings);
         }
     }
 

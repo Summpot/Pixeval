@@ -223,3 +223,5 @@ NovelSettingsLineHeightEntry-Description = Межстрочный интерва
 NovelSettingsMaxWidthEntry-Header = Ширина страницы
 
 NovelSettingsMaxWidthEntry-Description = Максимальная ширина страницы
+
+ShowReleaseNotesEntry-Header = Показывать список изменений при запуске

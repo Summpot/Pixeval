@@ -7,112 +7,115 @@
     xmlns:m3="https://github.com/Shirasagi0012/Material3Expressive.Avalonia"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:settings="using:Pixeval.Views.Settings"
+    Classes="settingsPage"
     mc:Ignorable="d"
     d:DesignHeight="600"
     d:DesignWidth="800"
     xmlns:shell="using:Pixeval.Views.Shell"
     xmlns:appCommon="using:Pixeval.Common"
     xmlns:loc="using:Pixeval.Localization">
-    <ScrollViewer>
-        <StackPanel Margin="20" Spacing="16">
-            <TextBlock Text="Pixeval" m3:MaterialText.Style="{m3:Typography HeadlineMedium}" />
-            <SelectableTextBlock
-                VerticalAlignment="Bottom"
-                Text="{Binding $parent[settings:AboutPage].CurrentVersionText}"
-                m3:MaterialText.Style="{m3:Typography BodySmall}" />
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <Panel Classes="settingsViewport">
+            <StackPanel Classes="settingsDetail">
+                <m3:Card
+                    Classes="settingsGroup"
+                    Padding="24"
+                    ContainerColor="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.PrimaryContainer}}"
+                    ContentColor="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnPrimaryContainer}}">
+                    <StackPanel Spacing="8">
+                        <TextBlock m3:MaterialText.Style="{m3:Typography HeadlineMedium}" Text="Pixeval" />
+                        <SelectableTextBlock
+                            m3:MaterialText.Style="{m3:Typography LabelMedium}"
+                            Text="{Binding $parent[settings:AboutPage].CurrentVersionText}"
+                            TextWrapping="Wrap" />
+                        <TextBlock
+                            m3:MaterialText.Style="{m3:Typography BodyLarge}"
+                            Text="{CompiledBinding [AboutPage-AppDescriptionTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </m3:Card>
 
-            <TextBlock
-                Text="{CompiledBinding [AboutPage-AppDescriptionTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}"
-                TextWrapping="Wrap" />
-
-            <GroupBox Header="{CompiledBinding [AboutPage-SpecialThanksSubtitleTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}" HorizontalContentAlignment="Stretch">
+                <TextBlock Classes="settingsSectionHeading" Text="{CompiledBinding [AboutPage-SpecialThanksSubtitleTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}" />
                 <ItemsControl ItemsSource="{Binding $parent[settings:AboutPage].Supporters}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <WrapPanel ItemSpacing="10" LineSpacing="10" />
+                            <local:AdaptiveGrid ItemSize="180" ItemSpacing="8" LineSpacing="8" MaxItemsInLine="5" />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="{x:Type settings:Supporter}">
                             <m3:Card
-                                Width="140"
-                                MinHeight="160"
+                                Classes="settingsGroup"
+                                MinHeight="76"
                                 Padding="12"
                                 AutomationProperties.Name="{Binding Nickname}"
                                 Click="{x:Static appCommon:AvaloniaHelper.LaunchUriTagInWebBrowser}"
                                 IsClickable="True"
                                 Tag="{Binding ProfileUri}"
                                 ToolTip.Tip="{Binding ProfileUri}">
-                                <StackPanel
-                                    HorizontalAlignment="Center"
-                                    VerticalAlignment="Center"
-                                    Spacing="8">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
                                     <local:AvatarImage
-                                        Width="64"
-                                        Height="64"
-                                        HorizontalAlignment="Center"
+                                        Width="44"
+                                        Height="44"
+                                        VerticalAlignment="Center"
                                         local:Source.Cache="{Binding LocalProfilePicture}" />
-                                    <TextBlock
-                                        HorizontalAlignment="Center"
-                                        Text="{Binding Nickname}"
-                                        TextAlignment="Center"
-                                        TextWrapping="Wrap"
-                                        m3:MaterialText.Style="{m3:Typography TitleSmall}" />
-                                    <TextBlock
-                                        HorizontalAlignment="Center"
-                                        Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
-                                        Text="{Binding AtName}"
-                                        TextAlignment="Center"
-                                        TextWrapping="Wrap"
-                                        m3:MaterialText.Style="{m3:Typography BodySmall}" />
-                                </StackPanel>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock
+                                            m3:MaterialText.Style="{m3:Typography TitleSmall}"
+                                            Text="{Binding Nickname}"
+                                            TextWrapping="Wrap" />
+                                        <TextBlock
+                                            m3:MaterialText.Style="{m3:Typography BodySmall}"
+                                            Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
+                                            Text="{Binding AtName}"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Grid>
                             </m3:Card>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-            </GroupBox>
 
-            <GroupBox Header="{CompiledBinding [AboutPage-DependenciesSubtitleTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}" HorizontalContentAlignment="Stretch">
-                <ItemsControl ItemsSource="{x:Static settings:DependencyViewModel.DependencyViewModels}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <StackPanel Spacing="8" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="{x:Type settings:DependencyViewModel}">
-                            <Grid ColumnDefinitions="*,Auto">
-                                <Expander>
-                                    <Expander.Header>
-                                        <StackPanel Spacing="4">
-                                            <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
-                                            <TextBlock
-                                                Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
-                                                Text="{Binding Author}"
-                                                TextWrapping="Wrap"
-                                                m3:MaterialText.Style="{m3:Typography BodySmall}" />
-                                        </StackPanel>
-                                    </Expander.Header>
-                                    <local:MarkdownBox Markdown="{Binding License}" />
-                                </Expander>
-                                <m3:IconButton
-                                    Grid.Column="1"
-                                    Margin="4"
-                                    VerticalAlignment="Top"
-                                    AutomationProperties.Name="{Binding Url}"
-                                    Click="{x:Static appCommon:AvaloniaHelper.LaunchUriTagInWebBrowser}"
-                                    Symbol="OpenInNew"
-                                    Tag="{Binding Url}"
-                                    ToolTip.Tip="{Binding Url}" />
-                            </Grid>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </GroupBox>
+                <TextBlock Classes="settingsSectionHeading" Text="{CompiledBinding [AboutPage-DependenciesSubtitleTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}" />
+                <m3:Card Classes="settingsGroup">
+                    <ItemsControl ItemsSource="{x:Static settings:DependencyViewModel.DependencyViewModels}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="{x:Type settings:DependencyViewModel}">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <Expander>
+                                        <Expander.Header>
+                                            <StackPanel Spacing="4">
+                                                <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                                                <TextBlock
+                                                    Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"
+                                                    Text="{Binding Author}"
+                                                    TextWrapping="Wrap"
+                                                    m3:MaterialText.Style="{m3:Typography BodySmall}" />
+                                            </StackPanel>
+                                        </Expander.Header>
+                                        <local:MarkdownBox Markdown="{Binding License}" />
+                                    </Expander>
+                                    <m3:IconButton
+                                        Grid.Column="1"
+                                        Margin="4"
+                                        VerticalAlignment="Top"
+                                        AutomationProperties.Name="{Binding Url}"
+                                        Click="{x:Static appCommon:AvaloniaHelper.LaunchUriTagInWebBrowser}"
+                                        Symbol="OpenInNew"
+                                        Tag="{Binding Url}"
+                                        ToolTip.Tip="{Binding Url}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </m3:Card>
 
-            <Expander Header="{CompiledBinding [AboutPage-OpenSourceLicenseSubtitleTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}">
-                <local:MarkdownBox x:Name="LicenseTextBlock" />
-            </Expander>
-        </StackPanel>
+                <m3:Card Classes="settingsGroup">
+                    <Expander Header="{CompiledBinding [AboutPage-OpenSourceLicenseSubtitleTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}">
+                        <local:MarkdownBox x:Name="LicenseTextBlock" />
+                    </Expander>
+                </m3:Card>
+            </StackPanel>
+        </Panel>
     </ScrollViewer>
 </shell:IconContentPage>

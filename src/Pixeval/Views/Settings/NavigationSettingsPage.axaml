@@ -11,6 +11,7 @@
     xmlns:settings="using:Pixeval.Views.Settings"
     x:DataType="{x:Type settings:NavigationSettingsPage}"
     Header="{CompiledBinding [MainPage-Tab-NavigationSettings], Source={x:Static loc:LocalizationManager.Instance}}"
+    Classes="settingsPage"
     mc:Ignorable="d"
     d:DesignHeight="720"
     d:DesignWidth="1100"
@@ -31,8 +32,9 @@
             <Setter Property="MaxHeight" Value="220" />
         </Style>
     </ContentPage.Styles>
-    <DockPanel>
-        <m3:HorizontalFloatingToolbar Margin="12,8,12,0" HorizontalAlignment="Center" DockPanel.Dock="Top">
+    <DockPanel MaxWidth="1440" Margin="16">
+        <TextBlock Classes="settingsSectionHeading" DockPanel.Dock="Top" Text="{CompiledBinding [MainPage-Tab-NavigationSettings], Source={x:Static loc:LocalizationManager.Instance}}" />
+        <m3:HorizontalFloatingToolbar Margin="0,8,0,12" HorizontalAlignment="Center" DockPanel.Dock="Top">
             <StackPanel Orientation="Horizontal">
                 <m3:IconButton
                     x:Name="CanApplyButton"
@@ -59,17 +61,15 @@
         </m3:HorizontalFloatingToolbar>
         <Grid
             x:Name="EditorLayout"
-            Margin="12"
             ColumnDefinitions="*,320"
             ColumnSpacing="12"
             RowDefinitions="*,Auto,Auto"
             RowSpacing="12"
             SizeChanged="EditorLayout_OnSizeChanged">
-            <m3:OutlinedCard
+            <m3:Card
+                Classes="settingsGroup"
                 Padding="8"
-                HorizontalAlignment="Stretch"
                 VerticalAlignment="Stretch"
-                HorizontalContentAlignment="Stretch"
                 VerticalContentAlignment="Stretch">
                 <edit:TextEditor
                     x:Name="YamlEditor"
@@ -86,53 +86,55 @@
                             IndentationSize="2" />
                     </edit:TextEditor.Options>
                 </edit:TextEditor>
-            </m3:OutlinedCard>
+            </m3:Card>
 
             <ScrollViewer x:Name="ReferenceScroller">
-                <StackPanel Spacing="12">
-                    <Expander Header="{CompiledBinding [NavigationSettingsPage-ReferencePages-Header], Source={x:Static loc:LocalizationManager.Instance}}">
-                        <ItemsControl ItemsSource="{x:Static core:NavigationPageRegistry.Pages}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="{x:Type config:NavigationPageDefinition}">
-                                    <m3:ListItem
-                                        AutomationProperties.Name="{Binding Header}"
-                                        Click="{x:Static appCommon:AvaloniaHelper.CopyTagToClipboard}"
-                                        Content="{Binding Header}"
-                                        InteractionMode="Click"
-                                        SupportingContent="{Binding Key}"
-                                        Tag="{Binding Key, StringFormat='- page: {0}'}">
-                                        <m3:ListItem.LeadingContent>
-                                            <m3:MaterialSymbol Symbol="{Binding Icon}" />
-                                        </m3:ListItem.LeadingContent>
-                                    </m3:ListItem>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </Expander>
-                    <Expander Header="{CompiledBinding [NavigationSettingsPage-ReferenceIcons-Header], Source={x:Static loc:LocalizationManager.Instance}}">
-                        <ItemsControl ItemsSource="{x:Static core:NavigationPageRegistry.Symbols}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="{x:Type symbols:MaterialSymbolCodepoint}">
-                                    <m3:IconButton
-                                        AutomationProperties.Name="{Binding StringFormat={}{0}}"
-                                        Click="{x:Static appCommon:AvaloniaHelper.CopyTagToClipboard}"
-                                        Symbol="{Binding}"
-                                        Tag="{Binding StringFormat={}{0}}"
-                                        ToolTip.Tip="{Binding}" />
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <controls1:AdaptiveGrid
-                                        ItemSize="48"
-                                        ItemSpacing="0"
-                                        LineSize="48"
-                                        LineSpacing="0" />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                        </ItemsControl>
-                    </Expander>
-                </StackPanel>
+                <m3:Card Classes="settingsGroup">
+                    <StackPanel>
+                        <Expander Header="{CompiledBinding [NavigationSettingsPage-ReferencePages-Header], Source={x:Static loc:LocalizationManager.Instance}}">
+                            <ItemsControl ItemsSource="{x:Static core:NavigationPageRegistry.Pages}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="{x:Type config:NavigationPageDefinition}">
+                                        <m3:ListItem
+                                            AutomationProperties.Name="{Binding Header}"
+                                            Click="{x:Static appCommon:AvaloniaHelper.CopyTagToClipboard}"
+                                            Content="{Binding Header}"
+                                            InteractionMode="Click"
+                                            SupportingContent="{Binding Key}"
+                                            Tag="{Binding Key, StringFormat='- page: {0}'}">
+                                            <m3:ListItem.LeadingContent>
+                                                <m3:MaterialSymbol Symbol="{Binding Icon}" />
+                                            </m3:ListItem.LeadingContent>
+                                        </m3:ListItem>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Expander>
+                        <Expander Header="{CompiledBinding [NavigationSettingsPage-ReferenceIcons-Header], Source={x:Static loc:LocalizationManager.Instance}}">
+                            <ItemsControl ItemsSource="{x:Static core:NavigationPageRegistry.Symbols}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="{x:Type symbols:MaterialSymbolCodepoint}">
+                                        <m3:IconButton
+                                            AutomationProperties.Name="{Binding StringFormat={}{0}}"
+                                            Click="{x:Static appCommon:AvaloniaHelper.CopyTagToClipboard}"
+                                            Symbol="{Binding}"
+                                            Tag="{Binding StringFormat={}{0}}"
+                                            ToolTip.Tip="{Binding}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <controls1:AdaptiveGrid
+                                            ItemSize="48"
+                                            ItemSpacing="0"
+                                            LineSize="48"
+                                            LineSpacing="0" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                        </Expander>
+                    </StackPanel>
+                </m3:Card>
             </ScrollViewer>
 
             <ScrollViewer

@@ -11,6 +11,7 @@
     xmlns:pixevalControls="using:Pixeval.Controls"
     x:DataType="{x:Type settings:SettingsPageViewModel}"
     Header="{CompiledBinding [MainPage-Tab-Settings], Source={x:Static loc:LocalizationManager.Instance}}"
+    Classes="settingsPage"
     mc:Ignorable="d"
     d:DesignHeight="800"
     d:DesignWidth="800"
@@ -21,18 +22,6 @@
     xmlns:core="using:Pixeval.Services.Core"
     xmlns:loc="using:Pixeval.Localization">
     <ContentPage.Styles>
-        <Style Selector="m3|Card.settingsGroup">
-            <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="ContainerColor" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerLow}}" />
-        </Style>
-        <Style Selector="m3|Card.settingsGroup m3|ListItem">
-            <Setter Property="ContainerColor" Value="Transparent" />
-        </Style>
-        <Style Selector="TextBlock.sectionHeading">
-            <Setter Property="Margin" Value="4,0" />
-            <Setter Property="m3:MaterialText.Style" Value="{m3:Typography TitleMedium}" />
-            <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}" />
-        </Style>
         <Style Selector="StackPanel.settingsColumn">
             <Setter Property="Grid.ColumnSpan" Value="2" />
             <Setter Property="Spacing" Value="12" />
@@ -54,7 +43,7 @@
         <Panel Width="{Binding #SettingsScroll.Viewport.Width}" Container.Name="SettingsViewport" Container.Sizing="Width">
             <Grid MaxWidth="1680" Margin="16" ColumnDefinitions="*,*" ColumnSpacing="24" RowDefinitions="Auto,Auto" RowSpacing="20">
                 <StackPanel Classes="settingsColumn">
-                    <TextBlock Classes="sectionHeading" Text="{CompiledBinding [SettingsMainView-PreferencesHeading], Source={x:Static loc:LocalizationManager.Instance}}" />
+                    <TextBlock Classes="settingsSectionHeading" Text="{CompiledBinding [SettingsMainView-PreferencesHeading], Source={x:Static loc:LocalizationManager.Instance}}" />
                     <m3:Card Classes="settingsGroup">
                         <ItemsControl ItemsSource="{Binding Groups}">
                             <ItemsControl.DataTemplates>
@@ -106,7 +95,7 @@
                     </m3:Card>
                 </StackPanel>
                 <StackPanel x:Name="Maintenance" Classes="settingsColumn">
-                    <TextBlock Classes="sectionHeading" Text="{CompiledBinding [SettingsMainView-MaintenanceHeading], Source={x:Static loc:LocalizationManager.Instance}}" />
+                    <TextBlock Classes="settingsSectionHeading" Text="{CompiledBinding [SettingsMainView-MaintenanceHeading], Source={x:Static loc:LocalizationManager.Instance}}" />
                     <m3:Card Classes="settingsGroup">
                         <StackPanel>
                             <WrapPanel Margin="16,12,16,4" ItemSpacing="8">

@@ -31,11 +31,14 @@ public sealed class ApplicationDataDirectoryTest
             Assert.StartsWith(TestApplicationData.DirectoryPath + Path.DirectorySeparatorChar, path);
 
         var settings = new AppSettings();
+        Assert.IsTrue(settings.ApplicationSettings.ShowReleaseNotesOnStartup);
+        settings.ApplicationSettings.ShowReleaseNotesOnStartup = false;
         settings.ApplicationSettings.HomePage.HomePageRows = 7;
         AppInfo.SaveAppSettings(settings);
         var restored = AppInfo.LoadAppSettings(new FileLogger(AppInfo.LogsFolder));
 
         Assert.IsNotNull(restored);
+        Assert.IsFalse(restored.ApplicationSettings.ShowReleaseNotesOnStartup);
         Assert.AreEqual(7, restored.ApplicationSettings.HomePage.HomePageRows);
         Assert.IsTrue(File.Exists(Path.Combine(AppInfo.SettingsFolder, "settings.yaml")));
     }
