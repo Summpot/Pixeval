@@ -2,8 +2,8 @@
 // Licensed under the GPL-3.0 License.
 
 using System.Collections.Generic;
-using Avalonia.Media;
-using Avalonia.Media.Immutable;
+using Material3Expressive.Tokens;
+using Pixeval.Utilities;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Rendering;
 using Pixeval.Config;
@@ -12,12 +12,6 @@ namespace Pixeval.Views.Settings;
 
 public sealed class NavigationYamlEditorColorizer : DocumentColorizingTransformer
 {
-    private static readonly ImmutableSolidColorBrush _KeyBrush = new(Color.Parse("#569CD6"));
-    private static readonly ImmutableSolidColorBrush _StringBrush = new(Color.Parse("#CE9178"));
-    private static readonly ImmutableSolidColorBrush _LiteralBrush = new(Color.Parse("#B5CEA8"));
-    private static readonly ImmutableSolidColorBrush _CommentBrush = new(Color.Parse("#6A9955"));
-    private static readonly ImmutableSolidColorBrush _ErrorBackgroundBrush = new(Color.FromArgb(72, 224, 82, 82));
-
     private IReadOnlyList<NavigationDiagnostic> _diagnostics = [];
     private int _documentLength;
 
@@ -57,7 +51,7 @@ public sealed class NavigationYamlEditorColorizer : DocumentColorizingTransforme
             ChangeLinePart(
                 line.Offset + keyStart,
                 line.Offset + keyEnd,
-                element => element.TextRunProperties.SetForegroundBrush(_KeyBrush));
+                element => element.TextRunProperties.SetForegroundBrush(MaterialBrush.Resolve(CurrentContext.TextView, MaterialTokens.Sys.Color.Primary)));
 
             var valueStart = colon + 1;
             while (valueStart < text.Length && char.IsWhiteSpace(text[valueStart]))
@@ -68,8 +62,8 @@ public sealed class NavigationYamlEditorColorizer : DocumentColorizingTransforme
             if (valueStart < valueEnd)
             {
                 var brush = text[valueStart] is '"' or '\''
-                    ? _StringBrush
-                    : _LiteralBrush;
+                    ? MaterialBrush.Resolve(CurrentContext.TextView, MaterialTokens.Sys.Color.Tertiary)
+                    : MaterialBrush.Resolve(CurrentContext.TextView, MaterialTokens.Sys.Color.Secondary);
                 ChangeLinePart(
                     line.Offset + valueStart,
                     line.Offset + valueEnd,
@@ -83,7 +77,7 @@ public sealed class NavigationYamlEditorColorizer : DocumentColorizingTransforme
             ChangeLinePart(
                 line.Offset + comment,
                 line.EndOffset,
-                element => element.TextRunProperties.SetForegroundBrush(_CommentBrush));
+                element => element.TextRunProperties.SetForegroundBrush(MaterialBrush.Resolve(CurrentContext.TextView, MaterialTokens.Sys.Color.OnSurfaceVariant)));
         }
     }
 
@@ -97,7 +91,11 @@ public sealed class NavigationYamlEditorColorizer : DocumentColorizingTransforme
             if (intersectStart >= intersectEnd)
                 continue;
 
-            ChangeLinePart(intersectStart, intersectEnd, element => element.TextRunProperties.SetBackgroundBrush(_ErrorBackgroundBrush));
+            ChangeLinePart(intersectStart, intersectEnd, element =>
+            {
+                element.TextRunProperties.SetBackgroundBrush(MaterialBrush.Resolve(CurrentContext.TextView, MaterialTokens.Sys.Color.ErrorContainer));
+                element.TextRunProperties.SetForegroundBrush(MaterialBrush.Resolve(CurrentContext.TextView, MaterialTokens.Sys.Color.OnErrorContainer));
+            });
         }
     }
 

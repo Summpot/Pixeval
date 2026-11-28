@@ -40,7 +40,18 @@
             </Grid>
             <m3:Scaffold x:Name="Screen" Grid.Column="1">
                 <m3:Scaffold.SnackbarHost>
-                    <m3:SnackbarHost State="{Binding #Root.Messages, Mode=OneTime}" />
+                    <m3:SnackbarHost State="{Binding #Root.Messages, Mode=OneTime}">
+                        <m3:SnackbarHost.SnackbarTemplate>
+                            <DataTemplate x:DataType="m3:ISnackbarData">
+                                <m3:Snackbar Data="{Binding}" DismissActionText="{CompiledBinding [Misc-CloseNotification], Source={x:Static loc:LocalizationManager.Instance}}">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                        <m3:MaterialSymbol Symbol="{Binding ((local:NotificationVisuals)Visuals).Symbol}" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Visuals.Message}" TextWrapping="Wrap" />
+                                    </Grid>
+                                </m3:Snackbar>
+                            </DataTemplate>
+                        </m3:SnackbarHost.SnackbarTemplate>
+                    </m3:SnackbarHost>
                 </m3:Scaffold.SnackbarHost>
                 <m3:Scaffold.TopBar>
                     <Grid Height="48" ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto">

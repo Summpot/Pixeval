@@ -229,9 +229,9 @@
                                     AutomationProperties.Name="{Binding ToolTip}"
                                     Background="Transparent"
                                     Click="TagButton_OnClicked"
-                                    CornerRadius="{StaticResource ControlCornerRadius}"
+                                    CornerRadius="{m3:Token {x:Static m3:MaterialTokens+Sys+Shape.Small}}"
                                     FocusAdorner="{StaticResource WorkCardFocusAdorner}"
-                                    Theme="{StaticResource TransparentButtonStyle}"
+                                    Theme="{StaticResource MaterialTextButtonTheme}"
                                     ToolTip.Tip="{Binding ToolTip}">
                                     <TextBlock
                                         Foreground="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}"

@@ -48,7 +48,6 @@
         </Setter>
     </ControlTheme>
 
-    <CornerRadius x:Key="ControlCornerRadius">4</CornerRadius>
 
     <ControlTheme
         x:Key="{x:Type NavigationPage}"
@@ -134,51 +133,6 @@
         </Setter>
     </ControlTheme>
 
-    <!--  Pair font size with its Material line height instead of inheriting BodyLarge's line height.  -->
-    <ControlTheme x:Key="BaseTextBlockStyle" TargetType="{x:Type TextBlock}">
-        <Setter Property="m3:MaterialText.Style" Value="{m3:Typography BodyMedium}" />
-    </ControlTheme>
-    <ControlTheme
-        x:Key="BodyTextBlockStyle"
-        BasedOn="{StaticResource BaseTextBlockStyle}"
-        TargetType="{x:Type TextBlock}" />
-    <ControlTheme
-        x:Key="BodyStrongTextBlockStyle"
-        BasedOn="{StaticResource BodyTextBlockStyle}"
-        TargetType="{x:Type TextBlock}">
-        <Setter Property="FontWeight" Value="SemiBold" />
-    </ControlTheme>
-    <ControlTheme x:Key="TitleTextBlockStyle" TargetType="{x:Type TextBlock}">
-        <Setter Property="m3:MaterialText.Style" Value="{m3:Typography TitleLarge}" />
-    </ControlTheme>
-    <ControlTheme x:Key="SubtitleTextBlockStyle" TargetType="{x:Type TextBlock}">
-        <Setter Property="m3:MaterialText.Style" Value="{m3:Typography TitleMedium}" />
-    </ControlTheme>
-
-    <ControlTheme x:Key="RoundedButtonStyle" TargetType="{x:Type Button}">
-        <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type Button}">
-                    <Border
-                        Padding="{TemplateBinding Padding}"
-                        Background="{TemplateBinding Background}"
-                        BorderBrush="{TemplateBinding BorderBrush}"
-                        BorderThickness="{TemplateBinding BorderThickness}"
-                        ClipToBounds="True"
-                        CornerRadius="{TemplateBinding CornerRadius}">
-                        <ContentPresenter
-                            Name="PART_ContentPresenter"
-                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
-                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
-                            Content="{TemplateBinding Content}"
-                            ContentTemplate="{TemplateBinding ContentTemplate}" />
-                    </Border>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </ControlTheme>
-
     <ControlTheme
         x:Key="ContentCardTheme"
         BasedOn="{StaticResource MaterialCardTheme}"
@@ -190,36 +144,6 @@
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="VerticalContentAlignment" Value="Stretch" />
         <Setter Property="m3:MaterialText.Style" Value="{m3:Typography BodyMedium}" />
-    </ControlTheme>
-
-    <ControlTheme
-        x:Key="TransparentButtonStyle"
-        BasedOn="{StaticResource RoundedButtonStyle}"
-        TargetType="{x:Type Button}">
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderBrush" Value="Transparent" />
-        <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurface}}" />
-        <Setter Property="Padding" Value="0" />
-
-        <Style Selector="^:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="Opacity" Value="0.85" />
-        </Style>
-
-        <Style Selector="^:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="RenderTransform" Value="scale(0.96)" />
-            <Setter Property="Opacity" Value="0.7" />
-        </Style>
-
-        <Style Selector="^:disabled /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="Opacity" Value="0.5" />
-        </Style>
     </ControlTheme>
 
     <!--  Decorations belong to this application, not Avalonia's first UI dispatcher.  -->

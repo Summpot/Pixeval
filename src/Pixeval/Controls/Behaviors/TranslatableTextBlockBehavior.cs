@@ -329,34 +329,8 @@ public static class TranslatableTextBlockBehavior
         if (state.Flyout is not null)
             return;
 
-        var icon = new MaterialSymbol
-        {
-            Width = 15,
-            Height = 15,
-            Symbol = MaterialSymbolCodepoint.Translate
-        };
-
-        var progress = new ProgressRing
-        {
-            Width = 16,
-            Height = 16,
-            IsActive = true
-        };
-
-        var button = new Button
-        {
-            Padding = new Thickness(0),
-            MinWidth = 0,
-            MinHeight = 0,
-            Width = 28,
-            Height = 28,
-            HorizontalContentAlignment = HorizontalAlignment.Center,
-            VerticalContentAlignment = VerticalAlignment.Center,
-            Content = icon
-        };
-        button.SetCurrentValue(TemplatedControl.BackgroundProperty, Brushes.Transparent);
-        button.SetCurrentValue(TemplatedControl.BorderBrushProperty, Brushes.Transparent);
-        button.SetCurrentValue(TemplatedControl.BorderThicknessProperty, new Thickness(0));
+        var button = new IconButton { Symbol = MaterialSymbolCodepoint.Translate };
+        var progress = new CircularProgressIndicator { Width = 24, Height = 24, IsIndeterminate = true, IsVisible = false };
 
         button.Click += async (_, e) =>
         {
@@ -364,12 +338,11 @@ public static class TranslatableTextBlockBehavior
             await ToggleTranslationAsync(textBlock);
         };
 
-        state.Icon = icon;
         state.Progress = progress;
         state.Button = button;
         state.Flyout = new Flyout
         {
-            Content = button,
+            Content = new Panel { Children = { button, progress } },
             Placement = PlacementMode.TopEdgeAlignedRight,
             ShowMode = FlyoutShowMode.TransientWithDismissOnPointerMoveAway,
             OverlayDismissEventPassThrough = true,
@@ -379,15 +352,13 @@ public static class TranslatableTextBlockBehavior
 
     private static void UpdateFlyoutButton(TextBlock textBlock, TranslationState state)
     {
-        if (state.Button is not { } button || state.Icon is not { } icon || state.Progress is not { } progress)
+        if (state.Button is not { } button || state.Progress is not { } progress)
             return;
 
         var isTranslating = GetIsTranslating(textBlock);
-        icon.Symbol = GetIsTranslated(textBlock) ? MaterialSymbolCodepoint.Undo : MaterialSymbolCodepoint.Translate;
-        button.IsEnabled = !isTranslating;
-        progress.IsActive = isTranslating;
-        progress.Foreground = button.Foreground;
-        button.Content = isTranslating ? progress : icon;
+        button.Symbol = GetIsTranslated(textBlock) ? MaterialSymbolCodepoint.Undo : MaterialSymbolCodepoint.Translate;
+        button.IsVisible = !isTranslating;
+        progress.IsVisible = isTranslating;
     }
 
     private static void ShowOriginalText(TextBlock textBlock, TranslationState state)
@@ -449,10 +420,8 @@ public static class TranslatableTextBlockBehavior
 
         public Flyout? Flyout { get; set; }
 
-        public Button? Button { get; set; }
+        public IconButton? Button { get; set; }
 
-        public MaterialSymbol? Icon { get; set; }
-
-        public ProgressRing? Progress { get; set; }
+        public CircularProgressIndicator? Progress { get; set; }
     }
 }

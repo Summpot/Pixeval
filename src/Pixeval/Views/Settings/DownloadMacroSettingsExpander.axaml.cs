@@ -37,6 +37,7 @@ public partial class DownloadMacroSettingsExpander : Expander, IEntryControl<Dow
         InitializeComponent();
         _languageSubscription = AppLocalization.Instance.Subscribe(() => RefreshDiagnostic());
         DownloadPathMacroTextBox.TextArea.TextView.LineTransformers.Add(_colorizer);
+        DownloadPathMacroTextBox.ActualThemeVariantChanged += (_, _) => DownloadPathMacroTextBox.TextArea.TextView.Redraw();
     }
 
     private void DownloadPathMacroTextBox_OnTextChanged(object? sender, EventArgs e)
@@ -62,7 +63,7 @@ public partial class DownloadMacroSettingsExpander : Expander, IEntryControl<Dow
         var normalized = text ?? "";
         var analysis = DownloadPathMacroParser.Analyze(normalized);
         _colorizer.Update(analysis, normalized.Length);
-        DownloadPathMacroTextBox.TextArea.TextView.InvalidateVisual();
+        DownloadPathMacroTextBox.TextArea.TextView.Redraw();
 
         if (string.IsNullOrWhiteSpace(normalized))
         {

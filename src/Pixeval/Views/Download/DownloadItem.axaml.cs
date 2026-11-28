@@ -137,11 +137,11 @@ public partial class DownloadItem : UserControl
                 Strings.DownloadItemActionButtonContentOpen(),
                 path);
         }
-        catch
+        catch (Exception ex)
         {
             this.Notifications.ShowError(
                 Strings.DownloadItemActionButtonContentOpen(),
-                path);
+                ex.Message);
         }
     }
 

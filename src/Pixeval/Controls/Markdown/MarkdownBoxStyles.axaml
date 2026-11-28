@@ -22,41 +22,41 @@
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer ctxt|CTextBlock.Heading1">
         <Setter Property="Margin" Value="0,18,0,10" />
-        <Setter Property="FontSize" Value="28" />
+        <Setter Property="FontSize" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+TypeScale+HeadlineMedium.Size}}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="LineSpacing" Value="0" />
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer ctxt|CTextBlock.Heading2">
         <Setter Property="Margin" Value="0,18,0,8" />
-        <Setter Property="FontSize" Value="22" />
+        <Setter Property="FontSize" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+TypeScale+TitleLarge.Size}}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="LineSpacing" Value="0" />
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer ctxt|CTextBlock.Heading3">
         <Setter Property="Margin" Value="0,16,0,6" />
-        <Setter Property="FontSize" Value="18" />
+        <Setter Property="FontSize" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+TypeScale+TitleMedium.Size}}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="LineSpacing" Value="0" />
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer ctxt|CTextBlock.Heading4">
         <Setter Property="Margin" Value="0,12,0,4" />
-        <Setter Property="FontSize" Value="16" />
+        <Setter Property="FontSize" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+TypeScale+BodyLarge.Size}}" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer ctxt|CTextBlock.Heading5">
         <Setter Property="Margin" Value="0,10,0,4" />
-        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontSize" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+TypeScale+BodyMedium.Size}}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}" />
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer ctxt|CTextBlock.Heading6">
         <Setter Property="Margin" Value="0,10,0,4" />
-        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontSize" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+TypeScale+BodyMedium.Size}}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}" />
     </Style>
@@ -83,13 +83,13 @@
         <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurface}}" />
         <Setter Property="Background" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerHighest}}" />
         <Setter Property="Padding" Value="3,1" />
-        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="CornerRadius" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Shape.ExtraSmall}}" />
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer Border.CodeBlock">
         <Setter Property="Margin" Value="0,10" />
         <Setter Property="Padding" Value="12,10" />
-        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="CornerRadius" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Shape.Medium}}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="BorderBrush" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OutlineVariant}}" />
         <Setter Property="Background" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainerLow}}" />
@@ -103,25 +103,25 @@
         <Setter Property="MinHeight" Value="26" />
         <Setter Property="Padding" Value="8,3" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontSize" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+TypeScale+LabelMedium.Size}}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}" />
         <Setter Property="Background" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainer}}" />
         <Setter Property="BorderBrush" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OutlineVariant}}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="CornerRadius" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Shape.ExtraSmall}}" />
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer TextBlock.CodeBlock">
         <Setter Property="FontFamily" Value="{DynamicResource PixevalMonospaceFontFamily}" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+TypeScale+BodyMedium.Size}}" />
         <Setter Property="LineHeight" Value="20" />
         <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurface}}" />
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer ctxt|CTextBlock.CodeBlock">
         <Setter Property="FontFamily" Value="{DynamicResource PixevalMonospaceFontFamily}" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+TypeScale+BodyMedium.Size}}" />
         <Setter Property="LineHeight" Value="20" />
         <Setter Property="LineSpacing" Value="0" />
         <Setter Property="Margin" Value="0" />
@@ -157,7 +157,7 @@
         <Setter Property="Margin" Value="0,10" />
         <Setter Property="BorderThickness" Value="0,0,1,1" />
         <Setter Property="BorderBrush" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OutlineVariant}}" />
-        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="CornerRadius" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Shape.Small}}" />
         <Setter Property="ClipToBounds" Value="True" />
     </Style>
 
@@ -192,7 +192,7 @@
         <Setter Property="Margin" Value="0,10" />
         <Setter Property="Padding" Value="12,8" />
         <Setter Property="BorderThickness" Value="4,1,1,1" />
-        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="CornerRadius" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Shape.Small}}" />
     </Style>
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer Border.MarkdownAlertNote">
@@ -227,7 +227,7 @@
 
     <Style Selector=".Markdown_Avalonia_MarkdownViewer ctxt|CTextBlock.MarkdownAlertTitle">
         <Setter Property="Margin" Value="0,0,0,4" />
-        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontSize" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+TypeScale+BodyMedium.Size}}" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
 

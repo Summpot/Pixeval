@@ -57,7 +57,7 @@
                                     BorderThickness="0"
                                     Click="PopularPreviewItem_OnClick"
                                     Cursor="Hand"
-                                    Theme="{StaticResource TransparentButtonStyle}">
+                                    Theme="{StaticResource MaterialTextButtonTheme}">
                                     <StackPanel Width="110" Spacing="4">
                                         <Border
                                             Width="110"
@@ -86,7 +86,7 @@
                                     BorderThickness="0"
                                     Click="PopularPreviewItem_OnClick"
                                     Cursor="Hand"
-                                    Theme="{StaticResource TransparentButtonStyle}">
+                                    Theme="{StaticResource MaterialTextButtonTheme}">
                                     <StackPanel Width="110" Spacing="4">
                                         <Border
                                             Width="110"

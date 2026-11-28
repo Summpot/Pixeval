@@ -54,7 +54,7 @@ internal sealed class RubyInline(string body, string annotation, bool below = fa
                 return textForeground;
         }
 
-        return Brushes.Black;
+        return Pixeval.Utilities.MaterialBrush.Resolve(this, Material3Expressive.Tokens.MaterialTokens.Sys.Color.OnSurface);
     }
 
     private sealed class RubyGeometry(RubyInline owner, RubyLayout layout) : CGeometry(owner, layout.Width,
@@ -164,8 +164,8 @@ internal sealed class RubyInline(string body, string annotation, bool below = fa
             var gap = Math.Max(1, owner.FontSize * GapScale);
 
             return new RubyLayout(
-                MeasuredText.Create(owner.Body, owner.Typeface, owner.FontSize, owner.Foreground),
-                MeasuredText.Create(owner.Annotation, owner.Typeface, annotationFontSize, owner.Foreground),
+                MeasuredText.Create(owner.Body, owner.Typeface, owner.FontSize, owner.ResolveForeground()),
+                MeasuredText.Create(owner.Annotation, owner.Typeface, annotationFontSize, owner.ResolveForeground()),
                 annotationFontSize,
                 gap,
                 owner.Below);
@@ -193,7 +193,7 @@ internal sealed class RubyInline(string body, string annotation, bool below = fa
 
         private TextElement[] Elements { get; }
 
-        public static MeasuredText Create(string text, Typeface typeface, double fontSize, IBrush? foreground)
+        public static MeasuredText Create(string text, Typeface typeface, double fontSize, IBrush foreground)
         {
             var full = CreateFormattedText(text, typeface, fontSize, foreground);
             var elements = SplitTextElements(text)
@@ -249,14 +249,14 @@ internal sealed class RubyInline(string body, string annotation, bool below = fa
             string text,
             Typeface typeface,
             double fontSize,
-            IBrush? foreground) =>
+            IBrush foreground) =>
             new(
                 text,
                 CultureInfo.CurrentCulture,
                 FlowDirection.LeftToRight,
                 typeface,
                 fontSize,
-                foreground ?? Brushes.Black);
+                foreground);
 
         private static IEnumerable<string> SplitTextElements(string text)
         {

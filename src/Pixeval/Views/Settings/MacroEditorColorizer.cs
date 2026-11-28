@@ -2,8 +2,8 @@
 // Licensed under the GPL-3.0 License.
 
 using System.Collections.Generic;
-using Avalonia.Media;
-using Avalonia.Media.Immutable;
+using Material3Expressive.Tokens;
+using Pixeval.Utilities;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Rendering;
 using Pixeval.Download;
@@ -12,15 +12,8 @@ namespace Pixeval.Views.Settings;
 
 public sealed class MacroEditorColorizer : DocumentColorizingTransformer
 {
-    private static readonly ImmutableSolidColorBrush[] _HighlightBrushes =
-    [
-        new(Color.Parse("#C086C0")),
-        new(Color.Parse("#9AC6CE")),
-        new(Color.Parse("#DCDCA3")),
-        new(Color.Parse("#45A15E"))
-    ];
-
-    private static readonly ImmutableSolidColorBrush _ErrorBackgroundBrush = new(Color.FromArgb(72, 224, 82, 82));
+    private static readonly Material3Expressive.Foundation.Tokens.MaterialTokenKey[] NestingColors =
+        [MaterialTokens.Sys.Color.Primary, MaterialTokens.Sys.Color.Tertiary, MaterialTokens.Sys.Color.Secondary, MaterialTokens.Sys.Color.OnSurface];
 
     private IReadOnlyList<MacroHighlightSpan> _highlights = [];
     private IReadOnlyList<MacroDiagnostic> _diagnostics = [];
@@ -40,7 +33,7 @@ public sealed class MacroEditorColorizer : DocumentColorizingTransformer
             if (!TryIntersect(highlight.Span, line, out var start, out var end))
                 continue;
 
-            var brush = _HighlightBrushes[highlight.NestingDepth % _HighlightBrushes.Length];
+            var brush = MaterialBrush.Resolve(CurrentContext.TextView, NestingColors[highlight.NestingDepth % NestingColors.Length]);
             ChangeLinePart(start, end, element => element.TextRunProperties.SetForegroundBrush(brush));
         }
 
@@ -50,7 +43,11 @@ public sealed class MacroEditorColorizer : DocumentColorizingTransformer
             if (!TryIntersect(span, line, out var start, out var end))
                 continue;
 
-            ChangeLinePart(start, end, element => element.TextRunProperties.SetBackgroundBrush(_ErrorBackgroundBrush));
+            ChangeLinePart(start, end, element =>
+            {
+                element.TextRunProperties.SetBackgroundBrush(MaterialBrush.Resolve(CurrentContext.TextView, MaterialTokens.Sys.Color.ErrorContainer));
+                element.TextRunProperties.SetForegroundBrush(MaterialBrush.Resolve(CurrentContext.TextView, MaterialTokens.Sys.Color.OnErrorContainer));
+            });
         }
     }
 

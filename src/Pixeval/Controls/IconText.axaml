@@ -12,7 +12,7 @@
                 IconSize="{StaticResource SmallIconFontSize}"
                 Symbol="Accessibility"
                 Text="123"
-                TextTheme="{StaticResource BaseTextBlockStyle}" />
+                m3:MaterialText.Style="{m3:Typography BodyMedium}" />
         </StackPanel>
     </Design.PreviewWith>
 
