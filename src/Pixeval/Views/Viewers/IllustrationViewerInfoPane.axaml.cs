@@ -25,7 +25,11 @@ public partial class IllustrationViewerInfoPane : UserControl
     private Illustration? _bookmarkTarget;
     private CancellationTokenSource? _bookmarkLifetime;
 
-    public IllustrationViewerInfoPane() => InitializeComponent();
+    public IllustrationViewerInfoPane()
+    {
+        InitializeComponent();
+        TabPagePresenter.ObserveActivity(this, null, CancelBookmark);
+    }
 
     private void AddToBookmarkButton_OnRightClick(object? sender, ContextRequestedEventArgs e) =>
         this.RunInteraction(() => AddToBookmarkButton_OnRightClickAsync(sender, e));
@@ -77,11 +81,5 @@ public partial class IllustrationViewerInfoPane : UserControl
     {
         CancelBookmark();
         base.OnDataContextChanged(e);
-    }
-
-    protected override void OnUnloaded(RoutedEventArgs e)
-    {
-        CancelBookmark();
-        base.OnUnloaded(e);
     }
 }

@@ -53,6 +53,7 @@ public sealed partial class HomePageCardControl : UserControl, IDisposable
         PreviewViewModel = new(card, Definition.CreatePreviewSourceAsync);
         _loadPreview = loadPreview;
         InitializeComponent();
+        TabPagePresenter.ObserveActivity(this, null, () => _openRequestVersion++);
         _languageSubscription = AppLocalization.Instance.Subscribe(() => RaisePropertyChanged(CardTitleProperty, "", CardTitle));
         UpdateBackground();
     }
@@ -133,12 +134,6 @@ public sealed partial class HomePageCardControl : UserControl, IDisposable
     {
         if (_loadPreview)
             await PreviewViewModel.LoadAsync();
-    }
-
-    protected override void OnUnloaded(RoutedEventArgs e)
-    {
-        _openRequestVersion++;
-        base.OnUnloaded(e);
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)

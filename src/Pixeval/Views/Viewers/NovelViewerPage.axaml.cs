@@ -68,6 +68,11 @@ public partial class NovelViewerPage : IconContentPage
     {
         DataContext = viewModel;
         InitializeComponent();
+        TabPagePresenter.ObserveActivity(this, null, () =>
+        {
+            _sheetLifetime?.Cancel();
+            CancelBookmark();
+        });
     }
 
     private void ToggleInformation(object? sender, RoutedEventArgs e)
@@ -250,8 +255,6 @@ public partial class NovelViewerPage : IconContentPage
 
     protected override void OnUnloaded(RoutedEventArgs e)
     {
-        _sheetLifetime?.Cancel();
-        CancelBookmark();
         if (_observedReader is { } model)
             model.PropertyChanged -= ReaderOnPropertyChanged;
         _observedReader = null;

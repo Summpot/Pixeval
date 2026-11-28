@@ -18,6 +18,11 @@ public partial class SauceNaoSearchPage : ContentPage
     public SauceNaoSearchPage()
     {
         InitializeComponent();
+        TabPagePresenter.ObserveActivity(this, () => (DataContext as SauceNaoSearchPageViewModel)?.RefreshApiKeyState(), () =>
+        {
+            _activePicker = null;
+            (DataContext as SauceNaoSearchPageViewModel)?.CancelLoad();
+        });
     }
 
     private void OnSearchKeyDown(object? sender, KeyEventArgs e)
@@ -68,24 +73,4 @@ public partial class SauceNaoSearchPage : ContentPage
         var nav = this.GetRequiredUiService<INavigationService>();
         nav.NavigateTo<ArtworkSauceNaoSearchResultPage>((viewModel.ApiKey, viewModel.File), sourceControl: this);
     }
-
-    #region Disposal
-
-    /// <inheritdoc />
-    protected override void OnLoaded(RoutedEventArgs e)
-    {
-        base.OnLoaded(e);
-
-        if (DataContext is SauceNaoSearchPageViewModel vm)
-            vm.RefreshApiKeyState();
-    }
-
-    protected override void OnUnloaded(RoutedEventArgs e)
-    {
-        _activePicker = null;
-        (DataContext as SauceNaoSearchPageViewModel)?.CancelLoad();
-        base.OnUnloaded(e);
-    }
-
-    #endregion
 }

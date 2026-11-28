@@ -5,7 +5,6 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
-using Avalonia.Interactivity;
 using Pixeval.Controls;
 using Pixeval.Localization;
 using Pixeval.Utilities;
@@ -18,14 +17,8 @@ public partial class SettingsPage : NavigationPage
     public SettingsPage()
     {
         InitializeComponent();
+        TabPagePresenter.ObserveActivity(this, null, () => (DataContext as SettingsPageViewModel)?.SaveSettings());
         _ = PushAsync(new SettingsMainView());
-    }
-
-    /// <inheritdoc />
-    protected override void OnUnloaded(RoutedEventArgs e)
-    {
-        base.OnUnloaded(e);
-        (DataContext as SettingsPageViewModel)?.SaveSettings();
     }
 
     public static string ReleaseTitle => GetReleaseTitle(AppInfo.AppVersion.CurrentVersion);

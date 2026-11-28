@@ -19,19 +19,14 @@ public partial class SearchPage : IconContentPage
     public static readonly FuncValueConverter<SimpleWorkKind, bool> IsNovel = new(type => type == SimpleWorkKind.Novel);
 
     private CancellationTokenSource? _sheetLifetime;
-    public SearchPage() => InitializeComponent();
-
-    protected override void OnLoaded(RoutedEventArgs e)
+    public SearchPage()
     {
-        base.OnLoaded(e);
-        (DataContext as SearchPageViewModel)?.UpdateSearchCompletions(Query.Text);
-    }
-
-    protected override void OnUnloaded(RoutedEventArgs e)
-    {
-        _sheetLifetime?.Cancel();
-        (DataContext as SearchPageViewModel)?.SuspendCompletions();
-        base.OnUnloaded(e);
+        InitializeComponent();
+        TabPagePresenter.ObserveActivity(this, () => (DataContext as SearchPageViewModel)?.UpdateSearchCompletions(Query.Text), () =>
+        {
+            _sheetLifetime?.Cancel();
+            (DataContext as SearchPageViewModel)?.SuspendCompletions();
+        });
     }
 
     private void SelectTrendingType(object? sender, RoutedEventArgs e)
@@ -110,7 +105,7 @@ public partial class SearchPage : IconContentPage
 
     private void QueryChanged(object? sender, TextChangedEventArgs e)
     {
-        if (IsLoaded)
+        if (IsLoaded && IsEffectivelyVisible)
         {
             (DataContext as SearchPageViewModel)?.UpdateSearchCompletions(Query.Text);
         }

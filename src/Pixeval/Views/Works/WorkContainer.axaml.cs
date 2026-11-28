@@ -149,7 +149,7 @@ public partial class WorkContainer : UserControl
         _openInBrowserChannel = new(value => IsOpenInBrowserBatchPending = value);
         _batchChannels = [_bookmarkChannel, _saveChannel, _openInBrowserChannel];
         InitializeComponent();
-
+        TabPagePresenter.ObserveActivity(this, null, CancelAllBatches);
     }
 
     internal bool IsCurrent(CancellationToken token, long accountId, long accountEpoch, AccountObserverState? accountState) =>
@@ -255,7 +255,6 @@ public partial class WorkContainer : UserControl
         _accountSession = null;
         _accountObserver = null;
         _accountState = null;
-        CancelAllBatches();
         base.OnUnloaded(e);
     }
 

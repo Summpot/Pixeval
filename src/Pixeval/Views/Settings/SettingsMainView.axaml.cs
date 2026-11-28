@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 using AutoSettingsPage.Models;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Interactivity;
 using CommunityToolkit.Mvvm.Input;
 using Pixeval.ViewModels.Settings;
 
@@ -25,29 +24,18 @@ public partial class SettingsMainView : ContentPage
     public SettingsMainView()
     {
         InitializeComponent();
-    }
-
-    /// <inheritdoc />
-    protected override void OnLoaded(RoutedEventArgs e)
-    {
-        base.OnLoaded(e);
-        _isNavigating = false;
-        AttachViewModel(DataContext as SettingsPageViewModel);
-    }
-
-    /// <inheritdoc />
-    protected override void OnUnloaded(RoutedEventArgs e)
-    {
-        DetachViewModel();
-        _isNavigating = false;
-        base.OnUnloaded(e);
+        TabPagePresenter.ObserveActivity(this, () => AttachViewModel(DataContext as SettingsPageViewModel), () =>
+        {
+            DetachViewModel();
+            _isNavigating = false;
+        });
     }
 
     /// <inheritdoc />
     protected override void OnDataContextChanged(EventArgs e)
     {
         base.OnDataContextChanged(e);
-        if (!IsLoaded)
+        if (!IsLoaded || !IsEffectivelyVisible)
             return;
         if (!ReferenceEquals(_attachedViewModel, DataContext))
         {

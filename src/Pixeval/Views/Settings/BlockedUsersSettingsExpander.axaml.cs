@@ -58,11 +58,14 @@ public partial class BlockedUsersSettingsExpander : Expander, IEntryControl<Bloc
         }
     }
 
-    public BlockedUsersSettingsExpander() => InitializeComponent();
-
-    protected override void OnLoaded(RoutedEventArgs e)
+    public BlockedUsersSettingsExpander()
     {
-        base.OnLoaded(e);
+        InitializeComponent();
+        TabPagePresenter.ObserveActivity(this, OnShown, OnHidden);
+    }
+
+    private void OnShown()
+    {
         _isLoaded = true;
         if (_needsReload && DataContext is BlockedUsersSettingsEntry && this.GetUiService<StorageEngine>() is not null)
         {
@@ -77,13 +80,12 @@ public partial class BlockedUsersSettingsExpander : Expander, IEntryControl<Bloc
         base.OnDataContextChanged(e);
     }
 
-    protected override void OnUnloaded(RoutedEventArgs e)
+    private void OnHidden()
     {
         _isLoaded = false;
         _needsReload = true;
         CancelOperations();
         CancelReload();
-        base.OnUnloaded(e);
     }
 
     private CancellationTokenSource BeginOperation()

@@ -145,8 +145,12 @@ public partial class TabViewContainer : ViewContainerBase
             window.Closed -= OnWindowClosed;
         CloseNotifications();
         foreach (var page in _recentPages.ToArray())
+        {
             DisposePage(page);
+            ((TabPagePresenter) page.Parent!).Child = null;
+        }
         SelectedPage = null;
+        PageHost.Children.Clear();
         Tabs.Items.Clear();
         _recentPages.Clear();
         (DataContext as IDisposable)?.Dispose();
@@ -206,14 +210,26 @@ public partial class TabViewContainer : ViewContainerBase
                 args.Handled = true;
             };
             Tabs.Items.Add(tab);
+            SelectPage(page);
+
+            // Keep the page attached and leave its own visibility under page control.
+            var host = new TabPagePresenter();
+            host[!IsVisibleProperty] = tab.GetObservable(Tab.IsSelectedProperty).ToBinding();
+            PageHost.Children.Add(host);
+            host.Child = page;
         }
-        SelectPage(page);
+        else
+        {
+            SelectPage(page);
+        }
         if (removeCurrentPage && previous is not null && !ReferenceEquals(previous, page))
             RemovePage(previous, dispose: true);
     }
 
     private void SelectPage(Page page)
     {
+        if (ReferenceEquals(SelectedPage, page))
+            return;
         _ = _recentPages.Remove(page);
         _recentPages.Add(page);
         SelectedPage = page;
@@ -224,11 +240,14 @@ public partial class TabViewContainer : ViewContainerBase
     {
         if (!_recentPages.Remove(page))
             return;
-        if (dispose)
-            DisposePage(page);
         var tab = Tabs.Items.OfType<Tab>().First(item => ReferenceEquals(item.Tag, page));
         tab.ClearValue(Tab.IconProperty);
         _ = Tabs.Items.Remove(tab);
+        if (dispose)
+            DisposePage(page);
+        var host = (TabPagePresenter) page.Parent!;
+        host.Child = null;
+        PageHost.Children.Remove(host);
         if (ReferenceEquals(SelectedPage, page))
             SelectedPage = _recentPages.LastOrDefault();
         UpdateSelection();

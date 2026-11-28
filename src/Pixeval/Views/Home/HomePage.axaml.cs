@@ -28,7 +28,7 @@ public sealed partial class HomePage : ContentPage
     {
         DataContext = ViewModel = viewModel;
         InitializeComponent();
-        DetachedFromVisualTree += (_, _) => _editorLifetime?.Cancel();
+        TabPagePresenter.ObserveActivity(this, null, () => _editorLifetime?.Cancel());
 
         _cards = session.Cards;
         ViewModel.PropertyChanged += ViewModel_OnPropertyChanged;

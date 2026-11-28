@@ -27,7 +27,7 @@ public sealed partial class HomePageCardControl
         }
 
         var handle = e.Source as Border;
-        var action = handle?.Parent == ResizeHandlesLayer && handle.Tag is HomeCardEditAction resize
+        var action = handle?.Tag is HomeCardEditAction resize
             ? resize
             : HomeCardEditAction.Move;
         _pointerEditState = new(action, e.Pointer, layoutGrid, e.GetPosition(layoutGrid), HomeCardBounds.From(Card));
@@ -39,7 +39,7 @@ public sealed partial class HomePageCardControl
 
     private bool IsQuickDeleteEvent(PointerPressedEventArgs e) =>
         e.Source is Visual visual
-        && visual.GetSelfAndVisualAncestors().Contains(QuickDeleteButton);
+        && visual.GetSelfAndVisualAncestors().OfType<Button>().Any(EditTools.IsVisualAncestorOf);
 
     private void Card_OnPointerMoved(object? sender, PointerEventArgs e)
     {

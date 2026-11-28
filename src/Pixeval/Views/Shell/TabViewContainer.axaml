@@ -176,10 +176,7 @@
                             m3:MaterialText.Style="{m3:Typography TitleMedium}"
                             IsVisible="{Binding #Root.SelectedPage, Converter={x:Static ObjectConverters.IsNull}}"
                             Text="{CompiledBinding [MainPage-LoggingIn-Header], Source={x:Static loc:LocalizationManager.Instance}}" />
-                        <ContentControl
-                            HorizontalContentAlignment="Stretch"
-                            VerticalContentAlignment="Stretch"
-                            Content="{Binding #Root.SelectedPage}" />
+                        <Panel x:Name="PageHost" />
                         <Panel x:Name="DialogDeclarations" />
                     </Grid>
                 </Border>

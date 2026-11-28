@@ -26,6 +26,8 @@ public partial class IllustrationViewerPage : ContentPage
         DataContext = viewModel;
         InitializeComponent();
         ArrangeInformation();
+        TabPagePresenter.ObserveActivity(this, () => _playbackModel?.SetPlaybackActive(true),
+            () => _playbackModel?.SetPlaybackActive(false));
     }
 
     private void ViewerLayout_OnSizeChanged(object? sender, SizeChangedEventArgs e) => ArrangeInformation();
@@ -133,14 +135,8 @@ public partial class IllustrationViewerPage : ContentPage
         _playbackModel = DataContext as IllustrationViewerPageViewModel;
         if (_playbackModel is { } model)
             ViewModelDisposal.Register(this, model);
-        _playbackModel?.SetPlaybackActive(IsLoaded);
+        _playbackModel?.SetPlaybackActive(IsLoaded && IsEffectivelyVisible);
         base.OnDataContextChanged(e);
-    }
-
-    protected override void OnUnloaded(RoutedEventArgs e)
-    {
-        _playbackModel?.SetPlaybackActive(false);
-        base.OnUnloaded(e);
     }
 
     /// <inheritdoc />
@@ -155,8 +151,6 @@ public partial class IllustrationViewerPage : ContentPage
             _informationOpen = settings.OpenWorkInfo;
             ArrangeInformation();
         }
-        _playbackModel?.SetPlaybackActive(true);
-
         RaiseEvent(new ViewModelDisposalEventArgs(ViewModelDisposal.ViewModelDisposalEvent, ViewModel));
     }
 

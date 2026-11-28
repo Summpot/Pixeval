@@ -35,6 +35,7 @@ public partial class LoginPage : IconContentPage
     {
         DataContext = viewModel;
         InitializeComponent();
+        TabPagePresenter.ObserveActivity(this, () => this.RunInteraction(LoadUsersAsync), OnHidden);
     }
 
     private void LoginButton_OnClick(object? sender, RoutedEventArgs e) =>
@@ -177,18 +178,7 @@ public partial class LoginPage : IconContentPage
         this.GetRequiredUiService<IWorkSubscriptionService>().QueueSyncAll();
     }
 
-    protected override void OnLoaded(RoutedEventArgs e)
-
-    {
-
-        base.OnLoaded(e);
-
-        this.RunInteraction(() => OnLoadedAsync(e));
-
-    }
-
-
-    private async Task OnLoadedAsync(RoutedEventArgs e)
+    private async Task LoadUsersAsync()
     {
         _loadUsersCancellationTokenSource?.Cancel();
         _loadUsersCancellationTokenSource?.Dispose();
@@ -209,13 +199,12 @@ public partial class LoginPage : IconContentPage
     }
 
 
-    protected override void OnUnloaded(RoutedEventArgs e)
+    private void OnHidden()
     {
         CancelLogin();
         _loadUsersCancellationTokenSource?.Cancel();
         _loadUsersCancellationTokenSource?.Dispose();
         _loadUsersCancellationTokenSource = null;
-        base.OnUnloaded(e);
     }
 
     private LoginAttempt? TryBeginLogin()

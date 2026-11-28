@@ -24,6 +24,7 @@ public partial class CommentItem : UserControl
     {
         InitializeComponent();
         DataContextChanged += (_, _) => { CancelDeletion(); UpdateReplyButton(); };
+        TabPagePresenter.ObserveActivity(this, null, CancelDeletion);
     }
 
     public event Action<CommentRecord>? OpenRepliesButtonClick;
@@ -52,7 +53,6 @@ public partial class CommentItem : UserControl
 
     protected override void OnUnloaded(RoutedEventArgs e)
     {
-        CancelDeletion();
         if (_session is not null) _session.PropertyChanged -= SessionChanged;
         _session = null;
         base.OnUnloaded(e);

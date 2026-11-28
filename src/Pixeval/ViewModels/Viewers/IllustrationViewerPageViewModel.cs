@@ -616,7 +616,7 @@ public sealed partial class IllustrationViewerPageViewModel : PagedViewerViewMod
     [ObservableProperty] public partial bool IsAutoPlaying { get; set; }
 
 
-    // Temporary tab detachment suspends the clock without discarding the user's
+    // Hiding the tab suspends the clock without discarding the user's
     // requested play state. A return starts a full interval on the current page.
     internal void SetPlaybackActive(bool active)
     {

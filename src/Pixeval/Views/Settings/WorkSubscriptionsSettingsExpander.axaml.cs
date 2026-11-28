@@ -57,6 +57,7 @@ public partial class WorkSubscriptionsSettingsExpander : Expander, IEntryControl
     {
         InitializeComponent();
         UpdateWorkKindItems();
+        TabPagePresenter.ObserveActivity(this, OnShown, OnHidden);
     }
 
     private IWorkSubscriptionService SubscriptionService =>
@@ -294,9 +295,8 @@ public partial class WorkSubscriptionsSettingsExpander : Expander, IEntryControl
         ErrorTextBlock.IsVisible = true;
     }
 
-    protected override void OnLoaded(RoutedEventArgs e)
+    private void OnShown()
     {
-        base.OnLoaded(e);
         _isLoaded = true;
         _observedService = SubscriptionService;
         _observedService.SubscriptionUpdated -= SubscriptionServiceOnSubscriptionUpdated;
@@ -304,7 +304,7 @@ public partial class WorkSubscriptionsSettingsExpander : Expander, IEntryControl
         _ = ReloadAsync();
     }
 
-    protected override void OnUnloaded(RoutedEventArgs e)
+    private void OnHidden()
     {
         _isLoaded = false;
         CancelAdd();
@@ -314,6 +314,5 @@ public partial class WorkSubscriptionsSettingsExpander : Expander, IEntryControl
         _reloadCancellationTokenSource?.Cancel();
         _reloadCancellationTokenSource?.Dispose();
         _reloadCancellationTokenSource = null;
-        base.OnUnloaded(e);
     }
 }

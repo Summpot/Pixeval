@@ -35,6 +35,7 @@ public partial class WorkFilterAutoSuggestBox : UserControl
                 SuggestionsPopup.IsOpen = false;
         };
         DetachedFromVisualTree += (_, _) => SuggestionsPopup.IsOpen = false;
+        TabPagePresenter.ObserveActivity(this, null, () => SuggestionsPopup.IsOpen = false);
     }
 
     private IDisposable? _languageSubscription;

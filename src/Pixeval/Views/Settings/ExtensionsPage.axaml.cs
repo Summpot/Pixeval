@@ -49,13 +49,11 @@ public partial class ExtensionsPage : IconContentPage
     {
         InitializeComponent();
         AddHandler(ViewModelDisposal.RequestDisposeEvent, OnRequestDispose);
+        TabPagePresenter.ObserveActivity(this, OnShown, CancelLifetime);
     }
 
-    /// <inheritdoc />
-    protected override void OnLoaded(RoutedEventArgs e)
+    private void OnShown()
     {
-        base.OnLoaded(e);
-        CancelLifetime();
         _lifetimeCancellationTokenSource = new();
         Models = ExtensionService.HostModels;
         if (_firstTime && ExtensionService.OutDateExtensionHostsCount is var count and not 0)
@@ -64,13 +62,6 @@ public partial class ExtensionsPage : IconContentPage
             this.Notifications.ShowWarning(
                 Strings.ExtensionsPageSomeExtensionsOutdatedFormatted(count: count));
         }
-    }
-
-    /// <inheritdoc />
-    protected override void OnUnloaded(RoutedEventArgs e)
-    {
-        CancelLifetime();
-        base.OnUnloaded(e);
     }
 
     /// <inheritdoc />

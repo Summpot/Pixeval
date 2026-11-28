@@ -49,7 +49,7 @@
             <FontFamily x:Key="PixevalMonospaceFontFamily">Cascadia Code,Cascadia Mono,SF Mono,Menlo,Monaco,Consolas,Liberation Mono,DejaVu Sans Mono,monospace</FontFamily>
             <ResourceDictionary.MergedDictionaries>
                 <m3:MaterialResource>
-                    <m3:ColorScheme Seed="{DynamicResource PixevalAccentSeed}" />
+                    <common:CachedColorScheme Seed="{DynamicResource PixevalAccentSeed}" />
                 </m3:MaterialResource>
                 <MergeResourceInclude Source="/Themes/Controls.axaml" />
             </ResourceDictionary.MergedDictionaries>

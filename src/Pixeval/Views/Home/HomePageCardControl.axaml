@@ -263,26 +263,29 @@
             </DockPanel>
         </m3:OutlinedCard>
 
-        <Panel x:Name="ResizeHandlesLayer" IsVisible="{Binding #Root.IsEditing}">
-            <Border Classes="corner top left" Tag="{x:Static cfg:HomeCardEditAction.ResizeTopLeft}" />
-            <Border Classes="horizontal top" Tag="{x:Static cfg:HomeCardEditAction.ResizeTop}" />
-            <Border Classes="corner top right" Tag="{x:Static cfg:HomeCardEditAction.ResizeTopRight}" />
-            <Border Classes="vertical right" Tag="{x:Static cfg:HomeCardEditAction.ResizeRight}" />
-            <Border Classes="corner right bottom" Tag="{x:Static cfg:HomeCardEditAction.ResizeBottomRight}" />
-            <Border Classes="horizontal bottom" Tag="{x:Static cfg:HomeCardEditAction.ResizeBottom}" />
-            <Border Classes="corner bottom left" Tag="{x:Static cfg:HomeCardEditAction.ResizeBottomLeft}" />
-            <Border Classes="vertical left" Tag="{x:Static cfg:HomeCardEditAction.ResizeLeft}" />
-        </Panel>
-
-        <m3:IconButton
-            x:Name="QuickDeleteButton"
-            HorizontalAlignment="Center"
-            VerticalAlignment="Center"
-            AutomationProperties.Name="{CompiledBinding [HomePage-DeleteSelectedCardButton-Content], Source={x:Static loc:LocalizationManager.Instance}}"
-            Theme="{StaticResource MaterialTonalIconButtonTheme}"
-            Click="QuickDeleteButton_OnClick"
-            IsVisible="{Binding #Root.IsEditing}"
-            Symbol="Delete"
-            ToolTip.Tip="{CompiledBinding [HomePage-DeleteSelectedCardButton-Content], Source={x:Static loc:LocalizationManager.Instance}}" />
+        <TemplatedControl x:Name="EditTools" IsVisible="{Binding #Root.IsEditing}">
+            <TemplatedControl.Template>
+                <ControlTemplate>
+                    <Panel x:Name="ResizeHandlesLayer">
+                        <Border Classes="corner top left" Tag="{x:Static cfg:HomeCardEditAction.ResizeTopLeft}" />
+                        <Border Classes="horizontal top" Tag="{x:Static cfg:HomeCardEditAction.ResizeTop}" />
+                        <Border Classes="corner top right" Tag="{x:Static cfg:HomeCardEditAction.ResizeTopRight}" />
+                        <Border Classes="vertical right" Tag="{x:Static cfg:HomeCardEditAction.ResizeRight}" />
+                        <Border Classes="corner right bottom" Tag="{x:Static cfg:HomeCardEditAction.ResizeBottomRight}" />
+                        <Border Classes="horizontal bottom" Tag="{x:Static cfg:HomeCardEditAction.ResizeBottom}" />
+                        <Border Classes="corner bottom left" Tag="{x:Static cfg:HomeCardEditAction.ResizeBottomLeft}" />
+                        <Border Classes="vertical left" Tag="{x:Static cfg:HomeCardEditAction.ResizeLeft}" />
+                        <m3:IconButton
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="{CompiledBinding [HomePage-DeleteSelectedCardButton-Content], Source={x:Static loc:LocalizationManager.Instance}}"
+                            Theme="{StaticResource MaterialTonalIconButtonTheme}"
+                            Click="QuickDeleteButton_OnClick"
+                            Symbol="Delete"
+                            ToolTip.Tip="{CompiledBinding [HomePage-DeleteSelectedCardButton-Content], Source={x:Static loc:LocalizationManager.Instance}}" />
+                    </Panel>
+                </ControlTemplate>
+            </TemplatedControl.Template>
+        </TemplatedControl>
     </Panel>
 </UserControl>
