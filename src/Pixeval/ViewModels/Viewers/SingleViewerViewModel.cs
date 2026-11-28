@@ -15,7 +15,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using FluentIcons.Common;
+using MaterialSymbols;
 using Pixeval.Extensions.Common;
 using Pixeval.Extensions.Common.Commands.Transformers;
 using Pixeval.Localization;
@@ -813,7 +813,7 @@ public sealed class ImageTransformerExtensionCommandItem : IDisposable
         Extension = extension;
         Label = extension.Label;
         Description = extension.Description;
-        Symbol = extension.Icon;
+        Symbol = MaterialIconMap.FromLegacy(extension.Icon);
         Command = new AsyncRelayCommand<Control?>(
             control => viewModel.ExecuteTransformerExtensionAsync(extension, control),
             _ => viewModel.TransformExtensionCommand.CanExecute(extension));
@@ -830,7 +830,7 @@ public sealed class ImageTransformerExtensionCommandItem : IDisposable
 
     public string Description { get; }
 
-    public Symbol Symbol { get; }
+    public MaterialSymbolCodepoint Symbol { get; }
 
     public IAsyncRelayCommand<Control?> Command { get; }
 }

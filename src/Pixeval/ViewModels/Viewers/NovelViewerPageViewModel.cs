@@ -12,7 +12,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Text;
 using AutoSettingsPage;
-using AutoSettingsPage.Avalonia;
 using AutoSettingsPage.Models;
 using Avalonia.Controls;
 using Avalonia.Media;

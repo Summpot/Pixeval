@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using FluentIcons.Common;
+using MaterialSymbols;
 using Microsoft.Extensions.DependencyInjection;
 using Pixeval.Extensions.Common;
 using Pixeval.Extensions.Common.Commands.Transformers;
@@ -145,7 +145,7 @@ public sealed class TextTransformerExtensionCommandItem(ITextTransformerCommandE
 
     public string Description { get; } = extension.Description;
 
-    public Symbol Symbol { get; } = extension.Icon;
+    public MaterialSymbolCodepoint Symbol { get; } = MaterialIconMap.FromLegacy(extension.Icon);
 
     public IAsyncRelayCommand<Control?> Command { get; } = command;
 }

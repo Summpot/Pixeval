@@ -31,11 +31,11 @@ public class IllustrationDownloadFormatSettingsEntry(DownloadFormatsSettings set
     {
         var builtIns = SymbolComboBoxItem.GetValues<IllustrationDownloadFormat>()
             .Where(static t => (IllustrationDownloadFormat) t.Value is IllustrationDownloadFormat.Original)
-            .Select(t => new SymbolComboBoxItem(IllustrationDownloadFormatToken.BuiltIn((IllustrationDownloadFormat) t.Value), "", t.Symbol) { ResourceKey = t.ResourceKey });
+            .Select(t => new SymbolComboBoxItem(IllustrationDownloadFormatToken.BuiltIn((IllustrationDownloadFormat) t.Value), "", t.MaterialIcon) { ResourceKey = t.ResourceKey });
 
         var extensionItems = extensionService
             .ActiveStaticImageFormatProviders
-            .Select(t => new SymbolComboBoxItem(IllustrationDownloadFormatToken.Extension(t), t.FormatDescription, t is IEntryExtension entry ? entry.Icon : Symbol.Image));
+            .Select(t => new SymbolComboBoxItem(IllustrationDownloadFormatToken.Extension(t), t.FormatDescription, MaterialIconMap.FromLegacy(t is IEntryExtension entry ? entry.Icon : Symbol.Image)));
 
         var items = builtIns.Concat(extensionItems).ToArray();
         foreach (var item in items) item.EnableLocalization();

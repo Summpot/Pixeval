@@ -9,7 +9,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
-using FluentIcons.Common;
+using MaterialSymbols;
 using Pixeval.Localization;
 using Pixeval.Download;
 using Pixeval.Utilities;
@@ -39,7 +39,7 @@ public partial class DownloadItem : UserControl
         if (Item is not { } item || Page is not { } page)
             return;
 
-        if (item.ActionButtonSymbol is Symbol.Open)
+        if (item.ActionButtonSymbol is MaterialSymbolCodepoint.OpenInNew)
             await OpenPathAsync(item.OpenDestination);
         else
             ExecutePrimaryAction(page, item);
@@ -98,16 +98,16 @@ public partial class DownloadItem : UserControl
     {
         switch (item.ActionButtonSymbol)
         {
-            case Symbol.Dismiss:
+            case MaterialSymbolCodepoint.Close:
                 page.Cancel(item.Key);
                 break;
-            case Symbol.Pause:
+            case MaterialSymbolCodepoint.Pause:
                 page.Pause(item.Key);
                 break;
-            case Symbol.ArrowRepeatAll:
+            case MaterialSymbolCodepoint.Replay:
                 page.Reset(item.Key);
                 break;
-            case Symbol.Play:
+            case MaterialSymbolCodepoint.PlayArrow:
                 page.Resume(item.Key);
                 break;
         }

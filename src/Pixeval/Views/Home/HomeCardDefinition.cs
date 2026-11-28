@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
-using FluentIcons.Common;
+using MaterialSymbols;
 using Pixeval.Localization;
 using Pixeval.Config;
 using Pixeval.Utilities;
@@ -24,7 +24,7 @@ public sealed class HomeCardDefinition(
 
     public HomePageCardSourceKind SourceKind { get; } = sourceKind;
 
-    public Symbol Symbol => AvaloniaHelper.GetHomeCardHeader(SourceKind).Symbol;
+    public MaterialSymbolCodepoint Symbol => AvaloniaHelper.GetHomeCardHeader(SourceKind).Symbol;
 
     public HomeCardParameterKinds Parameters => (HomeCardParameterKinds)_metadata.ParameterFlags;
 

@@ -7,7 +7,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using AutoSettingsPage.Avalonia;
+using Pixeval.Config;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;

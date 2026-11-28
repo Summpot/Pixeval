@@ -10,7 +10,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
-using FluentIcons.Common;
+using MaterialSymbols;
 using Pixeval.Localization;
 using Pixeval.Config;
 using Pixeval.Views.Works;
@@ -78,44 +78,44 @@ public static class AvaloniaHelper
         }
     }
 
-    public static Dictionary<Type, (Symbol Symbol, string Header)> PageTypeToHeaderMap { get; } =
+    public static Dictionary<Type, (MaterialSymbolCodepoint Symbol, string Header)> PageTypeToHeaderMap { get; } =
     [
-        Page<HomePage>(Symbol.Home, nameof(Strings.MainPageTabHome)),
-        Page<LoginPage>(Symbol.PersonKey, nameof(Strings.MainPageTabLogin), false),
-        Page<SearchPage>(Symbol.SearchSparkle, nameof(Strings.MainPageTabSearch)),
-        Page<WorkRecommendedPage>(Symbol.Calendar, nameof(Strings.MainPageTabWorkRecommended)),
-        Page<WorkRankingPage>(Symbol.ArrowTrendingLines, nameof(Strings.MainPageTabWorkRanking)),
-        Page<WorkBookmarksPage>(Symbol.Library, nameof(Strings.MainPageTabWorkBookmarks)),
-        Page<WorkRelatedPage>(Symbol.LightbulbFilament, nameof(Strings.MainPageTabWorkRelated), true, false),
-        Page<SeriesPage>(Symbol.LayerDiagonalPerson, nameof(Strings.MainPageTabSeries)),
-        Page<WorkPostsPage>(Symbol.Image, nameof(Strings.MainPageTabWorkPosts)),
-        Page<WorkSearchResultPage>(Symbol.SearchSparkle, nameof(Strings.MainPageTabWorkSearchResult), true, false),
-        Page<UserFollowingPage>(Symbol.PersonHeart, nameof(Strings.MainPageTabUserFollowing)),
-        Page<SpotlightPage>(Symbol.SlideTextSparkle, nameof(Strings.MainPageTabSpotlight)),
-        Page<UserRecommendedPage>(Symbol.PeopleCommunity, nameof(Strings.MainPageTabUserRecommended)),
-        Page<UserSearchResultPage>(Symbol.Person, nameof(Strings.MainPageTabUserSearchResult), true, false),
-        Page<UserFollowerPage>(Symbol.People, nameof(Strings.MainPageTabUserFollower)),
-        Page<UserMyPixivPage>(Symbol.PeopleInterwoven, nameof(Strings.MainPageTabUserMyPixiv)),
-        Page<RelatedUsersPage>(Symbol.PeopleCommunity, nameof(Strings.MainPageTabRelatedUser)),
-        Page<WorkFollowingPage>(Symbol.AlertUrgent, nameof(Strings.MainPageTabWorkFollowing)),
-        Page<WorkMyPixivPage>(Symbol.Molecule, nameof(Strings.MainPageTabWorkMyPixiv)),
-        Page<WorkNewPage>(Symbol.ArrowSync, nameof(Strings.MainPageTabWorkNew)),
-        Page<BrowsingHistoryPage>(Symbol.History, nameof(Strings.MainPageTabBrowsingHistory)),
-        Page<WatchLaterPage>(Symbol.Clock, nameof(Strings.MainPageTabWatchLater)),
-        Page<DownloadPage>(Symbol.ArrowSquareDown, nameof(Strings.MainPageTabDownload)),
-        Page<ExtensionsPage>(Symbol.PuzzlePiece, nameof(Strings.MainPageTabExtensions), false),
-        Page<SettingsPage>(Symbol.Settings, nameof(Strings.MainPageTabSettings), false),
-        Page<AboutPage>(Symbol.PersonStarburst, nameof(Strings.MainPageTabAbout), false, false),
-        Page<HelpPage>(Symbol.ChatBubblesQuestion, nameof(Strings.MainPageTabHelp), false, false),
-        Page<IllustrationViewerPage>(Symbol.Image, nameof(Strings.MainPageTabSingleImage), true, false),
-        Page<NovelViewerPage>(Symbol.BookOpen, nameof(Strings.MainPageTabSingleNovel), true, false),
-        Page<UserViewerPage>(Symbol.Person, nameof(Strings.MainPageTabSingleUser), true, false),
-        Page<SeriesViewerPage>(Symbol.ListBar, nameof(Strings.MainPageTabSingleSeries), true, false),
-        Page<WorkInfoPage>(Symbol.BookContacts, nameof(Strings.MainPageTabWorkInfo), true, false),
-        Page<CommentsPage>(Symbol.ChatMultiple, nameof(Strings.MainPageTabComments), true, false)
+        Page<HomePage>(MaterialSymbolCodepoint.Home, nameof(Strings.MainPageTabHome)),
+        Page<LoginPage>(MaterialSymbolCodepoint.Passkey, nameof(Strings.MainPageTabLogin), false),
+        Page<SearchPage>(MaterialSymbolCodepoint.Search, nameof(Strings.MainPageTabSearch)),
+        Page<WorkRecommendedPage>(MaterialSymbolCodepoint.CalendarMonth, nameof(Strings.MainPageTabWorkRecommended)),
+        Page<WorkRankingPage>(MaterialSymbolCodepoint.TrendingUp, nameof(Strings.MainPageTabWorkRanking)),
+        Page<WorkBookmarksPage>(MaterialSymbolCodepoint.Bookmarks, nameof(Strings.MainPageTabWorkBookmarks)),
+        Page<WorkRelatedPage>(MaterialSymbolCodepoint.Lightbulb, nameof(Strings.MainPageTabWorkRelated), true, false),
+        Page<SeriesPage>(MaterialSymbolCodepoint.CollectionsBookmark, nameof(Strings.MainPageTabSeries)),
+        Page<WorkPostsPage>(MaterialSymbolCodepoint.Image, nameof(Strings.MainPageTabWorkPosts)),
+        Page<WorkSearchResultPage>(MaterialSymbolCodepoint.Search, nameof(Strings.MainPageTabWorkSearchResult), true, false),
+        Page<UserFollowingPage>(MaterialSymbolCodepoint.Favorite, nameof(Strings.MainPageTabUserFollowing)),
+        Page<SpotlightPage>(MaterialSymbolCodepoint.AutoAwesome, nameof(Strings.MainPageTabSpotlight)),
+        Page<UserRecommendedPage>(MaterialSymbolCodepoint.Groups, nameof(Strings.MainPageTabUserRecommended)),
+        Page<UserSearchResultPage>(MaterialSymbolCodepoint.Person, nameof(Strings.MainPageTabUserSearchResult), true, false),
+        Page<UserFollowerPage>(MaterialSymbolCodepoint.Group, nameof(Strings.MainPageTabUserFollower)),
+        Page<UserMyPixivPage>(MaterialSymbolCodepoint.Diversity3, nameof(Strings.MainPageTabUserMyPixiv)),
+        Page<RelatedUsersPage>(MaterialSymbolCodepoint.Groups, nameof(Strings.MainPageTabRelatedUser)),
+        Page<WorkFollowingPage>(MaterialSymbolCodepoint.NotificationsActive, nameof(Strings.MainPageTabWorkFollowing)),
+        Page<WorkMyPixivPage>(MaterialSymbolCodepoint.Hub, nameof(Strings.MainPageTabWorkMyPixiv)),
+        Page<WorkNewPage>(MaterialSymbolCodepoint.Sync, nameof(Strings.MainPageTabWorkNew)),
+        Page<BrowsingHistoryPage>(MaterialSymbolCodepoint.History, nameof(Strings.MainPageTabBrowsingHistory)),
+        Page<WatchLaterPage>(MaterialSymbolCodepoint.Schedule, nameof(Strings.MainPageTabWatchLater)),
+        Page<DownloadPage>(MaterialSymbolCodepoint.Download, nameof(Strings.MainPageTabDownload)),
+        Page<ExtensionsPage>(MaterialSymbolCodepoint.Extension, nameof(Strings.MainPageTabExtensions), false),
+        Page<SettingsPage>(MaterialSymbolCodepoint.Settings, nameof(Strings.MainPageTabSettings), false),
+        Page<AboutPage>(MaterialSymbolCodepoint.Info, nameof(Strings.MainPageTabAbout), false, false),
+        Page<HelpPage>(MaterialSymbolCodepoint.Help, nameof(Strings.MainPageTabHelp), false, false),
+        Page<IllustrationViewerPage>(MaterialSymbolCodepoint.Image, nameof(Strings.MainPageTabSingleImage), true, false),
+        Page<NovelViewerPage>(MaterialSymbolCodepoint.MenuBook, nameof(Strings.MainPageTabSingleNovel), true, false),
+        Page<UserViewerPage>(MaterialSymbolCodepoint.Person, nameof(Strings.MainPageTabSingleUser), true, false),
+        Page<SeriesViewerPage>(MaterialSymbolCodepoint.List, nameof(Strings.MainPageTabSingleSeries), true, false),
+        Page<WorkInfoPage>(MaterialSymbolCodepoint.ContactPage, nameof(Strings.MainPageTabWorkInfo), true, false),
+        Page<CommentsPage>(MaterialSymbolCodepoint.Forum, nameof(Strings.MainPageTabComments), true, false)
     ];
 
-    public static Dictionary<HomePageCardSourceKind, (Symbol Symbol, string Header)> HomeCardSourceKindToHeaderMap { get; } =
+    public static Dictionary<HomePageCardSourceKind, (MaterialSymbolCodepoint Symbol, string Header)> HomeCardSourceKindToHeaderMap { get; } =
         new()
         {
             [HomePageCardSourceKind.WorkRecommended] = PageTypeToHeaderMap[typeof(WorkRecommendedPage)],
@@ -139,13 +139,13 @@ public static class AvaloniaHelper
             [HomePageCardSourceKind.SingleUser] = PageTypeToHeaderMap[typeof(UserViewerPage)]
         };
 
-    public static (Symbol Symbol, string Header) GetPageHeader(Type pageType)
+    public static (MaterialSymbolCodepoint Symbol, string Header) GetPageHeader(Type pageType)
     {
         var value = PageTypeToHeaderMap[pageType];
         return (value.Symbol, Strings.GetString(value.Header));
     }
 
-    public static (Symbol Symbol, string Header) GetHomeCardHeader(HomePageCardSourceKind sourceKind)
+    public static (MaterialSymbolCodepoint Symbol, string Header) GetHomeCardHeader(HomePageCardSourceKind sourceKind)
     {
         var value = HomeCardSourceKindToHeaderMap[sourceKind];
         return (value.Symbol, Strings.GetString(value.Header));
@@ -182,9 +182,9 @@ public static class AvaloniaHelper
                     TaskScheduler.FromCurrentSynchronizationContext());
         };
 
-    extension(Dictionary<Type, (Symbol Symbol, string Header)> dictionary)
+    extension(Dictionary<Type, (MaterialSymbolCodepoint Symbol, string Header)> dictionary)
     {
-        private void Add(KeyValuePair<Type, (Symbol Symbol, string Header)> item)
+        private void Add(KeyValuePair<Type, (MaterialSymbolCodepoint Symbol, string Header)> item)
         {
             dictionary[item.Key] = item.Value;
         }
@@ -199,8 +199,8 @@ public static class AvaloniaHelper
     /// <param name="needLogin">需要登录后才能打开的页面</param>
     /// <param name="inNavigation">需要参数而无法直接从导航栏打开的页</param>
     /// <returns></returns>
-    private static KeyValuePair<Type, (Symbol Symbol, string Header)> Page<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TPage>(
-        Symbol icon,
+    private static KeyValuePair<Type, (MaterialSymbolCodepoint Symbol, string Header)> Page<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TPage>(
+        MaterialSymbolCodepoint icon,
         string headerResource,
         bool needLogin = true,
         bool inNavigation = true)
@@ -212,7 +212,7 @@ public static class AvaloniaHelper
             var navigation = new NavigationPageDefinition(
                 typeof(TPage).Name[..^4], // XXPage
                 typeof(TPage),
-                MaterialIconMap.FromLegacy(icon),
+                icon,
                 headerResource,
                 header,
                 needLogin);

@@ -2,7 +2,7 @@
 // Licensed under the GPL-3.0 License.
 
 using AutoSettingsPage;
-using AutoSettingsPage.Avalonia;
+using Pixeval.Config;
 using Pixeval.Config;
 using Avalonia.Interactivity;
 using Pixeval.ViewModels.Viewers;

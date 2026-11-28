@@ -32,11 +32,11 @@ public class UgoiraDownloadFormatSettingsEntry(DownloadFormatsSettings settings,
     {
         var builtIns = SymbolComboBoxItem.GetValues<UgoiraDownloadFormat>()
             .Where(static t => (UgoiraDownloadFormat) t.Value != UgoiraDownloadFormat.Mp4 || MediaCodec.IsMp4Available)
-            .Select(t => new SymbolComboBoxItem(UgoiraDownloadFormatToken.BuiltIn((UgoiraDownloadFormat) t.Value), "", t.Symbol) { ResourceKey = t.ResourceKey });
+            .Select(t => new SymbolComboBoxItem(UgoiraDownloadFormatToken.BuiltIn((UgoiraDownloadFormat) t.Value), "", t.MaterialIcon) { ResourceKey = t.ResourceKey });
 
         var extensionItems = extensionService
             .ActiveAnimatedImageFormatProviders
-            .Select(t => new SymbolComboBoxItem(UgoiraDownloadFormatToken.Extension(t), t.FormatDescription, t is IEntryExtension entry ? entry.Icon : Symbol.Gif));
+            .Select(t => new SymbolComboBoxItem(UgoiraDownloadFormatToken.Extension(t), t.FormatDescription, MaterialIconMap.FromLegacy(t is IEntryExtension entry ? entry.Icon : Symbol.Gif)));
 
         var items = builtIns.Concat(extensionItems).ToArray();
         foreach (var item in items) item.EnableLocalization();

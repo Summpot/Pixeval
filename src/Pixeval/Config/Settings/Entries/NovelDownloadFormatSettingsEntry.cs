@@ -30,11 +30,11 @@ public class NovelDownloadFormatSettingsEntry(DownloadFormatsSettings settings, 
     private static IReadOnlyList<IReadOnlyStringPair<object>> CreateEnumItems(ExtensionService extensionService)
     {
         var builtIns = SymbolComboBoxItem.GetValues<NovelDownloadFormat>()
-            .Select(t => new SymbolComboBoxItem(NovelDownloadFormatToken.BuiltIn((NovelDownloadFormat) t.Value), "", t.Symbol) { ResourceKey = t.ResourceKey });
+            .Select(t => new SymbolComboBoxItem(NovelDownloadFormatToken.BuiltIn((NovelDownloadFormat) t.Value), "", t.MaterialIcon) { ResourceKey = t.ResourceKey });
 
         var extensionItems = extensionService
             .ActiveNovelFormatProviders
-            .Select(t => new SymbolComboBoxItem(NovelDownloadFormatToken.Extension(t), t.FormatDescription, t is IEntryExtension entry ? entry.Icon : Symbol.Document));
+            .Select(t => new SymbolComboBoxItem(NovelDownloadFormatToken.Extension(t), t.FormatDescription, MaterialIconMap.FromLegacy(t is IEntryExtension entry ? entry.Icon : Symbol.Document)));
 
         var items = builtIns.Concat(extensionItems).ToArray();
         foreach (var item in items) item.EnableLocalization();

@@ -3,7 +3,7 @@
 
 using System;
 using System.Collections.Generic;
-using FluentIcons.Common;
+using MaterialSymbols;
 using Pixeval.Localization;
 using Pixeval.Config;
 
@@ -31,23 +31,23 @@ public partial record struct DownloadItemSnapshot
         _ => ""
     };
 
-    public Symbol ActionButtonSymbol => State switch
+    public MaterialSymbolCodepoint ActionButtonSymbol => State switch
     {
-        DownloadState.Pending => Symbol.Dismiss,
-        DownloadState.Queued or DownloadState.Running => Symbol.Pause,
-        DownloadState.Cancelled or DownloadState.Error => Symbol.ArrowRepeatAll,
-        DownloadState.Completed => Symbol.Open,
-        DownloadState.Paused => Symbol.Play,
-        _ => Symbol.Question
+        DownloadState.Pending => MaterialSymbolCodepoint.Close,
+        DownloadState.Queued or DownloadState.Running => MaterialSymbolCodepoint.Pause,
+        DownloadState.Cancelled or DownloadState.Error => MaterialSymbolCodepoint.Replay,
+        DownloadState.Completed => MaterialSymbolCodepoint.OpenInNew,
+        DownloadState.Paused => MaterialSymbolCodepoint.PlayArrow,
+        _ => MaterialSymbolCodepoint.Help
     };
 
     public string ActionButtonContent => ActionButtonSymbol switch
     {
-        Symbol.Dismiss => Strings.DownloadItemActionDownloadCancelled(),
-        Symbol.Pause => Strings.DownloadItemActionButtonContentPause(),
-        Symbol.ArrowRepeatAll => Strings.DownloadItemActionButtonContentRetry(),
-        Symbol.Open => Strings.DownloadItemActionButtonContentOpen(),
-        Symbol.Play => Strings.DownloadItemActionButtonContentResume(),
+        MaterialSymbolCodepoint.Close => Strings.DownloadItemActionDownloadCancelled(),
+        MaterialSymbolCodepoint.Pause => Strings.DownloadItemActionButtonContentPause(),
+        MaterialSymbolCodepoint.Replay => Strings.DownloadItemActionButtonContentRetry(),
+        MaterialSymbolCodepoint.OpenInNew => Strings.DownloadItemActionButtonContentOpen(),
+        MaterialSymbolCodepoint.PlayArrow => Strings.DownloadItemActionButtonContentResume(),
         _ => ""
     };
 
@@ -57,13 +57,6 @@ public partial record struct DownloadItemSnapshot
 
     public bool IsCancelItemEnabled =>
         !IsProcessing && State is DownloadState.Running or DownloadState.Queued or DownloadState.Paused;
-
-    public string StateBrushKey => State switch
-    {
-        DownloadState.Paused => "SystemFillColorCautionBrush",
-        DownloadState.Cancelled => "SystemFillColorNeutralBrush",
-        _ => "SystemFillColorAttentionBrush"
-    };
 
     public bool MatchesSearch(string key) =>
         Title.Contains(key, StringComparison.OrdinalIgnoreCase)

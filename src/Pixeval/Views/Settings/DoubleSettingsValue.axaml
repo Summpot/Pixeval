@@ -3,7 +3,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:models="using:AutoSettingsPage.Models"
-    xmlns:settings="using:AutoSettingsPage.Avalonia"
+    xmlns:settings="using:Pixeval.Config"
     x:DataType="{x:Type models:INumberSettingsEntry,
                         x:TypeArguments=x:Double}"
     MinWidth="200"

@@ -86,7 +86,7 @@ public sealed partial class HomePageCardControl : UserControl, IDisposable
 
     public string CardTitle => Definition.BuildTitle(Card);
 
-    public MaterialSymbolCodepoint CardSymbol => MaterialIconMap.FromLegacy(Definition.Symbol);
+    public MaterialSymbolCodepoint CardSymbol => Definition.Symbol;
 
     public bool IsEditing
     {

@@ -50,7 +50,7 @@ internal static class PagePresentation
         ViewModelDisposal.Register(page, localization);
         page.Icon = new MaterialSymbol
         {
-            Symbol = MaterialIconMap.FromLegacy(tuple.Symbol),
+            Symbol = tuple.Symbol,
             Width = 16,
             Height = 16
         };

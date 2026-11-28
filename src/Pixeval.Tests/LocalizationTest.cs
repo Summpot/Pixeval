@@ -60,7 +60,7 @@ public sealed class LocalizationTest
             LocalSettingsEntryHelper.Initialize();
             var entry = new LanguageSettingsEntry<ApplicationSettingsGroup>(settings, s => s.CultureName);
             var control = new LanguageSettingsValue { Entry = entry };
-            var card = new AutoSettingsPage.Avalonia.StringSettingsCard { Entry = entry };
+            var card = MaterialSettingsEntry.Create(entry);
             var help = new HelpPage();
             var helpText = new MarkdownBox();
             using var markdownBinding = helpText.Bind(Markdown.Avalonia.MarkdownScrollViewer.MarkdownProperty,

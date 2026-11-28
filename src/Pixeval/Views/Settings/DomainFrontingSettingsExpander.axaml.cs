@@ -2,7 +2,7 @@
 // Licensed under the GPL-3.0 License.
 
 using System.Linq;
-using AutoSettingsPage.Avalonia;
+using Pixeval.Config;
 using AutoSettingsPage.Models;
 using Avalonia;
 using Avalonia.Controls;
@@ -22,6 +22,7 @@ public partial class DomainFrontingSettingsExpander : Expander, IEntryControl<IM
         set
         {
             DataContext = value;
+            MainRow.Content = MaterialSettingsEntry.Create(value.MainValue);
             FirstIPSetSettingsEntry = value.Entries.FirstOrDefault(static entry => entry is IIPSetSettingsEntry);
             NetworkOptions.Children.Clear();
             WrapPanel.Children.Clear();

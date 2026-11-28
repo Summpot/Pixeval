@@ -12,6 +12,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
+using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using ComposeAnimation;
@@ -53,6 +54,11 @@ public sealed class App : Application, IAsyncDisposable
         // Throttling is managed internally by native Mako client
 
         AvaloniaXamlLoader.Load(this);
+        if (PlatformSettings is { } platform)
+        {
+            Resources["PixevalAccentSeed"] = platform.GetColorValues().AccentColor1;
+            platform.ColorValuesChanged += OnPlatformColorsChanged;
+        }
         ApplyAppFontFamily(AppViewModel.AppSettings.ApplicationSettings.AppFontFamily);
         RequestedThemeVariant = AppViewModel.AppSettings.ApplicationSettings.Theme switch
         {
@@ -65,6 +71,13 @@ public sealed class App : Application, IAsyncDisposable
         this.AttachDeveloperTools();
 #endif
     }
+
+    private void OnPlatformColorsChanged(object? sender, PlatformColorValues colors) =>
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (!_disposed)
+                Resources["PixevalAccentSeed"] = colors.AccentColor1;
+        });
 
     private static IServiceProvider? s_customServices;
 
@@ -245,6 +258,8 @@ public sealed class App : Application, IAsyncDisposable
         if (_disposed)
             return;
         _disposed = true;
+        if (PlatformSettings is { } platform)
+            platform.ColorValuesChanged -= OnPlatformColorsChanged;
         try
         {
             await AppViewModel.DisposeAsync();

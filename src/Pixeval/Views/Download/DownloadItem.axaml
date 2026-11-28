@@ -1,6 +1,7 @@
 <UserControl
     x:Class="Pixeval.Views.Download.DownloadItem"
     xmlns="https://github.com/avaloniaui"
+    xmlns:converters="using:Pixeval.Common.Converters"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Pixeval.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -38,6 +39,7 @@
             <m3:AssistChip
                 VerticalAlignment="Center"
                 Click="ActionButton_OnClicked"
+                LeadingIcon="{Binding ActionButtonSymbol, Converter={x:Static converters:PixevalConverters.MaterialIconConverter}}"
                 Content="{loc:LocalizedDownloadText ActionButtonContent}"
                 IsEnabled="{Binding IsItemEnabled}" />
             <m3:IconButton

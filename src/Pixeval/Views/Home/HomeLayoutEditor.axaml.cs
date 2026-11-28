@@ -26,7 +26,7 @@ public partial class HomeLayoutEditor : UserControl
             var item = new DropdownMenuItem
             {
                 Content = template.Title,
-                LeadingIcon = new MaterialSymbol { Symbol = MaterialIconMap.FromLegacy(template.Symbol) }
+                LeadingIcon = new MaterialSymbol { Symbol = template.Symbol }
             };
             item.Click += (_, _) =>
             {

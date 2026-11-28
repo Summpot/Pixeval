@@ -12,15 +12,14 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
-using FluentIcons.Common;
+using MaterialSymbols;
 using Pixeval.Attributes;
 using Pixeval.Config;
 
 namespace Pixeval.Controls;
 
-public record SymbolComboBoxItem(object Value, string Text, Symbol Symbol) : IReadOnlyStringPair<object>, System.ComponentModel.INotifyPropertyChanged
+public record SymbolComboBoxItem(object Value, string Text, MaterialSymbolCodepoint MaterialIcon) : IReadOnlyStringPair<object>, System.ComponentModel.INotifyPropertyChanged
 {
-    public MaterialSymbols.MaterialSymbolCodepoint MaterialIcon => MaterialIconMap.FromLegacy(Symbol);
     public string? ResourceKey { get; init; }
     private IDisposable? _languageSubscription;
     public void EnableLocalization() => _languageSubscription ??= AppLocalization.Instance.Subscribe(RefreshLocalization);
