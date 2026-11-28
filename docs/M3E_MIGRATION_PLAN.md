@@ -3,6 +3,7 @@
 > 迁移源分支：`feat/material3expressive-migration`（.NET 11 + Avalonia 12.1.6 + `src/lib/Material3Expressive.Avalonia`）。
 > `feat/rust-backend` 已按目标分支的桌面工程结构接入这套 UI，沿用 Rust/UniFFI 服务、设置与数据库协议、Android Compose 前端及 ZeroI18n 的 [Fluent 资源](../src/Pixeval/messages)。
 > 本文档取代此前以“全量旧交互契约 + 无人值守测试网”为核心的迁移清单，转向**清理历史包袱、从第一性原理用 M3E 原生组件重构 UI**。
+> **实况审计说明**：下文 Phase 0–7 记录了首轮迁移勾选状态；经代码级实况审计，外壳与自适应导航、Fluent 控件泄漏、亮暗主题对比度、依赖解耦及持久 UI 测试清理仍有若干未闭环缺口，统一归口至本文档**第 6 节（Stage A – Stage E）**作为后续权威实施清单。
 
 ---
 
@@ -142,3 +143,54 @@
   dotnet build src/Pixeval.Desktop/Pixeval.Desktop.csproj -c Debug
   dotnet test src/Pixeval.Tests/Pixeval.Tests.csproj -c Release
   ```
+
+---
+
+## 6. 代码实况审计与后续收口计划（Stage A – Stage E）
+
+### 6.1 审计基准结论
+
+- **已扎实落地**：旧版 WinUI 颜色/画刷/兼容字典已清空；主工程已切至 NuGet 包 `Shirasagi0012.Material3Expressive.Avalonia` 0.1.0；AXAML 中已无 `FluentIcons`；多数页面已接入 M3E 组件与 Token 体系；`docs/m3e/`、`tools/Pixeval.MigrationValidation/` 及 `src/Pixeval.Tests/Ui/` 已移除。
+- **核心未闭环缺口**：
+  1. **外壳与导航**：桌面窗口绘制装饰（`ExtendClientAreaToDecorationsHint` / `WindowDrawnDecorations`）回退，出现系统标题栏 + `TopAppBar` + `TabRow` + 内嵌 `NavigationPage`/`NovelViewerPage` 顶栏的多层叠层；缺少可展开 `WideNavigationRail` 与窄窗 `NavigationBar`；`TabRow` 缺少单标签关闭与中键关闭；并发弹窗未排队。
+  2. **Fluent 控件泄漏**：`WorkFilterAutoSuggestBox` 仍用 `AutoCompleteBox`；`NovelViewerPage` 仍用 Fluent `SplitView` 与裸 `TabbedPage`；多处列表与缩略图仍用 Fluent `ListBoxItem` 选中框；`Flyout` 仍用 Fluent `FlyoutPresenter`；顶部筛选栏未统一且全项目缺少 `SegmentedButton` 二元切换。
+  3. **亮暗主题缺陷与旧控件残留**：`NavigationYamlEditorColorizer` 与 `MacroEditorColorizer` 硬编码暗色系浅色画刷导致浅色模式下对比度极低；`RubyInline` 残留 `Brushes.Black` 回退；`ProgressRing.cs` 及 3 个零引用死控件（`FloatingPane.cs`、`FloatingPaneHost.cs`、`FloatingDockHost.cs`）未清理；`Controls.axaml` 与部分页面仍用 `TransparentButtonStyle` / WinUI 文本样式别名。
+  4. **依赖与测试卫生**：`Pixeval.csproj` 仍引用 `AutoSettingsPage.Avalonia` 并传递拉入 `SettingsControls.Avalonia` 与 `FluentIcons.Avalonia`；`ColorScheme.Seed` 隐式依赖 `FluentTheme` 的 `SystemAccentColor`；`src/Pixeval.Tests/` 仍保留 17 个持久 Headless UI/主题/截图测试（含 §2.1 点名待删的 `ColorPickerThemeTest.cs`）与 1 个死代码测试。
+- **构建前置提示**：本地工作区若未初始化嵌套子模块 `src/lib/Mako/Pixeval.Network.Maho`，编译前需先执行 `git submodule update --init --recursive`。
+
+### 6.2 Stage A：外壳、顶栏与自适应导航重塑
+
+- [ ] **消除多层顶栏叠层**：梳理 `src/Pixeval/Views/ViewContainers/TabViewContainer.axaml(.cs)` 的 `TopAppBar`、内嵌 `NavigationPage`（`src/Pixeval/Themes/Controls.axaml`、`SettingsPage`、`DownloadFolderView`、`CommentsPage`）与 `src/Pixeval/Views/Viewers/NovelViewerPage.axaml` 顶栏职责，确保任何页面仅呈现单一清晰的顶栏层级，不出现重复标题或重复返回栏。
+- [ ] **补齐 M3E 自适应导航与分组语义**：桌面宽窗升级为可展开/收起的 `WideNavigationRail`（明确分离 `HeaderItems` 与底部 `FooterItems`）；窄窗增加底部 `NavigationBar` 承载高频入口并保留 `ModalNavigationDrawer`（抽屉分组头改用 M3E `LabelMedium` + `OnSurfaceVariant` + `Divider`）。
+- [ ] **恢复/重塑桌面窗口装饰**：在 `src/Pixeval/Utilities/WindowHelper.cs` 恢复或重设计一体化窗口装饰（`ExtendClientAreaToDecorationsHint` / `WindowDrawnDecorations` 与 `TopAppBar` 拖动/窗口按钮整合），避免原生系统标题栏与 `TopAppBar` 割裂堆叠。
+- [ ] **完善多标签与并发弹窗体验**：为 `TabRow` 补齐单标签关闭按钮、中键关闭与稳定的标签切换/释放生命周期（修复 `SettingsPage.axaml.cs` 在切页卸载时保存提示丢失风险）；在 `src/Pixeval/Views/ViewContainers/ViewContainerBase.Dialogs.cs` 增加串行弹窗/底表队列，防止并发触发重叠挂载。
+
+### 6.3 Stage B：清除高可见度 Fluent 泄漏与核心交互补齐
+
+- [ ] **替换作品筛选 `AutoCompleteBox`**：用 M3E `TextField`（Outlined）+ `ExposedDropdownMenu` / M3E `ListItem` 建议弹层重写 `src/Pixeval/Views/Work/WorkFilterAutoSuggestBox.axaml(.cs)`，完整保留 `Pixeval.Filters` 语法补全与键盘交互。
+- [ ] **统一阅读器侧栏与页签**：重构 `src/Pixeval/Views/Viewers/NovelViewerPage.axaml(.cs)`，以 M3E `MaterialSurface` 侧栏 + `MaterialTabControlTheme` 替换 Fluent `<SplitView>` 与裸 `<TabbedPage>`（与 `IllustrationViewerInfoPane.axaml` 保持一致）。
+- [ ] **优化图像查看器工具栏**：在 `src/Pixeval/Views/Viewers/IllustrationViewerPage.axaml` 中当 `PageCount <= 1` 时隐藏无效的 `1..1` 页码 `Slider` 行，为页码与缩放文本补齐 M3E `Typography` Token 并精简 `HorizontalFloatingToolbar` 布局。
+- [ ] **消除列表 `ListBoxItem` Fluent 泄漏与双重悬停**：为 `UserView`、`SeriesView`、`SpotlightView`、`CommentView`、`GalleryList`、`ThumbnailListBox` 与 `NovelList` 提供统一的 M3E `ListBoxItem` 样式与圆角缩略图裁切；消除 `WorkView` 中 `ItemsViewListBoxStyles.axaml` 与可点击 `m3:Card` 叠加的双重 hover 状态层；为 `CommentView` 补齐虚拟化面板与 `StatusCard` 错误状态。
+- [ ] **规范 `FlyoutPresenter` 与标签选择器**：在 `Themes/Controls.axaml` 为 `FlyoutPresenter` 提供 M3E `SurfaceContainerHigh` + Shape Token 容器样式（或将 `BookmarkTagSelectorFlyoutHelper` 迁至 `ModalBottomSheet`），并将 `TagSelector.axaml(.cs)` 中用户新增标签改为可移除的 `InputChip`。
+- [ ] **升级搜索页与高级选项弹窗**：将 `src/Pixeval/Views/Search/SearchPage.axaml(.cs)` 升级为标准 `DockedSearchBar` / `SearchBarState` + `ListItem` 补全列表（完整显示标题与描述且无布局跳动），修复搜索历史双行 `SuggestionChip` 溢出，消除 `SearchOptionsSheet.axaml` 与 `ReadingSheetContent.axaml` 的底部双主按钮冲突，并统一 `IllustrationSearchOptionsPage` / `NovelSearchOptionsPage` 的下拉框拉伸与表单排版。
+- [ ] **统一列表顶部筛选栏**：对齐 Work / User / Series / Spotlight / History 顶栏结构（为 `SpotlightPage` 补齐刷新按钮）；对 `SimpleWorkType`、`PrivacyPolicy` 等 2–3 项切换改用 `SingleChoiceSegmentedButtonRow` / `FilterChip`；将 `EntryFilterMenu.axaml.cs` 的 `Label`/`ItemsSource`/`SelectedValue` 升级为可绑定的 Avalonia `StyledProperty`。
+
+### 6.4 Stage C：修复亮暗主题缺陷与遗留控件/样式清零
+
+- [ ] **修复语法高亮器亮暗主题对比度**：改造 `src/Pixeval/Views/Settings/NavigationYamlEditorColorizer.cs` 与 `src/Pixeval/Views/Settings/MacroEditorColorizer.cs`，使其根据当前 `ActualThemeVariant` 或 M3E `ColorScheme` 动态选用高对比度亮/暗色画刷，解决浅色主题下文字难以辨认的问题。
+- [ ] **规范 Markdown 渲染与注音回退**：将 `src/Pixeval/Controls/Markdown/RubyInline.cs` 中的 `Brushes.Black` 回退替换为主题感知的 `OnSurface` 画刷；移除 `src/Pixeval/Controls/Markdown/MarkdownBox.cs` 对 `MarkdownStyleFluentTheme` 的隐式依赖，并将 `MarkdownBoxStyles.axaml` 中的字号与圆角字面量替换为 M3E `Typography` / `Shape` Token。
+- [ ] **替换 `ProgressRing` 并删除死控件**：用 M3E `CircularProgressIndicator`/`LoadingIndicator` + `IconButton` 改造 `src/Pixeval/Controls/TranslatableTextBlockBehavior.cs`，删除 `src/Pixeval/Controls/ProgressRing.cs` 以及零引用的 `FloatingPane.cs`、`FloatingPaneHost.cs`、`Panels/FloatingDockHost.cs`。
+- [ ] **清零 WinUI 样式别名与阴影残余**：替换 `WorkInfoPane.axaml`、`NovelItem.axaml`、`IconText.axaml` 中残留的 `TransparentButtonStyle`、`ControlCornerRadius` 与 `*TextBlockStyle`，随后从 `src/Pixeval/Themes/Controls.axaml` 删除这些遗留定义与硬编码 `#0C000000` 阴影梯度；完善 `AvatarImage.axaml`（使用 `Shape.Full`）与 `UserBasicInfoPresenter.axaml`（补齐 `Typography`）。
+- [ ] **补全反馈与下载细节**：在 `ViewContainerBase.cs` 中区分 `Snackbar` 的 Info / Success / Warning / Error 视觉反馈；清理 `DownloadItem.axaml.cs` 中的 `// todo` 错误提示占位，并按需为活跃下载任务接入 `m3:LinearWavyProgressIndicator`。
+
+### 6.5 Stage D：解耦 `AutoSettingsPage.Avalonia` 与收敛 Fluent/图标依赖
+
+- [ ] **移除 `AutoSettingsPage.Avalonia` 依赖**：将 Pixeval 实际使用的 `ColorSettingsEntry`、`IColorSettingsEntry`、`FontSettingsEntry` 与轻量值编辑器映射/转换器抽离至本地（或 UI 无关层），从 `src/Pixeval/Pixeval.csproj` 移除 `AutoSettingsPage.Avalonia` 引用并从 `Pixeval.slnx` 清理 `SettingsControls.Avalonia`；移除 `MaterialSettingsEntry.cs` 中的旧 `SettingsEntryHelper.GetControl()` 回退，并统一字符串输入框拉伸/Outlined 样式及 `MainValue` 主开关的 `ListItem` 行结构（含 `DomainFrontingSettingsExpander.axaml`）。
+- [ ] **解耦 `SystemAccentColor` 与评估 `<FluentTheme />`**：将 `src/Pixeval/Themes/PixevalTheme.axaml` 中 `ColorScheme.Seed` 从 `FluentTheme` 提供的 `SystemAccentColor` 解耦（监听 `IPlatformSettings.ColorValuesChanged` 或显式维护主题强调色资源）；核验 `ColorPicker`、`AvaloniaEdit`、`SelectableTextBlock`、`HyperlinkButton` 与 `TextBox` 右键菜单的最小样式需求，能移除 `<FluentTheme />` 则彻底移除，否则明确记录保留边界。
+- [ ] **收敛内部图标枚举**：将 `AvaloniaHelper.PageTypeToHeaderMap`、`IconContentPage` 与 `DownloadItemViewModel.ActionButtonSymbol` 迁至 `MaterialSymbolCodepoint` / 业务领域枚举，使 `FluentIcons.Common` 严格限定于扩展 ABI、`AutoSettingsPage` 元数据与旧导航 YAML 兼容层。
+
+### 6.6 Stage E：持久 UI 测试网清理、工程卫生与终验
+
+- [ ] **清理持久 Headless UI 测试网（兑现核心目标 #4）**：删除 `src/Pixeval.Tests/` 中全部 17 个持久 Headless UI/主题/截图测试（`ColorPickerThemeTest.cs`、`HeadlessTestSessionExtensions.cs`、`HeadlessTestSessionTest.cs`、`MaterialThemeIntegrationTest.cs`、`MaterialContentControlsTest.cs`、`MaterialMarkdownTest.cs`、`MarkdownScrollChainingTest.cs`、`WorkListBoxTest.cs`、`WorkListKeyboardTest.cs`、`ToolTipInteractionTest.cs`、`ImageViewerRenderingTest.cs`、`AddressListSettingsTest.cs`、`DateTimeOffsetSettingsValueTest.cs`、`NumberSettingsValueTest.cs`、`WorkFilterInputTest.cs`、`KeyboardShortcutTest.cs` 及 `FontFamilyHelperTest.cs` 的 headless 渲染部分）和死代码测试 `FloatingDockHostTest.cs`；保留全部纯后端、业务逻辑、布局算法及核心位图解码单元测试。
+- [ ] **仓库与工程卫生清理**：删除 `Directory.Build.targets` 第 25–34 行无效的 M3E 子模块版本覆写块；清理本地未跟踪的 `src/lib/FluentAvalonia/` 与空目录（`Controls/ContentDialog`、`Controls/InfoBar`、`Pixeval.Tests/Ui`）；更新 `Views/Settings/DependencyViewModel.cs` 致谢 `Shirasagi0012/Material3Expressive.Avalonia`；移除 `NovelViewerPageViewModel.cs` 无用的 `.compact` 类名与 `LoginPage.axaml.cs` 未使用变量；补齐 `Pixeval.Browser.csproj` 的 `i18n` 资源打包并核验非桌面端配置。
+- [ ] **最终构建、单测与一次性 Headless 验收**：初始化全部递归子模块后，确认 `Pixeval.Desktop` 的 `Debug`/`Release` 构建零错误且全部保留单元测试通过；执行一次覆盖浅/深色 × 窄/宽窗、外壳导航与多标签、作品筛选与批量栏、搜索与高级选项、图像/小说阅读器、下载及设置/语法高亮编辑器的一次性临时 Avalonia Headless 验证，验收通过后立即清理临时验证代码与产物并回填本节勾选状态。
