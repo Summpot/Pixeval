@@ -20,6 +20,28 @@
             <Setter Property="m3:MaterialText.Style" Value="{m3:Typography LabelMedium}" />
             <Setter Property="Foreground" Value="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.OnSurfaceVariant}}" />
         </Style>
+        <Style Selector="StackPanel#CaptionButtons">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector=":is(Window)[WindowDecorations=BorderOnly]:not(Window[WindowState=FullScreen]) StackPanel#CaptionButtons">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="m3|IconButton#CaptionMinimize:not(:disabled)">
+            <Setter Property="WindowDecorationProperties.ElementRole" Value="MinimizeButton" />
+        </Style>
+        <Style Selector="m3|IconButton#CaptionMaximize:not(:disabled)">
+            <Setter Property="WindowDecorationProperties.ElementRole" Value="MaximizeButton" />
+        </Style>
+        <Style Selector="m3|IconButton#CaptionMaximize">
+            <Setter Property="IsEnabled" Value="{Binding $parent[Window].CanMaximize}" />
+            <Setter Property="Symbol" Value="CropSquare" />
+            <Setter Property="AutomationProperties.Name" Value="{CompiledBinding [MainPage-MaximizeWindow], Source={x:Static loc:LocalizationManager.Instance}}" />
+        </Style>
+        <Style Selector=":is(Window)[WindowState=Maximized] m3|IconButton#CaptionMaximize">
+            <Setter Property="IsEnabled" Value="{Binding $parent[Window].CanResize}" />
+            <Setter Property="Symbol" Value="FilterNone" />
+            <Setter Property="AutomationProperties.Name" Value="{CompiledBinding [MainPage-RestoreWindow], Source={x:Static loc:LocalizationManager.Instance}}" />
+        </Style>
     </local:ViewContainerBase.Styles>
     <m3:ModalNavigationDrawer x:Name="Drawer">
         <m3:ModalNavigationDrawer.DrawerContent>
@@ -54,7 +76,7 @@
                     </m3:SnackbarHost>
                 </m3:Scaffold.SnackbarHost>
                 <m3:Scaffold.TopBar>
-                    <Grid Height="48" ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto">
+                    <Grid Width="{Binding #Screen.Bounds.Width}" Height="48" ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto">
                         <Border Grid.ColumnSpan="6" Background="Transparent" WindowDecorationProperties.ElementRole="TitleBar" />
                         <m3:IconButton
                             x:Name="MenuButton"
@@ -129,10 +151,13 @@
                                 </MenuFlyout>
                             </Button.Flyout>
                         </Button>
-                        <StackPanel Grid.Column="5" x:Name="CaptionButtons" Orientation="Horizontal" IsVisible="False">
-                            <m3:IconButton Symbol="Remove" Click="MinimizeWindow" AutomationProperties.Name="{CompiledBinding [MainPage-MinimizeWindow], Source={x:Static loc:LocalizationManager.Instance}}" />
-                            <m3:IconButton Symbol="CropSquare" Click="ToggleMaximizeWindow" AutomationProperties.Name="{CompiledBinding [MainPage-MaximizeWindow], Source={x:Static loc:LocalizationManager.Instance}}" />
-                            <m3:IconButton Symbol="Close" Click="CloseWindow" AutomationProperties.Name="{CompiledBinding [MainPage-CloseWindow], Source={x:Static loc:LocalizationManager.Instance}}" />
+                        <StackPanel Grid.Column="5" x:Name="CaptionButtons" Orientation="Horizontal">
+                            <m3:IconButton x:Name="CaptionMinimize" Symbol="Remove" Click="MinimizeWindow"
+                                IsEnabled="{Binding $parent[Window].CanMinimize}"
+                                AutomationProperties.Name="{CompiledBinding [MainPage-MinimizeWindow], Source={x:Static loc:LocalizationManager.Instance}}" />
+                            <m3:IconButton x:Name="CaptionMaximize" Click="ToggleMaximizeWindow" />
+                            <m3:IconButton Symbol="Close" Click="CloseWindow" WindowDecorationProperties.ElementRole="CloseButton"
+                                AutomationProperties.Name="{CompiledBinding [MainPage-CloseWindow], Source={x:Static loc:LocalizationManager.Instance}}" />
                         </StackPanel>
                     </Grid>
                 </m3:Scaffold.TopBar>

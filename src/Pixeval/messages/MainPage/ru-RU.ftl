@@ -104,6 +104,8 @@ Back = Назад
 
 MinimizeWindow = Свернуть окно
 
-MaximizeWindow = Развернуть или восстановить окно
+MaximizeWindow = Развернуть окно
+
+RestoreWindow = Восстановить окно
 
 CloseWindow = Закрыть окно

@@ -112,7 +112,6 @@ public partial class TabViewContainer : ViewContainerBase
         _host.BackRequested += OnBackRequested;
         if (_host is Window window)
         {
-            CaptionButtons.IsVisible = window.WindowDecorations == WindowDecorations.BorderOnly;
             window.Closed -= OnWindowClosed;
             window.Closed += OnWindowClosed;
         }
@@ -494,14 +493,16 @@ public partial class TabViewContainer : ViewContainerBase
 
     private void MinimizeWindow(object? sender, RoutedEventArgs e)
     {
-        if (_host is Window window)
+        if (_host is Window { CanMinimize: true } window)
             window.WindowState = WindowState.Minimized;
     }
 
     private void ToggleMaximizeWindow(object? sender, RoutedEventArgs e)
     {
-        if (_host is Window window)
-            window.WindowState = window.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+        if (_host is Window { WindowState: WindowState.Maximized, CanResize: true } maximized)
+            maximized.WindowState = WindowState.Normal;
+        else if (_host is Window { WindowState: WindowState.Normal, CanMaximize: true } normal)
+            normal.WindowState = WindowState.Maximized;
     }
 
     private void CloseWindow(object? sender, RoutedEventArgs e) => (_host as Window)?.Close();

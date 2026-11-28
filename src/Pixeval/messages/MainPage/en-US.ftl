@@ -104,6 +104,8 @@ Back = Back
 
 MinimizeWindow = Minimize window
 
-MaximizeWindow = Maximize or restore window
+MaximizeWindow = Maximize window
+
+RestoreWindow = Restore window
 
 CloseWindow = Close window

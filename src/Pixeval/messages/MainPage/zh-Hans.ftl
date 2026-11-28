@@ -114,6 +114,8 @@ Back = 返回
 
 MinimizeWindow = 最小化窗口
 
-MaximizeWindow = 最大化或还原窗口
+MaximizeWindow = 最大化窗口
+
+RestoreWindow = 还原窗口
 
 CloseWindow = 关闭窗口
