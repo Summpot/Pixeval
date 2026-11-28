@@ -24,7 +24,7 @@ public sealed class SauceNaoImageInputTest
     [TestMethod]
     public async Task InvalidReplacementKeepsPreviewAndAllowsRetry()
     {
-        await using var session = HeadlessUnitTestSession.StartNew(typeof(ImageViewerRenderingTest.ViewerTestApplication));
+        await using var session = HeadlessUnitTestSession.StartNew(typeof(BitmapTestPlatform));
         _ = await session.Dispatch<bool>(async () =>
         {
             using var model = new SauceNaoSearchPageViewModel(new Pixeval.Config.AppSettings(), NullClipboardService.Instance);
@@ -49,7 +49,7 @@ public sealed class SauceNaoImageInputTest
     [DataRow(true)]
     public async Task LateReadCannotReplaceNewSelectionOrReviveDisposedModel(bool dispose)
     {
-        await using var session = HeadlessUnitTestSession.StartNew(typeof(ImageViewerRenderingTest.ViewerTestApplication));
+        await using var session = HeadlessUnitTestSession.StartNew(typeof(BitmapTestPlatform));
         _ = await session.Dispatch<bool>(async () =>
         {
             using var model = new SauceNaoSearchPageViewModel(new Pixeval.Config.AppSettings(), NullClipboardService.Instance);
@@ -77,7 +77,7 @@ public sealed class SauceNaoImageInputTest
     [TestMethod]
     public async Task CancelReadKeepsSelectionAndIgnoresLateError()
     {
-        await using var session = HeadlessUnitTestSession.StartNew(typeof(ImageViewerRenderingTest.ViewerTestApplication));
+        await using var session = HeadlessUnitTestSession.StartNew(typeof(BitmapTestPlatform));
         _ = await session.Dispatch<bool>(async () =>
         {
             using var model = new SauceNaoSearchPageViewModel(new Pixeval.Config.AppSettings(), NullClipboardService.Instance);

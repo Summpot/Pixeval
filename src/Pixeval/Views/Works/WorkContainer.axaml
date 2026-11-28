@@ -10,6 +10,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:work="using:Pixeval.Views.Works"
     x:DataType="{x:Type works:IOperableViewViewModel}"
+    DataContext="{x:Null}"
     mc:Ignorable="d"
     d:DesignHeight="450"
     d:DesignWidth="800"

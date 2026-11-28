@@ -179,7 +179,7 @@ public sealed class App : Application, IAsyncDisposable
                         AppInfo.IconApplicationUri,
                         AppViewModel.AppSettings.ApplicationSettings.WindowWidth,
                         AppViewModel.AppSettings.ApplicationSettings.WindowHeight,
-                        800,
+                        480,
                         450,
                         AppViewModel.AppSettings.ApplicationSettings.IsMaximized).Show();
 

@@ -16,7 +16,7 @@ public sealed class AnimatedBitmapFrameTest
     [TestMethod]
     public async Task TwoFrameGifExposesEachFrame()
     {
-        await using var session = HeadlessUnitTestSession.StartNew(typeof(ImageViewerRenderingTest.ViewerTestApplication));
+        await using var session = HeadlessUnitTestSession.StartNew(typeof(BitmapTestPlatform));
         await session.Dispatch(AssertTwoFrames, default);
     }
 

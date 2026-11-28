@@ -25,7 +25,6 @@ public partial class IllustrationViewerPage : ContentPage
     {
         DataContext = viewModel;
         InitializeComponent();
-        _informationOpen = this.GetRequiredUiService<PixevalSettings>().OpenWorkInfo;
         ArrangeInformation();
     }
 
@@ -145,9 +144,17 @@ public partial class IllustrationViewerPage : ContentPage
     }
 
     /// <inheritdoc />
+    private bool _initializedInformationPane;
+
     protected override void OnLoaded(RoutedEventArgs e)
     {
         base.OnLoaded(e);
+        if (!_initializedInformationPane && this.GetUiService<PixevalSettings>() is { } settings)
+        {
+            _initializedInformationPane = true;
+            _informationOpen = settings.OpenWorkInfo;
+            ArrangeInformation();
+        }
         _playbackModel?.SetPlaybackActive(true);
 
         RaiseEvent(new ViewModelDisposalEventArgs(ViewModelDisposal.ViewModelDisposalEvent, ViewModel));

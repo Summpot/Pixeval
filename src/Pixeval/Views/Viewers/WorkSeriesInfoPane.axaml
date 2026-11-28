@@ -1,4 +1,5 @@
 <UserControl
+    x:Name="Root"
     x:Class="Pixeval.Views.Viewers.WorkSeriesInfoPane"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -8,13 +9,12 @@
     xmlns:viewers="using:Pixeval.ViewModels.Viewers"
     x:DataType="{x:Type viewers:WorkSeriesInfoViewModel}"
     HorizontalContentAlignment="Stretch"
-    Design.DataContext="{x:Static common:DesignHelper.DesignWorkSeriesInfoViewModel}"
     mc:Ignorable="d"
     d:DesignHeight="180"
     d:DesignWidth="360"
     xmlns:common="using:Pixeval.Common"
     xmlns:loc="using:Pixeval.Localization">
-    <StackPanel IsVisible="{Binding ., Converter={x:Static ObjectConverters.IsNotNull}}">
+    <StackPanel DataContext="{Binding #Root.Series}" IsVisible="{Binding #Root.Series, Converter={x:Static ObjectConverters.IsNotNull}}">
         <m3:ListItem
             Click="OpenSeriesButton_OnClick"
             Content="{Binding Title}"
@@ -24,7 +24,7 @@
             TrailingContent="{Binding PositionText}" />
         <m3:ListItem
             Click="NavigationButton_OnClick"
-            Content="{Binding Previous.Title, FallbackValue={x:Null}}"
+            Content="{Binding Previous?.Title, FallbackValue={x:Null}}"
             InteractionMode="Click"
             IsVisible="{Binding Previous, Converter={x:Static ObjectConverters.IsNotNull}}"
             LeadingContent="{m3:Symbol ChevronLeft}"
@@ -32,7 +32,7 @@
             Tag="{Binding Previous}" />
         <m3:ListItem
             Click="NavigationButton_OnClick"
-            Content="{Binding Next.Title, FallbackValue={x:Null}}"
+            Content="{Binding Next?.Title, FallbackValue={x:Null}}"
             InteractionMode="Click"
             IsVisible="{Binding Next, Converter={x:Static ObjectConverters.IsNotNull}}"
             LeadingContent="{m3:Symbol ChevronRight}"

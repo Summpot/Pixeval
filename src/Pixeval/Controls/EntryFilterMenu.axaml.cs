@@ -41,7 +41,7 @@ public partial class EntryFilterMenu : UserControl
         {
             var options = ItemsSource.Cast<object>().ToArray();
             var segmented = options.Length is 2 or 3 &&
-                ValueOf(options[0]) is SimpleWorkKind or PrivacyRestrict;
+                ValueOf(options[0]) is SimpleWorkKind or PrivacyRestrict or WorkKind;
             Segments.Items.Clear();
             Segments.IsVisible = segmented;
             Picker.IsVisible = !segmented;

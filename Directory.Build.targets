@@ -26,16 +26,4 @@
   <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Pixeval.Desktop' And Exists('$(MSBuildThisFileDirectory)../StaticAvalonia/out/package')">
     <RestoreAdditionalProjectSources>$(RestoreAdditionalProjectSources);$(MSBuildThisFileDirectory)../StaticAvalonia/out/package</RestoreAdditionalProjectSources>
   </PropertyGroup>
-
-
-  <!-- Build centrally managed submodules against Pixeval's rendering stack. -->
-  <ItemGroup Condition="'$(ManagePackageVersionsCentrally)' == 'true'">
-    <PackageVersion Update="Shirasagi0012.SmoothScroll.Avalonia" Version="12.0.0.1" />
-    <PackageVersion Update="Avalonia;Avalonia.Desktop;Avalonia.Skia;Avalonia.Themes.Fluent;Avalonia.Fonts.Inter;Avalonia.Headless;Avalonia.Headless.XUnit" Version="$(AvaloniaVersion)" />
-    <PackageVersion Update="SkiaSharp;SkiaSharp.NativeAssets.Win32;SkiaSharp.NativeAssets.macOS;SkiaSharp.NativeAssets.Linux;SkiaSharp.NativeAssets.WebAssembly" Version="$(SkiaSharpVersion)" />
-  </ItemGroup>
-
-  <ItemGroup Condition="'$(MSBuildProjectName)' == 'ComposeAnimation.Runtime' Or '$(MSBuildProjectName)' == 'ComposeAnimation.Avalonia'">
-    <PackageReference Update="Avalonia" Version="$(AvaloniaVersion)" />
-  </ItemGroup>
 </Project>

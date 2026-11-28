@@ -7,6 +7,25 @@
     xmlns:search="using:Pixeval.Views.Search"
     x:DataType="searchVm:SearchPageViewModel"
     xmlns:loc="using:Pixeval.Localization">
+    <UserControl.Styles>
+        <!-- Keep the spinner and its editor in one visual tree while switching sheet tabs. -->
+        <Style Selector="NumericUpDown">
+            <Setter Property="Template">
+                <ControlTemplate TargetType="NumericUpDown">
+                    <ButtonSpinner Name="PART_Spinner" AllowSpin="{TemplateBinding AllowSpin}"
+                        ButtonSpinnerLocation="{TemplateBinding ButtonSpinnerLocation}"
+                        ShowButtonSpinner="{TemplateBinding ShowButtonSpinner}"
+                        Focusable="False" IsTabStop="False" BorderThickness="0" Padding="0"
+                        Theme="{StaticResource MaterialButtonSpinnerTheme}">
+                        <TextBox Name="PART_TextBox" Text="{TemplateBinding Text}"
+                            IsReadOnly="{TemplateBinding IsReadOnly}" TextAlignment="{TemplateBinding TextAlignment}"
+                            PlaceholderText="{TemplateBinding PlaceholderText}"
+                            Theme="{StaticResource MaterialOutlinedTextFieldTheme}" />
+                    </ButtonSpinner>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+    </UserControl.Styles>
     <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
         <TextBox
             m3:MaterialTextField.Label="{CompiledBinding [Search-SearchBox-PlaceholderText], Source={x:Static loc:LocalizationManager.Instance}}"

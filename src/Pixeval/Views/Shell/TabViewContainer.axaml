@@ -32,10 +32,10 @@
         <Grid ColumnDefinitions="Auto,*" Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.Surface}}">
             <Grid x:Name="RailPane" RowDefinitions="*,Auto" Background="{m3:Token {x:Static m3:MaterialTokens+Sys+Color.SurfaceContainer}}">
                 <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                    <m3:WideNavigationRail x:Name="Rail" ContentPadding="0,8" />
+                    <m3:WideNavigationRail x:Name="Rail" Height="0" ContentPadding="0,8" />
                 </ScrollViewer>
                 <ScrollViewer Grid.Row="1" x:Name="FooterScroller" HorizontalScrollBarVisibility="Disabled">
-                    <m3:WideNavigationRail x:Name="FooterRail" ContentPadding="0,8" State="{Binding #Rail.State}" />
+                    <m3:WideNavigationRail x:Name="FooterRail" Height="0" ContentPadding="0,8" State="{Binding #Rail.State}" />
                 </ScrollViewer>
             </Grid>
             <m3:Scaffold x:Name="Screen" Grid.Column="1">
@@ -56,15 +56,15 @@
                 <m3:Scaffold.TopBar>
                     <Grid Height="48" ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto">
                         <Border Grid.ColumnSpan="6" Background="Transparent" WindowDecorationProperties.ElementRole="TitleBar" />
-                            <m3:IconButton
-                                x:Name="MenuButton"
-                                AutomationProperties.Name="{CompiledBinding [MainPage-OpenNavigation], Source={x:Static loc:LocalizationManager.Instance}}"
-                                Click="OpenDrawer"
-                                Symbol="Menu"
-                                ToolTip.Tip="{CompiledBinding [MainPage-OpenNavigation], Source={x:Static loc:LocalizationManager.Instance}}" />
+                        <m3:IconButton
+                            x:Name="MenuButton"
+                            AutomationProperties.Name="{CompiledBinding [MainPage-OpenNavigation], Source={x:Static loc:LocalizationManager.Instance}}"
+                            Click="OpenDrawer"
+                            Symbol="Menu"
+                            ToolTip.Tip="{CompiledBinding [MainPage-OpenNavigation], Source={x:Static loc:LocalizationManager.Instance}}" />
                         <m3:IconButton x:Name="BackButton" Grid.Column="1" Click="OnBackRequested" Symbol="ArrowBack"
                             AutomationProperties.Name="{CompiledBinding [MainPage-Back], Source={x:Static loc:LocalizationManager.Instance}}" />
-                        <m3:TabRow x:Name="Tabs" Grid.Column="2" IsScrollable="True" Variant="Secondary" EdgePadding="0" />
+                        <m3:TabRow x:Name="Tabs" Grid.Column="2" HorizontalAlignment="Left" Margin="0,0,16,0" IsScrollable="True" Variant="Secondary" EdgePadding="0" />
                         <m3:IconButton
                             Grid.Column="3" x:Name="NewTabButton"
                             AutomationProperties.Name="{CompiledBinding [MainPage-NewTab], Source={x:Static loc:LocalizationManager.Instance}}"

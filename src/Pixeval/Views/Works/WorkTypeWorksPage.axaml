@@ -18,7 +18,7 @@
         <works:WorkContainer.Filters>
             <controls:EntryFilterMenu
                 x:Name="WorkTypeComboBox"
-                Width="180"
+                MinHeight="40"
                 MinWidth="0"
                 Label="{CompiledBinding [HomePage-Source-WorkTypeTextBlock-Text], Source={x:Static loc:LocalizationManager.Instance}}"
                 ItemsSource="{markup:EnumResources x:TypeArguments=nativeMako:WorkKind}"

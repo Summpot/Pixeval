@@ -23,31 +23,4 @@
 	<ItemGroup>
       <None Update="Fixtures\ProgressiveImages\*" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
-
-	<!-- M3E-only tests still target deleted C# download tasks, IWorkViewModel, Pixeval.I18N, and Views.Work. -->
-	<ItemGroup>
-		<Compile Remove="DownloadManagerReplacementTests.cs" />
-		<Compile Remove="DownloadTaskGroupLifecycleTests.cs" />
-		<Compile Remove="ImageDownloadTaskLifecycleTests.cs" />
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-	</ItemGroup>
 </Project>

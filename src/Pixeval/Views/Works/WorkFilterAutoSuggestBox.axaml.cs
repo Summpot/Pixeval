@@ -7,8 +7,6 @@ using Avalonia.Controls;
 using Avalonia;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-
-
 using Pixeval.Filters;
 
 namespace Pixeval.Views.Works;
@@ -30,6 +28,11 @@ public partial class WorkFilterAutoSuggestBox : UserControl
         {
             if (e.Property == TextBox.CaretIndexProperty && Field.IsFocused && SuggestionsPopup.IsOpen)
                 RefreshCompletions();
+        };
+        PropertyChanged += (_, change) =>
+        {
+            if (change.Property == IsVisibleProperty && !IsVisible)
+                SuggestionsPopup.IsOpen = false;
         };
         DetachedFromVisualTree += (_, _) => SuggestionsPopup.IsOpen = false;
     }

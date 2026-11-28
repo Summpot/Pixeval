@@ -99,12 +99,13 @@ public partial class SearchPage : IconContentPage
 
     private void ChooseSuggestion(object? sender, RoutedEventArgs e)
     {
-        if (sender is ListItem { DataContext: SearchCompletionItem suggestion })
-            {
-                (DataContext as SearchPageViewModel)?.CommitCompletion(suggestion);
-                CollapseSearch();
-                Query.Focus();
-            }
+        if (sender is not ListItem { DataContext: SearchCompletionItem suggestion } ||
+            DataContext is not SearchPageViewModel model || !model.CommitCompletion(suggestion))
+            return;
+
+        if (suggestion.Kind != SearchCompletionKind.Tag)
+            CollapseSearch();
+        Query.Focus();
     }
 
     private void QueryChanged(object? sender, TextChangedEventArgs e)

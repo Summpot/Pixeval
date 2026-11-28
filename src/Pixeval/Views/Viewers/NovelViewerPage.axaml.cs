@@ -72,8 +72,8 @@ public partial class NovelViewerPage : IconContentPage
 
     private void ToggleInformation(object? sender, RoutedEventArgs e)
     {
-        var settings = this.GetRequiredUiService<PixevalSettings>();
-        settings.OpenWorkInfo = !settings.OpenWorkInfo;
+        InfoPane.IsVisible = !InfoPane.IsVisible;
+        this.GetRequiredUiService<PixevalSettings>().OpenWorkInfo = InfoPane.IsVisible;
     }
 
     private void ToggleNovelList(object? sender, RoutedEventArgs e) => ViewModel.IsBottomListOpen = !ViewModel.IsBottomListOpen;
@@ -228,10 +228,16 @@ public partial class NovelViewerPage : IconContentPage
 
     #region Disposal
 
-    /// <inheritdoc />
+    private bool _initializedInformationPane;
+
     protected override void OnLoaded(RoutedEventArgs e)
     {
         base.OnLoaded(e);
+        if (!_initializedInformationPane && this.GetUiService<PixevalSettings>() is { } settings)
+        {
+            _initializedInformationPane = true;
+            InfoPane.IsVisible = settings.OpenWorkInfo;
+        }
 
         _observedReader = ViewModel;
         _observedReader.PropertyChanged += ReaderOnPropertyChanged;

@@ -18,6 +18,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Material3Expressive.Components;
 using Material3Expressive.Foundation.Rendering;
+using RailTokens = Material3Expressive.Tokens.MaterialTokens.Comp.WideNavigationRail;
 using Microsoft.Extensions.DependencyInjection;
 using Pixeval.Config;
 using Pixeval.Utilities;
@@ -81,6 +82,11 @@ public partial class TabViewContainer : ViewContainerBase
         Pixeval.Controls.Source.SetImageProvider(this, services.GetService<IImageProviderService>());
         DataContext = ActivatorUtilities.CreateInstance<TabViewContainerViewModel>(services);
         InitializeComponent();
+        Rail.State.PropertyChanged += (_, change) =>
+        {
+            if (change.Property == WideNavigationRailState.TargetValueProperty)
+                UpdateRailHeights();
+        };
         SizeChanged += (_, args) => UpdateLayoutMode(args.NewSize);
         UpdateLayoutMode(Bounds.Size);
         AddHandler(ViewModelDisposal.ViewModelDisposalEvent, OnViewModelDisposal, handledEventsToo: true);
@@ -321,7 +327,28 @@ public partial class TabViewContainer : ViewContainerBase
             ConfigureDestination(button, item);
             BottomNavigation.Items.Add(button);
         }
+        UpdateRailHeights();
         UpdateNavigationState();
+    }
+
+    // The rail fills its measure constraint. Give each scrollable group a finite content height.
+    private void UpdateRailHeights()
+    {
+        var expanded = Rail.State.TargetValue == WideNavigationRailValue.Expanded;
+        var heightKey = expanded ? RailTokens.ExpandedItemMinHeight : RailTokens.CollapsedItemMinHeight;
+        var gapKey = expanded ? RailTokens.ExpandedItemVerticalSpace : RailTokens.CollapsedItemVerticalSpace;
+        if (!this.TryFindResource(heightKey, ActualThemeVariant, out var height) || height is not double row ||
+            !this.TryFindResource(gapKey, ActualThemeVariant, out var spacing) || spacing is not double gap)
+            return;
+        SizeGroup(Rail);
+        SizeGroup(FooterRail);
+
+        void SizeGroup(WideNavigationRail group)
+        {
+            var count = group.ItemCount;
+            group.Height = count == 0 ? 0 : group.ContentPadding.Top + group.ContentPadding.Bottom +
+                count * row + (count - 1) * gap;
+        }
     }
 
     private void AddRailItem(WideNavigationRail rail, NavigationMenuItem item)

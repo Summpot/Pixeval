@@ -93,7 +93,7 @@
         </StackPanel>
 
         <DockPanel VerticalAlignment="Stretch" ClipToBounds="True">
-            <local:WorkSeriesInfoPane DataContext="{Binding SeriesInfo}" DockPanel.Dock="Bottom" />
+            <local:WorkSeriesInfoPane Series="{Binding SeriesInfo}" DockPanel.Dock="Bottom" />
             <TabbedPage
                 Background="Transparent"
                 Pages="{Binding PanePages}"

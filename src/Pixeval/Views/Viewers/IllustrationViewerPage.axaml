@@ -112,46 +112,46 @@
                     </Grid>
                     <WrapPanel Grid.Row="1" HorizontalAlignment="Center">
                         <m3:IconToggleButton
-                            Command="{Binding CurrentImage.CurrentPage.PlayPauseCommand, FallbackValue={x:Null}}"
-                            Symbol="{di:EitherBinding {Binding CurrentImage.CurrentPage.IsPlaying, FallbackValue=False}, Pause, PlayArrow, x:TypeArguments=symbols:MaterialSymbolCodepoint}"
-                            IsChecked="{Binding CurrentImage.CurrentPage.IsPlaying, Mode=OneWay, FallbackValue={x:False}}"
-                            IsEnabled="{Binding CurrentImage.CurrentPage.LoadSuccessfully, FallbackValue={x:False}}"
-                            AutomationProperties.Name="{di:EitherBinding {Binding CurrentImage.CurrentPage.IsPlaying, FallbackValue={x:False}},
+                            Command="{Binding CurrentImage?.CurrentPage?.PlayPauseCommand, FallbackValue={x:Null}}"
+                            Symbol="{di:EitherBinding {Binding CurrentImage?.CurrentPage?.IsPlaying, TargetNullValue=False, FallbackValue=False}, Pause, PlayArrow, x:TypeArguments=symbols:MaterialSymbolCodepoint}"
+                            IsChecked="{Binding CurrentImage?.CurrentPage?.IsPlaying, Mode=OneWay, TargetNullValue={x:False}, FallbackValue={x:False}}"
+                            IsEnabled="{Binding CurrentImage?.CurrentPage?.LoadSuccessfully, TargetNullValue={x:False}, FallbackValue={x:False}}"
+                            AutomationProperties.Name="{di:EitherBinding {Binding CurrentImage?.CurrentPage?.IsPlaying, TargetNullValue={x:False}, FallbackValue={x:False}},
                                                           {CompiledBinding [Misc-Pause], Source={x:Static loc:LocalizationManager.Instance}},
                                                           {CompiledBinding [Misc-Play], Source={x:Static loc:LocalizationManager.Instance}},
                                                           x:TypeArguments=x:Object}"
-                            ToolTip.Tip="{di:EitherBinding {Binding CurrentImage.CurrentPage.IsPlaying, FallbackValue={x:False}},
+                            ToolTip.Tip="{di:EitherBinding {Binding CurrentImage?.CurrentPage?.IsPlaying, TargetNullValue={x:False}, FallbackValue={x:False}},
                                                           {CompiledBinding [Misc-Pause], Source={x:Static loc:LocalizationManager.Instance}},
                                                           {CompiledBinding [Misc-Play], Source={x:Static loc:LocalizationManager.Instance}},
                                                           x:TypeArguments=x:Object}">
                             <m3:IconToggleButton.IsVisible>
                                 <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                    <Binding FallbackValue="False" Path="CurrentImage.CurrentPage.IsPicGif" />
+                                    <Binding FallbackValue="False" TargetNullValue="False" Path="CurrentImage?.CurrentPage?.IsPicGif" />
                                     <Binding Mode="OneTime" Path="#I.IsSwipeMode" />
                                 </MultiBinding>
                             </m3:IconToggleButton.IsVisible>
                         </m3:IconToggleButton>
                         <m3:IconButton
-                            Command="{Binding CurrentImage.CurrentPage.RotateCounterclockwiseCommand, FallbackValue={x:Null}}"
+                            Command="{Binding CurrentImage?.CurrentPage?.RotateCounterclockwiseCommand, FallbackValue={x:Null}}"
                             Symbol="RotateLeft"
                             IsVisible="{Binding #I.IsSwipeMode, Mode=OneTime}"
                             AutomationProperties.Name="{CompiledBinding [EntryViewerPage-RotateCounterclockwise], Source={x:Static loc:LocalizationManager.Instance}}"
                             ToolTip.Tip="{CompiledBinding [EntryViewerPage-RotateCounterclockwise], Source={x:Static loc:LocalizationManager.Instance}}" />
                         <m3:IconToggleButton
-                            Command="{Binding CurrentImage.CurrentPage.MirrorCommand, FallbackValue={x:Null}}"
+                            Command="{Binding CurrentImage?.CurrentPage?.MirrorCommand, FallbackValue={x:Null}}"
                             Symbol="Flip"
-                            IsChecked="{Binding CurrentImage.CurrentPage.IsMirrored, Mode=OneWay, FallbackValue={x:False}}"
+                            IsChecked="{Binding CurrentImage?.CurrentPage?.IsMirrored, Mode=OneWay, TargetNullValue={x:False}, FallbackValue={x:False}}"
                             IsVisible="{Binding #I.IsSwipeMode, Mode=OneTime}"
                             AutomationProperties.Name="{CompiledBinding [EntryViewerPage-Mirror], Source={x:Static loc:LocalizationManager.Instance}}"
                             ToolTip.Tip="{CompiledBinding [EntryViewerPage-Mirror], Source={x:Static loc:LocalizationManager.Instance}}" />
                         <m3:IconButton
-                            Command="{Binding CurrentImage.CurrentPage.RotateClockwiseCommand, FallbackValue={x:Null}}"
+                            Command="{Binding CurrentImage?.CurrentPage?.RotateClockwiseCommand, FallbackValue={x:Null}}"
                             Symbol="RotateRight"
                             IsVisible="{Binding #I.IsSwipeMode, Mode=OneTime}"
                             AutomationProperties.Name="{CompiledBinding [EntryViewerPage-RotateClockwise], Source={x:Static loc:LocalizationManager.Instance}}"
                             ToolTip.Tip="{CompiledBinding [EntryViewerPage-RotateClockwise], Source={x:Static loc:LocalizationManager.Instance}}" />
                         <m3:IconButton
-                            Command="{Binding CurrentImage.CurrentPage.ZoomOutCommand, FallbackValue={x:Null}}"
+                            Command="{Binding CurrentImage?.CurrentPage?.ZoomOutCommand, FallbackValue={x:Null}}"
                             Symbol="ZoomOut"
                             IsVisible="{Binding #I.IsSwipeMode, Mode=OneTime}"
                             AutomationProperties.Name="{CompiledBinding [EntryViewerPage-ZoomOut], Source={x:Static loc:LocalizationManager.Instance}}"
@@ -165,13 +165,13 @@
                         <TextBlock
                             m3:MaterialText.Style="{m3:Typography LabelLarge}" VerticalAlignment="Center"
                             IsVisible="{Binding #I.IsSwipeMode}"
-                            Text="{Binding CurrentImage.CurrentPage.ZoomFactor, StringFormat={}{0:P0}, FallbackValue=100%}" />
+                            Text="{Binding CurrentImage?.CurrentPage?.ZoomFactor, StringFormat={}{0:P0}, FallbackValue=100%}" />
                         <TextBlock
                             m3:MaterialText.Style="{m3:Typography LabelLarge}" VerticalAlignment="Center"
                             IsVisible="{Binding !#I.IsSwipeMode}"
                             Text="{Binding #I.ImageViewer.ZoomFactor, StringFormat={}{0:P0}}" />
                         <m3:IconButton
-                            Command="{Binding CurrentImage.CurrentPage.ZoomInCommand, FallbackValue={x:Null}}"
+                            Command="{Binding CurrentImage?.CurrentPage?.ZoomInCommand, FallbackValue={x:Null}}"
                             Symbol="ZoomIn"
                             IsVisible="{Binding #I.IsSwipeMode, Mode=OneTime}"
                             AutomationProperties.Name="{CompiledBinding [EntryViewerPage-ZoomIn], Source={x:Static loc:LocalizationManager.Instance}}"
@@ -183,7 +183,7 @@
                             AutomationProperties.Name="{CompiledBinding [EntryViewerPage-ZoomIn], Source={x:Static loc:LocalizationManager.Instance}}"
                             ToolTip.Tip="{CompiledBinding [EntryViewerPage-ZoomIn], Source={x:Static loc:LocalizationManager.Instance}}" />
                         <m3:IconButton
-                            Command="{Binding CurrentImage.CurrentPage.ZoomToOriginalCommand, FallbackValue={x:Null}}"
+                            Command="{Binding CurrentImage?.CurrentPage?.ZoomToOriginalCommand, FallbackValue={x:Null}}"
                             Symbol="AspectRatio"
                             IsVisible="{Binding #I.IsSwipeMode, Mode=OneTime}"
                             AutomationProperties.Name="{CompiledBinding [EntryViewerPage-ZoomToOriginal], Source={x:Static loc:LocalizationManager.Instance}}"
@@ -313,9 +313,9 @@
             <ProgressBar
                 VerticalAlignment="Top"
                 IsHitTestVisible="False"
-                IsIndeterminate="{Binding CurrentImage.CurrentPage.IsLoadingIndeterminate, FallbackValue=True, TargetNullValue=True}"
-                IsVisible="{Binding CurrentImage.CurrentPage.IsLoading, FallbackValue=False, TargetNullValue=False}"
-                Value="{Binding CurrentImage.CurrentPage.LoadingProgress, FallbackValue=0, TargetNullValue=0}" />
+                IsIndeterminate="{Binding CurrentImage?.CurrentPage?.IsLoadingIndeterminate, FallbackValue=True, TargetNullValue=True}"
+                IsVisible="{Binding CurrentImage?.CurrentPage?.IsLoading, FallbackValue=False, TargetNullValue=False}"
+                Value="{Binding CurrentImage?.CurrentPage?.LoadingProgress, FallbackValue=0, TargetNullValue=0}" />
         </Panel>
         <m3:MaterialSurface
             x:Name="InformationSurface"
@@ -354,7 +354,7 @@
                 <ListBox
                     x:Name="GalleryList"
                     Grid.Row="1"
-                    ItemsSource="{Binding CurrentImage.Images, FallbackValue={x:Null}}"
+                    ItemsSource="{Binding CurrentImage?.Images, FallbackValue={x:Null}}"
                     ScrollViewer.HorizontalScrollBarVisibility="Auto"
                     ScrollViewer.VerticalScrollBarVisibility="Disabled"
                     SelectedIndex="{Binding CurrentPageIndex, Mode=TwoWay}">
