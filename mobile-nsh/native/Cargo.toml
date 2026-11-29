@@ -1,0 +1,22 @@
+[package]
+name = "pixeval-nsh"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+nsh-core = { git = "https://github.com/longbridge/nsh", rev = "c02c43209181896d7925e28ff43a4e43aba0d8eb" }
+pixeval_native = { path = "../../crates/pixeval_native" }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }
+sha2 = "0.11"
+hex = "0.4"
+tokio = { version = "1", features = ["sync"] }
+tempfile = "3"
+
+[dev-dependencies]
+nsh-base = { git = "https://github.com/longbridge/nsh", rev = "c02c43209181896d7925e28ff43a4e43aba0d8eb" }
+nsh-engine = { git = "https://github.com/longbridge/nsh", rev = "c02c43209181896d7925e28ff43a4e43aba0d8eb" }
+nsh-testing = { git = "https://github.com/longbridge/nsh", rev = "c02c43209181896d7925e28ff43a4e43aba0d8eb", features = ["bundle"] }
