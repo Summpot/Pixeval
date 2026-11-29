@@ -8,7 +8,7 @@ use zip::ZipArchive;
 
 pub const MAX_ARCHIVE_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_PAGE_BYTES: u64 = 24 * 1024 * 1024;
-const MAX_PIXELS: u64 = 24_000_000;
+pub(crate) const MAX_PIXELS: u64 = 24_000_000;
 
 pub struct Comic {
     archive: Mutex<ZipArchive<File>>,

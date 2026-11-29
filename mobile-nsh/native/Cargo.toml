@@ -9,7 +9,9 @@ publish = false
 [dependencies]
 nsh-core = { git = "https://github.com/longbridge/nsh", rev = "c02c43209181896d7925e28ff43a4e43aba0d8eb" }
 pixeval_native = { path = "../../crates/pixeval_native" }
+pixeval_cache = { path = "../../crates/pixeval_cache" }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+jpeg-decoder = { version = "0.3.2", default-features = false }
 zip = { version = "2", default-features = false, features = ["deflate"] }
 sha2 = "0.11"
 hex = "0.4"

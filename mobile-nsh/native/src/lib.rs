@@ -1,6 +1,7 @@
 mod archive;
 mod epub;
 mod novel;
+mod thumbnail;
 
 use archive::{Comic, MAX_ARCHIVE_BYTES, decode_page};
 use nsh_core::element::ImageSrc;
@@ -97,11 +98,11 @@ enum PageImage {
     Strips(Vec<(ImageSrc, f32)>),
 }
 
-fn render_page(bytes: &[u8], thumbnail: bool, width: u32) -> Result<PageImage, String> {
+fn render_page(bytes: &[u8], width: u32) -> Result<PageImage, String> {
     let page = decode_page(bytes)?;
     let (w, h) = (page.width(), page.height());
     if width == 0 {
-        let edge = if thumbnail { 256 } else { 2560 };
+        let edge = 2560;
         let image = if w.max(h) > edge {
             page.thumbnail(edge, edge)
         } else {
@@ -165,15 +166,27 @@ pub fn ComicPage(props: ComicPageProps) -> impl IntoElement {
                 let _permit = permit;
                 let key = format!("comic:{}:{page}", book.digest);
                 let cache = runtime.cache();
-                let bytes = match cache.get(key.clone()) {
-                    Some(bytes) => bytes,
-                    None => {
+                let original = || -> Result<Vec<u8>, String> {
+                    if let Some(bytes) = cache.get(key.clone()) {
+                        Ok(bytes)
+                    } else {
                         let bytes = book.read_page(page)?;
-                        cache.put(key, bytes.clone()).map_err(|e| e.to_string())?;
-                        bytes
+                        cache
+                            .put(key.clone(), bytes.clone())
+                            .map_err(|e| e.to_string())?;
+                        Ok(bytes)
                     }
                 };
-                render_page(&bytes, thumbnail, reading_width)
+                if thumbnail {
+                    let image = thumbnail::load(&cache, &key, original)?;
+                    Ok(PageImage::Whole(ImageSrc::rgba(
+                        image.width(),
+                        image.height(),
+                        image.into_raw(),
+                    )))
+                } else {
+                    render_page(&original()?, reading_width)
+                }
             })
             .await
             .map_err(|e| e.to_string())?

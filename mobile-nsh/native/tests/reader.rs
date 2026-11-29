@@ -95,5 +95,11 @@ fn open_comic_read_pages_and_return_to_the_grid() {
             .unwrap();
         let pixels = image::load_from_memory(&bytes).unwrap().into_rgb8();
         assert_eq!(pixels.get_pixel(0, 0).0, color);
+        let preview = runtime
+            .cache()
+            .get(format!("comic:{digest}:{page}:thumb:256:png:v1"))
+            .unwrap();
+        let thumbnail = image::load_from_memory(&preview).unwrap().into_rgb8();
+        assert_eq!(thumbnail.get_pixel(0, 0).0, color);
     }
 }
