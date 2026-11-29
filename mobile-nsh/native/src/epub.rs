@@ -2,6 +2,7 @@ use crate::archive::open_archive;
 use base64::{Engine, engine::general_purpose::STANDARD};
 use pixeval_native::app::mobile::MobileRuntime;
 use roxmltree::{Document, Node, ParsingOptions};
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
 use std::fs::File;
@@ -14,12 +15,19 @@ const MAX_TEXT: u64 = 2 * 1024 * 1024;
 const MAX_IMAGE_BYTES_PER_PAGE: usize = 6 * 1024 * 1024;
 const MAX_IMAGE_PIXELS_PER_PAGE: u64 = 16_000_000;
 
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize)]
+pub struct ParagraphAnchor {
+    pub block: u32,
+    /// Thousandths of the way down the first visible block.
+    pub offset: u16,
+}
+
 pub struct Epub {
     archive: Mutex<ZipArchive<File>>,
     pub title: String,
     pub pages: Vec<String>,
     images: HashSet<String>,
-    digest: String,
+    pub digest: String,
 }
 
 fn read_entry(archive: &mut ZipArchive<File>, name: &str, limit: u64) -> Result<Vec<u8>, String> {
@@ -154,7 +162,12 @@ impl Epub {
         read_entry(&mut archive, path, limit)
     }
 
-    pub fn render(&self, index: u32, runtime: &MobileRuntime) -> Result<String, String> {
+    pub fn render(
+        &self,
+        index: u32,
+        runtime: &MobileRuntime,
+        anchor: ParagraphAnchor,
+    ) -> Result<String, String> {
         let path = self.pages.get(index as usize).ok_or("章节超出范围")?;
         let bytes = self.read(path, MAX_TEXT)?;
         let doc = xml(&bytes)?;
@@ -170,6 +183,10 @@ impl Epub {
             pixels_left: MAX_IMAGE_PIXELS_PER_PAGE,
             html: include_str!("novel-head.html").to_owned(),
         };
+        page.html.push_str(&format!(
+            "<body data-block=\"{}\" data-offset=\"{}\">",
+            anchor.block, anchor.offset
+        ));
         page.write(body, 0)?;
         page.html.push_str("</body></html>");
         Ok(page.html)
@@ -346,7 +363,9 @@ mod tests {
         let book = Epub::open(&bytes, dir.path(), "本.epub".into()).unwrap();
         assert_eq!(book.title, "本.epub");
         let runtime = crate::open_runtime(dir.path()).unwrap();
-        let html = book.render(1, &runtime).unwrap();
+        let html = book
+            .render(1, &runtime, ParagraphAnchor::default())
+            .unwrap();
         for part in [
             "<h2>章</h2>",
             "<ruby>星<rt>ほし</rt>",
@@ -360,7 +379,11 @@ mod tests {
         }
         assert!(!html.contains("example.org"));
         assert!(!html.contains("unwanted()"));
-        assert!(book.render(0, &runtime).unwrap_err().contains("two.xhtml"));
+        assert!(
+            book.render(0, &runtime, ParagraphAnchor::default())
+                .unwrap_err()
+                .contains("two.xhtml")
+        );
         assert!(member("books/text/one.xhtml", "../../../outside").is_none());
     }
 }

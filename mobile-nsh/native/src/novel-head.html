@@ -16,5 +16,55 @@
     var link = event.target.closest("button[data-page]");
     if (link) window.nsh.postMessage(link.dataset.page);
   });
+  window.addEventListener("load", function () {
+    const blocks = document.body.children;
+    let anchor = { block: Number(document.body.dataset.block), offset: Number(document.body.dataset.offset) };
+    let width = window.innerWidth;
+    let timer;
+
+    function restore() {
+      const element = blocks[anchor.block];
+      if (!element || (anchor.block === 0 && anchor.offset === 0)) {
+        window.scrollTo(0, 0);
+        return;
+      }
+      const bounds = element.getBoundingClientRect();
+      window.scrollBy(0, bounds.top + bounds.height * anchor.offset / 1000);
+    }
+
+    function remember() {
+      clearTimeout(timer);
+      timer = undefined;
+      if (!blocks.length || window.innerWidth !== width) return;
+      // Pixeval's chapters have their paragraphs in document order. Find the
+      // first visible one without measuring every paragraph on every drag.
+      let low = 0, high = blocks.length - 1;
+      while (low < high) {
+        const mid = Math.floor((low + high) / 2);
+        if (blocks[mid].getBoundingClientRect().bottom > 0) high = mid;
+        else low = mid + 1;
+      }
+      const bounds = blocks[low].getBoundingClientRect();
+      const fraction = bounds.height > 0 ? -bounds.top / bounds.height : 0;
+      anchor = window.scrollY <= 0 ? { block: 0, offset: 0 } :
+        { block: low, offset: Math.round(1000 * Math.max(0, Math.min(1, fraction))) };
+      window.nsh.postMessage(JSON.stringify(anchor));
+    }
+
+    restore();
+    window.addEventListener("scroll", function () {
+      if (timer === undefined) timer = setTimeout(remember, 100);
+    }, { passive: true });
+    window.addEventListener("resize", function () {
+      if (width === window.innerWidth) return;
+      clearTimeout(timer);
+      timer = undefined;
+      width = window.innerWidth;
+      restore();
+    });
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden && timer !== undefined) remember();
+    });
+  });
 </script>
-</head><body>
+</head>

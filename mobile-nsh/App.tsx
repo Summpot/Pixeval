@@ -6,7 +6,7 @@ import { ComicPage, Manga, Novel, NovelPage } from "pixeval/reader";
 type Route =
   | { name: "library" }
   | { name: "pages"; title: string; pages: number }
-  | { name: "novel"; title: string; pages: number }
+  | { name: "novel"; title: string; pages: number; start: number }
   | { name: "reader"; title: string; pages: number; start: number };
 
 const nav = createNavStack<Route>([{ name: "library" }]);
@@ -19,8 +19,13 @@ function Library() {
     opening.set(true);
     error.set("");
     try {
-      const book = kind === "comic" ? await Manga.open() : await Novel.open();
-      if (book) nav.push({ name: kind === "comic" ? "pages" : "novel", title: book.title, pages: book.pages });
+      if (kind === "comic") {
+        const book = await Manga.open();
+        if (book) nav.push({ name: "pages", ...book });
+      } else {
+        const book = await Novel.open();
+        if (book) nav.push({ name: "novel", ...book });
+      }
     } catch (failure) {
       error.set(failure instanceof Error ? failure.message : String(failure));
     } finally {
@@ -45,8 +50,8 @@ function Library() {
   );
 }
 
-function NovelReader(props: { title: string; pages: number }) {
-  const page = signal(0);
+function NovelReader(props: { title: string; pages: number; start: number }) {
+  const page = signal(props.start);
   cleanup(() => Novel.close());
   return (
     <NavPage title={props.title}>
@@ -128,7 +133,7 @@ mount(() => (
         switch (route.name) {
           case "library": return <Library />;
           case "pages": return <Pages title={route.title} pages={route.pages} />;
-          case "novel": return <NovelReader title={route.title} pages={route.pages} />;
+          case "novel": return <NovelReader title={route.title} pages={route.pages} start={route.start} />;
           case "reader": return <Reader title={route.title} pages={route.pages} start={route.start} />;
         }
       }}

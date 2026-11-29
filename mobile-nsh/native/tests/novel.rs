@@ -1,9 +1,22 @@
 mod common;
 use common::start;
 use nsh_core::{ImageData, picker::PickedFile};
+use nsh_testing::Headless;
 use pixeval_native::app::mobile::{MobileDirectories, MobileRuntime};
 use sha2::{Digest, Sha256};
 use std::io::Cursor;
+
+fn select_novel(app: &mut Headless, bytes: ImageData) {
+    app.wait_for("选择小说文件").unwrap();
+    app.on_pick(move |_| {
+        vec![PickedFile::new(
+            "export.epub",
+            "application/epub+zip",
+            bytes.clone(),
+        )]
+    });
+    app.press("选择小说文件").unwrap();
+}
 
 #[test]
 fn open_exported_novel_follow_spine_and_cache_local_illustration() {
@@ -35,23 +48,31 @@ fn open_exported_novel_follow_spine_and_cache_local_illustration() {
     app.press("选择小说文件").unwrap();
     app.wait_for("无法读取 EPUB 文件").unwrap();
     let data = ImageData::new(epub);
-    app.on_pick(move |_| {
-        vec![PickedFile::new(
-            "export.epub",
-            "application/epub+zip",
-            data.clone(),
-        )]
-    });
-    app.press("选择小说文件").unwrap();
+    select_novel(&mut app, data.clone());
     app.wait_for("id:novel-page-0").unwrap();
     app.press("下一页").unwrap();
     app.wait_for("id:novel-page-1").unwrap();
     app.wait_for("2 / 2").unwrap();
-    app.press("上一页").unwrap();
-    app.wait_for("id:novel-page-0").unwrap();
     app.back().unwrap();
     app.wait_for("选择小说文件").unwrap();
     drop(app);
+    let mut reopened = start(profile.path());
+    let other = build_epub_from_text(
+        NovelEpubMetadataDto::default(),
+        "另一部作品[newpage]同名文件".into(),
+        Default::default(),
+    )
+    .unwrap();
+    select_novel(&mut reopened, ImageData::new(other));
+    reopened.wait_for("id:novel-page-0").unwrap();
+    reopened.back().unwrap();
+    select_novel(&mut reopened, data);
+    reopened.wait_for("id:novel-page-1").unwrap();
+    reopened.wait_for("2 / 2").unwrap();
+    reopened.press("上一页").unwrap();
+    reopened.wait_for("id:novel-page-0").unwrap();
+    reopened.back().unwrap();
+    drop(reopened);
     let path = |child| profile.path().join(child).display().to_string();
     let runtime = MobileRuntime::open(MobileDirectories {
         data: path("profile"),
