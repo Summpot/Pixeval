@@ -18,6 +18,18 @@ type OpenBook = Option<Arc<Comic>>;
 type Session = Option<Arc<MobileRuntime>>;
 static DECODERS: Semaphore = Semaphore::const_new(2);
 
+/// Starts the local Pixeval session independently of opening a document.
+#[module]
+pub struct MobileSession;
+
+#[module]
+impl MobileSession {
+    /// Reopens the profile and lets the download manager recover interrupted work.
+    pub async fn start() -> Result<(), String> {
+        runtime().await.map(|_| ())
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, JsObject)]
 pub struct ComicInfo {
     pub title: String,
@@ -246,6 +258,7 @@ pub fn ComicPage(props: ComicPageProps) -> impl IntoElement {
 #[native_module("pixeval/reader")]
 fn reader(registry: &mut Registry) {
     registry
+        .module::<MobileSession>()
         .module::<Manga>()
         .register::<ComicPage>()
         .module::<novel::Novel>()

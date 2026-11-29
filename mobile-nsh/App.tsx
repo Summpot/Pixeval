@@ -1,7 +1,7 @@
 import { cleanup, mount, Scroll, signal, Text, View } from "nsh";
 import { Button, createNavStack, NavPage, NavStack, Slider } from "nsh/base";
 import { Window } from "nsh/desktop";
-import { Manga, Novel, NovelPage, Ugoira, UgoiraPlayer } from "pixeval/reader";
+import { Manga, MobileSession, Novel, NovelPage, Ugoira, UgoiraPlayer } from "pixeval/reader";
 import { ComicGallery } from "./gallery";
 import { Reader } from "./reader";
 
@@ -15,8 +15,20 @@ type Route =
 const nav = createNavStack<Route>([{ name: "library" }]);
 
 function Library() {
+  const ready = signal(false);
+  const startupError = signal("");
   const opening = signal(false);
   const error = signal("");
+  async function startSession() {
+    startupError.set("");
+    try {
+      await MobileSession.start();
+      ready.set(true);
+    } catch (failure) {
+      startupError.set(failure instanceof Error ? failure.message : String(failure));
+    }
+  }
+  void startSession();
   async function openBook(kind: "comic" | "novel" | "animation") {
     if (opening()) return;
     opening.set(true);
@@ -41,20 +53,27 @@ function Library() {
   return (
     <NavPage title="本地阅读">
       <Scroll class="flex-1" contentClass="grow justify-center gap-4 p-6">
-        <Text class="text-xl font-semibold">阅读已下载的作品</Text>
-        <Text>选择 ZIP / CBZ 漫画或 Pixeval 导出的 EPUB 小说，最大 64 MiB。</Text>
-        <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => openBook("comic")}>
-          <Text>选择漫画文件</Text>
-        </Button>
-        <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => openBook("novel")}>
-          <Text>选择小说文件</Text>
-        </Button>
-        <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => openBook("animation")}>
-          <Text>选择 Ugoira 动图</Text>
-        </Button>
-        <Text>动图先选 Pixiv 帧元数据 JSON，再选对应的原始 ZIP。</Text>
-        <If when={opening()}><Text>正在打开…</Text></If>
-        <If when={error()}><Text>{error()}</Text></If>
+        <If when={!ready() && !startupError()}><Text>正在打开本地资料…</Text></If>
+        <If when={startupError()}>
+          <Text>{`无法打开本地资料：${startupError()}`}</Text>
+          <Button class="min-h-11 justify-center" onPress={startSession}><Text>重试</Text></Button>
+        </If>
+        <If when={ready()}>
+          <Text class="text-xl font-semibold">阅读已下载的作品</Text>
+          <Text>选择 ZIP / CBZ 漫画或 Pixeval 导出的 EPUB 小说，最大 64 MiB。</Text>
+          <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => openBook("comic")}>
+            <Text>选择漫画文件</Text>
+          </Button>
+          <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => openBook("novel")}>
+            <Text>选择小说文件</Text>
+          </Button>
+          <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => openBook("animation")}>
+            <Text>选择 Ugoira 动图</Text>
+          </Button>
+          <Text>动图先选 Pixiv 帧元数据 JSON，再选对应的原始 ZIP。</Text>
+          <If when={opening()}><Text>正在打开…</Text></If>
+          <If when={error()}><Text>{error()}</Text></If>
+        </If>
       </Scroll>
     </NavPage>
   );
