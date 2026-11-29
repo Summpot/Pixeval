@@ -7,6 +7,7 @@ use tokio::sync::{oneshot, watch};
 #[derive(Clone, Debug, PartialEq, JsObject)]
 pub struct QueueItem {
     pub id: String,
+    pub artwork_id: String,
     pub title: String,
     pub author: String,
     pub state: String,
@@ -23,6 +24,7 @@ impl From<DownloadItemSnapshot> for QueueItem {
     fn from(item: DownloadItemSnapshot) -> Self {
         Self {
             id: item_id(&item),
+            artwork_id: item.artwork_id,
             title: item.title,
             author: item.author,
             state: match item.state {

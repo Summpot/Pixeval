@@ -1,5 +1,5 @@
-import { cleanup, List, signal, Text, View } from "nsh";
-import { Button, NavPage } from "nsh/base";
+import { cleanup, computed, List, signal, Text, View } from "nsh";
+import { Button, Input, MenuButton, NavPage } from "nsh/base";
 import { DownloadQueue } from "pixeval/reader";
 
 type Item = Parameters<Parameters<typeof DownloadQueue.observe>[0]>[0][number];
@@ -12,6 +12,12 @@ const actions: Record<string, readonly [string, string] | undefined> = {
   queued: ["pause", "暂停"], running: ["pause", "暂停"], paused: ["resume", "恢复"],
   error: ["retry", "重试下载"],
 };
+
+const filters = [
+  { id: "all", label: "全部状态" }, { id: "running", label: "进行中" },
+  { id: "completed", label: "已完成" }, { id: "cancelled", label: "已取消" },
+  { id: "error", label: "下载失败" },
+];
 
 function TaskRow(props: { item: Item }) {
   const busy = signal(false);
@@ -53,6 +59,16 @@ function TaskRow(props: { item: Item }) {
 export function OrdinaryDownloads() {
   const items = signal<Item[]>([]);
   const loaded = signal(false);
+  const query = signal("");
+  const state = signal("all");
+  const visible = computed(() => {
+    const keyword = query().trim().toLowerCase();
+    const filter = state();
+    if (!keyword && filter === "all") return items();
+    return items().filter((item) =>
+      (filter === "all" || item.state === filter) &&
+      (!keyword || item.title.toLowerCase().includes(keyword) || item.artworkId.includes(keyword)));
+  });
   let active = true;
   const stop = DownloadQueue.observe((snapshot) => {
     if (!active) return;
@@ -62,9 +78,29 @@ export function OrdinaryDownloads() {
   cleanup(() => { active = false; stop(); });
   return (
     <NavPage title="普通下载">
+      <If when={items().length > 0}>
+        <View class="flex-row items-center gap-2 px-4">
+          <Input testID="queue-search" class="flex-1 min-h-11" placeholder="搜索标题或作品 ID"
+            accessibilityLabel="搜索标题或作品 ID" autoCapitalize="none" autoCorrect={false}
+            returnKeyType="search" value={query()} onChange={({ value }) => query.set(value)} />
+          <If when={query().length > 0}>
+            <Button class="min-h-11 justify-center" accessibilityLabel="清除搜索" onPress={() => query.set("")}>
+              <Text>清除</Text>
+            </Button>
+          </If>
+          <MenuButton testID="queue-filter" class="min-h-11 justify-center" accessibilityLabel="筛选下载状态"
+            items={filters.map((filter) => ({ ...filter, checked: state() === filter.id }))}
+            onSelect={({ id }) => state.set(id)}>
+            <Text>{filters.find((filter) => filter.id === state())?.label}</Text>
+          </MenuButton>
+        </View>
+      </If>
       <If when={!loaded()}><Text class="p-4">正在读取下载队列…</Text></If>
       <If when={loaded() && !items().length}><Text class="p-4">暂无普通下载任务</Text></If>
-      <List each={items()} keyExtractor={(item) => item.id} estimatedItemSize={100} style={{ flex: 1 }}>
+      <If when={items().length > 0 && !visible().length}>
+        <Text class="p-4">没有符合条件的下载任务</Text>
+      </If>
+      <List each={visible()} keyExtractor={(item) => item.id} estimatedItemSize={100} style={{ flex: 1 }}>
         {(item) => <TaskRow item={item()} />}
       </List>
     </NavPage>

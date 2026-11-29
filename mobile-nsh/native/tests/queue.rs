@@ -38,6 +38,20 @@ fn pause_resume_and_retry_a_restored_task_from_the_queue() {
             .to_string(),
         )
         .unwrap();
+    history
+        .add_or_replace_download_history(
+            "1256".into(),
+            Some("Mako.Model.Illustration".into()),
+            path("downloads/1256.png"),
+            7,
+            Some("Original".into()),
+            None,
+            json!({"id":1256, "title":"Blue Sky", "image_urls":{}, "create_date":"2024-01-02T00:00:00Z",
+            "user":{"id":9,"name":"作者","account":"artist"}, "page_count":1,
+            "meta_single_page":{"original_image_url":"https://example.invalid/1256.png"}})
+            .to_string(),
+        )
+        .unwrap();
     drop(runtime);
 
     let (release, gate) = mpsc::channel();
@@ -62,14 +76,36 @@ fn pause_resume_and_retry_a_restored_task_from_the_queue() {
         }
     });
     let mut app = common::start(root.path());
+    // Drive the portable popup in headless mode. Android and iOS mount
+    // a platform-owned menu over the same trigger.
+    app.set_environment("use headless popup menu", |environment| {
+        environment.os = nsh_core::platform::Os::Windows;
+    })
+    .unwrap();
     app.wait_for("普通下载").unwrap();
     app.press("普通下载").unwrap();
     app.wait_for("河边").unwrap();
     app.wait_for("已暂停").unwrap();
+    app.type_text("id:queue-search", " bLuE ").unwrap();
+    app.wait_for("Blue Sky").unwrap();
+    assert!(!app.screen().matches("河边").unwrap());
+    app.press("筛选下载状态").unwrap();
+    app.choose_menu_item("进行中").unwrap();
+    app.wait_for("没有符合条件的下载任务").unwrap();
+    app.press("清除搜索").unwrap();
+    app.type_text("id:queue-search", "42").unwrap();
+    app.press("筛选下载状态").unwrap();
+    app.choose_menu_item("全部状态").unwrap();
+    app.wait_for("河边").unwrap();
+    assert!(!app.screen().matches("Blue Sky").unwrap());
     app.press("恢复").unwrap();
     app.wait_for("下载中 · 50%").unwrap();
+    app.press("筛选下载状态").unwrap();
+    app.choose_menu_item("进行中").unwrap();
+    app.wait_for("下载中 · 50%").unwrap();
     app.press("暂停").unwrap();
-    app.wait_for("已暂停").unwrap();
+    app.wait_for("没有符合条件的下载任务").unwrap();
+    assert!(!app.screen().matches("河边").unwrap());
     release.send(()).unwrap();
     assert_eq!(
         history
@@ -82,6 +118,7 @@ fn pause_resume_and_retry_a_restored_task_from_the_queue() {
     app.back().unwrap();
     app.press("普通下载").unwrap();
     app.wait_for("恢复").unwrap();
+    app.type_text("id:queue-search", "42").unwrap();
     app.press("恢复").unwrap();
     app.wait_for("下载失败").unwrap();
     assert!(app.screen().texts().iter().any(|text| text.contains("404")));
@@ -90,5 +127,5 @@ fn pause_resume_and_retry_a_restored_task_from_the_queue() {
     assert!(!app.screen().matches("重试下载").unwrap());
     server.join().unwrap();
     assert_eq!(fs::read(output).unwrap(), b"art data");
-    assert_eq!(history.count_download_history().unwrap(), 1);
+    assert_eq!(history.count_download_history().unwrap(), 2);
 }
