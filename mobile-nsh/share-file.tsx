@@ -1,11 +1,10 @@
 import { cleanup, signal, Text, View, type ViewRef } from "nsh";
-import { Button } from "nsh/base";
+import { AlertDialog, Button } from "nsh/base";
 import { Share } from "nsh-extra";
 
-export function ShareFile(props: { title: string; file: string }) {
+export function ShareFile(props: { title: string; file: () => string | Promise<string>; label: string }) {
   const available = signal(false);
   const busy = signal(false);
-  const error = signal("");
   let anchor: ViewRef | undefined;
   let active = true;
   cleanup(() => { active = false; });
@@ -14,13 +13,18 @@ export function ShareFile(props: { title: string; file: string }) {
   async function share() {
     if (busy()) return;
     busy.set(true);
-    error.set("");
     try {
-      await Share.show({ title: props.title, files: [props.file], anchor });
+      const title = props.title;
+      const file = await props.file();
+      if (active) await Share.show({ title, files: [file], anchor });
     } catch (failure) {
-      if (active) error.set((failure as { code?: string })?.code === "ENOENT"
-        ? "作品文件已移除或移动，请刷新作品流"
-        : `无法分享：${failure instanceof Error ? failure.message : String(failure)}`);
+      if (active) await AlertDialog.show({
+        title: "无法分享文件",
+        description: (failure as { code?: string })?.code === "ENOENT"
+          ? "作品文件已移除或移动"
+          : failure instanceof Error ? failure.message : String(failure),
+        actions: [{ id: "close", label: "关闭" }],
+      });
     } finally {
       if (active) busy.set(false);
     }
@@ -29,9 +33,8 @@ export function ShareFile(props: { title: string; file: string }) {
     <If when={available()}>
       <View ref={anchor}>
         <Button class="min-h-11 min-w-20 items-center justify-center" disabled={busy()} onPress={share}>
-          <Text>分享原图</Text>
+          <Text>{busy() ? "正在分享…" : props.label}</Text>
         </Button>
-        <If when={error()}><Text>{error()}</Text></If>
       </View>
     </If>
   );

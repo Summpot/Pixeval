@@ -1,0 +1,57 @@
+use crate::archive::Comic;
+use image::ImageFormat;
+use std::fs;
+use std::io::Write;
+use std::path::Path;
+use std::time::Duration;
+
+// A receiver can open the URI after the chooser returns or the reader closes.
+// Reuse the same path for a page and retire inactive books on later exports.
+const RETENTION: Duration = Duration::from_secs(7 * 24 * 60 * 60);
+
+pub fn prepare(book: &Comic, page: u32, cache: &Path) -> Result<String, String> {
+    let bytes = book.read_page(page)?;
+    let extension = match image::guess_format(&bytes) {
+        Ok(ImageFormat::Jpeg) => "jpg",
+        Ok(ImageFormat::Png) => "png",
+        Ok(ImageFormat::WebP) => "webp",
+        _ => return Err("无法识别此页的图像格式".into()),
+    };
+    let root = cache.join("shared-pages");
+    let directory = root.join(&book.digest);
+    fs::create_dir_all(&directory).map_err(|e| e.to_string())?;
+    let path = directory.join(format!("第{:04}页.{extension}", page + 1));
+    let mut temporary = tempfile::NamedTempFile::new_in(&directory).map_err(|e| e.to_string())?;
+    temporary.write_all(&bytes).map_err(|e| e.to_string())?;
+    temporary.persist(&path).map_err(|e| e.to_string())?;
+
+    if let Ok(entries) = fs::read_dir(root) {
+        for entry in entries.flatten() {
+            let name = entry.file_name();
+            let Some(digest) = name.to_str() else {
+                continue;
+            };
+            if digest == book.digest
+                || digest.len() != 64
+                || !digest.bytes().all(|c| c.is_ascii_hexdigit())
+            {
+                continue;
+            }
+            if entry.file_type().is_ok_and(|kind| kind.is_dir())
+                && entry
+                    .metadata()
+                    .and_then(|meta| meta.modified())
+                    .ok()
+                    .and_then(|stamp| stamp.elapsed().ok())
+                    .is_some_and(|age| age >= RETENTION)
+            {
+                let _ = fs::remove_dir_all(entry.path());
+            }
+        }
+    }
+    // The host compares fs.read grants with ordinary absolute paths, including
+    // on Windows where MobileDirectories itself uses verbatim paths.
+    nsh_core::access::canonicalize(&path)
+        .map(|file| file.to_string_lossy().into_owned())
+        .map_err(|e| e.to_string())
+}

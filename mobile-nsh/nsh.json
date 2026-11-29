@@ -9,6 +9,6 @@
     "picker": true,
     "webview": { "hosts": [] },
     "share": true,
-    "fs": { "read": ["${dataDir}/downloads"] }
+    "fs": { "read": ["${dataDir}/downloads", "${dataDir}/cache/shared-pages"] }
   }
 }

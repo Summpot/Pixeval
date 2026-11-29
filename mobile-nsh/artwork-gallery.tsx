@@ -113,7 +113,7 @@ export function ArtworkReader(props: ArtworkSelection) {
       <View class="flex-row items-center justify-between px-3">
         <Text class="flex-1 truncate">{current().author}</Text>
         <Each of={[current().file]}>
-          {(file) => <ShareFile title={current().title} file={`${process.dataDir}/downloads/${file()}`} />}
+          {(file) => <ShareFile label="分享原图" title={current().title} file={() => `${process.dataDir}/downloads/${file()}`} />}
         </Each>
         <Button class="min-h-11 min-w-16 items-center justify-center" onPress={() => fitWidth.set(!fitWidth())}>
           <Text>{fitWidth() ? "整图" : "适宽"}</Text>

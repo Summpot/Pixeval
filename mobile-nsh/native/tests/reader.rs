@@ -35,6 +35,12 @@ fn comic() -> Vec<u8> {
 fn open_comic_read_pages_and_return_to_the_grid() {
     let profile = tempfile::tempdir().unwrap();
     let mut app = start(profile.path());
+    app.call_fake(
+        "nsh-extra/share",
+        "answer",
+        &[serde_json::json!({"action": "dismissed"})],
+    )
+    .unwrap();
     app.wait_for("选择漫画文件").unwrap();
     app.on_pick(|_| vec![]);
     app.press("选择漫画文件").unwrap();
@@ -64,6 +70,9 @@ fn open_comic_read_pages_and_return_to_the_grid() {
     app.press("第 2 页").unwrap();
     app.wait_for("2 / 20").unwrap();
     app.wait_for("id:page-1").unwrap();
+    app.wait_for("分享本页").unwrap();
+    app.press("分享本页").unwrap();
+    app.wait_for("分享本页").unwrap();
     app.press("2 / 20").unwrap();
     app.wait_for("id:pick-page-2").unwrap();
     app.press("id:pick-page-2").unwrap();
@@ -121,6 +130,8 @@ fn open_comic_read_pages_and_return_to_the_grid() {
     app.scroll("id:continuous-reader", px(1_700.0)).unwrap();
     app.wait_for("20 / 20").unwrap();
     app.wait_for("id:long-page-19").unwrap();
+    app.press("分享本页").unwrap();
+    app.wait_for("分享本页").unwrap();
     app.press("上一页").unwrap();
     app.wait_for("19 / 20").unwrap();
     app.press("下一页").unwrap();
@@ -147,6 +158,24 @@ fn open_comic_read_pages_and_return_to_the_grid() {
         downloads: path("downloads"),
     })
     .unwrap();
+    let shared = app.call_fake("nsh-extra/share", "shares", &[]).unwrap();
+    let shared = shared.as_array().unwrap();
+    assert_eq!(shared.len(), 2);
+    for (sheet, page) in shared.iter().zip([1, 19]) {
+        assert_eq!(sheet["title"], format!("短篇漫画.cbz · 第 {} 页", page + 1));
+        let file = std::path::Path::new(sheet["files"][0].as_str().unwrap());
+        assert_eq!(
+            file.file_name().unwrap().to_str().unwrap(),
+            format!("第{:04}页.png", page + 1)
+        );
+        assert_eq!(
+            std::fs::read(file).unwrap(),
+            runtime
+                .cache()
+                .get(format!("comic:{digest}:{page}"))
+                .unwrap()
+        );
+    }
     for (page, color) in [[200, 0, 0], [0, 0, 255]].into_iter().enumerate() {
         let bytes = runtime
             .cache()

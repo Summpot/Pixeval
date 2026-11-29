@@ -4,6 +4,7 @@ import { ComicPage, Manga } from "pixeval/reader";
 import { continuousLayout, type GalleryAnchor } from "./gallery-layout";
 import { PagePicker } from "./page-picker";
 import { VirtualPages } from "./virtual-pages";
+import { ShareFile } from "./share-file";
 
 export function Reader(props: { title: string; pages: number; start: number }) {
   const page = signal(props.start);
@@ -95,6 +96,7 @@ export function Reader(props: { title: string; pages: number; start: number }) {
           <Button class="min-h-11 justify-center" disabled={page() + 1 === props.pages} onPress={() => move(page() + 1)}><Text>下一页</Text></Button>
         </View>
         <View class="flex-row items-center justify-center gap-6">
+          <ShareFile label="分享本页" title={`${props.title} · 第 ${page() + 1} 页`} file={() => Manga.shareFile(page())} />
           <If when={!continuous()}>
             <Button class="min-h-11 justify-center" onPress={() => {
               anchor = { page: page(), fraction: 0 };

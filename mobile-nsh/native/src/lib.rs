@@ -3,6 +3,7 @@ mod artwork;
 mod epub;
 mod novel;
 mod queue;
+mod shared_page;
 mod shelf;
 mod thumbnail;
 mod ugoira;
@@ -75,6 +76,15 @@ impl Manga {
     pub async fn page_ratios() -> Result<Vec<f64>, String> {
         let book = global::<OpenBook>().get_untracked().ok_or("漫画已关闭")?;
         blocking(move || book.page_ratios())
+            .await
+            .map_err(|e| e.to_string())?
+    }
+
+    /// Prepares the original archive entry for the native share sheet.
+    pub async fn share_file(page: u32) -> Result<String, String> {
+        let book = global::<OpenBook>().get_untracked().ok_or("漫画已关闭")?;
+        let root = runtime().await?.directories().cache;
+        blocking(move || shared_page::prepare(&book, page, Path::new(&root)))
             .await
             .map_err(|e| e.to_string())?
     }

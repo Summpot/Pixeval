@@ -202,6 +202,11 @@ fn read_private_art_and_return_to_the_same_card_after_scrolling() {
     app.press(&label).unwrap();
     app.wait_for("作品文件已移除或移动，请刷新作品流").unwrap();
     app.wait_for("分享原图").unwrap();
+    app.on_dialog(|dialog| {
+        assert_eq!(dialog.title.as_deref(), Some("无法分享文件"));
+        assert_eq!(dialog.message.as_deref(), Some("作品文件已移除或移动"));
+        nsh_testing::DialogAnswer::Press("关闭".into())
+    });
     app.press("分享原图").unwrap();
     let shares = app.call_fake("nsh-extra/share", "shares", &[]).unwrap();
     assert_eq!(shares.as_array().unwrap().len(), 2);
