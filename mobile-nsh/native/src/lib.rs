@@ -8,6 +8,9 @@ mod thumbnail;
 mod ugoira;
 
 use archive::{Comic, MAX_ARCHIVE_BYTES, decode_page};
+use base64::{Engine, engine::general_purpose::STANDARD};
+use image::ImageEncoder;
+use image::codecs::png::{CompressionType, FilterType, PngEncoder};
 use nsh_core::element::ImageSrc;
 use nsh_core::file_dialog::FileFilter;
 use nsh_core::picker::{FilePickRequest, PickedStatus};
@@ -116,10 +119,27 @@ pub struct ComicPageProps {
     pub reading_width: Prop<u32>,
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug, PartialEq)]
 enum PageImage {
     Whole(ImageSrc),
     Strips(Vec<(ImageSrc, f32)>),
+}
+
+// NSH assigns a fresh platform bitmap key to each rgba() buffer. Its image
+// loader keys inline PNGs by content, so returning to a page can reuse the
+// same bitmap without keeping its Rust pixels alive between visits.
+fn png_source(png: &[u8]) -> ImageSrc {
+    let mut uri = String::from("data:image/png;base64,");
+    STANDARD.encode_string(png, &mut uri);
+    ImageSrc::from(uri)
+}
+
+fn raster_source(width: u32, height: u32, rgba: &[u8]) -> Result<ImageSrc, String> {
+    let mut png = Vec::new();
+    PngEncoder::new_with_quality(&mut png, CompressionType::Fast, FilterType::Sub)
+        .write_image(rgba, width, height, image::ExtendedColorType::Rgba8)
+        .map_err(|e| e.to_string())?;
+    Ok(png_source(&png))
 }
 
 fn render_page(bytes: &[u8], width: u32) -> Result<PageImage, String> {
@@ -133,11 +153,11 @@ fn render_page(bytes: &[u8], width: u32) -> Result<PageImage, String> {
             page
         }
         .into_rgba8();
-        return Ok(PageImage::Whole(ImageSrc::rgba(
+        return Ok(PageImage::Whole(raster_source(
             image.width(),
             image.height(),
-            image.into_raw(),
-        )));
+            &image,
+        )?));
     }
     // Split tall pages into native textures. Bound the decoded display pixels
     // across all strips, keeping the source aspect ratio and avoiding upscaling.
@@ -162,12 +182,12 @@ fn render_page(bytes: &[u8], width: u32) -> Result<PageImage, String> {
         .chunks(1024 * row)
         .map(|bytes| {
             let rows = (bytes.len() / row) as u32;
-            (
-                ImageSrc::rgba(image.width(), rows, bytes.to_vec()),
+            Ok((
+                raster_source(image.width(), rows, bytes)?,
                 rows as f32 * points_per_row,
-            )
+            ))
         })
-        .collect();
+        .collect::<Result<_, String>>()?;
     Ok(PageImage::Strips(strips))
 }
 
@@ -225,12 +245,9 @@ fn load_page_image(
     original: impl FnOnce() -> Result<Vec<u8>, String>,
 ) -> Result<PageImage, String> {
     if thumbnail {
-        let image = thumbnail::load(cache, key, original)?;
-        Ok(PageImage::Whole(ImageSrc::rgba(
-            image.width(),
-            image.height(),
-            image.into_raw(),
-        )))
+        Ok(PageImage::Whole(png_source(&thumbnail::load(
+            cache, key, original,
+        )?)))
     } else {
         render_page(&original()?, width)
     }
@@ -289,4 +306,37 @@ fn reader(registry: &mut Registry) {
         .register::<novel::NovelPage>()
         .module::<ugoira::Ugoira>()
         .register::<ugoira::UgoiraPlayer>();
+}
+
+#[cfg(test)]
+mod page_tests {
+    use super::*;
+    use image::{ImageFormat, Rgba, RgbaImage};
+    use std::io::Cursor;
+
+    #[test]
+    fn revisiting_a_page_reuses_whole_and_strip_sources_but_changed_pixels_do_not() {
+        let mut pixels = RgbaImage::from_pixel(32, 1100, Rgba([21, 87, 52, 129]));
+        let encode = |pixels: &RgbaImage| {
+            let mut bytes = Cursor::new(Vec::new());
+            pixels.write_to(&mut bytes, ImageFormat::Png).unwrap();
+            bytes.into_inner()
+        };
+        let first = encode(&pixels);
+        pixels.put_pixel(0, 1099, Rgba([20, 87, 52, 129]));
+        let edited = encode(&pixels);
+        let whole = render_page(&first, 0).unwrap();
+        assert_eq!(whole, render_page(&first, 0).unwrap());
+        assert_ne!(whole, render_page(&edited, 0).unwrap());
+        let strips = render_page(&first, 64).unwrap();
+        assert_eq!(strips, render_page(&first, 64).unwrap());
+        let (PageImage::Strips(first), PageImage::Strips(edited)) =
+            (strips, render_page(&edited, 64).unwrap())
+        else {
+            panic!("expected two strips")
+        };
+        assert_eq!(first.len(), 2);
+        assert_eq!(first[0], edited[0]);
+        assert_ne!(first[1], edited[1]);
+    }
 }

@@ -1,5 +1,5 @@
 use crate::archive::{MAX_PIXELS, decode_page};
-use image::{DynamicImage, ImageDecoder, ImageFormat, RgbaImage};
+use image::{DynamicImage, ImageDecoder, ImageFormat};
 use jpeg_decoder::{Decoder, PixelFormat};
 use pixeval_cache::ImageCache;
 use std::io::Cursor;
@@ -10,12 +10,12 @@ pub fn load(
     cache: &ImageCache,
     page_key: &str,
     original: impl FnOnce() -> Result<Vec<u8>, String>,
-) -> Result<RgbaImage, String> {
+) -> Result<Vec<u8>, String> {
     let key = format!("{page_key}:thumb:{EDGE}:png:v1");
     if let Some(bytes) = cache.get(key.clone())
-        && let Some(cached) = read_cached_png(&bytes)
+        && valid_cached_png(&bytes)
     {
-        return Ok(cached);
+        return Ok(bytes);
     }
 
     let bytes = original()?;
@@ -35,19 +35,20 @@ pub fn load(
     image
         .write_to(&mut encoded, ImageFormat::Png)
         .map_err(|e| e.to_string())?;
-    cache
-        .put(key, encoded.into_inner())
-        .map_err(|e| e.to_string())?;
-    Ok(image)
+    let png = encoded.into_inner();
+    cache.put(key, png.clone()).map_err(|e| e.to_string())?;
+    Ok(png)
 }
 
-fn read_cached_png(bytes: &[u8]) -> Option<RgbaImage> {
-    let decoder = image::codecs::png::PngDecoder::new(Cursor::new(bytes)).ok()?;
+fn valid_cached_png(bytes: &[u8]) -> bool {
+    let Ok(decoder) = image::codecs::png::PngDecoder::new(Cursor::new(bytes)) else {
+        return false;
+    };
     let (width, height) = decoder.dimensions();
     if width.max(height) > u32::from(EDGE) {
-        return None;
+        return false;
     }
-    Some(DynamicImage::from_decoder(decoder).ok()?.into_rgba8())
+    DynamicImage::from_decoder(decoder).is_ok()
 }
 
 fn scaled_jpeg(bytes: &[u8]) -> Result<DynamicImage, String> {
@@ -104,12 +105,13 @@ mod tests {
             .unwrap()
         };
         let cache = open();
-        let source = RgbaImage::from_pixel(512, 96, image::Rgba([25, 114, 190, 64]));
+        let source = image::RgbaImage::from_pixel(512, 96, image::Rgba([25, 114, 190, 64]));
         let mut png = Cursor::new(Vec::new());
         source.write_to(&mut png, ImageFormat::Png).unwrap();
         let cold = load(&cache, "page", || Ok(png.get_ref().clone())).unwrap();
-        assert_eq!(cold.dimensions(), (256, 48));
-        assert_eq!(cold.get_pixel(10, 10).0, [25, 114, 190, 64]);
+        let pixels = image::load_from_memory(&cold).unwrap().into_rgba8();
+        assert_eq!(pixels.dimensions(), (256, 48));
+        assert_eq!(pixels.get_pixel(10, 10).0, [25, 114, 190, 64]);
         cache.close();
         drop(cache);
 
