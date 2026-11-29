@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "packages": [
+    {
+      "name": "nsh-extra",
+      "version": "0.7.2",
+      "source": "git+https://github.com/longbridge/nsh?rev=c02c43209181896d7925e28ff43a4e43aba0d8eb",
+      "commit": "c02c43209181896d7925e28ff43a4e43aba0d8eb",
+      "dir": "github.com/longbridge/nsh/c02c43209181/crates/nsh-extra",
+      "module": "nsh-extra"
+    }
+  ]
+}

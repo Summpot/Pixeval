@@ -1,8 +1,10 @@
 import { cleanup, Scroll, signal, Text, View } from "nsh";
+import process from "process";
 import { Button, NavPage } from "nsh/base";
 import { ArtworkImage, DownloadedArt } from "pixeval/reader";
 import { type GalleryAnchor, waterfallLayout } from "./gallery-layout";
 import { VirtualPages } from "./virtual-pages";
+import { ShareFile } from "./share-file";
 
 type ArtCard = Awaited<ReturnType<typeof DownloadedArt.list>>[number];
 
@@ -110,6 +112,9 @@ export function ArtworkReader(props: ArtworkSelection) {
       </View>
       <View class="flex-row items-center justify-between px-3">
         <Text class="flex-1 truncate">{current().author}</Text>
+        <Each of={[current().file]}>
+          {(file) => <ShareFile title={current().title} file={`${process.dataDir}/downloads/${file()}`} />}
+        </Each>
         <Button class="min-h-11 min-w-16 items-center justify-center" onPress={() => fitWidth.set(!fitWidth())}>
           <Text>{fitWidth() ? "整图" : "适宽"}</Text>
         </Button>

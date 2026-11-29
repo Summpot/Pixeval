@@ -2,5 +2,13 @@
   "name": "Pixeval",
   "id": "io.github.pixeval.nativeshell",
   "rust": "native",
-  "capabilities": { "picker": true, "webview": { "hosts": [] } }
+  "dependencies": {
+    "nsh-extra": { "version": "=0.7.2", "features": ["share"] }
+  },
+  "capabilities": {
+    "picker": true,
+    "webview": { "hosts": [] },
+    "share": true,
+    "fs": { "read": ["${dataDir}/downloads"] }
+  }
 }

@@ -109,14 +109,37 @@ fn read_private_art_and_return_to_the_same_card_after_scrolling() {
     let bounds = app.screen().layout(&label).unwrap().unwrap().bounds;
     app.press(&label).unwrap();
     app.wait_for(&format!("id:art-{file}")).unwrap();
+    assert!(!app.screen().matches("分享原图").unwrap());
+    app.call_fake(
+        "nsh-extra/share",
+        "answer",
+        &[json!({"action":"dismissed"})],
+    )
+    .unwrap();
     app.press("适宽").unwrap();
     app.wait_for(&format!("id:long-art-{file}")).unwrap();
     app.scroll("id:artwork-long-reader", px(900.0)).unwrap();
     app.press("下一件作品").unwrap();
     app.wait_for(&format!("id:long-art-{}", file_name(work - 1)))
         .unwrap();
+    app.wait_for("分享原图").unwrap();
+    app.press("分享原图").unwrap();
+    let shares = app.call_fake("nsh-extra/share", "shares", &[]).unwrap();
+    assert_eq!(shares[0]["title"], format!("作品 {}", work - 1));
+    assert_eq!(shares[0]["anchored"], true);
+    let shared = Path::new(shares[0]["files"][0].as_str().unwrap());
+    assert_eq!(
+        shared.canonicalize().unwrap(),
+        directory.join(file_name(work - 1)).canonicalize().unwrap()
+    );
+    assert_eq!(fs::read(shared).unwrap(), images[(work - 1) % 3]);
     app.press("上一件作品").unwrap();
     app.wait_for(&format!("id:long-art-{file}")).unwrap();
+    app.wait_for("分享原图").unwrap();
+    app.press("分享原图").unwrap();
+    let shares = app.call_fake("nsh-extra/share", "shares", &[]).unwrap();
+    assert_eq!(shares.as_array().unwrap().len(), 2);
+    assert_eq!(shares[1]["title"], format!("作品 {work}"));
     let viewport = app
         .screen()
         .layout("id:artwork-long-reader")
@@ -178,6 +201,10 @@ fn read_private_art_and_return_to_the_same_card_after_scrolling() {
     fs::remove_file(directory.join(&file)).unwrap();
     app.press(&label).unwrap();
     app.wait_for("作品文件已移除或移动，请刷新作品流").unwrap();
+    app.wait_for("分享原图").unwrap();
+    app.press("分享原图").unwrap();
+    let shares = app.call_fake("nsh-extra/share", "shares", &[]).unwrap();
+    assert_eq!(shares.as_array().unwrap().len(), 2);
     app.back().unwrap();
     app.press("刷新").unwrap();
     app.wait_for("共 70 件作品").unwrap();
