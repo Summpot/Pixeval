@@ -239,32 +239,7 @@ impl MobileRuntime {
         Ok(())
     }
     pub fn help_document(&self, topic: Option<String>) -> String {
-        let english = self.preferences.lock().language.starts_with("en");
-        let document = match (english, topic.as_deref().unwrap_or("filters")) {
-            (true, "download" | "macros") => {
-                include_str!("../../../../src/Pixeval/Assets/Help/en-US/DownloadMacroHelp.md")
-            }
-            (true, "subscriptions") => {
-                include_str!("../../../../src/Pixeval/Assets/Help/en-US/WorkSubscriptionsHelp.md")
-            }
-            (true, "mcp") => include_str!("../../../../src/Pixeval/Assets/Help/en-US/McpHelp.md"),
-            (true, _) => {
-                include_str!("../../../../src/Pixeval/Assets/Help/en-US/QueryFilterHelp.md")
-            }
-            (false, "download" | "macros") => {
-                include_str!("../../../../src/Pixeval/Assets/Help/zh-Hans/DownloadMacroHelp.md")
-            }
-            (false, "subscriptions") => {
-                include_str!("../../../../src/Pixeval/Assets/Help/zh-Hans/WorkSubscriptionsHelp.md")
-            }
-            (false, "mcp") => {
-                include_str!("../../../../src/Pixeval/Assets/Help/zh-Hans/McpHelp.md")
-            }
-            (false, _) => {
-                include_str!("../../../../src/Pixeval/Assets/Help/zh-Hans/QueryFilterHelp.md")
-            }
-        };
-        document.into()
+        help::document(&self.preferences.lock().language, topic.as_deref()).into()
     }
     pub fn session_events(&self) -> SessionEventReceiver {
         SessionEventReceiver::from_hub(&self.events)
@@ -398,6 +373,7 @@ pub async fn verify_mobile_callbacks(
 
 #[cfg(test)]
 mod download_recovery;
+mod help;
 
 #[cfg(test)]
 mod tests {
