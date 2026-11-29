@@ -113,6 +113,26 @@ mod tests {
     }
 
     #[test]
+    fn archive_failure_and_no_overwrite_preserve_existing_output() {
+        let dir = tempfile::tempdir().unwrap();
+        let output = dir.path().join("漫画.cbz");
+        let page = dir.path().join("1.png");
+        std::fs::write(&page, b"first page").unwrap();
+        std::fs::write(&output, b"previous archive").unwrap();
+        let pack = |files, overwrite| manga::pack_manga_with_overwrite(
+            files, output.to_str().unwrap(), MangaArchiveFormat::Cbz, overwrite);
+        let page = page.to_str().unwrap().to_string();
+        pack(vec![page.clone()], false).unwrap();
+        assert_eq!(std::fs::read(&output).unwrap(), b"previous archive");
+        assert!(pack(vec![page.clone(), dir.path().join("missing.png").display().to_string()], true).is_err());
+        assert_eq!(std::fs::read(&output).unwrap(), b"previous archive");
+        assert_eq!(dir.path().read_dir().unwrap().count(), 2);
+        pack(vec![page], true).unwrap();
+        let mut zip = zip::ZipArchive::new(std::fs::File::open(output).unwrap()).unwrap();
+        assert_eq!(std::io::read_to_string(zip.by_name("0000.png").unwrap()).unwrap(), "first page");
+    }
+
+    #[test]
     fn test_ugoira_synthesis_all_formats() {
         let dir = get_test_temp_dir();
         let zip_path = dir.path().join("ugoira.zip");

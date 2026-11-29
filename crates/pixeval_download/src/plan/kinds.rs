@@ -24,7 +24,7 @@ pub struct PlannedFile {
 pub enum AfterDownload {
     None,
     EncodeEach { extension: String },
-    PackManga { format: MangaArchiveFormat, archive_path: String },
+    PackManga { format: MangaArchiveFormat, archive_path: String, staging: Option<String> },
     SynthesizeUgoira { format: UgoiraFormat, destination: String, folder: String },
     WriteDelayCsv { path: String },
     EncodeUgoira { extension: String, destination: String, folder: String },
@@ -140,6 +140,17 @@ fn archive_format(extension: &str) -> Option<MangaArchiveFormat> {
     match extension.to_ascii_lowercase().as_str() {
         "cbz" => Some(MangaArchiveFormat::Cbz),
         "zip" => Some(MangaArchiveFormat::Zip),
+        _ => None,
+    }
+}
+
+fn manga_archive(illust: &Illustration, page_index: i32, token: &str) -> Option<MangaArchiveFormat> {
+    if page_index >= 0 || illust.illust_type.is_ugoira() || (illust.page_count <= 1 && illust.meta_pages.len() <= 1) {
+        return None;
+    }
+    match token {
+        "Zip" => Some(MangaArchiveFormat::Zip),
+        "Cbz" => Some(MangaArchiveFormat::Cbz),
         _ => None,
     }
 }
@@ -275,7 +286,7 @@ pub fn build_illustration(
 
     let pages = illustration_pages(illust, page_index);
     let ext = illustration_extension(&format_token);
-    let files = pages
+    let mut files = pages
         .iter()
         .map(|(index, url)| PlannedFile {
             destination: finalize_page_path(&destination, url, *index),
@@ -287,7 +298,19 @@ pub fn build_illustration(
         .map(|f| parent_dir(&f.destination))
         .filter(|_| is_manga)
         .unwrap_or_else(|| files.first().map(|f| f.destination.clone()).unwrap_or_else(|| destination.clone()));
-    let after = if is_manga {
+    let after = if let Some(format) = manga_archive(illust, page_index, &format_token) {
+        let ext = format_token.to_ascii_lowercase();
+        let mut archive_path = normalize_final_path(&change_extension_token(&destination, &ext));
+        if !archive_path.to_ascii_lowercase().ends_with(&format!(".{ext}")) {
+            archive_path.push_str(&format!(".{ext}"));
+        }
+        let folder = format!("{archive_path}.pages.pixevaldownloading");
+        for (index, file) in files.iter_mut().enumerate() {
+            let extension = url_extension(&file.url);
+            file.destination = join_path(&folder, &format!("{index:04}.{}", if extension.is_empty() { "jpg" } else { &extension }));
+        }
+        AfterDownload::PackManga { format, archive_path, staging: Some(folder) }
+    } else if is_manga {
         match ext.as_deref() {
             Some(extension) if archive_format(extension).is_some() => {
                 let format = archive_format(extension).unwrap();
@@ -298,7 +321,7 @@ pub fn build_illustration(
                         format!("{dir}/manga.{}", extension.to_ascii_lowercase())
                     })
                     .unwrap_or_default();
-                AfterDownload::PackManga { format, archive_path }
+                AfterDownload::PackManga { format, archive_path, staging: None }
             }
             Some(extension) if codec_for_extension(extension).is_some() => {
                 AfterDownload::EncodeEach { extension: extension.to_string() }
@@ -312,6 +335,11 @@ pub fn build_illustration(
         AfterDownload::None
     };
 
+    let built_in_archive = matches!(&after, AfterDownload::PackManga { staging: Some(_), .. });
+    let open_destination = match &after {
+        AfterDownload::PackManga { archive_path, .. } => archive_path.clone(),
+        _ => open_destination,
+    };
     WorkBlueprint {
         artwork_id: illust.id.to_string(),
         title: illust.title.clone(),
@@ -321,7 +349,7 @@ pub fn build_illustration(
         app_uri: format!("pixeval://illust/{}", illust.id),
         payload_json,
         serialize_key: ILLUSTRATION_SERIALIZE_KEY.to_string(),
-        open_destination: if is_manga { open_destination } else { files.first().map(|f| f.destination.clone()).unwrap_or(destination.clone()) },
+        open_destination,
         destination,
         format_token,
         files,
@@ -330,7 +358,7 @@ pub fn build_illustration(
         defer_ugoira: false,
         defer_novel: false,
         novel_id: 0,
-        skip_when_exists: false,
+        skip_when_exists: built_in_archive,
     }
 }
 
@@ -589,6 +617,9 @@ pub fn original_ugoira_url(illust: &Illustration) -> String {
 }
 
 pub fn probe_paths(blueprint: &WorkBlueprint) -> Vec<String> {
+    if let AfterDownload::PackManga { archive_path, staging: Some(_), .. } = &blueprint.after {
+        return vec![archive_path.clone()];
+    }
     let mut paths = Vec::new();
     for file in &blueprint.files {
         paths.push(file.destination.clone());
@@ -666,7 +697,11 @@ pub fn plan_pixiv(
     }
 
     let illust: Illustration = serde_json::from_str(&stored).map_err(|err| format!("Invalid artwork payload: {err}"))?;
-    let context = macro_context_for_illustration(&illust, page_index, sub_id, sub_type);
+    let mut context = macro_context_for_illustration(&illust, page_index, sub_id, sub_type);
+    // The macro names one archive. Page-index branches apply to individual page exports.
+    if manga_archive(&illust, page_index, &policy.illustration_format).is_some() {
+        context.image_type = "Other".to_string();
+    }
     let destination = reduce_destination(path_macro, base_dir, &context)?;
     let is_gif = illust.illust_type.is_ugoira() && page_index < 0;
     let mut token = if is_gif {
@@ -811,6 +846,35 @@ mod tests {
                 assert!(archive_path.replace('\\', "/").ends_with("manga.cbz"));
             }
             other => panic!("unexpected {other:?}"),
+        }
+    }
+
+    #[test]
+    fn built_in_archives_replan_the_same_pages_and_probe_only_the_finished_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let json = serde_json::to_string(&sample_illust()).unwrap();
+        for token in ["Zip", "Cbz"] {
+            let policy = super::super::snapshot::DownloadPolicy {
+                illustration_format: token.into(),
+                ..Default::default()
+            };
+            let plan = plan_pixiv(&json, false, -1, "漫画/@{id}@{is_pic_set?p@{pic_set_index}:}.@{ext}",
+                dir.path().to_str().unwrap(), 0, "", &policy).unwrap();
+            let output = dir.path().join("漫画").join(format!("42.{}", token.to_lowercase()));
+            assert_eq!(std::path::Path::new(&plan.open_destination), output);
+            assert!(plan.skip_when_exists);
+            assert_eq!(probe_paths(&plan), [plan.open_destination.clone()]);
+            let restored = replan_stored(&plan.payload_json, &plan.destination, token, Some(ILLUSTRATION_SERIALIZE_KEY)).unwrap();
+            assert_eq!(restored.open_destination, plan.open_destination);
+            assert_eq!(restored.files.len(), 2);
+            for ((before, after), name) in plan.files.iter().zip(&restored.files).zip(["0000.jpg", "0001.png"]) {
+                assert_eq!(before.destination, after.destination);
+                assert!(std::path::Path::new(&after.destination).ends_with(name));
+            }
+            let page = plan_pixiv(&json, false, 1, "@{id}@{is_pic_set?p@{pic_set_index}:}.@{ext}",
+                dir.path().to_str().unwrap(), 0, "", &policy).unwrap();
+            assert!(matches!(page.after, AfterDownload::None));
+            assert_eq!(std::path::Path::new(&page.open_destination), dir.path().join("42p1.png"));
         }
     }
 

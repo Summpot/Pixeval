@@ -21,7 +21,16 @@ pub enum MangaArchiveFormat {
 pub fn pack_manga(
     file_paths: Vec<String>,
     output_path: &str,
+    format: MangaArchiveFormat,
+) -> Result<(), MediaError> {
+    pack_manga_with_overwrite(file_paths, output_path, format, true)
+}
+
+pub fn pack_manga_with_overwrite(
+    file_paths: Vec<String>,
+    output_path: &str,
     _format: MangaArchiveFormat,
+    overwrite: bool,
 ) -> Result<(), MediaError> {
     if file_paths.is_empty() {
         return Err(MediaError::InvalidInput {
@@ -29,11 +38,11 @@ pub fn pack_manga(
         });
     }
 
-    let temp_path = format!("{output_path}.pixevaltmp");
-    let temp_file = File::create(&temp_path).map_err(|e| MediaError::Io {
-        message: format!("Failed to create temp archive: {e}"),
-    })?;
-    let writer = BufWriter::new(temp_file);
+    let output = Path::new(output_path);
+    let parent = output.parent().filter(|path| !path.as_os_str().is_empty()).unwrap_or(Path::new("."));
+    std::fs::create_dir_all(parent)?;
+    let mut temp = tempfile::NamedTempFile::new_in(parent)?;
+    let writer = BufWriter::new(temp.as_file_mut());
     let mut zip = zip::ZipWriter::new(writer);
 
     let options = SimpleFileOptions::default()
@@ -44,26 +53,22 @@ pub fn pack_manga(
         let ext = path.extension().and_then(|s| s.to_str()).unwrap_or("jpg");
         let entry_name = format!("{index:04}.{ext}");
 
-        let data = std::fs::read(path).map_err(|e| MediaError::Io {
+        let mut input = File::open(path).map_err(|e| MediaError::Io {
             message: format!("Failed to read page {file_path}: {e}"),
         })?;
 
         zip.start_file(entry_name, options)?;
-        zip.write_all(&data)?;
+        std::io::copy(&mut input, &mut zip)?;
     }
 
-    zip.finish()?;
-
-    // Atomic replacement
-    if Path::new(output_path).exists() {
-        let _ = std::fs::remove_file(output_path);
+    zip.finish()?.flush()?;
+    if overwrite {
+        temp.persist(output).map_err(|err| err.error)?;
+    } else if let Err(err) = temp.persist_noclobber(output) {
+        if err.error.kind() != std::io::ErrorKind::AlreadyExists || !output.is_file() {
+            return Err(err.error.into());
+        }
     }
-    if let Some(parent) = Path::new(output_path).parent() {
-        let _ = std::fs::create_dir_all(parent);
-    }
-    std::fs::rename(&temp_path, output_path).map_err(|e| MediaError::Io {
-        message: format!("Failed to commit manga archive: {e}"),
-    })?;
 
     Ok(())
 }

@@ -12,5 +12,4 @@ zip.workspace = true
 thiserror.workspace = true
 libloading.workspace = true
 
-[dev-dependencies]
 tempfile.workspace = true

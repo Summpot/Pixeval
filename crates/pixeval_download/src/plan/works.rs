@@ -546,6 +546,18 @@ impl DownloadManager {
             row.id.clone(), row.id.clone(), String::new(), String::new(), String::new(),
             String::new(), String::new(), payload.clone(), row.serialize_key.clone().unwrap_or_default(),
             row.destination.clone(), format_token.clone()));
+        // Older mobile builds persisted Zip/Cbz while writing loose pages. Keep
+        // those completed downloads accessible without repacking the user's files.
+        if state_from_code(row.state) == DownloadState::Completed
+            && matches!(&blueprint.after, AfterDownload::PackManga { staging: Some(_), .. })
+            && !Path::new(&blueprint.open_destination).is_file()
+        {
+            if let Ok(loose) = replan_stored(&payload, &row.destination, "Original", row.serialize_key.as_deref()) {
+                if loose.files.iter().any(|page| Path::new(&page.destination).is_file()) {
+                    blueprint = loose;
+                }
+            }
+        }
         if blueprint.artwork_id.is_empty() {
             blueprint.artwork_id = if artwork_fallback.is_empty() {
                 row.id.clone()
@@ -1048,6 +1060,7 @@ fn skip_final_output(manager: &DownloadManager, key: &DownloadTaskKey, generatio
 
 fn final_file_exists(blueprint: &WorkBlueprint) -> bool {
     match &blueprint.after {
+        AfterDownload::PackManga { archive_path, .. } => Path::new(archive_path).is_file(),
         AfterDownload::WriteNovel(output) => Path::new(&output.novel_file).is_file(),
         AfterDownload::SynthesizeUgoira { destination, .. } | AfterDownload::EncodeUgoira { destination, .. } => {
             Path::new(destination).is_file()
@@ -1339,9 +1352,14 @@ fn execute_after(
     match &job.after {
         AfterDownload::None => Ok(()),
         AfterDownload::EncodeEach { extension } => encode_each(&job, extension, overwrite, encoder.as_deref()),
-        AfterDownload::PackManga { format, archive_path } => {
+        AfterDownload::PackManga { format, archive_path, staging } => {
             let paths = job.children.iter().map(|(path, _)| path.clone()).collect();
-            pixeval_media::manga::pack_manga(paths, archive_path, *format).map_err(|err| err.to_string())
+            pixeval_media::manga::pack_manga_with_overwrite(paths, archive_path, *format, overwrite)
+                .map_err(|err| err.to_string())?;
+            if let Some(folder) = staging {
+                cleanup_frames(&job, folder);
+            }
+            Ok(())
         }
         AfterDownload::SynthesizeUgoira { format, destination, folder } => {
             if *format == UgoiraFormat::Mp4 && !pixeval_media::ugoira::is_mp4_supported() {
@@ -1630,6 +1648,12 @@ fn delete_local_work(work: &WorkItem) -> bool {
         cleaned &= remove_path(&child.destination);
     }
     cleaned &= delete_final_output(work);
+    if let AfterDownload::PackManga { staging: Some(folder), .. } = &work.blueprint.after {
+        // Remove only the empty staging directory after its known pages.
+        if Path::new(folder).is_dir() {
+            cleaned &= std::fs::remove_dir(folder).is_ok();
+        }
+    }
     if let AfterDownload::WriteNovel(output) = &work.blueprint.after {
         cleaned &= remove_path(&output.image_folder);
     }
@@ -1804,6 +1828,45 @@ mod tests {
         assert_eq!(snapshot.ordinary_items[0].state, DownloadState::Error);
         assert!(snapshot.ordinary_items[0].error_message.is_some());
         assert_eq!(storage.download().count_download_history().unwrap(), 1);
+    }
+
+    #[test]
+    fn restored_manga_packs_staged_pages_and_preserves_older_loose_downloads() {
+        use pixeval_mako::{ImageUrls, MetaPage};
+        let dir = tempfile::tempdir().unwrap();
+        let storage = Arc::new(StorageEngine::new(":memory:".into()).unwrap());
+        let manager = DownloadManager::new(1, None, None);
+        manager.bind_storage(storage.clone());
+        manager.set_overwrite(false);
+        let policy = DownloadPolicy { illustration_format: "Cbz".into(), ..Default::default() };
+        for (id, state) in [(42, DownloadState::Pending), (43, DownloadState::Completed)] {
+            let illustration = Illustration {
+                id, page_count: 2,
+                meta_pages: (0..2).map(|n| MetaPage {
+                    image_urls: ImageUrls { original: Some(format!("https://i.pximg.net/{id}_p{n}.jpg")), ..Default::default() },
+                }).collect(),
+                ..Default::default()
+            };
+            let json = serde_json::to_string(&illustration).unwrap();
+            let policy_for_files = if id == 42 { policy.clone() } else { DownloadPolicy::default() };
+            let plan = plan_pixiv(&json, false, -1, "@{id}@{is_pic_set?p@{pic_set_index}:}.@{ext}",
+                dir.path().to_str().unwrap(), 0, "", &policy_for_files).unwrap();
+            for (index, page) in plan.files.iter().enumerate() {
+                std::fs::create_dir_all(Path::new(&page.destination).parent().unwrap()).unwrap();
+                std::fs::write(&page.destination, format!("page {index}")).unwrap();
+            }
+            storage.download().add_or_replace_download_history(id.to_string(), Some(plan.serialize_key),
+                plan.destination, state_code(state), Some("Cbz".into()), None, json).unwrap();
+        }
+        manager.restore_histories();
+        let snapshot = wait_completed(&manager, 2);
+        let packed = snapshot.ordinary_items.iter().find(|item| item.artwork_id == "42").unwrap();
+        let loose = snapshot.ordinary_items.iter().find(|item| item.artwork_id == "43").unwrap();
+        assert_eq!(Path::new(&packed.open_destination), dir.path().join("42.cbz"));
+        assert!(std::fs::read(&packed.open_destination).unwrap().starts_with(b"PK"));
+        assert!(!dir.path().join("42.cbz.pages.pixevaldownloading").exists());
+        assert_eq!(Path::new(&loose.open_destination), dir.path());
+        assert_eq!(std::fs::read(dir.path().join("43p1.jpg")).unwrap(), b"page 1");
     }
 
     #[test]
