@@ -112,6 +112,24 @@ fn read_private_art_and_return_to_the_same_card_after_scrolling() {
     app.press("适宽").unwrap();
     app.wait_for(&format!("id:long-art-{file}")).unwrap();
     app.scroll("id:artwork-long-reader", px(900.0)).unwrap();
+    app.press("下一件作品").unwrap();
+    app.wait_for(&format!("id:long-art-{}", file_name(work - 1)))
+        .unwrap();
+    app.press("上一件作品").unwrap();
+    app.wait_for(&format!("id:long-art-{file}")).unwrap();
+    let viewport = app
+        .screen()
+        .layout("id:artwork-long-reader")
+        .unwrap()
+        .unwrap()
+        .bounds;
+    let original = app
+        .screen()
+        .layout(&format!("id:long-art-{file}"))
+        .unwrap()
+        .unwrap()
+        .bounds;
+    assert_eq!(original.origin.y, viewport.origin.y);
     app.back().unwrap();
     app.wait_for(&label).unwrap();
     assert_eq!(visible(&app), before);
@@ -165,4 +183,20 @@ fn read_private_art_and_return_to_the_same_card_after_scrolling() {
     app.wait_for("共 70 件作品").unwrap();
     assert!(!app.screen().matches(&label).unwrap());
     assert!(visible(&app).iter().any(|id| before.contains(id)));
+
+    // Travel beyond the gallery's mounted cards, then use system Back once.
+    app.scroll("id:artwork-flow", px(-50000.0)).unwrap();
+    app.press("阅读《作品 71》").unwrap();
+    app.wait_for("1 / 70").unwrap();
+    for _ in 0..16 {
+        app.press("下一件作品").unwrap();
+    }
+    let expected = if work >= 55 { 54 } else { 55 };
+    app.wait_for("17 / 70").unwrap();
+    app.wait_for(&format!("id:art-{}", file_name(expected)))
+        .unwrap();
+    app.back().unwrap();
+    let last = format!("阅读《作品 {expected}》");
+    app.wait_for(&last).unwrap();
+    assert!(!app.screen().layout(&last).unwrap().unwrap().clipped);
 }

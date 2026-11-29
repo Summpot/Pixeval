@@ -6,14 +6,14 @@ import { ComicGallery } from "./gallery";
 import { Reader } from "./reader";
 import { DownloadedBooks } from "./bookshelf";
 import { OrdinaryDownloads } from "./download-queue";
-import { ArtworkGallery, ArtworkReader } from "./artwork-gallery";
+import { ArtworkGallery, ArtworkReader, type ArtworkSelection } from "./artwork-gallery";
 
 type Route =
   | { name: "library" }
   | { name: "downloads" }
   | { name: "queue" }
   | { name: "artworks" }
-  | { name: "artwork"; file: string; title: string; author: string }
+  | { name: "artwork"; selection: ArtworkSelection }
   | { name: "pages"; title: string; pages: number }
   | { name: "novel"; title: string; pages: number; start: number }
   | { name: "animation"; title: string; frames: number; durationMs: number }
@@ -167,8 +167,8 @@ mount(() => (
         switch (route.name) {
           case "library": return <Library />;
           case "queue": return <OrdinaryDownloads />;
-          case "artworks": return <ArtworkGallery read={(item) => nav.push({ name: "artwork", ...item })} />;
-          case "artwork": return <ArtworkReader file={route.file} title={route.title} author={route.author} />;
+          case "artworks": return <ArtworkGallery read={(selection) => nav.push({ name: "artwork", selection })} />;
+          case "artwork": return <ArtworkReader {...route.selection} />;
           case "downloads": return <DownloadedBooks read={(book, novel) => {
             if (novel) nav.push({ name: "novel", ...book });
             else nav.push({ name: "pages", title: book.title, pages: book.pages });

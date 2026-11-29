@@ -6,13 +6,25 @@ import { VirtualPages } from "./virtual-pages";
 
 type ArtCard = Awaited<ReturnType<typeof DownloadedArt.list>>[number];
 
-export function ArtworkGallery(props: { read: (item: ArtCard) => void }) {
+export interface ArtworkSelection {
+  items: ArtCard[];
+  start: number;
+  reveal: (file: string) => void;
+}
+
+export function ArtworkGallery(props: { read: (selection: ArtworkSelection) => void }) {
   const galleries = signal<{ items: ArtCard[]; ratios: number[]; start: GalleryAnchor }[]>([]);
   const loading = signal(false);
   const error = signal("");
   let anchor: GalleryAnchor = { page: 0, fraction: 0 };
+  let jump: ((page: number) => void) | undefined;
   let active = true;
   cleanup(() => { active = false; DownloadedArt.cancel(); });
+
+  function reveal(file: string) {
+    const page = galleries()[0]?.items.findIndex((item) => item.file === file) ?? -1;
+    if (active && page >= 0) jump?.(page);
+  }
 
   async function refresh() {
     if (loading()) return;
@@ -45,11 +57,12 @@ export function ArtworkGallery(props: { read: (item: ArtCard) => void }) {
         {(gallery) => {
           const { items, ratios, start } = gallery();
           return <VirtualPages testID="artwork-flow" layout={(width) => waterfallLayout(ratios, width)} anchor={start}
+            onJumpReady={(fn) => { jump = fn; }}
             remember={(next) => { anchor = next; }} render={(card) => {
               const item = items[card.page];
               return (
                 <View class="flex-1 gap-1 p-1" role="button" accessibilityLabel={`阅读《${item.title}》`}
-                  onPress={() => props.read(item)}>
+                  onPress={() => props.read({ items, start: card.page, reveal })}>
                   <ArtworkImage file={item.file} thumbnail />
                   <Text class="truncate">{item.title}</Text>
                 </View>
@@ -61,35 +74,55 @@ export function ArtworkGallery(props: { read: (item: ArtCard) => void }) {
   );
 }
 
-export function ArtworkReader(props: { file: string; title: string; author: string }) {
+export function ArtworkReader(props: ArtworkSelection) {
+  const index = signal(props.start);
+  const current = () => props.items[index()];
   const width = signal(0);
   const height = signal(0);
   const fitWidth = signal(false);
+  cleanup(() => {
+    if (index() !== props.start) props.reveal(current().file);
+  });
   return (
-    <NavPage title={props.title}>
+    <NavPage title={current().title}>
       <View class="flex-1" onLayout={({ bounds }) => {
         width.set(bounds.size.width);
         height.set(bounds.size.height);
       }}>
         <If when={width() > 0 && height() > 0}>
-          <If when={!fitWidth()}>
-            <Scroll maximumZoomScale={4} centerContent class="flex-1">
-              <View style={{ width: width(), height: height() }}><ArtworkImage file={props.file} /></View>
-            </Scroll>
-          </If>
-          <If when={fitWidth()}>
-            <Scroll class="flex-1" testID="artwork-long-reader">
-              <ArtworkImage file={props.file} readingWidth={Math.max(1, Math.round(width()))} />
-            </Scroll>
-          </If>
+          <Each of={[current().file]}>
+            {(file) => (
+              <View class="flex-1">
+                <If when={!fitWidth()}>
+                  <Scroll maximumZoomScale={4} centerContent class="flex-1">
+                    <View style={{ width: width(), height: height() }}><ArtworkImage file={file()} /></View>
+                  </Scroll>
+                </If>
+                <If when={fitWidth()}>
+                  <Scroll class="flex-1" testID="artwork-long-reader">
+                    <ArtworkImage file={file()} readingWidth={Math.max(1, Math.round(width()))} />
+                  </Scroll>
+                </If>
+              </View>
+            )}
+          </Each>
         </If>
       </View>
       <View class="flex-row items-center justify-between px-3">
-        <Text class="flex-1 truncate">{props.author}</Text>
+        <Text class="flex-1 truncate">{current().author}</Text>
         <Button class="min-h-11 min-w-16 items-center justify-center" onPress={() => fitWidth.set(!fitWidth())}>
           <Text>{fitWidth() ? "整图" : "适宽"}</Text>
         </Button>
       </View>
+      <If when={props.items.length > 1}>
+        <View class="flex-row items-center justify-between px-3">
+          <Button class="min-h-11 justify-center" disabled={index() === 0}
+            onPress={() => index.set(Math.max(0, index() - 1))}><Text>上一件作品</Text></Button>
+          <Text>{`${index() + 1} / ${props.items.length}`}</Text>
+          <Button class="min-h-11 justify-center" disabled={index() + 1 === props.items.length}
+            onPress={() => index.set(Math.min(props.items.length - 1, index() + 1))}><Text>下一件作品</Text></Button>
+        </View>
+      </If>
     </NavPage>
   );
 }
