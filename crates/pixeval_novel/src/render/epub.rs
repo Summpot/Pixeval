@@ -121,29 +121,36 @@ ruby rt {
 
         xhtml.push_str("<section epub:type=\"chapter\">\n");
 
+        // AST boundaries can fall in the middle of a sentence. Only a source
+        // newline, a block element or the end of a page ends its paragraph.
+        let mut paragraph = String::new();
         for node in &page.nodes {
             match node {
                 NovelNode::Text { content } => {
-                    let escaped = xml_escape(content);
-                    for line in escaped.lines() {
-                        let trimmed = line.trim();
-                        if !trimmed.is_empty() {
-                            xhtml.push_str(&format!("<p>{trimmed}</p>\n"));
+                    let content = content.replace("\r\n", "\n").replace('\r', "\n");
+                    for (index, line) in content.split('\n').enumerate() {
+                        if index > 0 {
+                            if index > 1 && paragraph.is_empty() {
+                                xhtml.push_str("<p><br/></p>\n");
+                            } else {
+                                finish_paragraph(&mut xhtml, &mut paragraph);
+                            }
                         }
+                        paragraph.push_str(&xml_escape(line));
                     }
                 }
-                NovelNode::Bold { content } => xhtml.push_str(&format!("<strong>{}</strong>", xml_escape(content))),
-                NovelNode::Italic { content } => xhtml.push_str(&format!("<em>{}</em>", xml_escape(content))),
-                NovelNode::Emphasis { content, mark } => xhtml.push_str(&super::render_emphasis(content, mark)),
+                NovelNode::Bold { content } => paragraph.push_str(&format!("<strong>{}</strong>", xml_escape(content))),
+                NovelNode::Italic { content } => paragraph.push_str(&format!("<em>{}</em>", xml_escape(content))),
+                NovelNode::Emphasis { content, mark } => paragraph.push_str(&super::render_emphasis(content, mark)),
                 NovelNode::Ruby { kanji, ruby_text } => {
-                    xhtml.push_str(&format!(
+                    paragraph.push_str(&format!(
                         "<ruby>{}<rp>（</rp><rt>{}</rt><rp>）</rp></ruby>",
                         xml_escape(kanji),
                         xml_escape(ruby_text)
                     ));
                 }
                 NovelNode::JumpUri { title, uri } => {
-                    xhtml.push_str(&format!(
+                    paragraph.push_str(&format!(
                         "<a href=\"{}\">{}</a>",
                         xml_escape(uri),
                         xml_escape(title)
@@ -151,11 +158,12 @@ ruby rt {
                 }
                 NovelNode::JumpPage { page: jump_p } => {
                     let target_idx = if *jump_p > 0 { jump_p - 1 } else { 0 };
-                    xhtml.push_str(&format!(
+                    paragraph.push_str(&format!(
                         "<a href=\"page_{target_idx}.xhtml\">第 {jump_p} 页</a>"
                     ));
                 }
                 NovelNode::Chapter { title } => {
+                    finish_paragraph(&mut xhtml, &mut paragraph);
                     page_title = title.clone();
                     xhtml.push_str(&format!("<h2>{}</h2>\n", xml_escape(title)));
                 }
@@ -163,6 +171,7 @@ ruby rt {
                     let prefix = format!("{image_id}.");
                     let found = images.keys().find(|k| k.starts_with(&prefix) || *k == &image_id.to_string());
                     if let Some(img_name) = found {
+                        finish_paragraph(&mut xhtml, &mut paragraph);
                         xhtml.push_str(&format!(
                             "<img src=\"images/{img_name}\" alt=\"{image_id}\"/>\n"
                         ));
@@ -172,6 +181,7 @@ ruby rt {
                     let prefix = format!("{illust_id}-{img_p}.");
                     let found = images.keys().find(|k| k.starts_with(&prefix) || *k == &format!("{illust_id}-{img_p}"));
                     if let Some(img_name) = found {
+                        finish_paragraph(&mut xhtml, &mut paragraph);
                         xhtml.push_str(&format!(
                             "<img src=\"images/{img_name}\" alt=\"{illust_id}-{img_p}\"/>\n"
                         ));
@@ -180,6 +190,7 @@ ruby rt {
             }
         }
 
+        finish_paragraph(&mut xhtml, &mut paragraph);
         xhtml.push_str("</section>\n</body>\n</html>\n");
         zip.write_all(xhtml.as_bytes())
             .map_err(|e| format!("Failed to write page {i}: {e}"))?;
@@ -302,6 +313,15 @@ ruby rt {
     zip.finish().map_err(|e| format!("Failed to finalize zip: {e}"))?;
 
     Ok(buffer.into_inner())
+}
+
+fn finish_paragraph(xhtml: &mut String, paragraph: &mut String) {
+    if !paragraph.is_empty() {
+        xhtml.push_str("<p>");
+        xhtml.push_str(paragraph);
+        xhtml.push_str("</p>\n");
+        paragraph.clear();
+    }
 }
 
 fn detect_mime(filename: &str) -> &'static str {

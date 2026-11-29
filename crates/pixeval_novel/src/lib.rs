@@ -309,6 +309,30 @@ mod tests {
         // Verify mimetype header in zip
         assert_eq!(&epub_bytes[0..2], b"PK");
     }
+
+    #[test]
+    fn epub_paragraphs_follow_source_lines_across_inline_markup() {
+        use std::io::{Cursor, Read};
+        let text = concat!(
+            "[chapter:夜空]\r\n仰ぐ[[rb:星 > ほし]]と[b:月]、[i:光]。\r",
+            "[[emphasismark:遠 > ・]]くへ[jump:2]\n\n",
+            "before [uploadimage:42]after & <end>[newpage]続き",
+        );
+        let epub = build_epub_from_text(
+            NovelEpubMetadataDto::default(), text.into(),
+            [("42.png".into(), vec![])].into_iter().collect(),
+        ).unwrap();
+        let mut zip = zip::ZipArchive::new(Cursor::new(epub)).unwrap();
+        let mut html = String::new();
+        zip.by_name("OEBPS/page_0.xhtml").unwrap().read_to_string(&mut html).unwrap();
+        assert!(html.contains(concat!(
+            "<h2>夜空</h2>\n<p>仰ぐ<ruby>星<rp>（</rp><rt>ほし</rt><rp>）</rp></ruby>",
+            "と<strong>月</strong>、<em>光</em>。</p>\n",
+            "<p><ruby style=\"ruby-position: under\">遠<rp>（</rp><rt>・</rt><rp>）</rp></ruby>",
+            "くへ<a href=\"page_1.xhtml\">第 2 页</a></p>\n<p><br/></p>\n",
+            "<p>before </p>\n<img src=\"images/42.png\" alt=\"42\"/>\n<p>after &amp; &lt;end&gt;</p>",
+        )), "{html}");
+    }
 }
 
 #[cfg(test)]
