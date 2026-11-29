@@ -1,0 +1,116 @@
+use crate::{Session, runtime};
+use nsh_core::prelude::*;
+use pixeval_download::plan::{DownloadItemSnapshot, DownloadPageCallback, DownloadPageSnapshot};
+use pixeval_download::{DownloadManager, DownloadState};
+use tokio::sync::{oneshot, watch};
+
+#[derive(Clone, Debug, PartialEq, JsObject)]
+pub struct QueueItem {
+    pub id: String,
+    pub title: String,
+    pub author: String,
+    pub state: String,
+    pub progress: u32,
+    pub error: Option<String>,
+}
+
+fn item_id(item: &DownloadItemSnapshot) -> String {
+    // The full task key distinguishes two formats or destinations for one work.
+    serde_json::to_string(&item.key).expect("download task keys serialize to JSON")
+}
+
+impl From<DownloadItemSnapshot> for QueueItem {
+    fn from(item: DownloadItemSnapshot) -> Self {
+        Self {
+            id: item_id(&item),
+            title: item.title,
+            author: item.author,
+            state: match item.state {
+                DownloadState::Queued => "queued",
+                DownloadState::Running => "running",
+                DownloadState::Paused => "paused",
+                DownloadState::Cancelled => "cancelled",
+                DownloadState::Error => "error",
+                DownloadState::Pending => "pending",
+                DownloadState::Completed => "completed",
+            }
+            .into(),
+            progress: item.progress_percentage.round().clamp(0.0, 100.0) as u32,
+            error: item.error_message,
+        }
+    }
+}
+
+struct Changes(watch::Sender<()>);
+
+impl DownloadPageCallback for Changes {
+    fn on_page_snapshot(&self, _: DownloadPageSnapshot) {
+        self.0.send_replace(());
+    }
+}
+
+fn subscribe(manager: &DownloadManager) -> watch::Receiver<()> {
+    let shared = global::<Option<watch::Receiver<()>>>();
+    if let Some(receiver) = shared.get_untracked() {
+        return receiver;
+    }
+    let (sender, receiver) = watch::channel(());
+    manager.set_page_callback(Some(Box::new(Changes(sender))));
+    shared.set(Some(receiver.clone()));
+    receiver
+}
+
+/// Observes and controls ordinary downloads in the current local profile.
+#[module]
+pub struct DownloadQueue;
+
+#[module]
+impl DownloadQueue {
+    /// Delivers the current queue and subsequent changes while its page is open.
+    pub fn observe(listener: Callback<Vec<QueueItem>>, cx: CallCx<'_>) -> Stop {
+        let (stop, mut stopped) = oneshot::channel::<()>();
+        cx.start(async move {
+            let Some(session) = global::<Session>().get_untracked() else {
+                return;
+            };
+            let manager = session.downloads();
+            let mut changes = subscribe(&manager);
+            loop {
+                changes.borrow_and_update();
+                // Worker callbacks can arrive out of order. Read the manager
+                // after each notification so a late progress tick cannot undo completion.
+                let items = manager.current_page_snapshot().ordinary_items;
+                listener.post(items.into_iter().map(QueueItem::from).collect());
+                tokio::select! {
+                    _ = &mut stopped => break,
+                    change = changes.changed() => if change.is_err() { break; },
+                }
+            }
+        });
+        Stop::new(move || {
+            let _ = stop.send(());
+        })
+    }
+
+    /// Applies a command only while the task is in a compatible state.
+    pub async fn change(id: String, command: String) -> Result<(), String> {
+        let manager = runtime().await?.downloads();
+        blocking(move || {
+            let item = manager
+                .current_page_snapshot()
+                .ordinary_items
+                .into_iter()
+                .find(|item| item_id(item) == id)
+                .ok_or("下载记录已移除")?;
+            let changed = match command.as_str() {
+                "pause" => manager.pause_work(item.key),
+                "resume" => manager.resume_work(item.key),
+                "retry" if item.state == DownloadState::Error => manager.reset_work(item.key),
+                _ => false,
+            };
+            changed.then_some(()).ok_or_else(|| "任务状态已改变".into())
+        })
+        .await
+        .map_err(|e| e.to_string())?
+    }
+}

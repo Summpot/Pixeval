@@ -1,6 +1,7 @@
 mod archive;
 mod epub;
 mod novel;
+mod queue;
 mod shelf;
 mod thumbnail;
 mod ugoira;
@@ -260,6 +261,7 @@ pub fn ComicPage(props: ComicPageProps) -> impl IntoElement {
 fn reader(registry: &mut Registry) {
     registry
         .module::<MobileSession>()
+        .module::<queue::DownloadQueue>()
         .module::<shelf::Bookshelf>()
         .module::<Manga>()
         .register::<ComicPage>()

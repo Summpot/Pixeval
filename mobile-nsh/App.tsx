@@ -5,10 +5,12 @@ import { Manga, MobileSession, Novel, NovelPage, Ugoira, UgoiraPlayer } from "pi
 import { ComicGallery } from "./gallery";
 import { Reader } from "./reader";
 import { DownloadedBooks } from "./bookshelf";
+import { OrdinaryDownloads } from "./download-queue";
 
 type Route =
   | { name: "library" }
   | { name: "downloads" }
+  | { name: "queue" }
   | { name: "pages"; title: string; pages: number }
   | { name: "novel"; title: string; pages: number; start: number }
   | { name: "animation"; title: string; frames: number; durationMs: number }
@@ -62,6 +64,9 @@ function Library() {
         </If>
         <If when={ready()}>
           <Text class="text-xl font-semibold">阅读已下载的作品</Text>
+          <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "queue" })}>
+            <Text>普通下载</Text>
+          </Button>
           <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "downloads" })}>
             <Text>已下载的书籍</Text>
           </Button>
@@ -155,6 +160,7 @@ mount(() => (
       {(route) => {
         switch (route.name) {
           case "library": return <Library />;
+          case "queue": return <OrdinaryDownloads />;
           case "downloads": return <DownloadedBooks read={(book, novel) => {
             if (novel) nav.push({ name: "novel", ...book });
             else nav.push({ name: "pages", title: book.title, pages: book.pages });

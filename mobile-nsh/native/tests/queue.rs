@@ -1,0 +1,94 @@
+mod common;
+
+use pixeval_native::app::mobile::{MobileDirectories, MobileRuntime};
+use serde_json::json;
+use std::{
+    fs,
+    io::{BufRead, BufReader, Write},
+    net::TcpListener,
+    sync::mpsc,
+    time::Duration,
+};
+
+#[test]
+fn pause_resume_and_retry_a_restored_task_from_the_queue() {
+    let root = tempfile::tempdir().unwrap();
+    let path = |name: &str| root.path().join(name).display().to_string();
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/42.png", listener.local_addr().unwrap());
+    let runtime = MobileRuntime::open(MobileDirectories {
+        data: path("profile"),
+        cache: path("cache"),
+        downloads: path("downloads"),
+    })
+    .unwrap();
+    let history = runtime.storage().download();
+    let output = path("downloads/42.png");
+    history
+        .add_or_replace_download_history(
+            "42".into(),
+            Some("Mako.Model.Illustration".into()),
+            output.clone(),
+            3,
+            Some("Original".into()),
+            None,
+            json!({"id":42, "title":"河边", "image_urls":{}, "create_date":"2024-01-01T00:00:00Z",
+            "user":{"id":9,"name":"作者","account":"artist"}, "page_count":1,
+            "meta_single_page":{"original_image_url":url}})
+            .to_string(),
+        )
+        .unwrap();
+    drop(runtime);
+
+    let (release, gate) = mpsc::channel();
+    let server = std::thread::spawn(move || {
+        for attempt in 0..3 {
+            let (mut socket, _) = listener.accept().unwrap();
+            let mut lines = BufReader::new(&socket).lines();
+            assert!(lines.next().unwrap().unwrap().starts_with("GET /42.png "));
+            for line in lines {
+                if line.unwrap().is_empty() {
+                    break;
+                }
+            }
+            match attempt {
+                0 => {
+                    socket.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 8\r\nConnection: close\r\n\r\nhalf").unwrap();
+                    gate.recv_timeout(Duration::from_secs(20)).unwrap();
+                }
+                1 => socket.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").unwrap(),
+                _ => socket.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 8\r\nConnection: close\r\n\r\nart data").unwrap(),
+            }
+        }
+    });
+    let mut app = common::start(root.path());
+    app.wait_for("普通下载").unwrap();
+    app.press("普通下载").unwrap();
+    app.wait_for("河边").unwrap();
+    app.wait_for("已暂停").unwrap();
+    app.press("恢复").unwrap();
+    app.wait_for("下载中 · 50%").unwrap();
+    app.press("暂停").unwrap();
+    app.wait_for("已暂停").unwrap();
+    release.send(()).unwrap();
+    assert_eq!(
+        history
+            .get_download_history_by_destination(output.clone())
+            .unwrap()
+            .unwrap()
+            .state,
+        3
+    );
+    app.back().unwrap();
+    app.press("普通下载").unwrap();
+    app.wait_for("恢复").unwrap();
+    app.press("恢复").unwrap();
+    app.wait_for("下载失败").unwrap();
+    assert!(app.screen().texts().iter().any(|text| text.contains("404")));
+    app.press("重试下载").unwrap();
+    app.wait_for("已完成").unwrap();
+    assert!(!app.screen().matches("重试下载").unwrap());
+    server.join().unwrap();
+    assert_eq!(fs::read(output).unwrap(), b"art data");
+    assert_eq!(history.count_download_history().unwrap(), 1);
+}
