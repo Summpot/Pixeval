@@ -15,6 +15,39 @@ use zip::ZipArchive;
 
 const MAX_METADATA_BYTES: u64 = 1024 * 1024;
 const MAX_FRAME_PIXELS: u64 = 4_000_000;
+const REPLAY_BYTES: usize = 8 * 1024 * 1024;
+
+// A small loop can keep its decoded native sources between turns. Larger
+// loops stream the displayed frame and one successor. The playback task
+// owns this buffer, so pausing, seeking and leaving all release it.
+struct ReplayFrames {
+    frames: Vec<Option<ImageSrc>>,
+    remaining: usize,
+}
+
+impl ReplayFrames {
+    fn new(count: usize) -> Self {
+        Self {
+            frames: if count <= 32 {
+                vec![None; count]
+            } else {
+                Vec::new()
+            },
+            remaining: REPLAY_BYTES,
+        }
+    }
+
+    fn remember(&mut self, index: usize, image: &ImageSrc, bytes: usize) {
+        if let Some(slot) = self.frames.get_mut(index) {
+            if bytes <= self.remaining {
+                *slot = Some(image.clone());
+                self.remaining -= bytes;
+            } else {
+                self.frames.clear();
+            }
+        }
+    }
+}
 
 #[derive(Deserialize)]
 struct Frame {
@@ -98,18 +131,28 @@ impl Animation {
         self: &Arc<Self>,
         index: usize,
         cache: Arc<ImageCache>,
+        replay: &mut ReplayFrames,
     ) -> Result<ImageSrc, String> {
+        if let Some(Some(image)) = replay.frames.get(index) {
+            return Ok(image.clone());
+        }
         let permit = DECODERS.acquire().await.map_err(|e| e.to_string())?;
         let animation = self.clone();
-        blocking(move || {
+        let (image, size) = blocking(move || {
             let _permit = permit;
             let rgba = animation
                 .pixels(index, &cache)
                 .map_err(|error| format!("第 {} 帧：{error}", index + 1))?;
-            Ok(ImageSrc::rgba(rgba.width(), rgba.height(), rgba.into_raw()))
+            let size = rgba.as_raw().len();
+            Ok::<_, String>((
+                ImageSrc::rgba(rgba.width(), rgba.height(), rgba.into_raw()),
+                size,
+            ))
         })
         .await
-        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())??;
+        replay.remember(index, &image, size);
+        Ok(image)
     }
 }
 
@@ -198,9 +241,15 @@ pub enum UgoiraPlayerEvent {
 /// Keeps the displayed frame and decodes at most one frame ahead.
 #[component]
 pub fn UgoiraPlayer(props: UgoiraPlayerProps, cx: Scope<UgoiraPlayerEvent>) -> impl IntoElement {
-    let source = signal(ImageSrc::from(""));
+    let sources = signal((ImageSrc::from(""), ImageSrc::from("")));
+    // The mobile image loader clears a view while uploading a new bitmap.
+    // Keep the previous frame visible during that handoff.
+    let show = move |next| sources.set((sources.get_untracked().1, next));
     let displayed = stored(None::<usize>);
     effect(move || {
+        if lifecycle() != nsh_core::platform::Lifecycle::Active {
+            return;
+        }
         let _revision = props.revision.get();
         let index = props.start.get() as usize;
         let playing = props.playing.get();
@@ -216,9 +265,10 @@ pub fn UgoiraPlayer(props: UgoiraPlayerProps, cx: Scope<UgoiraPlayerEvent>) -> i
         let cache = runtime.cache();
         spawn(async move {
             let mut index = index;
+            let mut replay = ReplayFrames::new(animation.frames.len());
             if displayed.get() != Some(index) {
-                match animation.decode(index, cache.clone()).await {
-                    Ok(src) => source.set(src),
+                match animation.decode(index, cache.clone(), &mut replay).await {
+                    Ok(src) => show(src),
                     Err(e) => {
                         cx.emit(UgoiraPlayerEvent::Failure(e));
                         return;
@@ -237,11 +287,11 @@ pub fn UgoiraPlayer(props: UgoiraPlayerProps, cx: Scope<UgoiraPlayerEvent>) -> i
                 deadline = (deadline + Duration::from_millis(animation.frames[index].delay.into()))
                     .max(nsh_core::time::now());
                 index = (index + 1) % animation.frames.len();
-                let next = animation.decode(index, cache.clone()).await;
+                let next = animation.decode(index, cache.clone(), &mut replay).await;
                 timer_until(deadline).await;
                 match next {
                     Ok(src) => {
-                        source.set(src);
+                        show(src);
                         displayed.replace(Some(index));
                     }
                     Err(e) => {
@@ -252,7 +302,9 @@ pub fn UgoiraPlayer(props: UgoiraPlayerProps, cx: Scope<UgoiraPlayerEvent>) -> i
             }
         });
     });
-    image(move || source.get())
+    image(move || sources.get().1)
+        .placeholder(move || sources.get().0)
+        .fade_duration(0.0)
         .flex_1()
         .object_fit(ResizeMode::Contain)
 }
@@ -262,6 +314,20 @@ mod tests {
     use super::*;
     use std::io::{Cursor, Write};
     use zip::write::SimpleFileOptions;
+
+    #[test]
+    fn replay_keeps_the_same_native_source_only_while_the_loop_fits() {
+        let image = ImageSrc::rgba(1, 1, vec![10, 20, 30, 255]);
+        let mut short = ReplayFrames::new(3);
+        short.remember(0, &image, 4);
+        assert_eq!(short.frames[0].as_ref(), Some(&image));
+        short.remember(1, &image, REPLAY_BYTES - 4);
+        short.remember(2, &image, 4);
+        assert!(short.frames.is_empty());
+        short.remember(0, &image, 4);
+        assert!(short.frames.is_empty());
+        assert!(ReplayFrames::new(5000).frames.is_empty());
+    }
 
     #[test]
     fn reads_only_the_named_frames_with_their_own_delays() {

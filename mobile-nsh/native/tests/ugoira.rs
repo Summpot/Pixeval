@@ -70,6 +70,19 @@ fn play_pause_replay_and_recover_from_bad_files() {
     assert_eq!(app.screen().texts().join(" "), paused);
     app.press("播放").unwrap();
     app.wait_for("第 3 / 3 帧 · 共 820 毫秒").unwrap();
+    use nsh_core::platform::Lifecycle;
+    for state in [Lifecycle::Inactive, Lifecycle::Background] {
+        app.set_environment("leave foreground", |env| env.lifecycle = state)
+            .unwrap();
+        app.wait_for("播放").unwrap();
+        let before = app.screen().texts().join(" ");
+        app.wait(Duration::from_millis(980)).unwrap();
+        app.set_environment("return to player", |env| env.lifecycle = Lifecycle::Active)
+            .unwrap();
+        assert_eq!(before, app.screen().texts().join(" "));
+        app.press("播放").unwrap();
+        app.wait_for("暂停").unwrap();
+    }
     app.wait_for("第 1 / 3 帧 · 共 820 毫秒").unwrap();
     app.press("从头播放").unwrap();
     app.wait_for("第 1 / 3 帧 · 共 820 毫秒").unwrap();

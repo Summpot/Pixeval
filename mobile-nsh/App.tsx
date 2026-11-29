@@ -1,4 +1,4 @@
-import { cleanup, mount, Scroll, signal, Text, View } from "nsh";
+import { cleanup, effect, lifecycle, mount, Scroll, signal, Text, View } from "nsh";
 import { Button, createNavStack, NavPage, NavStack, Slider } from "nsh/base";
 import { Window } from "nsh/desktop";
 import { Manga, MobileSession, Novel, NovelPage, Ugoira, UgoiraPlayer } from "pixeval/reader";
@@ -107,6 +107,12 @@ function AnimationReader(props: { title: string; frames: number; durationMs: num
     playing.set(play);
     revision.set(revision() + 1);
   }
+  effect(() => {
+    if (lifecycle() !== "active" && playing()) {
+      start.set(current());
+      playing.set(false);
+    }
+  });
   cleanup(() => Ugoira.close());
   return (
     <NavPage title={props.title}>
