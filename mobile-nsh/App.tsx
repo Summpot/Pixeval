@@ -1,7 +1,8 @@
-import { cleanup, List, mount, Scroll, signal, Text, View } from "nsh";
+import { cleanup, mount, Scroll, signal, Text, View } from "nsh";
 import { Button, createNavStack, NavPage, NavStack, Slider } from "nsh/base";
 import { Window } from "nsh/desktop";
 import { ComicPage, Manga, Novel, NovelPage, Ugoira, UgoiraPlayer } from "pixeval/reader";
+import { ComicGallery } from "./gallery";
 
 type Route =
   | { name: "library" }
@@ -114,20 +115,11 @@ function NovelReader(props: { title: string; pages: number; start: number }) {
 }
 
 function Pages(props: { title: string; pages: number }) {
-  const items = Array.from({ length: props.pages }, (_, i) => i);
   cleanup(() => Manga.close());
   return (
     <NavPage title={props.title}>
-      <List each={items} numColumns={2} estimatedItemSize={178} style={{ flex: 1 }}>
-        {(index) => (
-          <View role="button" accessibilityLabel={`阅读第 ${index() + 1} 页`}
-            onPress={() => nav.push({ name: "reader", title: props.title, pages: props.pages, start: index() })}
-            style={{ height: 178, padding: 6, gap: 4 }}>
-            <ComicPage page={index()} thumbnail />
-            <Text style={{ textAlign: "center" }}>{`第 ${index() + 1} 页`}</Text>
-          </View>
-        )}
-      </List>
+      <ComicGallery pages={props.pages} open={(page) =>
+        nav.push({ name: "reader", title: props.title, pages: props.pages, start: page })} />
     </NavPage>
   );
 }

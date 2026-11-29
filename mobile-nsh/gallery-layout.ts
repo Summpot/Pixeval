@@ -1,0 +1,71 @@
+export interface GalleryCard {
+  page: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface GalleryAnchor {
+  page: number;
+  fraction: number;
+}
+
+export function columnCount(width: number) {
+  return Math.max(1, Math.min(8, Math.floor(width / 155)));
+}
+
+export function waterfallLayout(ratios: number[], width: number) {
+  const count = columnCount(width);
+  const columns: GalleryCard[][] = Array.from({ length: count }, () => []);
+  const heights = Array<number>(count).fill(0);
+  const cell = width / count;
+  const cards = ratios.map((ratio, page) => {
+    const column = heights.indexOf(Math.min(...heights));
+    // Keep both panoramic and very long pages easy to select. The image
+    // itself uses contain and is never cropped to these gallery bounds.
+    const preview = Math.max(1, cell - 12) * Math.max(0.5, Math.min(2.5, ratio));
+    const card = { page, x: column * cell, y: heights[column], width: cell, height: Math.ceil(preview) + 40 };
+    columns[column].push(card);
+    heights[column] += card.height;
+    return card;
+  });
+  return { cards, columns, height: Math.max(...heights) };
+}
+
+export type WaterfallLayout = ReturnType<typeof waterfallLayout>;
+
+// Each column is ordered and has no gaps. Skip all cards ending before
+// the viewport without walking the rest of a large archive on every scroll.
+function firstAt(column: GalleryCard[], y: number) {
+  let low = 0;
+  let high = column.length;
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2);
+    if (column[mid].y + column[mid].height <= y) low = mid + 1;
+    else high = mid;
+  }
+  return low;
+}
+
+export function visibleCards(layout: WaterfallLayout, top: number, bottom: number) {
+  const visible: GalleryCard[] = [];
+  for (const column of layout.columns) {
+    for (let i = firstAt(column, top); i < column.length && column[i].y < bottom; i++) {
+      visible.push(column[i]);
+    }
+  }
+  return visible.sort((a, b) => a.page - b.page);
+}
+
+export function anchorAt(layout: WaterfallLayout, y: number): GalleryAnchor {
+  const top = Math.max(0, Math.min(y, layout.height - 1));
+  // Of the cards crossing the top edge, keep the one starting nearest it.
+  let chosen: GalleryCard | undefined;
+  for (const column of layout.columns) {
+    const card = column[firstAt(column, top)];
+    if (card && (!chosen || card.y > chosen.y)) chosen = card;
+  }
+  if (!chosen) return { page: 0, fraction: 0 };
+  return { page: chosen.page, fraction: (top - chosen.y) / chosen.height };
+}

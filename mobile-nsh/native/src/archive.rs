@@ -54,12 +54,41 @@ impl Comic {
         self.pages.len() as u32
     }
 
+    pub fn page_ratios(&self) -> Result<Vec<f64>, String> {
+        let mut ratios = Vec::with_capacity(self.pages.len());
+        let mut header = Vec::new();
+        for &index in &self.pages {
+            let mut archive = self.archive.lock().map_err(|_| "文件读取已中断")?;
+            let ratio = archive
+                .by_index(index)
+                .ok()
+                .and_then(|entry| image_ratio(entry, &mut header));
+            // Keep the page selectable if its header is damaged or unusually large.
+            ratios.push(ratio.unwrap_or(1.0));
+        }
+        Ok(ratios)
+    }
+
     pub fn read_page(&self, page: u32) -> Result<Vec<u8>, String> {
         let index = *self.pages.get(page as usize).ok_or("页码超出范围")?;
         let mut archive = self.archive.lock().map_err(|_| "文件读取已中断")?;
         let entry = archive.by_index(index).map_err(|e| e.to_string())?;
         read_image(entry)
     }
+}
+
+fn image_ratio(mut entry: impl Read, header: &mut Vec<u8>) -> Option<f64> {
+    header.clear();
+    // The first chunk covers PNG, WebP and most JPEGs. Allow larger JPEG
+    // metadata without decompressing a whole page just to place its card.
+    entry.by_ref().take(512).read_to_end(header).ok()?;
+    let size = imagesize::blob_size(header)
+        .or_else(|_| {
+            entry.take(64 * 1024 - 512).read_to_end(header)?;
+            imagesize::blob_size(header)
+        })
+        .ok()?;
+    (size.width > 0 && size.height > 0).then(|| size.height as f64 / size.width as f64)
 }
 
 pub(crate) fn read_image(entry: zip::read::ZipFile<'_, File>) -> Result<Vec<u8>, String> {
@@ -128,6 +157,7 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let comic = Comic::open(&input, directory.path()).unwrap();
         assert_eq!(comic.page_count(), 2);
+        assert_eq!(comic.page_ratios().unwrap(), [1.0, 1.0]);
         assert_eq!(comic.read_page(1).unwrap(), b"second");
         assert_eq!(comic.read_page(0).unwrap(), b"first");
         assert!(comic.read_page(2).is_err());

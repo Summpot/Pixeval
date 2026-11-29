@@ -53,6 +53,14 @@ impl Manga {
         Ok(Some(ComicInfo { title, pages }))
     }
 
+    /// Reads page height/width ratios for the gallery without decoding pixels.
+    pub async fn page_ratios() -> Result<Vec<f64>, String> {
+        let book = global::<OpenBook>().get_untracked().ok_or("漫画已关闭")?;
+        blocking(move || book.page_ratios())
+            .await
+            .map_err(|e| e.to_string())?
+    }
+
     /// Releases the current archive when leaving its gallery.
     pub fn close(_cx: &mut ModuleCx) {
         global::<OpenBook>().set(None);
