@@ -397,6 +397,9 @@ pub async fn verify_mobile_callbacks(
 }
 
 #[cfg(test)]
+mod download_recovery;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     #[test]

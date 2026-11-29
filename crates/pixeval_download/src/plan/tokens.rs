@@ -21,6 +21,10 @@ pub fn change_extension_token(path: &str, extension: &str) -> String {
 }
 
 pub fn normalize_final_path(path: &str) -> String {
+    // canonicalize() returns verbatim paths on Windows. The '?' is part of
+    // that prefix, and only backslashes separate components after it.
+    #[cfg(windows)]
+    let (prefix, path) = path.strip_prefix(r"\\?\").map_or(("", path), |rest| (r"\\?\", rest));
     let cleaned: String = path
         .chars()
         .filter(|c| !matches!(c, '*' | '?' | '"' | '|' | '<' | '>') && !c.is_control())
@@ -28,6 +32,10 @@ pub fn normalize_final_path(path: &str) -> String {
     let trimmed = cleaned.trim().trim_end_matches(['.', ' ', '/']);
     if trimmed.is_empty() {
         return String::new();
+    }
+    #[cfg(windows)]
+    if !prefix.is_empty() {
+        return format!("{prefix}{}", trimmed.replace('/', r"\"));
     }
     match std::path::absolute(trimmed) {
         Ok(abs) => abs.to_string_lossy().trim_end_matches('.').to_string(),

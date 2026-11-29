@@ -352,7 +352,7 @@ impl DownloadManager {
     }
 
     pub fn resume_work(&self, key: DownloadTaskKey) -> bool {
-        let generation = {
+        let (generation, persist) = {
             let mut book = self.book.write();
             let Some(work) = book.works.get_mut(&key) else {
                 return false;
@@ -374,8 +374,9 @@ impl DownloadManager {
             }
             work.state = DownloadState::Queued;
             work.initialized = !work.children.is_empty() || !work.blueprint.defer_ugoira && !work.blueprint.defer_novel;
-            work.generation
+            (work.generation, Persist::from_work(work))
         };
+        self.persist_state(&persist);
         self.spawn_work(key, generation);
         self.publish(true);
         true
@@ -556,7 +557,15 @@ impl DownloadManager {
             blueprint.title = blueprint.artwork_id.clone();
         }
         let key = work_key(&blueprint.destination, &blueprint.artwork_id, subscription_id);
-        let state = if restore_error.is_some() { DownloadState::Error } else { state_from_code(row.state) };
+        let state = if restore_error.is_some() {
+            DownloadState::Error
+        } else {
+            match state_from_code(row.state) {
+                // A fresh process has no worker for an interrupted transfer or conversion.
+                DownloadState::Running | DownloadState::Pending => DownloadState::Queued,
+                state => state,
+            }
+        };
         let mut item = WorkItem::fresh(key.clone(), blueprint, subscription_id);
         item.state = state;
         item.error = restore_error.or(row.error_message.clone());
@@ -577,6 +586,9 @@ impl DownloadManager {
         let generation = item.generation;
         {
             let mut book = self.book.write();
+            if book.works.contains_key(&key) {
+                return;
+            }
             book.insert_back(key.clone());
             book.works.insert(key.clone(), item);
         }
@@ -1792,6 +1804,28 @@ mod tests {
         assert_eq!(snapshot.ordinary_items[0].state, DownloadState::Error);
         assert!(snapshot.ordinary_items[0].error_message.is_some());
         assert_eq!(storage.download().count_download_history().unwrap(), 1);
+    }
+
+    #[test]
+    fn restore_requeues_interrupted_transfers_and_post_processing() {
+        let directory = tempfile::tempdir().unwrap();
+        let storage = Arc::new(StorageEngine::new(":memory:".into()).unwrap());
+        let manager = DownloadManager::new(1, None, None);
+        manager.bind_storage(storage.clone());
+        manager.set_overwrite(false);
+        for (id, state) in [("1", DownloadState::Running), ("2", DownloadState::Pending)] {
+            let request = request(&macro_file(directory.path(), id), "Interrupted", id, 0);
+            let plan = plan_external(&request, &DownloadPolicy::default()).unwrap();
+            std::fs::write(&plan.files[0].destination, b"page").unwrap();
+            storage.download().add_or_replace_download_history(
+                id.into(), Some(plan.serialize_key), plan.destination, state_code(state),
+                Some(plan.format_token), None, plan.payload_json,
+            ).unwrap();
+        }
+        manager.restore_histories();
+        let snapshot = wait_completed(&manager, 2);
+        assert_eq!(snapshot.ordinary_items.len(), 2);
+        assert!(snapshot.ordinary_items.iter().all(|item| item.state == DownloadState::Completed));
     }
 
     #[test]

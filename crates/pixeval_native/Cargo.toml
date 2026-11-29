@@ -41,5 +41,8 @@ url.workspace = true
 async-compat.workspace = true
 getrandom = "0.4"
 
+[dev-dependencies]
+tempfile.workspace = true
+
 [lints.rust]
 unexpected_cfgs = { level = "allow", check-cfg = ["cfg(boltffi_metadata)"] }

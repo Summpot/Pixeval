@@ -81,7 +81,10 @@ pub async fn get_novel_content_rendered(novel_id: i64) -> Result<NovelContentDto
         let mut page_text = String::new();
         for node in page.nodes {
             match node {
-                pixeval_novel::NovelNode::Text { content } => {
+                pixeval_novel::NovelNode::Text { content }
+                | pixeval_novel::NovelNode::Bold { content }
+                | pixeval_novel::NovelNode::Italic { content }
+                | pixeval_novel::NovelNode::Emphasis { content, .. } => {
                     page_text.push_str(&content);
                 }
                 pixeval_novel::NovelNode::Ruby { kanji, ruby_text } => {
