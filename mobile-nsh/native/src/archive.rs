@@ -3,7 +3,7 @@ use sha2::{Digest, Sha256};
 use std::fs::File;
 use std::io::{Cursor, Read, Write};
 use std::path::Path;
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 use zip::ZipArchive;
 
 pub const MAX_ARCHIVE_BYTES: u64 = 64 * 1024 * 1024;
@@ -13,6 +13,7 @@ pub(crate) const MAX_PIXELS: u64 = 24_000_000;
 pub struct Comic {
     archive: Mutex<ZipArchive<File>>,
     pages: Vec<usize>,
+    ratios: OnceLock<Result<Vec<f64>, String>>,
     pub digest: String,
 }
 
@@ -46,6 +47,7 @@ impl Comic {
         Ok(Self {
             archive: Mutex::new(archive),
             pages: pages.into_iter().map(|(_, index)| index).collect(),
+            ratios: OnceLock::new(),
             digest: hex::encode(Sha256::digest(bytes)),
         })
     }
@@ -55,6 +57,10 @@ impl Comic {
     }
 
     pub fn page_ratios(&self) -> Result<Vec<f64>, String> {
+        self.ratios.get_or_init(|| self.measure_pages()).clone()
+    }
+
+    fn measure_pages(&self) -> Result<Vec<f64>, String> {
         let mut ratios = Vec::with_capacity(self.pages.len());
         let mut header = Vec::new();
         for &index in &self.pages {
@@ -82,12 +88,21 @@ fn image_ratio(mut entry: impl Read, header: &mut Vec<u8>) -> Option<f64> {
     // The first chunk covers PNG, WebP and most JPEGs. Allow larger JPEG
     // metadata without decompressing a whole page just to place its card.
     entry.by_ref().take(512).read_to_end(header).ok()?;
-    let size = imagesize::blob_size(header)
-        .or_else(|_| {
-            entry.take(64 * 1024 - 512).read_to_end(header)?;
-            imagesize::blob_size(header)
-        })
-        .ok()?;
+    if let Ok(size) = imagesize::blob_size(header) {
+        return (size.width > 0 && size.height > 0).then(|| size.height as f64 / size.width as f64);
+    }
+    if header.starts_with(&[0xff, 0xd8]) {
+        // The SOF can follow several 64 KiB APP segments. Read the JPEG
+        // header as a stream so a valid page still occupies its true height.
+        let mut decoder =
+            jpeg_decoder::Decoder::new(header.as_slice().chain(entry).take(MAX_PAGE_BYTES));
+        decoder.read_info().ok()?;
+        let info = decoder.info()?;
+        return (info.width > 0 && info.height > 0)
+            .then(|| f64::from(info.height) / f64::from(info.width));
+    }
+    entry.take(64 * 1024 - 512).read_to_end(header).ok()?;
+    let size = imagesize::blob_size(header).ok()?;
     (size.width > 0 && size.height > 0).then(|| size.height as f64 / size.width as f64)
 }
 
@@ -139,6 +154,21 @@ pub(crate) fn decode_image(bytes: &[u8], pixel_limit: u64) -> Result<DynamicImag
 mod tests {
     use super::*;
     use zip::write::SimpleFileOptions;
+
+    #[test]
+    fn measures_jpeg_after_multiple_large_metadata_segments() {
+        let image = image::RgbImage::new(30, 90);
+        let mut jpeg = Cursor::new(Vec::new());
+        image.write_to(&mut jpeg, image::ImageFormat::Jpeg).unwrap();
+        let jpeg = jpeg.into_inner();
+        let mut bytes = jpeg[..2].to_vec();
+        for _ in 0..2 {
+            bytes.extend([0xff, 0xed, 0xff, 0xff]);
+            bytes.resize(bytes.len() + 65_533, 0);
+        }
+        bytes.extend_from_slice(&jpeg[2..]);
+        assert_eq!(image_ratio(bytes.as_slice(), &mut Vec::new()), Some(3.0));
+    }
 
     #[test]
     fn indexes_only_visible_images_and_reads_the_requested_page() {

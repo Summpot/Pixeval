@@ -1,7 +1,9 @@
-import { cleanup, computed, List, type ListRef, Scroll, signal, Text, View } from "nsh";
+import { cleanup, List, type ListRef, signal, Text, View } from "nsh";
 import { Button } from "nsh/base";
 import { ComicPage, Manga } from "pixeval/reader";
-import { anchorAt, columnCount, type GalleryAnchor, visibleCards, waterfallLayout } from "./gallery-layout";
+import { columnCount, waterfallLayout } from "./gallery-layout";
+
+import { VirtualPages } from "./virtual-pages";
 
 function Thumbnail(props: { page: number; open: (page: number) => void }) {
   return (
@@ -9,62 +11,6 @@ function Thumbnail(props: { page: number; open: (page: number) => void }) {
       onPress={() => props.open(props.page)} style={{ flex: 1, padding: 6, gap: 4 }}>
       <ComicPage page={props.page} thumbnail />
       <Text style={{ textAlign: "center" }}>{`第 ${props.page + 1} 页`}</Text>
-    </View>
-  );
-}
-
-function Waterfall(props: {
-  ratios: number[];
-  anchor: GalleryAnchor;
-  remember: (anchor: GalleryAnchor) => void;
-  open: (page: number) => void;
-}) {
-  const height = signal(1);
-  let anchor = props.anchor;
-  let lastWidth = 0;
-  function place(width: number, viewport: number) {
-    const layout = waterfallLayout(props.ratios, width);
-    const card = layout.cards[anchor.page];
-    const start = Math.max(0, Math.min(layout.height - viewport, card.y + card.height * anchor.fraction));
-    return { layout, start };
-  }
-  const positioned = signal<ReturnType<typeof place>[]>([]);
-  return (
-    <View class="flex-1" onLayout={({ bounds }) => {
-      const { width, height: viewport } = bounds.size;
-      if (width <= 0 || viewport <= 0) return;
-      height.set(viewport);
-      if (width !== lastWidth) {
-        lastWidth = width;
-        positioned.set([place(width, viewport)]);
-      }
-    }}>
-      <Each of={positioned()}>
-        {(position) => {
-          const { layout, start } = position();
-          const top = signal(start);
-          const cards = computed(() => visibleCards(layout, top() - height() / 2, top() + height() * 1.5));
-          function remember(y: number) {
-            top.set(y);
-            anchor = anchorAt(layout, y);
-            props.remember(anchor);
-          }
-          return (
-            <Scroll testID="waterfall" class="flex-1" contentOffset={{ y: start }}
-              onScroll={({ offset }) => remember(offset.y)}>
-              <View style={{ height: layout.height }}>
-                <Each of={cards()} key={(card) => card.page}>
-                  {(card) => (
-                    <View style={{ position: "absolute", top: card().y, left: card().x, width: card().width, height: card().height }}>
-                      <Thumbnail page={card().page} open={props.open} />
-                    </View>
-                  )}
-                </Each>
-              </View>
-            </Scroll>
-          );
-        }}
-      </Each>
     </View>
   );
 }
@@ -114,7 +60,8 @@ export function ComicGallery(props: { pages: number; open: (page: number) => voi
         </List>
       </If>
       <If when={waterfall()}>
-        <Waterfall ratios={ratios} anchor={anchor} remember={(next) => { anchor = next; }} open={props.open} />
+        <VirtualPages testID="waterfall" layout={(width) => waterfallLayout(ratios, width)} anchor={anchor}
+          remember={(next) => { anchor = next; }} render={(card) => <Thumbnail page={card.page} open={props.open} />} />
       </If>
     </View>
   );

@@ -1,8 +1,9 @@
 import { cleanup, mount, Scroll, signal, Text, View } from "nsh";
 import { Button, createNavStack, NavPage, NavStack, Slider } from "nsh/base";
 import { Window } from "nsh/desktop";
-import { ComicPage, Manga, Novel, NovelPage, Ugoira, UgoiraPlayer } from "pixeval/reader";
+import { Manga, Novel, NovelPage, Ugoira, UgoiraPlayer } from "pixeval/reader";
 import { ComicGallery } from "./gallery";
+import { Reader } from "./reader";
 
 type Route =
   | { name: "library" }
@@ -120,46 +121,6 @@ function Pages(props: { title: string; pages: number }) {
     <NavPage title={props.title}>
       <ComicGallery pages={props.pages} open={(page) =>
         nav.push({ name: "reader", title: props.title, pages: props.pages, start: page })} />
-    </NavPage>
-  );
-}
-
-function Reader(props: { title: string; pages: number; start: number }) {
-  const page = signal(props.start);
-  const fitWidth = signal(false);
-  const width = signal(1);
-  const height = signal(1);
-  return (
-    <NavPage title={props.title}>
-      <View style={{ flex: 1 }} onLayout={({ bounds }) => {
-        width.set(bounds.size.width);
-        height.set(bounds.size.height);
-      }}>
-        <Each of={[page()]}>
-          {(current) => (
-            <View style={{ flex: 1 }}>
-              <If when={!fitWidth()}>
-                <Scroll maximumZoomScale={4} centerContent style={{ flex: 1 }}>
-                  <View style={{ width: width(), height: height() }}>
-                    <ComicPage page={current()} />
-                  </View>
-                </Scroll>
-              </If>
-              <If when={fitWidth()}>
-                <Scroll testID="long-reader" style={{ flex: 1 }}>
-                  <ComicPage page={current()} readingWidth={Math.max(1, Math.round(width()))} />
-                </Scroll>
-              </If>
-            </View>
-          )}
-        </Each>
-      </View>
-      <View class="flex-row items-center justify-between gap-2 p-3">
-        <Button disabled={page() === 0} onPress={() => page.set(page() - 1)}><Text>上一页</Text></Button>
-        <Text>{`${page() + 1} / ${props.pages}`}</Text>
-        <Button onPress={() => fitWidth.set(!fitWidth())}><Text>{fitWidth() ? "整页" : "适宽"}</Text></Button>
-        <Button disabled={page() + 1 === props.pages} onPress={() => page.set(page() + 1)}><Text>下一页</Text></Button>
-      </View>
     </NavPage>
   );
 }

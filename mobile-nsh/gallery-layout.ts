@@ -35,6 +35,17 @@ export function waterfallLayout(ratios: number[], width: number) {
 
 export type WaterfallLayout = ReturnType<typeof waterfallLayout>;
 
+export function continuousLayout(ratios: number[], width: number): WaterfallLayout {
+  let y = 0;
+  const cards = ratios.map((ratio, page) => {
+    const height = Math.max(32, Math.ceil(width * ratio));
+    const card = { page, x: 0, y, width, height };
+    y += height;
+    return card;
+  });
+  return { cards, columns: [cards], height: y };
+}
+
 // Each column is ordered and has no gaps. Skip all cards ending before
 // the viewport without walking the rest of a large archive on every scroll.
 function firstAt(column: GalleryCard[], y: number) {

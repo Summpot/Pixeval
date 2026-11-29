@@ -1,6 +1,6 @@
 mod common;
 use common::start;
-use nsh_core::{ImageData, picker::PickedFile};
+use nsh_core::{ImageData, geometry::Size, picker::PickedFile, prelude::px};
 use pixeval_native::app::mobile::{MobileDirectories, MobileRuntime};
 use sha2::{Digest, Sha256};
 use std::io::{Cursor, Write};
@@ -15,7 +15,11 @@ fn comic() -> Vec<u8> {
             1 => [0, 0, 255],
             _ => [index, 30, 180],
         };
-        let height = if index == 10 { 2400 } else { 80 };
+        let height = match index {
+            10 => 2400,
+            19 => 12,
+            _ => 80,
+        };
         let pixels = image::RgbImage::from_pixel(40, height, image::Rgb(color));
         let mut png = Cursor::new(Vec::new());
         pixels.write_to(&mut png, image::ImageFormat::Png).unwrap();
@@ -65,14 +69,52 @@ fn open_comic_read_pages_and_return_to_the_grid() {
     app.wait_for("id:page-0").unwrap();
     app.back().unwrap();
     app.wait_for("第 2 页").unwrap();
-    app.scroll("第 2 页", nsh_core::prelude::px(712.0)).unwrap();
+    app.scroll("第 2 页", px(712.0)).unwrap();
     app.wait_for("第 11 页").unwrap();
     app.press("第 11 页").unwrap();
     app.wait_for("id:page-10").unwrap();
     app.press("适宽").unwrap();
     app.wait_for("id:long-page-10").unwrap();
-    app.scroll("id:long-reader", nsh_core::prelude::px(400.0))
-        .unwrap();
+    app.scroll("id:long-reader", px(400.0)).unwrap();
+    let fraction = |app: &nsh_testing::Headless, viewport: &str| {
+        let rect = |id| app.screen().layout(id).unwrap().unwrap().bounds;
+        let page = rect("id:long-page-10");
+        (rect(viewport).origin.y.0 - page.origin.y.0) / page.size.height.0
+    };
+    let original = fraction(&app, "id:long-reader");
+    app.press("连续阅读").unwrap();
+    app.wait_for("id:continuous-reader").unwrap();
+    app.wait_for("id:long-page-10").unwrap();
+    assert!((fraction(&app, "id:continuous-reader") - original).abs() < 0.001);
+    app.scroll("id:continuous-reader", px(800.0)).unwrap();
+    let inside = fraction(&app, "id:continuous-reader");
+    assert!(inside > original + 0.02);
+    app.set_viewport(Size::new(px(844.0), px(390.0))).unwrap();
+    app.wait_for("id:long-page-10").unwrap();
+    assert!((fraction(&app, "id:continuous-reader") - inside).abs() < 0.001);
+    app.press("逐页阅读").unwrap();
+    app.wait_for("id:long-page-10").unwrap();
+    assert!((fraction(&app, "id:long-reader") - inside).abs() < 0.001);
+    app.press("连续阅读").unwrap();
+    app.wait_for("id:continuous-reader").unwrap();
+    for page in 12..=19 {
+        app.press("下一页").unwrap();
+        app.wait_for(&format!("{page} / 20")).unwrap();
+    }
+    app.scroll("id:continuous-reader", px(1_700.0)).unwrap();
+    app.wait_for("20 / 20").unwrap();
+    app.wait_for("id:long-page-19").unwrap();
+    app.press("上一页").unwrap();
+    app.wait_for("19 / 20").unwrap();
+    app.press("下一页").unwrap();
+    app.wait_for("20 / 20").unwrap();
+    app.press("逐页阅读").unwrap();
+    app.wait_for("id:long-page-19").unwrap();
+    app.back().unwrap();
+    app.set_viewport(Size::new(px(390.0), px(844.0))).unwrap();
+    app.wait_for("第 11 页").unwrap();
+    app.press("第 11 页").unwrap();
+    app.press("适宽").unwrap();
     app.press("下一页").unwrap();
     app.wait_for("id:long-page-11").unwrap();
     app.press("整页").unwrap();
