@@ -1,4 +1,6 @@
 mod archive;
+mod epub;
+mod novel;
 
 use archive::{Comic, MAX_ARCHIVE_BYTES, decode_page};
 use nsh_core::element::ImageSrc;
@@ -37,18 +39,7 @@ impl Manga {
         if file.status != PickedStatus::Read {
             return Err("漫画文件超过 64 MiB".into());
         }
-        let root = data_dir().ok_or("宿主未提供应用私有目录")?;
-        let session = global::<Session>();
-        let runtime = match session.get_untracked() {
-            Some(runtime) => runtime,
-            None => {
-                let runtime = blocking(move || open_runtime(&root))
-                    .await
-                    .map_err(|e| e.to_string())??;
-                session.set(Some(runtime.clone()));
-                runtime
-            }
-        };
+        let runtime = runtime().await?;
         let title = file.name;
         let book = blocking(move || {
             Comic::open(file.data.bytes(), Path::new(&runtime.directories().cache))
@@ -64,6 +55,19 @@ impl Manga {
     pub fn close(_cx: &mut ModuleCx) {
         global::<OpenBook>().set(None);
     }
+}
+
+async fn runtime() -> Result<Arc<MobileRuntime>, String> {
+    let session = global::<Session>();
+    if let Some(runtime) = session.get_untracked() {
+        return Ok(runtime);
+    }
+    let root = data_dir().ok_or("宿主未提供应用私有目录")?;
+    let runtime = blocking(move || open_runtime(&root))
+        .await
+        .map_err(|e| e.to_string())??;
+    session.set(Some(runtime.clone()));
+    Ok(runtime)
 }
 
 fn open_runtime(root: &Path) -> Result<Arc<MobileRuntime>, String> {
@@ -219,5 +223,9 @@ pub fn ComicPage(props: ComicPageProps) -> impl IntoElement {
 
 #[native_module("pixeval/reader")]
 fn reader(registry: &mut Registry) {
-    registry.module::<Manga>().register::<ComicPage>();
+    registry
+        .module::<Manga>()
+        .register::<ComicPage>()
+        .module::<novel::Novel>()
+        .register::<novel::NovelPage>();
 }

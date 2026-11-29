@@ -4495,6 +4495,7 @@ checksum = "c938015719552d665fd0553b90d96cd7ff58e83e4c061ca99e6bb78865a72752"
 name = "pixeval-nsh"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "hex",
  "image",
  "nsh-base",
@@ -4502,6 +4503,8 @@ dependencies = [
  "nsh-engine",
  "nsh-testing",
  "pixeval_native",
+ "pixeval_novel",
+ "roxmltree 0.21.2",
  "sha2 0.11.2",
  "tempfile",
  "tokio",

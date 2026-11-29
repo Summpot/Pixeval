@@ -18,15 +18,7 @@ pub struct Comic {
 
 impl Comic {
     pub fn open(bytes: &[u8], cache_directory: &Path) -> Result<Self, String> {
-        if bytes.len() as u64 > MAX_ARCHIVE_BYTES {
-            return Err("漫画文件超过 64 MiB".into());
-        }
-        // The picker owns its input. Keep a private, automatically unlinked
-        // backing file so reading one page does not retain the ZIP in RAM.
-        let mut backing = tempfile::tempfile_in(cache_directory).map_err(|e| e.to_string())?;
-        backing.write_all(bytes).map_err(|e| e.to_string())?;
-        let mut archive =
-            ZipArchive::new(backing).map_err(|_| "无法读取 ZIP / CBZ 文件".to_string())?;
+        let mut archive = open_archive(bytes, cache_directory)?;
         let mut pages = Vec::new();
         for index in 0..archive.len() {
             let entry = archive.by_index_raw(index).map_err(|e| e.to_string())?;
@@ -79,6 +71,17 @@ impl Comic {
         }
         Ok(bytes)
     }
+}
+
+pub fn open_archive(bytes: &[u8], directory: &Path) -> Result<ZipArchive<File>, String> {
+    if bytes.len() as u64 > MAX_ARCHIVE_BYTES {
+        return Err("文件超过 64 MiB".into());
+    }
+    // The picker owns its input. Keep a private, automatically unlinked
+    // backing file so reading one page does not retain the ZIP in RAM.
+    let mut backing = tempfile::tempfile_in(directory).map_err(|e| e.to_string())?;
+    backing.write_all(bytes).map_err(|e| e.to_string())?;
+    ZipArchive::new(backing).map_err(|_| "无法读取 ZIP / CBZ 文件".to_string())
 }
 
 pub fn decode_page(bytes: &[u8]) -> Result<DynamicImage, String> {

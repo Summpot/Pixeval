@@ -1,10 +1,9 @@
+mod common;
+use common::start;
 use nsh_core::{ImageData, picker::PickedFile};
-use nsh_engine::EngineConfig;
-use nsh_testing::Headless;
 use pixeval_native::app::mobile::{MobileDirectories, MobileRuntime};
 use sha2::{Digest, Sha256};
 use std::io::{Cursor, Write};
-use std::path::Path;
 use zip::write::SimpleFileOptions;
 
 fn comic() -> Vec<u8> {
@@ -31,13 +30,7 @@ fn comic() -> Vec<u8> {
 #[test]
 fn open_comic_read_pages_and_return_to_the_grid() {
     let profile = tempfile::tempdir().unwrap();
-    let sets = vec![nsh_base::registry(), pixeval_nsh::registry()];
-    let entry = Path::new(env!("CARGO_MANIFEST_DIR")).join("../App.tsx");
-    let bundle = nsh_testing::compile_tsx(entry, &sets).unwrap();
-    let mut config = EngineConfig::new(bundle);
-    config.ui_sets = sets;
-    config.data_dir = Some(profile.path().to_owned());
-    let mut app = Headless::start(config).unwrap();
+    let mut app = start(profile.path());
     app.wait_for("选择漫画文件").unwrap();
     app.on_pick(|_| vec![]);
     app.press("选择漫画文件").unwrap();

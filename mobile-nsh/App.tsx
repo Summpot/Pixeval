@@ -1,11 +1,12 @@
 import { cleanup, List, mount, Scroll, signal, Text, View } from "nsh";
 import { Button, createNavStack, NavPage, NavStack } from "nsh/base";
 import { Window } from "nsh/desktop";
-import { ComicPage, Manga } from "pixeval/reader";
+import { ComicPage, Manga, Novel, NovelPage } from "pixeval/reader";
 
 type Route =
   | { name: "library" }
   | { name: "pages"; title: string; pages: number }
+  | { name: "novel"; title: string; pages: number }
   | { name: "reader"; title: string; pages: number; start: number };
 
 const nav = createNavStack<Route>([{ name: "library" }]);
@@ -13,13 +14,13 @@ const nav = createNavStack<Route>([{ name: "library" }]);
 function Library() {
   const opening = signal(false);
   const error = signal("");
-  async function openComic() {
+  async function openBook(kind: "comic" | "novel") {
     if (opening()) return;
     opening.set(true);
     error.set("");
     try {
-      const book = await Manga.open();
-      if (book) nav.push({ name: "pages", title: book.title, pages: book.pages });
+      const book = kind === "comic" ? await Manga.open() : await Novel.open();
+      if (book) nav.push({ name: kind === "comic" ? "pages" : "novel", title: book.title, pages: book.pages });
     } catch (failure) {
       error.set(failure instanceof Error ? failure.message : String(failure));
     } finally {
@@ -27,14 +28,35 @@ function Library() {
     }
   }
   return (
-    <NavPage title="本地漫画">
+    <NavPage title="本地阅读">
       <View class="flex-1 justify-center gap-4 p-6">
-        <Text class="text-xl font-semibold">阅读已下载的漫画</Text>
-        <Text>从系统文件中选择 ZIP 或 CBZ 漫画，最大 64 MiB。</Text>
-        <Button disabled={opening()} onPress={openComic}>
-          <Text>{opening() ? "正在打开…" : "选择漫画文件"}</Text>
+        <Text class="text-xl font-semibold">阅读已下载的作品</Text>
+        <Text>选择 ZIP / CBZ 漫画或 Pixeval 导出的 EPUB 小说，最大 64 MiB。</Text>
+        <Button disabled={opening()} onPress={() => openBook("comic")}>
+          <Text>选择漫画文件</Text>
         </Button>
+        <Button disabled={opening()} onPress={() => openBook("novel")}>
+          <Text>选择小说文件</Text>
+        </Button>
+        <If when={opening()}><Text>正在打开…</Text></If>
         <If when={error()}><Text>{error()}</Text></If>
+      </View>
+    </NavPage>
+  );
+}
+
+function NovelReader(props: { title: string; pages: number }) {
+  const page = signal(0);
+  cleanup(() => Novel.close());
+  return (
+    <NavPage title={props.title}>
+      <Each of={[page()]}>
+        {(current) => <NovelPage page={current()} onJump={({ value }) => page.set(value)} />}
+      </Each>
+      <View class="flex-row items-center justify-between p-3">
+        <Button disabled={page() === 0} onPress={() => page.set(page() - 1)}><Text>上一页</Text></Button>
+        <Text>{`${page() + 1} / ${props.pages}`}</Text>
+        <Button disabled={page() + 1 === props.pages} onPress={() => page.set(page() + 1)}><Text>下一页</Text></Button>
       </View>
     </NavPage>
   );
@@ -106,6 +128,7 @@ mount(() => (
         switch (route.name) {
           case "library": return <Library />;
           case "pages": return <Pages title={route.title} pages={route.pages} />;
+          case "novel": return <NovelReader title={route.title} pages={route.pages} />;
           case "reader": return <Reader title={route.title} pages={route.pages} start={route.start} />;
         }
       }}

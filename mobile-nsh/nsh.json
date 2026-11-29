@@ -2,5 +2,5 @@
   "name": "Pixeval",
   "id": "io.github.pixeval.nativeshell",
   "rust": "native",
-  "capabilities": { "picker": true }
+  "capabilities": { "picker": true, "webview": { "hosts": [] } }
 }
