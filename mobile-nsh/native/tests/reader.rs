@@ -16,7 +16,8 @@ fn comic() -> Vec<u8> {
             1 => [0, 0, 255],
             _ => [index, 30, 180],
         };
-        let pixels = image::RgbImage::from_pixel(40, 80, image::Rgb(color));
+        let height = if index == 10 { 2400 } else { 80 };
+        let pixels = image::RgbImage::from_pixel(40, height, image::Rgb(color));
         let mut png = Cursor::new(Vec::new());
         pixels.write_to(&mut png, image::ImageFormat::Png).unwrap();
         archive
@@ -75,6 +76,14 @@ fn open_comic_read_pages_and_return_to_the_grid() {
     app.wait_for("第 11 页").unwrap();
     app.press("第 11 页").unwrap();
     app.wait_for("id:page-10").unwrap();
+    app.press("适宽").unwrap();
+    app.wait_for("id:long-page-10").unwrap();
+    app.scroll("id:long-reader", nsh_core::prelude::px(400.0))
+        .unwrap();
+    app.press("下一页").unwrap();
+    app.wait_for("id:long-page-11").unwrap();
+    app.press("整页").unwrap();
+    app.wait_for("id:page-11").unwrap();
     app.back().unwrap();
     app.wait_for("第 11 页").unwrap();
     app.back().unwrap();

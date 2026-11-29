@@ -81,7 +81,7 @@ impl Comic {
     }
 }
 
-pub fn decode_page(bytes: &[u8], edge: u32) -> Result<DynamicImage, String> {
+pub fn decode_page(bytes: &[u8]) -> Result<DynamicImage, String> {
     let reader = ImageReader::new(Cursor::new(bytes))
         .with_guessed_format()
         .map_err(|e| e.to_string())?;
@@ -92,12 +92,7 @@ pub fn decode_page(bytes: &[u8], edge: u32) -> Result<DynamicImage, String> {
     if w == 0 || h == 0 || u64::from(w) * u64::from(h) > MAX_PIXELS {
         return Err("页面超出当前阅读器的图像尺寸限制".into());
     }
-    let page = DynamicImage::from_decoder(decoder).map_err(|e| format!("无法解码页面图像：{e}"))?;
-    Ok(if w.max(h) > edge {
-        page.thumbnail(edge, edge)
-    } else {
-        page
-    })
+    DynamicImage::from_decoder(decoder).map_err(|e| format!("无法解码页面图像：{e}"))
 }
 
 #[cfg(test)]
@@ -125,6 +120,6 @@ mod tests {
         assert_eq!(comic.read_page(1).unwrap(), b"second");
         assert_eq!(comic.read_page(0).unwrap(), b"first");
         assert!(comic.read_page(2).is_err());
-        assert!(decode_page(&comic.read_page(0).unwrap(), 256).is_err());
+        assert!(decode_page(&comic.read_page(0).unwrap()).is_err());
     }
 }

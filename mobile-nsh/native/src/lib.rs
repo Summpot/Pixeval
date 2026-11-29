@@ -82,6 +82,64 @@ pub struct ComicPageProps {
     /// Decode at gallery resolution.
     #[prop(default = false)]
     pub thumbnail: Prop<bool>,
+    /// Available width in layout points for vertically scrolling a full page.
+    #[prop(default = 0)]
+    pub reading_width: Prop<u32>,
+}
+
+#[derive(Clone)]
+enum PageImage {
+    Whole(ImageSrc),
+    Strips(Vec<(ImageSrc, f32)>),
+}
+
+fn render_page(bytes: &[u8], thumbnail: bool, width: u32) -> Result<PageImage, String> {
+    let page = decode_page(bytes)?;
+    let (w, h) = (page.width(), page.height());
+    if width == 0 {
+        let edge = if thumbnail { 256 } else { 2560 };
+        let image = if w.max(h) > edge {
+            page.thumbnail(edge, edge)
+        } else {
+            page
+        }
+        .into_rgba8();
+        return Ok(PageImage::Whole(ImageSrc::rgba(
+            image.width(),
+            image.height(),
+            image.into_raw(),
+        )));
+    }
+    // Split tall pages into native textures. Bound the decoded display pixels
+    // across all strips, keeping the source aspect ratio and avoiding upscaling.
+    let scale = (2.0 * f64::from(width) / f64::from(w))
+        .min((4_000_000.0 / (f64::from(w) * f64::from(h))).sqrt())
+        .min(2048.0 / f64::from(w))
+        .min(32768.0 / f64::from(h))
+        .min(1.0);
+    let image = if scale < 1.0 {
+        page.thumbnail(
+            (f64::from(w) * scale).round().max(1.0) as u32,
+            (f64::from(h) * scale).round().max(1.0) as u32,
+        )
+    } else {
+        page
+    }
+    .into_rgba8();
+    let row = image.width() as usize * 4;
+    let points_per_row = width as f32 * (h as f32 / w as f32) / image.height() as f32;
+    let strips = image
+        .as_raw()
+        .chunks(1024 * row)
+        .map(|bytes| {
+            let rows = (bytes.len() / row) as u32;
+            (
+                ImageSrc::rgba(image.width(), rows, bytes.to_vec()),
+                rows as f32 * points_per_row,
+            )
+        })
+        .collect();
+    Ok(PageImage::Strips(strips))
 }
 
 /// Displays a cached page from the current archive at gallery or reader resolution.
@@ -94,9 +152,10 @@ pub fn ComicPage(props: ComicPageProps) -> impl IntoElement {
                 global::<Session>().get()?,
                 props.page.get(),
                 props.thumbnail.get(),
+                props.reading_width.get(),
             ))
         },
-        |(book, runtime, page, thumbnail), _| async move {
+        |(book, runtime, page, thumbnail, reading_width), _| async move {
             let permit = DECODERS.acquire().await.map_err(|e| e.to_string())?;
             blocking(move || {
                 let _permit = permit;
@@ -110,18 +169,13 @@ pub fn ComicPage(props: ComicPageProps) -> impl IntoElement {
                         bytes
                     }
                 };
-                let image = decode_page(&bytes, if thumbnail { 256 } else { 2560 })?.into_rgba8();
-                Ok::<_, String>(ImageSrc::rgba(
-                    image.width(),
-                    image.height(),
-                    image.into_raw(),
-                ))
+                render_page(&bytes, thumbnail, reading_width)
             })
             .await
             .map_err(|e| e.to_string())?
         },
     );
-    view().flex_1().child(dynamic(move || {
+    let body = dynamic(move || {
         if result.loading() {
             return text("载入中…").into_element();
         }
@@ -129,7 +183,7 @@ pub fn ComicPage(props: ComicPageProps) -> impl IntoElement {
             return text(error).into_element();
         }
         match result.get() {
-            Some(src) => image(src)
+            Some(PageImage::Whole(src)) => image(src)
                 .test_id(&format!(
                     "{}-{}",
                     if props.thumbnail.get() {
@@ -143,9 +197,24 @@ pub fn ComicPage(props: ComicPageProps) -> impl IntoElement {
                 .w_full()
                 .h_full()
                 .into_element(),
+            Some(PageImage::Strips(strips)) => view()
+                .w_full()
+                .test_id(&format!("long-page-{}", props.page.get()))
+                .children(strips.into_iter().map(|(src, height)| {
+                    image(src)
+                        .object_fit(ResizeMode::Stretch)
+                        .w_full()
+                        .h(px(height))
+                }))
+                .into_element(),
             None => view().into_element(),
         }
-    }))
+    });
+    if props.reading_width.get() > 0 {
+        view().w_full().child(body)
+    } else {
+        view().flex_1().child(body)
+    }
 }
 
 #[native_module("pixeval/reader")]

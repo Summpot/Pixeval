@@ -61,6 +61,7 @@ function Pages(props: { title: string; pages: number }) {
 
 function Reader(props: { title: string; pages: number; start: number }) {
   const page = signal(props.start);
+  const fitWidth = signal(false);
   const width = signal(1);
   const height = signal(1);
   return (
@@ -71,17 +72,27 @@ function Reader(props: { title: string; pages: number; start: number }) {
       }}>
         <Each of={[page()]}>
           {(current) => (
-            <Scroll maximumZoomScale={4} centerContent style={{ flex: 1 }}>
-              <View style={{ width: width(), height: height() }}>
-                <ComicPage page={current()} />
-              </View>
-            </Scroll>
+            <View style={{ flex: 1 }}>
+              <If when={!fitWidth()}>
+                <Scroll maximumZoomScale={4} centerContent style={{ flex: 1 }}>
+                  <View style={{ width: width(), height: height() }}>
+                    <ComicPage page={current()} />
+                  </View>
+                </Scroll>
+              </If>
+              <If when={fitWidth()}>
+                <Scroll testID="long-reader" style={{ flex: 1 }}>
+                  <ComicPage page={current()} readingWidth={Math.max(1, Math.round(width()))} />
+                </Scroll>
+              </If>
+            </View>
           )}
         </Each>
       </View>
       <View class="flex-row items-center justify-between gap-2 p-3">
         <Button disabled={page() === 0} onPress={() => page.set(page() - 1)}><Text>上一页</Text></Button>
         <Text>{`${page() + 1} / ${props.pages}`}</Text>
+        <Button onPress={() => fitWidth.set(!fitWidth())}><Text>{fitWidth() ? "整页" : "适宽"}</Text></Button>
         <Button disabled={page() + 1 === props.pages} onPress={() => page.set(page() + 1)}><Text>下一页</Text></Button>
       </View>
     </NavPage>
