@@ -107,7 +107,13 @@ impl DownloadQueue {
             let changed = match command.as_str() {
                 "pause" => manager.pause_work(item.key),
                 "resume" => manager.resume_work(item.key),
-                "retry" if item.state == DownloadState::Error => manager.reset_work(item.key),
+                "cancel" => manager.cancel_work(item.key),
+                "retry"
+                    if matches!(item.state, DownloadState::Error | DownloadState::Cancelled) =>
+                {
+                    manager.reset_work(item.key)
+                }
+                "remove" => manager.remove_work(item.key, false),
                 _ => false,
             };
             changed.then_some(()).ok_or_else(|| "任务状态已改变".into())

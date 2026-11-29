@@ -119,13 +119,39 @@ fn pause_resume_and_retry_a_restored_task_from_the_queue() {
     app.press("普通下载").unwrap();
     app.wait_for("恢复").unwrap();
     app.type_text("id:queue-search", "42").unwrap();
-    app.press("恢复").unwrap();
+    app.press("《河边》的更多操作").unwrap();
+    app.choose_menu_item("取消下载").unwrap();
+    app.wait_for("已取消").unwrap();
+    app.press("筛选下载状态").unwrap();
+    app.choose_menu_item("已取消").unwrap();
+    app.press("重新下载").unwrap();
+    app.wait_for("没有符合条件的下载任务").unwrap();
+    app.press("筛选下载状态").unwrap();
+    app.choose_menu_item("全部状态").unwrap();
     app.wait_for("下载失败").unwrap();
     assert!(app.screen().texts().iter().any(|text| text.contains("404")));
     app.press("重试下载").unwrap();
     app.wait_for("已完成").unwrap();
     assert!(!app.screen().matches("重试下载").unwrap());
     server.join().unwrap();
-    assert_eq!(fs::read(output).unwrap(), b"art data");
+    assert_eq!(fs::read(&output).unwrap(), b"art data");
+    app.on_dialog(|_| nsh_testing::DialogAnswer::Dismiss);
+    app.press("《河边》的更多操作").unwrap();
+    app.choose_menu_item("移除记录").unwrap();
+    app.wait_for("《河边》的更多操作").unwrap();
     assert_eq!(history.count_download_history().unwrap(), 2);
+    app.on_dialog(|_| nsh_testing::DialogAnswer::Press("移除记录".into()));
+    app.press("《河边》的更多操作").unwrap();
+    app.choose_menu_item("移除记录").unwrap();
+    app.wait_for("没有符合条件的下载任务").unwrap();
+    assert!(
+        history
+            .get_download_history_by_destination(output.clone())
+            .unwrap()
+            .is_none()
+    );
+    assert_eq!(fs::read(output).unwrap(), b"art data");
+    assert_eq!(history.count_download_history().unwrap(), 1);
+    app.press("清除搜索").unwrap();
+    app.wait_for("Blue Sky").unwrap();
 }

@@ -1,5 +1,5 @@
 import { cleanup, computed, List, signal, Text, View } from "nsh";
-import { Button, Input, MenuButton, NavPage } from "nsh/base";
+import { AlertDialog, Button, Input, MenuButton, NavPage } from "nsh/base";
 import { DownloadQueue } from "pixeval/reader";
 
 type Item = Parameters<Parameters<typeof DownloadQueue.observe>[0]>[0][number];
@@ -10,7 +10,7 @@ const states: Record<string, string> = {
 };
 const actions: Record<string, readonly [string, string] | undefined> = {
   queued: ["pause", "暂停"], running: ["pause", "暂停"], paused: ["resume", "恢复"],
-  error: ["retry", "重试下载"],
+  error: ["retry", "重试下载"], cancelled: ["retry", "重新下载"],
 };
 
 const filters = [
@@ -25,13 +25,25 @@ function TaskRow(props: { item: Item }) {
   let active = true;
   cleanup(() => { active = false; });
   const action = () => actions[props.item.state];
-  async function change() {
-    const next = action();
-    if (!next || busy()) return;
+  async function change(command: string) {
+    if (busy()) return;
+    const { id, title } = props.item;
     busy.set(true);
     error.set("");
     try {
-      await DownloadQueue.change(props.item.id, next[0]);
+      if (command === "remove") {
+        const answer = await AlertDialog.show({
+          title: "移除下载记录？",
+          closeOnEscape: true,
+          description: `《${title}》将从队列移除，未完成的传输会停止。已下载的文件会保留。`,
+          actions: [
+            { id: "keep", label: "保留记录", role: "cancel" },
+            { id: "remove", label: "移除记录", role: "destructive" },
+          ],
+        });
+        if (answer.action !== "remove" || !active || props.item.id !== id) return;
+      }
+      await DownloadQueue.change(id, command);
     } catch (failure) {
       if (active) error.set(failure instanceof Error ? failure.message : String(failure));
     } finally {
@@ -44,11 +56,24 @@ function TaskRow(props: { item: Item }) {
       <If when={props.item.author}><Text>{props.item.author}</Text></If>
       <View class="flex-row items-center justify-between">
         <Text>{states[props.item.state] + (props.item.state === "running" ? ` · ${props.item.progress}%` : "")}</Text>
-        <If when={action()}>
-          <Button class="min-h-11 min-w-16 items-center justify-center" disabled={busy()} onPress={change}>
-            <Text>{action()?.[1]}</Text>
-          </Button>
-        </If>
+        <View class="flex-row items-center gap-2">
+          <If when={action()}>
+            <Button class="min-h-11 min-w-16 items-center justify-center" disabled={busy()}
+              onPress={() => { const next = action(); if (next) void change(next[0]); }}>
+              <Text>{action()?.[1]}</Text>
+            </Button>
+          </If>
+          <MenuButton class="min-h-11 min-w-11 items-center justify-center" disabled={busy()}
+            accessibilityLabel={`《${props.item.title}》的更多操作`}
+            items={[
+              ...(["queued", "running", "paused", "pending"].includes(props.item.state)
+                ? [{ id: "cancel", label: "取消下载" }] : []),
+              { id: "remove", label: "移除记录", destructive: true },
+            ]}
+            onSelect={({ id }) => change(id)}>
+            <Text>更多</Text>
+          </MenuButton>
+        </View>
       </View>
       <If when={props.item.error}><Text>{props.item.error}</Text></If>
       <If when={error()}><Text>{error()}</Text></If>
