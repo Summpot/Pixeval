@@ -273,7 +273,7 @@ impl MobileRuntime {
         MobileCapabilities {
             dynamic_dotnet_plugins: false,
             desktop_updater: false,
-            mp4_export: pixeval_media::ugoira::is_mp4_supported(),
+            mp4_export: self.downloads.supports_mp4_export(),
         }
     }
 

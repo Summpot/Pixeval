@@ -97,7 +97,7 @@ impl DownloadManager {
         work_subscription_id: i64,
         subscription_type: String,
     ) -> String {
-        let policy = self.policy.read().clone();
+        let policy = self.pixiv_policy();
         let Ok(blueprint) = plan_pixiv(
             &payload_json,
             is_novel,
@@ -287,7 +287,7 @@ impl DownloadManager {
         work_subscription_id: i64,
         subscription_type: String,
     ) -> PlannedDownloadProbe {
-        let policy = self.policy.read().clone();
+        let policy = self.pixiv_policy();
         match plan_pixiv(
             &payload_json,
             is_novel,
@@ -512,6 +512,18 @@ impl DownloadManager {
 }
 
 impl DownloadManager {
+    pub fn supports_mp4_export(&self) -> bool {
+        self.encoder.read().is_some() || pixeval_media::is_mp4_supported()
+    }
+
+    fn pixiv_policy(&self) -> DownloadPolicy {
+        let mut policy = self.policy.read().clone();
+        if policy.ugoira_format == "Mp4" && !self.supports_mp4_export() {
+            policy.ugoira_format = "Original".into();
+        }
+        policy
+    }
+
     fn install(&self, blueprint: WorkBlueprint, subscription_id: i64, start: bool) -> String {
         let destination = blueprint.destination.clone();
         let key = work_key(&destination, &blueprint.artwork_id, subscription_id);
@@ -1678,6 +1690,72 @@ mod tests {
         fn encode_novel(&self, text: String, _: Vec<String>, destination: String, _: String) -> String {
             if self.write { std::fs::write(destination, text).unwrap(); }
             if self.fail { "fixture failure".into() } else { String::new() }
+        }
+    }
+
+    #[test]
+    fn host_mp4_policy_applies_to_enqueue_and_probes_and_survives_restore() {
+        use pixeval_mako::{Illustration, IllustContentType};
+
+        struct InterruptedMp4Encoder;
+        impl DownloadFormatEncoder for InterruptedMp4Encoder {
+            fn encode_static_image(&self, _: String, _: String, _: String) -> String { unreachable!() }
+            fn encode_novel(&self, _: String, _: Vec<String>, _: String, _: String) -> String { unreachable!() }
+            fn encode_animated(&self, paths: Vec<String>, delays: Vec<u32>, destination: String, extension: String) -> String {
+                assert_eq!(delays, [40, 140]);
+                assert_eq!(paths.len(), 2);
+                assert!(Path::new(&paths[0]).ends_with("0.jpg"));
+                assert!(Path::new(&paths[1]).ends_with("1.jpg"));
+                assert!(Path::new(&destination).ends_with("42.mp4"));
+                assert_eq!(extension, "mp4");
+                "host conversion interrupted".into()
+            }
+        }
+
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().to_str().unwrap();
+        let payload = serde_json::to_string(&Illustration {
+            id: 42, illust_type: IllustContentType::Ugoira, ..Default::default()
+        }).unwrap();
+        let manager = DownloadManager::new(1, None, None);
+        manager.set_download_policy(DownloadPolicy { ugoira_format: "Mp4".into(), ..Default::default() });
+        let probe = || manager.plan_pixiv_probe(payload.clone(), false, -1, "@{id}.@{ext}".into(), root.into(), 0, String::new());
+        let mp4 = dir.path().join("42.mp4");
+        let native = pixeval_media::is_mp4_supported();
+        assert_eq!(manager.supports_mp4_export(), native);
+        assert_eq!(probe().probe_paths.iter().any(|path| Path::new(path) == mp4), native);
+
+        manager.set_format_encoder(Some(Box::new(InterruptedMp4Encoder)));
+        assert!(manager.supports_mp4_export());
+        assert_eq!(probe().probe_paths.iter().map(Path::new).collect::<Vec<_>>(), [mp4.as_path()]);
+        let destination = manager.enqueue_pixiv(payload.clone(), false, -1, "@{id}.@{ext}".into(), root.into(), 0, String::new());
+        assert_eq!(Path::new(&manager.current_page_snapshot().ordinary_items[0].open_destination), mp4);
+        manager.set_format_encoder(None);
+        assert_eq!(manager.supports_mp4_export(), native);
+        assert_eq!(probe().probe_paths.iter().any(|path| Path::new(path) == mp4), native);
+
+        // At startup the queue can be read before the host attaches its callback.
+        let storage = Arc::new(StorageEngine::new(":memory:".into()).unwrap());
+        storage.download().add_or_replace_download_history(
+            "42".into(), Some(pixeval_storage::ILLUSTRATION_SERIALIZE_KEY.into()), destination,
+            state_code(DownloadState::Paused), Some("Mp4".into()), None, payload,
+        ).unwrap();
+        let reopened = DownloadManager::new(1, None, None);
+        reopened.bind_storage(storage);
+        reopened.restore_histories();
+        let item = reopened.current_page_snapshot().ordinary_items.pop().unwrap();
+        assert_eq!(item.state, DownloadState::Paused);
+        assert_eq!(Path::new(&item.open_destination), mp4);
+        if !native {
+            reopened.set_format_encoder(Some(Box::new(InterruptedMp4Encoder)));
+            let work = reopened.book.read().works[&item.key].clone();
+            let mut job = AfterJob::from_work(&work);
+            job.delays_ms = vec![40, 140];
+            job.children = ["0.jpg", "1.jpg"].iter()
+                .map(|name| (dir.path().join(name).to_string_lossy().into_owned(), false)).collect();
+            let result = execute_after(job, true, reopened.encoder.read().clone());
+            assert_eq!(result.unwrap_err(), "host conversion interrupted");
+            assert!(!mp4.exists());
         }
     }
 

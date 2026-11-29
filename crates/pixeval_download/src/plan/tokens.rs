@@ -44,15 +44,15 @@ pub fn normalize_final_path(path: &str) -> String {
 }
 
 pub fn join_base(base_dir: &str, relative: &str) -> String {
-    let base = base_dir.trim().trim_end_matches(['/', '\\']);
-    let rel = relative.trim().trim_start_matches(['/', '\\']);
+    let base = base_dir.trim();
     if base.is_empty() {
-        rel.to_string()
-    } else if rel.is_empty() {
-        base.to_string()
-    } else {
-        format!("{base}/{rel}")
+        return relative.trim().to_string();
     }
+    let rel = relative.trim().trim_start_matches(['/', '\\']);
+    if rel.is_empty() {
+        return base.to_string();
+    }
+    format!("{}/{rel}", base.trim_end_matches(['/', '\\']))
 }
 
 pub fn url_extension(url: &str) -> String {
@@ -144,5 +144,12 @@ mod tests {
     fn removes_extension_tokens() {
         assert_eq!(remove_extension_tokens("dir/work.<ext>"), "dir/work");
         assert_eq!(remove_extension_tokens("dir/work<ext:u>"), "dir/work");
+    }
+
+    #[test]
+    fn keeps_rooted_destinations_when_no_base_is_supplied() {
+        assert_eq!(join_base("", "/private/art/42.jpg"), "/private/art/42.jpg");
+        assert_eq!(join_base("/", "art/42.jpg"), "/art/42.jpg");
+        assert_eq!(join_base("/private/", "/art/42.jpg"), "/private/art/42.jpg");
     }
 }

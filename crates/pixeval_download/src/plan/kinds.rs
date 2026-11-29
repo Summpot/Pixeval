@@ -704,14 +704,11 @@ pub fn plan_pixiv(
     }
     let destination = reduce_destination(path_macro, base_dir, &context)?;
     let is_gif = illust.illust_type.is_ugoira() && page_index < 0;
-    let mut token = if is_gif {
+    let token = if is_gif {
         policy.ugoira_format.clone()
     } else {
         policy.illustration_format.clone()
     };
-    if is_gif && token == "Mp4" && !pixeval_media::is_mp4_supported() {
-        token = "Original".to_string();
-    }
     Ok(build_illustration(&illust, stored, page_index, destination, token))
 }
 
@@ -735,20 +732,14 @@ pub fn replan_stored(
     if key == ILLUSTRATION_SERIALIZE_KEY {
         let illust: Illustration = serde_json::from_str(payload_json).map_err(|err| format!("Invalid artwork payload: {err}"))?;
         let page_index = read_page_index(payload_json);
-        let mut token = format_token.to_string();
-        if illust.illust_type.is_ugoira()
-            && page_index < 0
-            && token == "Mp4"
-            && !pixeval_media::is_mp4_supported()
-        {
-            token = "Original".to_string();
-        }
+        // A stored token names the user's output, including when the host
+        // registers its encoder after the history has been read.
         return Ok(build_illustration(
             &illust,
             payload_json.to_string(),
             page_index,
             destination.to_string(),
-            token,
+            format_token.to_string(),
         ));
     }
     let blueprint = match payload {
