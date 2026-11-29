@@ -4511,6 +4511,7 @@ dependencies = [
  "nsh-engine",
  "nsh-testing",
  "pixeval_cache",
+ "pixeval_download",
  "pixeval_native",
  "pixeval_novel",
  "roxmltree 0.21.2",

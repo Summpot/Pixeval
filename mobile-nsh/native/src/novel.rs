@@ -13,6 +13,16 @@ use std::sync::Arc;
 
 type OpenNovel = Option<Arc<Epub>>;
 
+pub(super) fn select(book: Epub) -> NovelInfo {
+    let info = NovelInfo {
+        title: book.title.clone(),
+        pages: book.pages.len() as u32,
+        start: ReadingPosition::load(&book).page,
+    };
+    global::<OpenNovel>().set(Some(Arc::new(book)));
+    info
+}
+
 #[derive(Debug, Clone, PartialEq, JsObject)]
 pub struct NovelInfo {
     pub title: String,
@@ -70,13 +80,7 @@ impl Novel {
         })
         .await
         .map_err(|e| e.to_string())??;
-        let info = NovelInfo {
-            title: book.title.clone(),
-            pages: book.pages.len() as u32,
-            start: ReadingPosition::load(&book).page,
-        };
-        global::<OpenNovel>().set(Some(Arc::new(book)));
-        Ok(Some(info))
+        Ok(Some(select(book)))
     }
 
     /// Releases the EPUB when its reader leaves the navigation stack.

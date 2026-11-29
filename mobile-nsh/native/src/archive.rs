@@ -19,7 +19,13 @@ pub struct Comic {
 
 impl Comic {
     pub fn open(bytes: &[u8], cache_directory: &Path) -> Result<Self, String> {
-        let mut archive = open_archive(bytes, cache_directory)?;
+        Self::from_archive(
+            open_archive(bytes, cache_directory)?,
+            hex::encode(Sha256::digest(bytes)),
+        )
+    }
+
+    pub fn from_archive(mut archive: ZipArchive<File>, digest: String) -> Result<Self, String> {
         let mut pages = Vec::new();
         for index in 0..archive.len() {
             let entry = archive.by_index_raw(index).map_err(|e| e.to_string())?;
@@ -48,7 +54,7 @@ impl Comic {
             archive: Mutex::new(archive),
             pages: pages.into_iter().map(|(_, index)| index).collect(),
             ratios: OnceLock::new(),
-            digest: hex::encode(Sha256::digest(bytes)),
+            digest,
         })
     }
 

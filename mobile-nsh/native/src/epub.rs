@@ -95,7 +95,15 @@ fn member(base: &str, href: &str) -> Option<String> {
 
 impl Epub {
     pub fn open(bytes: &[u8], directory: &Path, filename: String) -> Result<Self, String> {
-        let mut archive = open_archive(bytes, directory).map_err(|_| "无法读取 EPUB 文件")?;
+        let archive = open_archive(bytes, directory).map_err(|_| "无法读取 EPUB 文件")?;
+        Self::from_archive(archive, hex::encode(Sha256::digest(bytes)), filename)
+    }
+
+    pub fn from_archive(
+        mut archive: ZipArchive<File>,
+        digest: String,
+        filename: String,
+    ) -> Result<Self, String> {
         let container = read_entry(&mut archive, "META-INF/container.xml", MAX_TEXT)?;
         let container = xml(&container)?;
         let package = container
@@ -153,7 +161,7 @@ impl Epub {
             pages,
             title,
             images,
-            digest: hex::encode(Sha256::digest(bytes)),
+            digest,
         })
     }
 

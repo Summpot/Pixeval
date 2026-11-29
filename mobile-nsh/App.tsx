@@ -4,9 +4,11 @@ import { Window } from "nsh/desktop";
 import { Manga, MobileSession, Novel, NovelPage, Ugoira, UgoiraPlayer } from "pixeval/reader";
 import { ComicGallery } from "./gallery";
 import { Reader } from "./reader";
+import { DownloadedBooks } from "./bookshelf";
 
 type Route =
   | { name: "library" }
+  | { name: "downloads" }
   | { name: "pages"; title: string; pages: number }
   | { name: "novel"; title: string; pages: number; start: number }
   | { name: "animation"; title: string; frames: number; durationMs: number }
@@ -60,6 +62,9 @@ function Library() {
         </If>
         <If when={ready()}>
           <Text class="text-xl font-semibold">阅读已下载的作品</Text>
+          <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "downloads" })}>
+            <Text>已下载的书籍</Text>
+          </Button>
           <Text>选择 ZIP / CBZ 漫画或 Pixeval 导出的 EPUB 小说，最大 64 MiB。</Text>
           <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => openBook("comic")}>
             <Text>选择漫画文件</Text>
@@ -150,6 +155,10 @@ mount(() => (
       {(route) => {
         switch (route.name) {
           case "library": return <Library />;
+          case "downloads": return <DownloadedBooks read={(book, novel) => {
+            if (novel) nav.push({ name: "novel", ...book });
+            else nav.push({ name: "pages", title: book.title, pages: book.pages });
+          }} />;
           case "pages": return <Pages title={route.title} pages={route.pages} />;
           case "novel": return <NovelReader title={route.title} pages={route.pages} start={route.start} />;
           case "animation": return <AnimationReader title={route.title} frames={route.frames} durationMs={route.durationMs} />;
