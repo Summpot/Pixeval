@@ -58,19 +58,23 @@ impl Comic {
         let index = *self.pages.get(page as usize).ok_or("页码超出范围")?;
         let mut archive = self.archive.lock().map_err(|_| "文件读取已中断")?;
         let entry = archive.by_index(index).map_err(|e| e.to_string())?;
-        if entry.size() > MAX_PAGE_BYTES {
-            return Err("单页文件超过 24 MiB".into());
-        }
-        let mut bytes = Vec::new();
-        entry
-            .take(MAX_PAGE_BYTES + 1)
-            .read_to_end(&mut bytes)
-            .map_err(|e| e.to_string())?;
-        if bytes.len() as u64 > MAX_PAGE_BYTES {
-            return Err("单页文件超过 24 MiB".into());
-        }
-        Ok(bytes)
+        read_image(entry)
     }
+}
+
+pub(crate) fn read_image(entry: zip::read::ZipFile<'_, File>) -> Result<Vec<u8>, String> {
+    if entry.size() > MAX_PAGE_BYTES {
+        return Err("单页文件超过 24 MiB".into());
+    }
+    let mut bytes = Vec::new();
+    entry
+        .take(MAX_PAGE_BYTES + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|e| e.to_string())?;
+    if bytes.len() as u64 > MAX_PAGE_BYTES {
+        return Err("单页文件超过 24 MiB".into());
+    }
+    Ok(bytes)
 }
 
 pub fn open_archive(bytes: &[u8], directory: &Path) -> Result<ZipArchive<File>, String> {
@@ -85,6 +89,10 @@ pub fn open_archive(bytes: &[u8], directory: &Path) -> Result<ZipArchive<File>, 
 }
 
 pub fn decode_page(bytes: &[u8]) -> Result<DynamicImage, String> {
+    decode_image(bytes, MAX_PIXELS)
+}
+
+pub(crate) fn decode_image(bytes: &[u8], pixel_limit: u64) -> Result<DynamicImage, String> {
     let reader = ImageReader::new(Cursor::new(bytes))
         .with_guessed_format()
         .map_err(|e| e.to_string())?;
@@ -92,7 +100,7 @@ pub fn decode_page(bytes: &[u8]) -> Result<DynamicImage, String> {
         .into_decoder()
         .map_err(|e| format!("无法读取页面图像：{e}"))?;
     let (w, h) = image::ImageDecoder::dimensions(&decoder);
-    if w == 0 || h == 0 || u64::from(w) * u64::from(h) > MAX_PIXELS {
+    if w == 0 || h == 0 || u64::from(w) * u64::from(h) > pixel_limit {
         return Err("页面超出当前阅读器的图像尺寸限制".into());
     }
     DynamicImage::from_decoder(decoder).map_err(|e| format!("无法解码页面图像：{e}"))

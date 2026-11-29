@@ -1,0 +1,307 @@
+use crate::archive::{MAX_ARCHIVE_BYTES, decode_image, open_archive, read_image};
+use crate::{DECODERS, runtime};
+use nsh_core::element::ImageSrc;
+use nsh_core::file_dialog::FileFilter;
+use nsh_core::picker::{FilePickRequest, PickedStatus};
+use nsh_core::prelude::*;
+use pixeval_cache::ImageCache;
+use serde::Deserialize;
+use sha2::{Digest, Sha256};
+use std::fs::File;
+use std::path::Path;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+use zip::ZipArchive;
+
+const MAX_METADATA_BYTES: u64 = 1024 * 1024;
+const MAX_FRAME_PIXELS: u64 = 4_000_000;
+
+#[derive(Deserialize)]
+struct Frame {
+    file: String,
+    delay: u32,
+}
+
+#[derive(Deserialize)]
+struct Metadata {
+    frames: Vec<Frame>,
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum MetadataFile {
+    Response { ugoira_metadata: Metadata },
+    Metadata(Metadata),
+}
+
+struct Animation {
+    frames: Vec<Frame>,
+    total_ms: u32,
+    archive: Mutex<ZipArchive<File>>,
+    digest: String,
+}
+
+impl Metadata {
+    fn parse(bytes: &[u8]) -> Result<Self, String> {
+        let file = serde_json::from_slice(bytes).map_err(|_| "无法读取动图帧元数据")?;
+        let (MetadataFile::Response {
+            ugoira_metadata: metadata,
+        }
+        | MetadataFile::Metadata(metadata)) = file;
+        if metadata.frames.is_empty() {
+            return Err("元数据中没有动图帧".into());
+        }
+        Ok(metadata)
+    }
+}
+
+impl Animation {
+    fn open(metadata: Metadata, zip: &[u8], directory: &Path) -> Result<Self, String> {
+        let archive = open_archive(zip, directory)?;
+        let mut total_ms = 0u32;
+        for frame in &metadata.frames {
+            if archive.index_for_name(&frame.file).is_none() {
+                return Err(format!("动图缺少帧：{}", frame.file));
+            }
+            if frame.file.ends_with('/') || frame.delay == 0 {
+                return Err(format!("无效的动图帧：{}", frame.file));
+            }
+            total_ms = total_ms
+                .checked_add(frame.delay)
+                .ok_or("动图时长超出限制")?;
+        }
+        Ok(Self {
+            frames: metadata.frames,
+            total_ms,
+            archive: Mutex::new(archive),
+            digest: hex::encode(Sha256::digest(zip)),
+        })
+    }
+
+    fn pixels(&self, index: usize, cache: &ImageCache) -> Result<image::RgbaImage, String> {
+        let name = &self.frames[index].file;
+        let key = format!("ugoira:{}:{name}", self.digest);
+        if let Some(bytes) = cache.get(key.clone()) {
+            return Ok(decode_image(&bytes, MAX_FRAME_PIXELS)?.into_rgba8());
+        }
+        let bytes = {
+            let mut archive = self.archive.lock().map_err(|_| "动图读取已中断")?;
+            let entry = archive.by_name(name).map_err(|e| e.to_string())?;
+            read_image(entry)?
+        };
+        let pixels = decode_image(&bytes, MAX_FRAME_PIXELS)?.into_rgba8();
+        let _ = cache.put(key, bytes);
+        Ok(pixels)
+    }
+
+    async fn decode(
+        self: &Arc<Self>,
+        index: usize,
+        cache: Arc<ImageCache>,
+    ) -> Result<ImageSrc, String> {
+        let permit = DECODERS.acquire().await.map_err(|e| e.to_string())?;
+        let animation = self.clone();
+        blocking(move || {
+            let _permit = permit;
+            let rgba = animation
+                .pixels(index, &cache)
+                .map_err(|error| format!("第 {} 帧：{error}", index + 1))?;
+            Ok(ImageSrc::rgba(rgba.width(), rgba.height(), rgba.into_raw()))
+        })
+        .await
+        .map_err(|e| e.to_string())?
+    }
+}
+
+type OpenAnimation = Option<Arc<Animation>>;
+
+#[derive(Clone, Debug, PartialEq, JsObject)]
+pub struct AnimationInfo {
+    pub title: String,
+    pub frames: u32,
+    pub duration_ms: u32,
+}
+
+/// Opens an offline Pixiv Ugoira metadata response and its original ZIP.
+#[module]
+pub struct Ugoira;
+
+#[module]
+impl Ugoira {
+    /// Picks the metadata and ZIP, returning null if either picker is cancelled.
+    pub async fn open() -> Result<Option<AnimationInfo>, String> {
+        let request = FilePickRequest::default()
+            .max_size(MAX_METADATA_BYTES)
+            .filter(FileFilter::new("动图帧元数据", ["json"]));
+        let Some(file) = pick_files(request).await.into_iter().next() else {
+            return Ok(None);
+        };
+        if file.status != PickedStatus::Read {
+            return Err("动图帧元数据超过 1 MiB".into());
+        }
+        let metadata = blocking(move || Metadata::parse(file.data.bytes()))
+            .await
+            .map_err(|e| e.to_string())??;
+        let request = FilePickRequest::default()
+            .max_size(MAX_ARCHIVE_BYTES)
+            .filter(FileFilter::new("动图原始 ZIP", ["zip"]));
+        let Some(file) = pick_files(request).await.into_iter().next() else {
+            return Ok(None);
+        };
+        if file.status != PickedStatus::Read {
+            return Err("动图文件超过 64 MiB".into());
+        }
+        let title = file.name;
+        let runtime = runtime().await?;
+        let animation = blocking(move || {
+            Animation::open(
+                metadata,
+                file.data.bytes(),
+                Path::new(&runtime.directories().cache),
+            )
+        })
+        .await
+        .map_err(|e| e.to_string())??;
+        let info = AnimationInfo {
+            title,
+            frames: animation.frames.len() as u32,
+            duration_ms: animation.total_ms,
+        };
+        global::<OpenAnimation>().set(Some(Arc::new(animation)));
+        Ok(Some(info))
+    }
+
+    /// Releases the open ZIP when the player leaves the navigation stack.
+    pub fn close(_cx: &mut ModuleCx) {
+        global::<OpenAnimation>().set(None);
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Props)]
+pub struct UgoiraPlayerProps {
+    /// Zero-based frame requested by the latest playback command.
+    pub start: Prop<u32>,
+    /// Advance and loop after displaying the requested frame.
+    pub playing: Prop<bool>,
+    /// A new command can restart the same frame in the same play state.
+    pub revision: Prop<u32>,
+}
+
+#[derive(Debug, Clone, PartialEq, Event)]
+pub enum UgoiraPlayerEvent {
+    /// Zero-based index of the frame currently on screen.
+    Frame(u32),
+    /// Decoding stopped at an unreadable frame.
+    Failure(String),
+}
+
+/// Keeps the displayed frame and decodes at most one frame ahead.
+#[component]
+pub fn UgoiraPlayer(props: UgoiraPlayerProps, cx: Scope<UgoiraPlayerEvent>) -> impl IntoElement {
+    let source = signal(ImageSrc::from(""));
+    let displayed = stored(None::<usize>);
+    effect(move || {
+        let _revision = props.revision.get();
+        let index = props.start.get() as usize;
+        let playing = props.playing.get();
+        let Some(animation) = global::<OpenAnimation>().get() else {
+            return;
+        };
+        let Some(runtime) = global::<crate::Session>().get() else {
+            return;
+        };
+        if index >= animation.frames.len() {
+            return;
+        }
+        let cache = runtime.cache();
+        spawn(async move {
+            let mut index = index;
+            if displayed.get() != Some(index) {
+                match animation.decode(index, cache.clone()).await {
+                    Ok(src) => source.set(src),
+                    Err(e) => {
+                        cx.emit(UgoiraPlayerEvent::Failure(e));
+                        return;
+                    }
+                }
+                displayed.replace(Some(index));
+            }
+            let mut deadline = nsh_core::time::now();
+            loop {
+                cx.emit(UgoiraPlayerEvent::Frame(index as u32));
+                if !playing || animation.frames.len() == 1 {
+                    return;
+                }
+                // Keep the metadata clock across display ticks. If decoding
+                // falls behind by a whole frame, start the next one from now.
+                deadline = (deadline + Duration::from_millis(animation.frames[index].delay.into()))
+                    .max(nsh_core::time::now());
+                index = (index + 1) % animation.frames.len();
+                let next = animation.decode(index, cache.clone()).await;
+                timer_until(deadline).await;
+                match next {
+                    Ok(src) => {
+                        source.set(src);
+                        displayed.replace(Some(index));
+                    }
+                    Err(e) => {
+                        cx.emit(UgoiraPlayerEvent::Failure(e));
+                        return;
+                    }
+                }
+            }
+        });
+    });
+    image(move || source.get())
+        .flex_1()
+        .object_fit(ResizeMode::Contain)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::{Cursor, Write};
+    use zip::write::SimpleFileOptions;
+
+    #[test]
+    fn reads_only_the_named_frames_with_their_own_delays() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache =
+            ImageCache::new(directory.path().display().to_string(), Some(32 << 20)).unwrap();
+        let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        for (name, rgb) in [
+            ("finish.png", [2, 8, 250]),
+            ("unlisted.png", [0, 0, 0]),
+            ("start.png", [240, 3, 0]),
+        ] {
+            let mut png = Cursor::new(Vec::new());
+            image::RgbImage::from_pixel(8, 8, image::Rgb(rgb))
+                .write_to(&mut png, image::ImageFormat::Png)
+                .unwrap();
+            zip.start_file(name, SimpleFileOptions::default()).unwrap();
+            zip.write_all(png.get_ref()).unwrap();
+        }
+        let bytes = zip.finish().unwrap().into_inner();
+        let mut frames: Vec<_> = (0..5_000)
+            .map(|_| Frame {
+                file: "start.png".into(),
+                delay: 40,
+            })
+            .collect();
+        frames.push(Frame {
+            file: "finish.png".into(),
+            delay: 120,
+        });
+        let animation = Animation::open(Metadata { frames }, &bytes, directory.path()).unwrap();
+        assert_eq!(animation.total_ms, 200_120);
+        for (index, color) in [(0, [240, 3, 0, 255]), (5000, [2, 8, 250, 255])] {
+            let pixels = animation.pixels(index, &cache).unwrap();
+            assert_eq!(pixels.get_pixel(0, 0).0, color);
+        }
+        assert!(
+            cache
+                .get(format!("ugoira:{}:unlisted.png", animation.digest))
+                .is_none()
+        );
+    }
+}

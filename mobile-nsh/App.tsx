@@ -1,12 +1,13 @@
 import { cleanup, List, mount, Scroll, signal, Text, View } from "nsh";
-import { Button, createNavStack, NavPage, NavStack } from "nsh/base";
+import { Button, createNavStack, NavPage, NavStack, Slider } from "nsh/base";
 import { Window } from "nsh/desktop";
-import { ComicPage, Manga, Novel, NovelPage } from "pixeval/reader";
+import { ComicPage, Manga, Novel, NovelPage, Ugoira, UgoiraPlayer } from "pixeval/reader";
 
 type Route =
   | { name: "library" }
   | { name: "pages"; title: string; pages: number }
   | { name: "novel"; title: string; pages: number; start: number }
+  | { name: "animation"; title: string; frames: number; durationMs: number }
   | { name: "reader"; title: string; pages: number; start: number };
 
 const nav = createNavStack<Route>([{ name: "library" }]);
@@ -14,7 +15,7 @@ const nav = createNavStack<Route>([{ name: "library" }]);
 function Library() {
   const opening = signal(false);
   const error = signal("");
-  async function openBook(kind: "comic" | "novel") {
+  async function openBook(kind: "comic" | "novel" | "animation") {
     if (opening()) return;
     opening.set(true);
     error.set("");
@@ -22,9 +23,12 @@ function Library() {
       if (kind === "comic") {
         const book = await Manga.open();
         if (book) nav.push({ name: "pages", ...book });
-      } else {
+      } else if (kind === "novel") {
         const book = await Novel.open();
         if (book) nav.push({ name: "novel", ...book });
+      } else {
+        const animation = await Ugoira.open();
+        if (animation) nav.push({ name: "animation", ...animation });
       }
     } catch (failure) {
       error.set(failure instanceof Error ? failure.message : String(failure));
@@ -34,17 +38,59 @@ function Library() {
   }
   return (
     <NavPage title="本地阅读">
-      <View class="flex-1 justify-center gap-4 p-6">
+      <Scroll class="flex-1" contentClass="grow justify-center gap-4 p-6">
         <Text class="text-xl font-semibold">阅读已下载的作品</Text>
         <Text>选择 ZIP / CBZ 漫画或 Pixeval 导出的 EPUB 小说，最大 64 MiB。</Text>
-        <Button disabled={opening()} onPress={() => openBook("comic")}>
+        <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => openBook("comic")}>
           <Text>选择漫画文件</Text>
         </Button>
-        <Button disabled={opening()} onPress={() => openBook("novel")}>
+        <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => openBook("novel")}>
           <Text>选择小说文件</Text>
         </Button>
+        <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => openBook("animation")}>
+          <Text>选择 Ugoira 动图</Text>
+        </Button>
+        <Text>动图先选 Pixiv 帧元数据 JSON，再选对应的原始 ZIP。</Text>
         <If when={opening()}><Text>正在打开…</Text></If>
         <If when={error()}><Text>{error()}</Text></If>
+      </Scroll>
+    </NavPage>
+  );
+}
+
+function AnimationReader(props: { title: string; frames: number; durationMs: number }) {
+  const current = signal(0);
+  const start = signal(0);
+  const playing = signal(true);
+  const revision = signal(0);
+  const error = signal("");
+  function playFrom(frame: number, play: boolean) {
+    error.set("");
+    start.set(frame);
+    playing.set(play);
+    revision.set(revision() + 1);
+  }
+  cleanup(() => Ugoira.close());
+  return (
+    <NavPage title={props.title}>
+      <UgoiraPlayer start={start()} playing={playing()} revision={revision()}
+        onFrame={({ value }) => current.set(value)} onFailure={({ value }) => error.set(value)} />
+      <View class="gap-2 p-3">
+        <If when={error()}><Text>{error()}</Text></If>
+        <Text>{`第 ${current() + 1} / ${props.frames} 帧 · 共 ${props.durationMs} 毫秒`}</Text>
+        <If when={props.frames > 1}>
+          <Slider value={current()} min={0} max={props.frames - 1} step={1}
+            onChange={({ value }) => playFrom(Number(value), false)}
+            accessibilityLabel="定位到帧" class="h-11 justify-center"
+            trackClass="h-11 justify-center px-2" indicatorClass="h-2 rounded-full bg-muted" rangeClass="h-full rounded-full bg-primary"
+            thumbClass="size-5 rounded-full bg-primary" />
+        </If>
+        <View class="flex-row justify-between">
+          <Button class="min-h-11 min-w-20 items-center justify-center" disabled={props.frames === 1} onPress={() => playFrom(current(), !playing() || !!error())}>
+            <Text>{playing() && !error() ? "暂停" : "播放"}</Text>
+          </Button>
+          <Button class="min-h-11 min-w-20 items-center justify-center" onPress={() => playFrom(0, true)}><Text>从头播放</Text></Button>
+        </View>
       </View>
     </NavPage>
   );
@@ -134,6 +180,7 @@ mount(() => (
           case "library": return <Library />;
           case "pages": return <Pages title={route.title} pages={route.pages} />;
           case "novel": return <NovelReader title={route.title} pages={route.pages} start={route.start} />;
+          case "animation": return <AnimationReader title={route.title} frames={route.frames} durationMs={route.durationMs} />;
           case "reader": return <Reader title={route.title} pages={route.pages} start={route.start} />;
         }
       }}

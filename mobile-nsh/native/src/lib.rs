@@ -2,6 +2,7 @@ mod archive;
 mod epub;
 mod novel;
 mod thumbnail;
+mod ugoira;
 
 use archive::{Comic, MAX_ARCHIVE_BYTES, decode_page};
 use nsh_core::element::ImageSrc;
@@ -240,5 +241,7 @@ fn reader(registry: &mut Registry) {
         .module::<Manga>()
         .register::<ComicPage>()
         .module::<novel::Novel>()
-        .register::<novel::NovelPage>();
+        .register::<novel::NovelPage>()
+        .module::<ugoira::Ugoira>()
+        .register::<ugoira::UgoiraPlayer>();
 }
