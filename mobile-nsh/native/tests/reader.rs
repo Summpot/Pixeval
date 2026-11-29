@@ -64,6 +64,19 @@ fn open_comic_read_pages_and_return_to_the_grid() {
     app.press("第 2 页").unwrap();
     app.wait_for("2 / 20").unwrap();
     app.wait_for("id:page-1").unwrap();
+    app.press("2 / 20").unwrap();
+    app.wait_for("id:pick-page-2").unwrap();
+    app.press("id:pick-page-2").unwrap();
+    app.wait_for("转到第 3 页").unwrap();
+    app.back().unwrap();
+    app.wait_for("id:page-1").unwrap();
+    app.press("2 / 20").unwrap();
+    app.wait_for("转到第 2 页").unwrap();
+    app.press("id:pick-page-2").unwrap();
+    app.press("转到第 3 页").unwrap();
+    app.wait_for("id:page-2").unwrap();
+    app.press("上一页").unwrap();
+    app.wait_for("2 / 20").unwrap();
     app.press("上一页").unwrap();
     app.wait_for("1 / 20").unwrap();
     app.wait_for("id:page-0").unwrap();
@@ -82,6 +95,9 @@ fn open_comic_read_pages_and_return_to_the_grid() {
         (rect(viewport).origin.y.0 - page.origin.y.0) / page.size.height.0
     };
     let original = fraction(&app, "id:long-reader");
+    app.press("11 / 20").unwrap();
+    app.press("转到第 11 页").unwrap();
+    assert_eq!(fraction(&app, "id:long-reader"), original);
     app.press("连续阅读").unwrap();
     app.wait_for("id:continuous-reader").unwrap();
     app.wait_for("id:long-page-10").unwrap();
@@ -97,10 +113,11 @@ fn open_comic_read_pages_and_return_to_the_grid() {
     assert!((fraction(&app, "id:long-reader") - inside).abs() < 0.001);
     app.press("连续阅读").unwrap();
     app.wait_for("id:continuous-reader").unwrap();
-    for page in 12..=19 {
-        app.press("下一页").unwrap();
-        app.wait_for(&format!("{page} / 20")).unwrap();
-    }
+    app.press("11 / 20").unwrap();
+    app.wait_for("id:pick-page-18").unwrap();
+    app.press("id:pick-page-18").unwrap();
+    app.press("转到第 19 页").unwrap();
+    app.wait_for("19 / 20").unwrap();
     app.scroll("id:continuous-reader", px(1_700.0)).unwrap();
     app.wait_for("20 / 20").unwrap();
     app.wait_for("id:long-page-19").unwrap();

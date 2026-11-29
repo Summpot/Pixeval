@@ -2,6 +2,7 @@ import { cleanup, Scroll, signal, Text, View } from "nsh";
 import { Button, NavPage } from "nsh/base";
 import { ComicPage, Manga } from "pixeval/reader";
 import { continuousLayout, type GalleryAnchor } from "./gallery-layout";
+import { PagePicker } from "./page-picker";
 import { VirtualPages } from "./virtual-pages";
 
 export function Reader(props: { title: string; pages: number; start: number }) {
@@ -89,7 +90,8 @@ export function Reader(props: { title: string; pages: number; start: number }) {
       <View class="px-3">
         <View class="flex-row items-center justify-between">
           <Button class="min-h-11 justify-center" disabled={page() === 0} onPress={() => move(page() - 1)}><Text>上一页</Text></Button>
-          <Text>{`${page() + 1} / ${props.pages}`}</Text>
+          <If when={props.pages > 1}><PagePicker page={page()} total={props.pages} choose={move} /></If>
+          <If when={props.pages === 1}><Text>1 / 1</Text></If>
           <Button class="min-h-11 justify-center" disabled={page() + 1 === props.pages} onPress={() => move(page() + 1)}><Text>下一页</Text></Button>
         </View>
         <View class="flex-row items-center justify-center gap-6">
