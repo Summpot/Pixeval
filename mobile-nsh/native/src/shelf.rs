@@ -174,6 +174,7 @@ impl Bookshelf {
                 global::<OpenBook>().set(Some(Arc::new(book)));
                 NovelInfo {
                     title,
+                    chapter_titles: Vec::new(),
                     pages,
                     start: 0,
                 }

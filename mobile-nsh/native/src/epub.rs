@@ -26,6 +26,7 @@ pub struct Epub {
     archive: Mutex<ZipArchive<File>>,
     pub title: String,
     pub pages: Vec<String>,
+    pub chapter_titles: Vec<String>,
     images: HashSet<String>,
     pub digest: String,
 }
@@ -93,6 +94,39 @@ fn member(base: &str, href: &str) -> Option<String> {
     Some(parts.join("/"))
 }
 
+// Navigation is optional. Only its text labels are used, keyed by local
+// chapter path so the spine still determines the reading order.
+fn toc_labels(archive: &mut ZipArchive<File>, path: &str) -> Option<HashMap<String, String>> {
+    let bytes = read_entry(archive, path, MAX_TEXT).ok()?;
+    let doc = xml(&bytes).ok()?;
+    let toc = doc.descendants().find(|node| {
+        node.has_tag_name("nav")
+            && node
+                .attribute(("http://www.idpf.org/2007/ops", "type"))
+                .is_some_and(|kind| kind.split_ascii_whitespace().any(|word| word == "toc"))
+    })?;
+    let mut labels = HashMap::new();
+    for link in toc.descendants().filter(|node| node.has_tag_name("a")) {
+        let Some(href) = link.attribute("href") else {
+            continue;
+        };
+        let Some(target) = member(path, href.split('#').next()?) else {
+            continue;
+        };
+        let text: String = link
+            .descendants()
+            .filter(Node::is_text)
+            .filter_map(|n| n.text())
+            .collect();
+        if !text.trim().is_empty() {
+            labels
+                .entry(target)
+                .or_insert_with(|| text.trim().to_owned());
+        }
+    }
+    Some(labels)
+}
+
 impl Epub {
     pub fn open(bytes: &[u8], directory: &Path, filename: String) -> Result<Self, String> {
         let archive = open_archive(bytes, directory).map_err(|_| "无法读取 EPUB 文件")?;
@@ -122,6 +156,7 @@ impl Epub {
             .map(str::to_owned)
             .unwrap_or(filename);
         let mut chapters = HashMap::new();
+        let mut navigation = None;
         let mut images = HashSet::new();
         for item in opf.descendants().filter(|n| n.has_tag_name("item")) {
             let Some(path) = item.attribute("href").and_then(|h| member(&package, h)) else {
@@ -129,6 +164,13 @@ impl Epub {
             };
             match item.attribute("media-type") {
                 Some("application/xhtml+xml") => {
+                    if item.attribute("properties").is_some_and(|value| {
+                        value
+                            .split_ascii_whitespace()
+                            .any(|property| property == "nav")
+                    }) {
+                        navigation = Some(path.clone());
+                    }
                     if let Some(id) = item.attribute("id") {
                         chapters.insert(id, path);
                     }
@@ -156,9 +198,17 @@ impl Epub {
         if pages.is_empty() {
             return Err("EPUB 中没有可阅读的章节".into());
         }
+        let labels = navigation
+            .and_then(|path| toc_labels(&mut archive, &path))
+            .unwrap_or_default();
+        let chapter_titles = pages
+            .iter()
+            .map(|page| labels.get(page).cloned().unwrap_or_default())
+            .collect();
         Ok(Self {
             archive: Mutex::new(archive),
             pages,
+            chapter_titles,
             title,
             images,
             digest,
@@ -351,8 +401,17 @@ mod tests {
                 r#"<package><manifest>
                 <item id="first" href="text/one.xhtml" media-type="application/xhtml+xml"/>
                 <item id="second" href="two.xhtml" media-type="application/xhtml+xml"/>
+                <item id="contents" href="meta/toc.xhtml" media-type="application/xhtml+xml" properties="nav"/>
                 <item href="img.png" media-type="image/png"/>
                 </manifest><spine><itemref idref="second"/><itemref idref="first"/></spine></package>"#,
+            ),
+            (
+                "books/meta/toc.xhtml",
+                r#"<html xmlns:epub="http://www.idpf.org/2007/ops"><body>
+                <nav epub:type="landmarks"><a href="../two.xhtml">Not a chapter</a></nav>
+                <nav epub:type="toc"><a href="../text/one.xhtml#first">章<span>一</span></a>
+                <a href="../text/one.xhtml#later">次節</a><a href="https://example.org/two.xhtml">外部</a>
+                </nav></body></html>"#,
             ),
             (
                 "books/text/one.xhtml",
@@ -370,6 +429,7 @@ mod tests {
         let bytes = zip.finish().unwrap().into_inner();
         let book = Epub::open(&bytes, dir.path(), "本.epub".into()).unwrap();
         assert_eq!(book.title, "本.epub");
+        assert_eq!(book.chapter_titles, ["", "章一"]);
         let runtime = crate::open_runtime(dir.path()).unwrap();
         let html = book
             .render(1, &runtime, ParagraphAnchor::default())

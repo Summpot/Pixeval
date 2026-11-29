@@ -50,9 +50,14 @@ fn open_exported_novel_follow_spine_and_cache_local_illustration() {
     let data = ImageData::new(epub);
     select_novel(&mut app, data.clone());
     app.wait_for("id:novel-page-0").unwrap();
-    app.press("下一页").unwrap();
+    app.press("打开小说目录").unwrap();
+    app.wait_for("第 2 页 · 第二章").unwrap();
+    app.press("关闭").unwrap();
+    app.wait_for("id:novel-page-0").unwrap();
+    app.press("打开小说目录").unwrap();
+    app.press("第 2 页 · 第二章").unwrap();
     app.wait_for("id:novel-page-1").unwrap();
-    app.wait_for("2 / 2").unwrap();
+    app.wait_for("目录 · 2 / 2").unwrap();
     app.back().unwrap();
     app.wait_for("选择小说文件").unwrap();
     drop(app);
@@ -68,7 +73,7 @@ fn open_exported_novel_follow_spine_and_cache_local_illustration() {
     reopened.back().unwrap();
     select_novel(&mut reopened, data);
     reopened.wait_for("id:novel-page-1").unwrap();
-    reopened.wait_for("2 / 2").unwrap();
+    reopened.wait_for("目录 · 2 / 2").unwrap();
     reopened.press("上一页").unwrap();
     reopened.wait_for("id:novel-page-0").unwrap();
     reopened.back().unwrap();

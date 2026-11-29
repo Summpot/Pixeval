@@ -13,9 +13,10 @@ use std::sync::Arc;
 
 type OpenNovel = Option<Arc<Epub>>;
 
-pub(super) fn select(book: Epub) -> NovelInfo {
+pub(super) fn select(mut book: Epub) -> NovelInfo {
     let info = NovelInfo {
         title: book.title.clone(),
+        chapter_titles: std::mem::take(&mut book.chapter_titles),
         pages: book.pages.len() as u32,
         start: ReadingPosition::load(&book).page,
     };
@@ -26,6 +27,7 @@ pub(super) fn select(book: Epub) -> NovelInfo {
 #[derive(Debug, Clone, PartialEq, JsObject)]
 pub struct NovelInfo {
     pub title: String,
+    pub chapter_titles: Vec<String>,
     pub pages: u32,
     pub start: u32,
 }

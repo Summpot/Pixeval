@@ -6,6 +6,7 @@ import { ComicGallery } from "./gallery";
 import { Reader } from "./reader";
 import { DownloadedBooks } from "./bookshelf";
 import { OrdinaryDownloads } from "./download-queue";
+import { NovelContents } from "./novel-contents";
 import { ArtworkGallery, ArtworkReader, type ArtworkSelection } from "./artwork-gallery";
 
 type Route =
@@ -15,7 +16,7 @@ type Route =
   | { name: "artworks" }
   | { name: "artwork"; selection: ArtworkSelection }
   | { name: "pages"; title: string; pages: number }
-  | { name: "novel"; title: string; pages: number; start: number }
+  | { name: "novel"; title: string; chapterTitles: string[]; pages: number; start: number }
   | { name: "animation"; title: string; frames: number; durationMs: number }
   | { name: "reader"; title: string; pages: number; start: number };
 
@@ -139,7 +140,7 @@ function AnimationReader(props: { title: string; frames: number; durationMs: num
   );
 }
 
-function NovelReader(props: { title: string; pages: number; start: number }) {
+function NovelReader(props: { title: string; pages: number; chapterTitles: string[]; start: number }) {
   const page = signal(props.start);
   cleanup(() => Novel.close());
   return (
@@ -149,7 +150,7 @@ function NovelReader(props: { title: string; pages: number; start: number }) {
       </Each>
       <View class="flex-row items-center justify-between p-3">
         <Button disabled={page() === 0} onPress={() => page.set(page() - 1)}><Text>上一页</Text></Button>
-        <Text>{`${page() + 1} / ${props.pages}`}</Text>
+        <NovelContents page={page()} titles={props.chapterTitles} choose={(next) => page.set(next)} />
         <Button disabled={page() + 1 === props.pages} onPress={() => page.set(page() + 1)}><Text>下一页</Text></Button>
       </View>
     </NavPage>
@@ -180,7 +181,7 @@ mount(() => (
             else nav.push({ name: "pages", title: book.title, pages: book.pages });
           }} />;
           case "pages": return <Pages title={route.title} pages={route.pages} />;
-          case "novel": return <NovelReader title={route.title} pages={route.pages} start={route.start} />;
+          case "novel": return <NovelReader {...route} />;
           case "animation": return <AnimationReader title={route.title} frames={route.frames} durationMs={route.durationMs} />;
           case "reader": return <Reader title={route.title} pages={route.pages} start={route.start} />;
         }
