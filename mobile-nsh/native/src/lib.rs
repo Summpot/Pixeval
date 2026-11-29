@@ -1,4 +1,5 @@
 mod archive;
+mod artwork;
 mod epub;
 mod novel;
 mod queue;
@@ -200,21 +201,46 @@ pub fn ComicPage(props: ComicPageProps) -> impl IntoElement {
                         Ok(bytes)
                     }
                 };
-                if thumbnail {
-                    let image = thumbnail::load(&cache, &key, original)?;
-                    Ok(PageImage::Whole(ImageSrc::rgba(
-                        image.width(),
-                        image.height(),
-                        image.into_raw(),
-                    )))
-                } else {
-                    render_page(&original()?, reading_width)
-                }
+                load_page_image(&cache, &key, thumbnail, reading_width, original)
             })
             .await
             .map_err(|e| e.to_string())?
         },
     );
+    display_page(result, props.reading_width, move || {
+        let kind = if props.thumbnail.get() {
+            "thumbnail"
+        } else {
+            "page"
+        };
+        format!("{kind}-{}", props.page.get())
+    })
+}
+
+fn load_page_image(
+    cache: &pixeval_cache::ImageCache,
+    key: &str,
+    thumbnail: bool,
+    width: u32,
+    original: impl FnOnce() -> Result<Vec<u8>, String>,
+) -> Result<PageImage, String> {
+    if thumbnail {
+        let image = thumbnail::load(cache, key, original)?;
+        Ok(PageImage::Whole(ImageSrc::rgba(
+            image.width(),
+            image.height(),
+            image.into_raw(),
+        )))
+    } else {
+        render_page(&original()?, width)
+    }
+}
+
+fn display_page(
+    result: Resource<PageImage, String>,
+    reading_width: Prop<u32>,
+    test_id: impl Fn() -> String + 'static,
+) -> impl IntoElement {
     let body = dynamic(move || {
         if result.loading() {
             return text("载入中…").into_element();
@@ -224,22 +250,14 @@ pub fn ComicPage(props: ComicPageProps) -> impl IntoElement {
         }
         match result.get() {
             Some(PageImage::Whole(src)) => image(src)
-                .test_id(&format!(
-                    "{}-{}",
-                    if props.thumbnail.get() {
-                        "thumbnail"
-                    } else {
-                        "page"
-                    },
-                    props.page.get()
-                ))
+                .test_id(&test_id())
                 .object_fit(ResizeMode::Contain)
                 .w_full()
                 .h_full()
                 .into_element(),
             Some(PageImage::Strips(strips)) => view()
                 .w_full()
-                .test_id(&format!("long-page-{}", props.page.get()))
+                .test_id(&format!("long-{}", test_id()))
                 .children(strips.into_iter().map(|(src, height)| {
                     image(src)
                         .object_fit(ResizeMode::Stretch)
@@ -250,7 +268,7 @@ pub fn ComicPage(props: ComicPageProps) -> impl IntoElement {
             None => view().into_element(),
         }
     });
-    if props.reading_width.get() > 0 {
+    if reading_width.get() > 0 {
         view().w_full().child(body)
     } else {
         view().flex_1().child(body)
@@ -262,6 +280,8 @@ fn reader(registry: &mut Registry) {
     registry
         .module::<MobileSession>()
         .module::<queue::DownloadQueue>()
+        .module::<artwork::DownloadedArt>()
+        .register::<artwork::ArtworkImage>()
         .module::<shelf::Bookshelf>()
         .module::<Manga>()
         .register::<ComicPage>()

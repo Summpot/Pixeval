@@ -7,6 +7,7 @@ use crate::{
 };
 use nsh_core::prelude::*;
 use pixeval_download::DownloadState;
+use pixeval_download::plan::DownloadItemSnapshot;
 use pixeval_native::app::mobile::MobileRuntime;
 use sha2::{Digest, Sha256};
 use std::collections::HashSet;
@@ -25,7 +26,11 @@ pub struct ShelfItem {
     pub novel: bool,
 }
 
-fn completed(runtime: &MobileRuntime) -> Result<Vec<(ShelfItem, PathBuf)>, String> {
+pub(super) fn private_outputs(
+    runtime: &MobileRuntime,
+    extensions: &[&str],
+    cancelled: impl Fn() -> bool,
+) -> Result<Vec<(DownloadItemSnapshot, PathBuf)>, String> {
     let root = PathBuf::from(runtime.directories().downloads)
         .canonicalize()
         .map_err(|e| e.to_string())?;
@@ -37,33 +42,54 @@ fn completed(runtime: &MobileRuntime) -> Result<Vec<(ShelfItem, PathBuf)>, Strin
         .into_iter()
         .chain(snapshot.folders.into_iter().flat_map(|folder| folder.items))
     {
+        if cancelled() {
+            return Err("已取消读取".into());
+        }
         if item.state != DownloadState::Completed {
             continue;
         }
-        let path = PathBuf::from(item.open_destination);
-        let novel = match path.extension().and_then(|ext| ext.to_str()) {
-            Some(ext) if ext.eq_ignore_ascii_case("cbz") => false,
-            Some(ext) if ext.eq_ignore_ascii_case("epub") => true,
-            _ => continue,
-        };
+        let path = PathBuf::from(&item.open_destination);
+        if !path
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .is_some_and(|ext| {
+                extensions
+                    .iter()
+                    .any(|allowed| ext.eq_ignore_ascii_case(allowed))
+            })
+        {
+            continue;
+        }
         let Ok(path) = path.canonicalize() else {
             continue;
         };
         if !path.starts_with(&root) || !path.is_file() || !seen.insert(path.clone()) {
             continue;
         }
-        let id = hex::encode(Sha256::digest(path.as_os_str().as_encoded_bytes()));
-        entries.push((
-            ShelfItem {
-                id,
-                title: item.title,
-                author: item.author,
-                novel,
-            },
-            path,
-        ));
+        entries.push((item, path));
     }
     Ok(entries)
+}
+
+fn completed(runtime: &MobileRuntime) -> Result<Vec<(ShelfItem, PathBuf)>, String> {
+    Ok(private_outputs(runtime, &["cbz", "epub"], || false)?
+        .into_iter()
+        .map(|(item, path)| {
+            let novel = std::path::Path::new(&item.open_destination)
+                .extension()
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("epub"));
+            let id = hex::encode(Sha256::digest(path.as_os_str().as_encoded_bytes()));
+            (
+                ShelfItem {
+                    id,
+                    title: item.title,
+                    author: item.author,
+                    novel,
+                },
+                path,
+            )
+        })
+        .collect())
 }
 
 enum Opened {

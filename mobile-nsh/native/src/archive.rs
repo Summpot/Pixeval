@@ -89,7 +89,7 @@ impl Comic {
     }
 }
 
-fn image_ratio(mut entry: impl Read, header: &mut Vec<u8>) -> Option<f64> {
+pub(super) fn image_ratio(mut entry: impl Read, header: &mut Vec<u8>) -> Option<f64> {
     header.clear();
     // The first chunk covers PNG, WebP and most JPEGs. Allow larger JPEG
     // metadata without decompressing a whole page just to place its card.
@@ -113,7 +113,12 @@ fn image_ratio(mut entry: impl Read, header: &mut Vec<u8>) -> Option<f64> {
 }
 
 pub(crate) fn read_image(entry: zip::read::ZipFile<'_, File>) -> Result<Vec<u8>, String> {
-    if entry.size() > MAX_PAGE_BYTES {
+    let size = entry.size();
+    read_image_bytes(entry, size)
+}
+
+pub(super) fn read_image_bytes(entry: impl Read, size: u64) -> Result<Vec<u8>, String> {
+    if size > MAX_PAGE_BYTES {
         return Err("单页文件超过 24 MiB".into());
     }
     let mut bytes = Vec::new();

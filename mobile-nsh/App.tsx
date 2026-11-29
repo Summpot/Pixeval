@@ -6,11 +6,14 @@ import { ComicGallery } from "./gallery";
 import { Reader } from "./reader";
 import { DownloadedBooks } from "./bookshelf";
 import { OrdinaryDownloads } from "./download-queue";
+import { ArtworkGallery, ArtworkReader } from "./artwork-gallery";
 
 type Route =
   | { name: "library" }
   | { name: "downloads" }
   | { name: "queue" }
+  | { name: "artworks" }
+  | { name: "artwork"; file: string; title: string; author: string }
   | { name: "pages"; title: string; pages: number }
   | { name: "novel"; title: string; pages: number; start: number }
   | { name: "animation"; title: string; frames: number; durationMs: number }
@@ -64,6 +67,9 @@ function Library() {
         </If>
         <If when={ready()}>
           <Text class="text-xl font-semibold">阅读已下载的作品</Text>
+          <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "artworks" })}>
+            <Text>已下载的插画</Text>
+          </Button>
           <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "queue" })}>
             <Text>普通下载</Text>
           </Button>
@@ -161,6 +167,8 @@ mount(() => (
         switch (route.name) {
           case "library": return <Library />;
           case "queue": return <OrdinaryDownloads />;
+          case "artworks": return <ArtworkGallery read={(item) => nav.push({ name: "artwork", ...item })} />;
+          case "artwork": return <ArtworkReader file={route.file} title={route.title} author={route.author} />;
           case "downloads": return <DownloadedBooks read={(book, novel) => {
             if (novel) nav.push({ name: "novel", ...book });
             else nav.push({ name: "pages", title: book.title, pages: book.pages });
