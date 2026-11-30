@@ -120,12 +120,12 @@ impl Manga {
         let profile = crate::accounts::epoch();
         let request = FilePickRequest::default()
             .max_size(MAX_ARCHIVE_BYTES)
-            .filter(FileFilter::new("漫画", ["cbz", "zip"]));
+            .filter(FileFilter::new(nsh_core::t!("search.Manga"), ["cbz", "zip"]));
         let Some(file) = pick_files(request).await.into_iter().next() else {
             return Ok(None);
         };
         if file.status != PickedStatus::Read {
-            return Err("漫画文件超过 64 MiB".into());
+            return Err(nsh_core::t!("gallery.ComicTooLarge"));
         }
         if crate::accounts::epoch() != profile {
             return Ok(None);
@@ -150,7 +150,7 @@ impl Manga {
 
     /// Reads page height/width ratios for the gallery without decoding pixels.
     pub async fn page_ratios() -> Result<Vec<f64>, String> {
-        let book = global::<OpenBook>().get_untracked().ok_or("漫画已关闭")?;
+        let book = global::<OpenBook>().get_untracked().ok_or_else(|| nsh_core::t!("gallery.ComicClosed"))?;
         blocking(move || book.ratios())
             .await
             .map_err(|e| e.to_string())?
@@ -159,12 +159,12 @@ impl Manga {
     /// Prepares the original archive entry for the native share sheet.
     pub async fn share_file(page: u32) -> Result<String, String> {
         let profile = accounts::epoch();
-        let book = global::<OpenBook>().get_untracked().ok_or("漫画已关闭")?;
+        let book = global::<OpenBook>().get_untracked().ok_or_else(|| nsh_core::t!("gallery.ComicClosed"))?;
         let root = accounts::share_root()?;
         let remote = if let ReaderBook::Pixiv(art) = &*book {
             let session = runtime().await?;
             if accounts::epoch() != profile {
-                return Err("资料已切换".into());
+                return Err(nsh_core::t!("works.ProfileChanged"));
             }
             Some(online_art::bytes(&session.cache(), art.url(page, true)?).await?)
         } else {
@@ -175,7 +175,7 @@ impl Manga {
             (ReaderBook::Pixiv(art), Some(data)) => {
                 shared_page::prepare_bytes(&art.digest, page, &root, &data)
             }
-            _ => Err("原图读取失败".into()),
+            _ => Err(nsh_core::t!("gallery.OriginalFailed")),
         })
         .await
         .map_err(|e| e.to_string())?
@@ -411,7 +411,7 @@ fn display_page(
     let body = dynamic(move || {
         let page = if result.loading() {
             let Some(fallback) = preview() else {
-                return text("载入中…").into_element();
+                return text(nsh_core::t!("gallery.Loading")).into_element();
             };
             Some(fallback)
         } else if let Some(error) = result.error() {

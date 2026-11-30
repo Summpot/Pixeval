@@ -614,7 +614,7 @@ pub fn DiscoveryCover(props: DiscoveryCoverProps) -> impl IntoElement {
                 .h_full()
                 .object_fit(ResizeMode::Cover)
                 .into_element(),
-            None => text("无预览图").into_element(),
+            None => text(nsh_core::t!("gallery.NoPreview")).into_element(),
         }
     })
 }

@@ -1,5 +1,6 @@
 """Switch among Pixeval's four languages and verify the real navigation labels after restart."""
 import argparse
+import re
 import time
 import uuid
 from chapter_turns import BOOK, Device, PACKAGE, open_epub, reveal
@@ -181,7 +182,12 @@ def check(d, reader=False, cards=False, image_search=False, account=False, searc
             if reader:
                 contents, export, font, size = READER[name]
                 open_epub(d)
-                assert contents in raw_labels()
+                chapter = next(int(m[1]) for label in d.wait(contents)
+                               if (m := re.fullmatch(r"目录 · (\d+) / 75", label)))
+                body = {"English": "Page {} text", "Français": "Texte de la page {}",
+                        "Русский": "Текст страницы {}", "简体中文": "第 {} 页正文"}[name].format(chapter)
+                d.wait(body)
+                assert {contents, body}.issubset(raw_labels())
                 d.choose(contents)
                 assert export in raw_labels()
                 d.choose("关闭")

@@ -83,7 +83,7 @@ pub(super) fn opened(identity: &str) -> Result<Arc<Epub>, String> {
     global::<OpenNovel>()
         .get_untracked()
         .filter(|book| book.digest == identity)
-        .ok_or_else(|| "小说已切换".into())
+        .ok_or_else(|| nsh_core::t!("gallery.BookChanged"))
 }
 
 /// Opens Pixeval's exported EPUB novels for offline reading.
@@ -97,20 +97,20 @@ impl Novel {
         let owner = crate::accounts::epoch();
         let book = opened(&identity)?;
         if !matches!(format.as_str(), "txt" | "md" | "html" | "epub") {
-            return Err("未知小说格式".into());
+            return Err(nsh_core::t!("gallery.UnknownFormat"));
         }
         let shared = crate::accounts::share_root()?;
         if format != "txt" && !book.offline && !book.online_images.is_empty() {
             let cache = runtime().await?.cache();
             for url in book.online_images.values() {
                 if owner != crate::accounts::epoch() || !Arc::ptr_eq(&opened(&identity)?, &book) {
-                    return Err("小说已切换".into());
+                    return Err(nsh_core::t!("gallery.BookChanged"));
                 }
                 cache.get_or_fetch(url.clone(), Some("https://www.pixiv.net/".into()), None)
-                    .await.map_err(|_| "无法获取插图，请联网重试")?;
+                    .await.map_err(|_| nsh_core::t!("gallery.IllustrationOffline"))?;
             }
         }
-        if !Arc::ptr_eq(&opened(&identity)?, &book) { return Err("小说已切换".into()); }
+        if !Arc::ptr_eq(&opened(&identity)?, &book) { return Err(nsh_core::t!("gallery.BookChanged")); }
         crate::accounts::edit_profile(owner, move |rt| book.export_file(&format, &shared, rt)).await
     }
 
@@ -137,12 +137,12 @@ impl Novel {
         let profile = crate::accounts::epoch();
         let request = FilePickRequest::default()
             .max_size(MAX_ARCHIVE_BYTES)
-            .filter(FileFilter::new("小说", ["epub"]));
+            .filter(FileFilter::new(nsh_core::t!("search.Novel"), ["epub"]));
         let Some(file) = pick_files(request).await.into_iter().next() else {
             return Ok(None);
         };
         if file.status != PickedStatus::Read {
-            return Err("小说文件超过 64 MiB".into());
+            return Err(nsh_core::t!("gallery.NovelTooLarge"));
         }
         if crate::accounts::epoch() != profile {
             return Ok(None);
@@ -302,7 +302,7 @@ pub fn NovelPage(props: NovelPageProps, cx: Scope<NovelPageEvent>) -> impl IntoE
         {
             return Some(error);
         }
-        result.with(|value| value.is_none().then(|| "载入中…".to_owned()))
+        result.with(|value| value.is_none().then(|| nsh_core::t!("gallery.Loading")))
     });
     view()
         .flex_1()
@@ -318,10 +318,10 @@ pub fn NovelPage(props: NovelPageProps, cx: Scope<NovelPageEvent>) -> impl IntoE
                 .zoomable(true)
                 .test_id("novel-page")
                 .label(move || -> SharedString {
-                    result.with(|r| format!("第 {} 页正文", r.unwrap().2 + 1).into())
+                    result.with(|r| nsh_core::t!("gallery.PageBody", page = r.unwrap().2 + 1).into())
                 })
                 .on_error(move |message: &str| {
-                    web_error.set(Some(format!("无法显示章节：{message}")))
+                    web_error.set(Some(nsh_core::t!("gallery.ChapterFailed", message = message)))
                 })
                 .on_message(move |message: &str| {
                     let Ok(message) = serde_json::from_str::<PageMessage>(message) else {
@@ -379,12 +379,12 @@ pub fn NovelPage(props: NovelPageProps, cx: Scope<NovelPageEvent>) -> impl IntoE
         }))
         .child(dynamic(move || {
             if font_failed.get() {
-                text("未能载入内置字体，当前使用系统字体").into_element()
+                text(nsh_core::t!("gallery.FontFallback")).into_element()
             } else { view().into_element() }
         }))
         .child(dynamic(move || {
             if save_failed.get() {
-                text("无法在本机保存阅读进度").into_element()
+                text(nsh_core::t!("gallery.PositionFailed")).into_element()
             } else {
                 view().into_element()
             }

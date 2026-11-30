@@ -353,5 +353,83 @@
     "en": "Share this page",
     "fr": "Partager cette page",
     "ru": "Поделиться страницей"
+  },
+  "gallery.Loading": {
+    "zh": "载入中…",
+    "en": "Loading…",
+    "fr": "Chargement…",
+    "ru": "Загрузка…"
+  },
+  "gallery.NoPreview": {
+    "zh": "无预览图",
+    "en": "No preview available",
+    "fr": "Aucun aperçu disponible",
+    "ru": "Предпросмотр недоступен"
+  },
+  "gallery.BookChanged": {
+    "zh": "小说已切换",
+    "en": "A different novel is open",
+    "fr": "Un autre roman est ouvert",
+    "ru": "Открыт другой роман"
+  },
+  "gallery.UnknownFormat": {
+    "zh": "未知小说格式",
+    "en": "Unknown novel format",
+    "fr": "Format de roman inconnu",
+    "ru": "Неизвестный формат романа"
+  },
+  "gallery.IllustrationOffline": {
+    "zh": "无法获取插图，请联网重试",
+    "en": "Could not load the illustration. Reconnect and try again.",
+    "fr": "Impossible de charger l’illustration. Reconnectez-vous et réessayez.",
+    "ru": "Не удалось загрузить иллюстрацию. Проверьте соединение и повторите попытку."
+  },
+  "gallery.NovelTooLarge": {
+    "zh": "小说文件超过 64 MiB",
+    "en": "The novel exceeds 64 MiB",
+    "fr": "Le roman dépasse 64 Mio",
+    "ru": "Размер романа превышает 64 МиБ"
+  },
+  "gallery.ComicTooLarge": {
+    "zh": "漫画文件超过 64 MiB",
+    "en": "The comic exceeds 64 MiB",
+    "fr": "Le manga dépasse 64 Mio",
+    "ru": "Размер манги превышает 64 МиБ"
+  },
+  "gallery.ComicClosed": {
+    "zh": "漫画已关闭",
+    "en": "The comic is closed",
+    "fr": "Le manga est fermé",
+    "ru": "Манга закрыта"
+  },
+  "gallery.OriginalFailed": {
+    "zh": "原图读取失败",
+    "en": "Could not load the original image",
+    "fr": "Impossible de charger l’image originale",
+    "ru": "Не удалось загрузить оригинал изображения"
+  },
+  "gallery.PageBody": {
+    "zh": "第 %{page} 页正文",
+    "en": "Page %{page} text",
+    "fr": "Texte de la page %{page}",
+    "ru": "Текст страницы %{page}"
+  },
+  "gallery.ChapterFailed": {
+    "zh": "无法显示章节：%{message}",
+    "en": "Could not display the chapter: %{message}",
+    "fr": "Impossible d’afficher le chapitre : %{message}",
+    "ru": "Не удалось отобразить главу: %{message}"
+  },
+  "gallery.FontFallback": {
+    "zh": "未能载入内置字体，当前使用系统字体",
+    "en": "The bundled font could not be loaded. Using the system font.",
+    "fr": "La police intégrée n’a pas pu être chargée. La police système est utilisée.",
+    "ru": "Не удалось загрузить встроенный шрифт. Используется системный шрифт."
+  },
+  "gallery.PositionFailed": {
+    "zh": "无法在本机保存阅读进度",
+    "en": "Could not save reading progress on this device",
+    "fr": "Impossible d’enregistrer la progression sur cet appareil",
+    "ru": "Не удалось сохранить позицию чтения на устройстве"
   }
 }
