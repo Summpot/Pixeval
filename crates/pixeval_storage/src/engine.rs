@@ -329,9 +329,8 @@ impl StorageEngine {
         account: String,
     ) -> Result<BlockedUserRecord, StorageError> {
         let conn = self.conn.lock();
-        conn.execute("DELETE FROM BlockedUserEntry WHERE Id = ?1", params![id])?;
         conn.execute(
-            "INSERT INTO BlockedUserEntry (Id, Name, AvatarUrl, Account) VALUES (?1, ?2, ?3, ?4)",
+            "INSERT OR REPLACE INTO BlockedUserEntry (Id, Name, AvatarUrl, Account) VALUES (?1, ?2, ?3, ?4)",
             params![id, user_name, avatar_url, account],
         )?;
         let history_id = conn.last_insert_rowid();
@@ -572,5 +571,24 @@ impl StorageEngine {
         let conn = self.conn.lock();
         conn.execute("DELETE FROM WorkSubscriptionEntry", [])?;
         Ok(())
+    }
+}
+
+impl StorageEngine {
+    /// Re-entering a UID keeps its existing profile details.
+    pub fn block_user_id(&self, uid: i64) -> Result<(), StorageError> {
+        self.conn.lock().execute(
+            "INSERT INTO BlockedUserEntry (Id, Name, AvatarUrl, Account) VALUES (?1, '', '', '') ON CONFLICT(Id) DO NOTHING",
+            params![uid],
+        )?;
+        Ok(())
+    }
+
+    /// A late refresh must not recreate a removed record or update a later block.
+    pub fn refresh_blocked_user(&self, row: i64, uid: i64, name: &str, avatar: &str, account: &str) -> Result<bool, StorageError> {
+        Ok(self.conn.lock().execute(
+            "UPDATE BlockedUserEntry SET Name=?3, AvatarUrl=?4, Account=?5 WHERE HistoryEntryId=?1 AND Id=?2",
+            params![row, uid, name, avatar, account],
+        )? > 0)
     }
 }

@@ -10,6 +10,7 @@ import { QueueSettings } from "./download-settings";
 import { NovelContents } from "./novel-contents";
 import { NovelAppearanceSettings } from "./novel-appearance";
 import { CacheSettings } from "./cache-settings";
+import { BlockedArtists } from "./blocked-users";
 import { ApiSettings } from "./request-settings";
 import { MobileAccounts, PixivLinks } from "pixeval/reader";
 import { AccountSettings, profileName, type Accounts } from "./accounts";
@@ -35,6 +36,7 @@ type Route =
   | { name: "queue" }
   | { name: "download-settings" }
   | { name: "cache" }
+  | { name: "blocked-users" }
   | { name: "api-settings" }
   | { name: "accounts"; changed: (next: Accounts) => void }
   | { name: "links"; input?: string }
@@ -135,6 +137,9 @@ function Library() {
           <Text>动图先选 Pixiv 帧元数据 JSON，再选对应的原始 ZIP。</Text>
           <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "cache" })}>
             <Text>图片缓存</Text>
+          </Button>
+          <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "blocked-users" })}>
+            <Text>屏蔽作者</Text>
           </Button>
           <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "api-settings" })}>
             <Text>API 请求设置</Text>
@@ -261,6 +266,7 @@ mount(() => {
           case "article": return <Spotlight title={route.title} url={route.url} open={openLinkedItem} />;
           case "comments": return <Comments route={route.comment} open={openLinkedItem} thread={comment => nav.push({name:"comments",comment})} />;
           case "cache": return <CacheSettings />;
+            case "blocked-users": return <BlockedArtists />;
           case "api-settings": return <ApiSettings />;
           case "links": return <LinkInput initial={route.input} open={openLinkedItem} />;
           case "linked-item": return <LinkedItem target={route.target}

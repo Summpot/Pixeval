@@ -1,5 +1,5 @@
 use crate::accounts::profile::AccountRequest;
-use crate::discovery::{DiscoveryCard, Results, card, preview_url, register};
+use crate::discovery::{DiscoveryCard, Results, preview_url, register};
 use crate::search_filters::{SearchFilters, WorkSearch, build};
 use nsh_core::prelude::*;
 use pixeval_mako::{SimpleWorkKind, WorkEntry};
@@ -275,7 +275,7 @@ impl PixivSearch {
         let request = AccountRequest::start(&uid).await?;
         let word = words(&word)?;
         let query = checked_query(Some(&request), &kind, word, &filters).await?;
-        Ok(match query {
+        let entries = match query {
             WorkSearch::Novel(p) => request
                 .complete(request.client.popular_preview_novel(
                     p.word,
@@ -286,7 +286,7 @@ impl PixivSearch {
                 ))
                 .await?
                 .into_iter()
-                .map(|novel| card(WorkEntry::NovelWork { novel }))
+                .map(|novel| WorkEntry::NovelWork { novel })
                 .collect(),
             WorkSearch::Art(p) => request
                 .complete(request.client.popular_preview_illust(
@@ -298,8 +298,9 @@ impl PixivSearch {
                 ))
                 .await?
                 .into_iter()
-                .map(|illustration| card(WorkEntry::Illust { illustration }))
+                .map(|illustration| WorkEntry::Illust { illustration })
                 .collect(),
-        })
+        };
+        request.local(move |session| crate::discovery::filtered_previews(session, entries)).await
     }
 }

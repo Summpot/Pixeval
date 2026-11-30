@@ -1,4 +1,4 @@
-import { cleanup, List, signal, Text, View } from "nsh";
+import { cleanup, computed, List, signal, Text, View } from "nsh";
 import { Button, Input, MenuButton, NavPage } from "nsh/base";
 import { Discovery, DiscoveryCover, MobileAccounts, PixivCollections, PixivSearch } from "pixeval/reader";
 import { collectionTitle, type Collection } from "./collections";
@@ -9,6 +9,7 @@ import { bookmarksChanged, onBookmarkChange, watchlist } from "./relations";
 import { BulkWorks } from "./bulk-works";
 import { selectable, workKey } from "./bulk-operation";
 import { WorkGrid } from "./work-grid";
+import { WorkFilter, type AppliedFilter } from "./work-filter";
 
 type Options = Parameters<typeof Discovery.open>[1];
 type Card = Awaited<ReturnType<typeof Discovery.next>>["items"][number];
@@ -35,7 +36,14 @@ export function DiscoverWorks(props: { query?: SearchQuery; collection?: Collect
   const category = signal<Collection["source"]>("spotlight-all");
   const options = signal<Options>(initial);
   const accounts = signal<Accounts | null>(null);
-  const cards = signal<Card[]>([]);
+  const loaded = signal<Card[]>([]);
+  const rules = signal<AppliedFilter | null>(null), editingFilter = signal(false);
+  const cards = computed(() => {
+    const saved = rules();
+    if (!saved) return [];
+    const hidden = new Set(saved.hidden);
+    return loaded().filter(card => !hidden.has(cardKey(card)));
+  });
   const rankModes = signal<string[]>([]);
   const maxDate = signal("");
   const date = signal("");
@@ -81,14 +89,16 @@ export function DiscoverWorks(props: { query?: SearchQuery; collection?: Collect
   function failed(version: number, failure: unknown) {
     if (current(version)) error.set(failure instanceof Error ? failure.message : String(failure));
   }
+  let previewRevision = 0;
   async function loadPreview(version: number, uid: string) {
+    const attempt = ++previewRevision;
     const query = props.query;
     if (!query || query.kind === "user") return;
     previewError.set("");
     try {
       const items = await PixivSearch.popular(uid, query.kind, query.word, query.filters);
-      if (current(version)) popular.set(items);
-    } catch (failure) { if (current(version)) previewError.set(String(failure)); }
+      if (current(version) && attempt === previewRevision) popular.set(items);
+    } catch (failure) { if (current(version) && attempt === previewRevision) previewError.set(String(failure)); }
   }
   async function loadTags(version: number, uid: string, options: Options) {
     tagError.set(""); bookmarkTags.set([]);
@@ -100,13 +110,21 @@ export function DiscoverWorks(props: { query?: SearchQuery; collection?: Collect
   async function page(version: number, id: number, uid: string) {
     const result = await Discovery.next(uid, id);
     if (!current(version)) return;
-    const seen = new Set(cards().map(cardKey));
+    const seen = new Set(loaded().map(cardKey));
     const fresh = result.items.filter(item => {
       const key = cardKey(item);
       if (seen.has(key)) return false;
       seen.add(key); return true;
     });
-    cards.set([...cards(), ...fresh]); end.set(result.exhausted);
+    const merged = [...loaded(), ...fresh];
+    try {
+      const saved = await Discovery.filterWorks(id);
+      if (!current(version)) return;
+      rules.set(saved); loaded.set(merged); end.set(result.exhausted);
+    } catch (reason) {
+      if (current(version)) { rules.set(null); loaded.set(merged); }
+      throw reason;
+    }
   }
   async function restart(next: Options = options(), nextAccount?: Accounts) {
     const version = ++generation;
@@ -115,7 +133,7 @@ export function DiscoverWorks(props: { query?: SearchQuery; collection?: Collect
     if (next.source !== options().source) next = { ...next, private: false };
     if (useDefault || next.private !== options().private) next = { ...next, bookmarkTag: "" };
     if (grouped(next.source) && next.kind === "manga") next = { ...next, kind: "illust" };
-    close(); options.set(next); cards.set([]); popular.set([]); previewError.set(""); error.set(""); busy.set(true); end.set(false);
+    close(); options.set(next); loaded.set([]); rules.set(null); editingFilter.set(false); popular.set([]); previewError.set(""); error.set(""); busy.set(true); end.set(false);
     try {
       const list = nextAccount ?? await MobileAccounts.list();
       if (!current(version)) return;
@@ -220,11 +238,17 @@ export function DiscoverWorks(props: { query?: SearchQuery; collection?: Collect
       </If>
       <If when={error()}><Text>{error()}</Text></If>
       <If when={busy()}><Text>正在读取作品…</Text></If>
-      <If when={!busy() && !error() && end() && !cards().length}><Text>{props.collection ? "此列表暂无条目" : props.query ? "没有搜索结果" : options().source === "ranking" ? "该日期的榜单为空" : "暂无作品"}</Text></If>
+      <If when={!multi() && handle !== undefined && rules() && loaded().some(selectable)}>
+        <If when={!editingFilter()}><Button class="min-h-11" disabled={busy()} onPress={() => editingFilter.set(true)}>
+          <Text>{rules()!.hidden.length ? `作品筛选 · 已隐藏 ${rules()!.hidden.length}` : "作品筛选"}</Text></Button></If>
+        <If when={editingFilter()}><WorkFilter handle={handle!} saved={rules()!} close={() => editingFilter.set(false)}
+          applied={value => { rules.set(value); editingFilter.set(false); popular.set([]); if (accounts()?.activeUid) void loadPreview(generation, accounts()!.activeUid!); }} /></If>
+      </If>
+      <If when={!busy() && !error() && end() && !cards().length}><Text>{loaded().length ? "已加载的作品均被筛选隐藏" : props.collection ? "此列表暂无条目" : props.query ? "没有搜索结果" : options().source === "ranking" ? "该日期的榜单为空" : "暂无作品"}</Text></If>
       <If when={multi() && accounts()?.activeUid}><BulkWorks uid={accounts()!.activeUid!} items={cards()} selected={selected()}
         select={keys => selected.set(keys)} lock={value => selectionLocked.set(value)} exit={exitSelection} changed={bookmarksChanged} /></If>
       <If when={cards().length > 0}><WorkGrid items={cards()} press={pressItem} multi={multi()} selected={selected()} /></If>
-      <If when={!multi() && (accounts()?.activeUid || error())}><View class="flex-row gap-2">
+      <If when={!multi() && !editingFilter() && (accounts()?.activeUid || error())}><View class="flex-row gap-2">
         <If when={cards().some(selectable)}><Button class="min-h-11 flex-1 justify-center" onPress={() => multi.set(true)}><Text>多选</Text></Button></If>
         <Button class="min-h-11 flex-1 justify-center" onPress={() => restart()}><Text>刷新</Text></Button>
         <If when={!end()}><Button class="min-h-11 flex-1 justify-center" disabled={busy()} onPress={more}>

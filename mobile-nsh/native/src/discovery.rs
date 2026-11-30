@@ -5,6 +5,7 @@ use pixeval_mako::{
 };
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
+mod filters;
 
 #[derive(Clone, Debug, PartialEq, JsObject)]
 pub struct FeedOptions {
@@ -193,7 +194,10 @@ impl Results {
         }
     }
 
-    async fn next(&self) -> Result<DiscoveryPage, pixeval_mako::MakoError> {
+    async fn next(
+        &self,
+        index: &Mutex<filters::Index>,
+    ) -> Result<DiscoveryPage, pixeval_mako::MakoError> {
         Ok(match self {
             Self::Spotlight(feed) => {
                 let page = feed.next_page_once().await?;
@@ -222,6 +226,16 @@ impl Results {
             }
             Self::Series(feed, novel) => {
                 let page = feed.next_page_once().await?;
+                let kind = if *novel {
+                    "novel-series"
+                } else {
+                    "manga-series"
+                };
+                index.lock().unwrap().owners.extend(
+                    page.items
+                        .iter()
+                        .filter_map(|s| Some((format!("{kind}:{}", s.id), s.user.as_ref()?.id))),
+                );
                 DiscoveryPage {
                     items: page
                         .items
@@ -248,6 +262,7 @@ impl Results {
             }
             Self::Works(feed) => {
                 let page = feed.next_page_once().await?;
+                index.lock().unwrap().extend(&page.items);
                 DiscoveryPage {
                     items: page.items.into_iter().map(card).collect(),
                     exhausted: page.exhausted,
@@ -255,6 +270,11 @@ impl Results {
             }
             Self::Users(feed) => {
                 let page = feed.next_page_once().await?;
+                index
+                    .lock()
+                    .unwrap()
+                    .owners
+                    .extend(page.items.iter().map(|u| (format!("user:{}", u.id), u.id)));
                 DiscoveryPage {
                     items: page
                         .items
@@ -282,6 +302,7 @@ impl Results {
 }
 
 struct Cursor {
+    filter: Mutex<filters::Index>,
     generation: u64,
     feed: Results,
     cancelled: tokio::sync::watch::Sender<bool>,
@@ -291,6 +312,7 @@ struct Cursor {
 impl Cursor {
     fn new(generation: u64, feed: Results) -> Self {
         Self {
+            filter: Default::default(),
             generation,
             feed,
             cancelled: tokio::sync::watch::channel(false).0,
@@ -316,7 +338,7 @@ impl Cursor {
             _ = stop.changed() => Err(closed()),
             result = async {
                 let _guard = self.paging.lock().await;
-                self.feed.next().await
+                self.feed.next(&self.filter).await
             } => result,
         }
     }
@@ -338,6 +360,19 @@ pub(super) fn register(feed: Results) -> Result<u32, String> {
     store.last = id;
     store.feeds.insert(id, Arc::new(Cursor::new(epoch(), feed)));
     Ok(id)
+}
+
+fn cursor(id: u32) -> Result<Arc<Cursor>, String> {
+    global::<Feeds>()
+        .get_untracked()
+        .0
+        .lock()
+        .unwrap()
+        .feeds
+        .get(&id)
+        .filter(|cursor| cursor.generation == epoch())
+        .cloned()
+        .ok_or_else(|| "作品流已关闭".into())
 }
 
 pub(super) fn reset_account() {
@@ -427,17 +462,49 @@ impl Discovery {
     /// Reads one page and retains its cursor for retry on failure.
     pub async fn next(uid: String, id: u32) -> Result<DiscoveryPage, String> {
         let request = AccountRequest::start(&uid).await?;
-        let feeds = global::<Feeds>().get_untracked();
-        let feed = feeds
-            .0
-            .lock()
-            .unwrap()
-            .feeds
-            .get(&id)
-            .filter(|cursor| cursor.generation == epoch())
-            .cloned()
-            .ok_or("作品流已关闭")?;
+        let feed = cursor(id)?;
         request.complete(feed.page()).await
+    }
+
+    /// Analyzes the expression against this feed's authors and tags.
+    pub async fn inspect_filter(id: u32, expression: String) -> Result<filters::Analysis, String> {
+        let feed = cursor(id)?;
+        blocking(move || feed.filter.lock().unwrap().inspect(&expression))
+            .await
+            .map_err(|e| e.to_string())
+    }
+
+    /// Returns hidden work keys for this cursor, applying the active profile's rules.
+    pub async fn filter_works(id: u32) -> Result<filters::Applied, String> {
+        let feed = cursor(id)?;
+        crate::accounts::edit_profile(feed.generation, move |session| {
+            feed.filter.lock().unwrap().for_profile(session)
+        })
+        .await
+    }
+
+    /// Saves only valid rules to the same profile that opened the feed.
+    pub async fn save_filter(
+        id: u32,
+        expression: String,
+        blocked_tags: Vec<String>,
+    ) -> Result<(), String> {
+        let feed = cursor(id)?;
+        crate::accounts::edit_profile(feed.generation, move |session| {
+            feed.filter.lock().unwrap().validate(&expression)?;
+            let mut tags = Vec::new();
+            for tag in blocked_tags {
+                let tag = tag.trim();
+                if !tag.is_empty() && !tags.iter().any(|old| old == tag) {
+                    tags.push(tag.to_owned());
+                }
+            }
+            session.edit_preferences(|prefs| {
+                prefs.work_filter_expression = expression;
+                prefs.blocked_tags = tags;
+            })
+        })
+        .await
     }
     /// Cancels in-flight requests and releases the page cursor.
     pub fn close(id: u32, _cx: &mut ModuleCx) {
@@ -446,6 +513,21 @@ impl Discovery {
             cursor.stop();
         }
     }
+}
+
+pub(super) fn filtered_previews(
+    session: &pixeval_native::app::mobile::MobileRuntime,
+    entries: Vec<WorkEntry>,
+) -> Result<Vec<DiscoveryCard>, String> {
+    let mut index = filters::Index::default();
+    index.extend(&entries);
+    let hidden: std::collections::HashSet<_> =
+        index.for_profile(session)?.hidden.into_iter().collect();
+    Ok(entries
+        .into_iter()
+        .map(card)
+        .filter(|c| !hidden.contains(&format!("{}:{}", c.kind, c.id)))
+        .collect())
 }
 
 #[derive(Debug, Clone, PartialEq, Props)]
