@@ -1,6 +1,6 @@
 """Read four localized offline help topics and restore device language on a test emulator."""
 import argparse
-from chapter_turns import Device, PACKAGE
+from chapter_turns import Device, PACKAGE, reveal
 
 
 LANGUAGE = ["跟随系统", "Use device language", "Langue de l’appareil", "Язык устройства"]
@@ -24,29 +24,36 @@ def run(device):
     if not device.serial.startswith("emulator-") or device.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Use an isolated Android emulator")
     open_help(device)
+    names = ["Français", "Русский", "English", "简体中文"]
     screen = device.screen()
-    current = next(label for label in LANGUAGE if label in screen)
-    device.choose(current)
-    device.choose("Français")
-    device.choose("Exemples de filtres")
-    device.choose("Syntaxe des filtres")
-    device.wait("Langue de cette rubrique · 简体中文")
-    device.choose(LANGUAGE[2])
-    device.choose("Русский")
-    device.wait("Синтаксис фильтров")
-    open_help(device)
-    device.wait("Примеры фильтров")
-    device.choose(LANGUAGE[3])
-    device.choose("English")
-    device.choose("Filter examples")
-    device.choose("Subscriptions")
-    device.wait("Subscriptions")
-    device.choose(LANGUAGE[1])
-    device.choose("简体中文")
-    device.wait("订阅下载")
-    device.choose(LANGUAGE[0])
-    device.choose(LANGUAGE[0])
-    print(device.serial, "four help languages, French per-topic fallback and saved language after restart")
+    original = next((name for name in names if name in screen), None)
+
+    def change(name):
+        device.tap(reveal(device, *names, *LANGUAGE))
+        if name:
+            device.choose(name)
+        else:
+            device.tap(reveal(device, *LANGUAGE))
+
+    try:
+        change("Français")
+        device.choose("Exemples de filtres")
+        device.choose("Syntaxe des filtres")
+        device.wait("Expression", "Œuvres retenues")
+        change("Русский")
+        device.wait("Синтаксис фильтров")
+        open_help(device)
+        device.wait("Примеры фильтров")
+        change("English")
+        device.choose("Filter examples")
+        device.choose("Subscriptions")
+        device.wait("Subscriptions")
+        change("简体中文")
+        device.wait("订阅下载")
+    finally:
+        open_help(device)
+        change(original)
+    print(device.serial, "four offline help languages, French filter syntax, restart and original language restored")
 
 
 if __name__ == "__main__":

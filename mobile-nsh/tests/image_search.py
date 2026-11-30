@@ -7,11 +7,35 @@ import uuid
 from pathlib import Path
 from PIL import Image
 from chapter_turns import Device, PACKAGE
+from diagnostic_share import build
+
+
+def check_share(device):
+    sender = "io.github.pixeval.tests.imagesender"
+    if "package:" + sender in device.shell("pm", "list", "packages", sender).splitlines():
+        raise RuntimeError("The sender fixture is already installed")
+    with tempfile.TemporaryDirectory() as tmp:
+        device.adb("install", "-t", str(build(Path(tmp), "image-sender")))
+        try:
+            device.shell("am", "force-stop", PACKAGE)
+            for _ in range(2):
+                device.shell("am", "start", "-n", sender + "/.Send")
+                device.wait("系统分享的图片", "发送图片并检索")
+                device.choose("发送图片并检索")
+                device.wait("请填写 SauceNAO API 密钥")
+                device.shell("input", "keyevent", "4")
+                device.wait("本地作品流")
+        finally:
+            device.adb("uninstall", sender)
+    print(device.serial, "external app shared its private image by URI grant on cold and warm starts")
 
 
 def check(device, share=False):
     if not device.serial.startswith("emulator-") or device.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Use an isolated Android emulator")
+    if share:
+        check_share(device)
+        return
     name = "nsh-image-search-" + uuid.uuid4().hex[:8] + ".png"
     remote = "/sdcard/Download/" + name
     with tempfile.TemporaryDirectory() as tmp:
@@ -29,22 +53,6 @@ def check(device, share=False):
                 time.sleep(.5)
         if not row:
             raise RuntimeError("MediaStore did not index the image fixture")
-        if share:
-            uri = "content://media/external/images/media/" + row[1]
-            component = PACKAGE + "/io.github.pixeval.mobile.PixevalImageShare"
-            device.shell("am", "force-stop", PACKAGE)
-            for _ in range(2):
-                # The shell constructs the Intent without Context.startActivity's
-                # automatic EXTRA_STREAM-to-ClipData migration. Grant the same URI as data.
-                device.shell("am", "start", "-W", "-n", component, "-a", "android.intent.action.SEND", "-d", uri, "-t", "image/png",
-                             "--grant-read-uri-permission", "--eu", "android.intent.extra.STREAM", uri)
-                device.wait("系统分享的图片", "发送图片并检索")
-                device.choose("发送图片并检索")
-                device.wait("请填写 SauceNAO API 密钥")
-                device.shell("input", "keyevent", "4")
-                device.wait("本地作品流")
-            print(device.serial, "cold and warm shared images selected once and returned to library")
-            return
         device.shell("am", "start", "-S", "-W", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
         device.wait("本地作品流")
         width, height = device.screenshot().size

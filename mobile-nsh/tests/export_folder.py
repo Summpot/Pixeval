@@ -94,6 +94,7 @@ def check(d, queue=False, automatic=False):
             rows = d.shell("sqlite3", ROOT+"/profile/pixeval.db", "'SELECT count(*) FROM "+table+";'")
             if rows != "0":
                 raise RuntimeError("Automatic saving requires a fresh test profile without existing downloads")
+    d.shell("mkdir","-p","/sdcard/Documents")
     d.shell("mkdir",root)
     # Leave an existing file with exactly the producer's display name.
     d.shell("touch",root+"/settings.yaml")
