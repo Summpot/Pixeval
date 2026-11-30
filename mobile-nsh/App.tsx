@@ -1,4 +1,4 @@
-import { cleanup, effect, lifecycle, mount, Scroll, signal, Text, UrlScheme, View } from "nsh";
+import { cleanup, effect, lifecycle, mount, platform, safeArea, Scroll, signal, Text, UrlScheme, View } from "nsh";
 import { Button, createNavStack, NavPage, NavStack, Slider } from "nsh/base";
 import { Window } from "nsh/desktop";
 import { Bookshelf, Manga, MobileSession, Novel, NovelPage, Ugoira, UgoiraPlayer } from "pixeval/reader";
@@ -325,6 +325,7 @@ mount(() => {
   });
   return (
   <Window id="main">
+    <View class="flex-1" style={{paddingBottom: platform.os === "android" ? safeArea().bottom : 0}}>
     <NavStack state={nav} style={{ flex: 1 }}>
       {(route) => {
         switch (route.name) {
@@ -392,6 +393,7 @@ mount(() => {
         }
       }}
     </NavStack>
+    </View>
   </Window>
   );
 });
