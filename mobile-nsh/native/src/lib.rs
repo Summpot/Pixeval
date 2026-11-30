@@ -1,3 +1,5 @@
+#[cfg(target_os = "android")]
+mod android_mp4;
 mod accounts;
 mod archive;
 mod document_export;

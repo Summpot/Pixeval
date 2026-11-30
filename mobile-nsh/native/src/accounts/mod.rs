@@ -66,22 +66,25 @@ fn load(
     vault: Arc<dyn TokenVault>,
 ) -> Result<Loaded, String> {
     let dirs = directories(root, uid);
-    match uid {
-        None => Ok((MobileRuntime::open(dirs)?, Active::default())),
+    let loaded = match uid {
+        None => (MobileRuntime::open(dirs)?, Active::default()),
         Some(uid) => {
             let token = token.ok_or("此账号需要重新登录")?;
             let binding = Arc::new(Binding::new(uid, vault, token.clone()));
             let session = MobileRuntime::open_profile(dirs, Some(binding.clone()))?;
             session.client().set_refresh_token(token);
-            Ok((
+            (
                 session,
                 Active {
                     uid: Some(uid),
                     binding: Some(binding),
                 },
-            ))
+            )
         }
-    }
+    };
+    #[cfg(target_os = "android")]
+    crate::android_mp4::configure(&loaded.0);
+    Ok(loaded)
 }
 
 fn restore(root: &Path, vault: Arc<dyn TokenVault>) -> Result<Loaded, String> {

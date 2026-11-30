@@ -27,6 +27,10 @@ fn main() {
     let image = "../android/src/PixevalImageShare.java";
     let album = "../android/src/PixevalAlbum.java";
     let folder = "../android/src/PixevalFolder.java";
+    let mp4 = "../android/src/PixevalMp4.java";
+    let timing = "../android/src/PixevalMp4Timing.java";
+    println!("cargo:rerun-if-changed={timing}");
+    println!("cargo:rerun-if-changed={mp4}");
     println!("cargo:rerun-if-changed={folder}");
     println!("cargo:rerun-if-changed={album}");
     println!("cargo:rerun-if-changed=../android/AndroidManifest.xml");
@@ -73,7 +77,7 @@ fn main() {
         .arg(platform)
         .arg("-d")
         .arg(&class_dir)
-        .args([source, image, album, folder]));
+        .args([source, image, album, folder, mp4, timing]));
     let classes = class_dir.join("classes.jar");
     run(jdk("jar")
         .args([
