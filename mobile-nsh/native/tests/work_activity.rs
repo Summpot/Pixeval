@@ -80,3 +80,36 @@ fn history_and_watch_later_preserve_types_order_and_profile_across_restarts() {
     assert_eq!(page(&session, true, None).unwrap().0.len(), 0);
     assert_eq!(page(&session, false, None).unwrap().0.len(), 40);
 }
+
+#[test]
+fn bookmark_visibility_and_list_reconcile_once_even_when_an_acknowledgement_is_lost_after_back() {
+    let profile = tempfile::tempdir().unwrap();
+    let mut app = common::start_entry_on(
+        profile.path(),
+        "../tests/fixtures/Relations.tsx",
+        Some(nsh_core::platform::Os::Windows),
+    );
+    app.wait_for("打开详情").unwrap();
+    app.press("打开详情").unwrap();
+    app.press("管理收藏").unwrap();
+    app.wait_for("尚未收藏").unwrap();
+    app.press("收藏可见性").unwrap();
+    app.choose_menu_item("私密").unwrap();
+    app.type_text("收藏标签", "海").unwrap();
+    app.press("保存收藏").unwrap();
+    app.wait_for("已私密收藏").unwrap();
+    app.wait_for("列表：私密 · 海；写入 1；刷新 1").unwrap();
+    app.press("拒绝更改").unwrap();
+    app.press("取消收藏").unwrap();
+    app.press("结束请求").unwrap();
+    app.wait_for("列表：私密 · 海；写入 2；刷新 2").unwrap();
+    app.wait_for("已私密收藏").unwrap();
+    app.press("丢失回执").unwrap();
+    app.press("取消收藏").unwrap();
+    app.press("返回列表").unwrap();
+    app.press("结束请求").unwrap();
+    app.wait_for("列表：未收藏；写入 3；刷新 3").unwrap();
+    app.press("打开详情").unwrap();
+    app.press("管理收藏").unwrap();
+    app.wait_for("尚未收藏").unwrap();
+}

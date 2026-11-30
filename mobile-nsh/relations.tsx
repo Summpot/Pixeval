@@ -16,7 +16,13 @@ export const onBookmarkChange = bookmarks.subscribe, bookmarksChanged = bookmark
 export const watchlist = changes();
 
 export function RelationEditor(props: { uid: string; target: LinkTarget }) {
-  const user = props.target.kind === "user", noun = user ? "关注" : "收藏";
+  return <RelationControls user={props.target.kind === "user"}
+    read={() => PixivRelations.read(props.uid, props.target)}
+    write={value => PixivRelations.update(props.uid, props.target, value)} />;
+}
+
+export function RelationControls(props: { user: boolean; read: () => Promise<Relation>; write: (value: Relation) => Promise<void> }) {
+  const user = props.user, noun = user ? "关注" : "收藏";
   const open = signal(false), busy = signal(false), confirmed = signal<Relation | null>(null);
   const privateMode = signal(false), tags = signal(""), error = signal("");
   let active = true;
@@ -27,7 +33,7 @@ export function RelationEditor(props: { uid: string; target: LinkTarget }) {
   async function read() {
     if (busy()) return;
     open.set(true); busy.set(true); error.set("");
-    try { const value = await PixivRelations.read(props.uid, props.target); if (active) show(value); }
+    try { const value = await props.read(); if (active) show(value); }
     catch (e) { if (active) error.set(String(e)); }
     finally { if (active) busy.set(false); }
   }
@@ -36,22 +42,25 @@ export function RelationEditor(props: { uid: string; target: LinkTarget }) {
     const list = [...new Set(tags().split(/\r?\n/).map(tag => tag.trim()).filter(Boolean))];
     busy.set(true); error.set("");
     try {
-      await PixivRelations.update(props.uid, props.target, { active: keep, private: privateMode(), tags: list });
-      if (!user) bookmarksChanged();
-      const next = await PixivRelations.read(props.uid, props.target);
+      await props.write({ active: keep, private: privateMode(), tags: list });
+      if (!active) return;
+      const next = await props.read();
       if (active) show(next);
     } catch (e) {
       if (!active) return;
       // A transport failure can occur after Pixiv has applied the write.
       // Reconcile with a read; never automatically send the write again.
       try {
-        const next = await PixivRelations.read(props.uid, props.target);
+        const next = await props.read();
         if (active) { show(next); error.set("已重新读取当前状态 · " + String(e)); }
-        if (!user) bookmarksChanged();
       } catch {
         if (active) { confirmed.set(null); error.set("尚未确认更改，请重新读取状态"); }
       }
-    } finally { if (active) busy.set(false); }
+    } finally {
+      // The detail view may have closed after Pixiv applied the write but before its reply arrived.
+      if (!user) bookmarksChanged();
+      if (active) busy.set(false);
+    }
   }
   return <View class="gap-2">
     <If when={!open()}><Button class="min-h-11 justify-center" onPress={read}><Text>{"管理" + noun}</Text></Button></If>
