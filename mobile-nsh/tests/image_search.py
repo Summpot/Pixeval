@@ -6,17 +6,39 @@ import time
 import uuid
 from pathlib import Path
 from PIL import Image
-from chapter_turns import Device, PACKAGE
+from chapter_turns import Device, PACKAGE, reveal
 from diagnostic_share import build
 
 
-def check_share(device):
+def check_external(device, clipboard):
     sender = "io.github.pixeval.tests.imagesender"
     if "package:" + sender in device.shell("pm", "list", "packages", sender).splitlines():
         raise RuntimeError("The sender fixture is already installed")
     with tempfile.TemporaryDirectory() as tmp:
         device.adb("install", "-t", str(build(Path(tmp), "image-sender")))
         try:
+            if clipboard:
+                device.shell("am", "start", "-S", "-W", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
+                device.tap(reveal(device, "以图搜图"))
+                def paste(text=False, grant=False):
+                    device.shell("am", "start", "-W", "-n", sender + "/.Copy",
+                                 "--ez", "text", str(text).lower(), "--ez", "grant", str(grant).lower())
+                    device.choose("Copy test clip")
+                    device.choose("粘贴图片")
+                legacy = int(device.shell("getprop", "ro.build.version.sdk")) == 26
+                if legacy:
+                    # This Android 8 system refuses to forward a private provider's permission.
+                    paste()
+                    device.wait("Error: 剪贴板没有可读取的图片")
+                paste(grant=legacy)
+                device.wait("剪贴板图片", "发送图片并检索")
+                paste(text=True)
+                device.wait("Error: 剪贴板没有可读取的图片", "剪贴板图片")
+                device.choose("发送图片并检索")
+                device.wait("请填写 SauceNAO API 密钥", "剪贴板图片")
+                print(device.serial, "pasted an external private PNG URI; a later text clip retained the selection;",
+                      "sender granted read access after a refused clip" if legacy else "system forwarded the URI grant")
+                return
             device.shell("am", "force-stop", PACKAGE)
             for _ in range(2):
                 device.shell("am", "start", "-n", sender + "/.Send")
@@ -30,11 +52,11 @@ def check_share(device):
     print(device.serial, "external app shared its private image by URI grant on cold and warm starts")
 
 
-def check(device, share=False):
+def check(device, share=False, clipboard=False):
     if not device.serial.startswith("emulator-") or device.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Use an isolated Android emulator")
-    if share:
-        check_share(device)
+    if share or clipboard:
+        check_external(device, clipboard)
         return
     name = "nsh-image-search-" + uuid.uuid4().hex[:8] + ".png"
     remote = "/sdcard/Download/" + name
@@ -93,6 +115,8 @@ def check(device, share=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("serial")
-    parser.add_argument("--share", action="store_true")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--share", action="store_true")
+    source.add_argument("--clipboard", action="store_true")
     args = parser.parse_args()
-    check(Device(args.serial), args.share)
+    check(Device(args.serial), args.share, args.clipboard)

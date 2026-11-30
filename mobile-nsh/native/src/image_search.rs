@@ -214,6 +214,14 @@ impl ImageSearch {
         }
         let owner = epoch();
         let active = global::<SearchRun>().get_untracked().0.subscribe();
+        // NSH's metadata probe acquires ClipboardManager on the Android UI
+        // thread. API 26 constructs a Handler on its first acquisition; doing
+        // that in the image I/O worker crashes a freshly started activity.
+        // Some providers advertise only a URI, so still inspect its MIME type.
+        let _ = clipboard_has_image().await;
+        if active.has_changed().unwrap_or(true) || owner != epoch() {
+            return Err("操作已取消".into());
+        }
         let image = clipboard_image().await.ok_or("剪贴板没有可读取的图片")?;
         if active.has_changed().unwrap_or(true) {
             return Err("操作已取消".into());
