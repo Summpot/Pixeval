@@ -592,3 +592,21 @@ impl StorageEngine {
         )? > 0)
     }
 }
+
+#[test]
+fn a_late_profile_refresh_cannot_recreate_or_replace_a_newer_block() {
+    let db = StorageEngine::new(":memory:".into()).unwrap();
+    db.block_user_id(42).unwrap();
+    let row = db.get_all_blocked_users().unwrap()[0].history_entry_id;
+    assert!(
+        db.refresh_blocked_user(row, 42, "作者", "", "artist")
+            .unwrap()
+    );
+    db.block_user_id(42).unwrap();
+    assert_eq!(db.get_all_blocked_users().unwrap()[0].user_name, "作者");
+    db.try_delete_blocked_user(42).unwrap();
+    assert!(!db.refresh_blocked_user(row, 42, "旧名", "", "old").unwrap());
+    db.block_user_id(42).unwrap();
+    assert!(!db.refresh_blocked_user(row, 42, "旧名", "", "old").unwrap());
+    assert!(db.get_all_blocked_users().unwrap()[0].user_name.is_empty());
+}
