@@ -7,6 +7,8 @@ use std::collections::HashMap;
 pub struct MobilePreferences {
     pub language: String,
     pub dark_theme: bool,
+    pub cooldown_ms: u64,
+    pub target_filter: String,
     pub domain_fronting_enabled: bool,
     pub split_delay_ms: u64,
     pub proxy_url: Option<String>,
@@ -28,6 +30,8 @@ impl Default for MobilePreferences {
         Self {
             language: String::new(),
             dark_theme: false,
+            cooldown_ms: config.cooldown_ms,
+            target_filter: config.target_filter.unwrap_or_else(|| "for_android".into()),
             domain_fronting_enabled: config.domain_fronting_enabled,
             split_delay_ms: config.split_delay_ms,
             proxy_url: config.proxy_url,
@@ -48,6 +52,8 @@ impl Default for MobilePreferences {
 impl MobilePreferences {
     pub(super) fn configuration(&self) -> MakoConfigurationDto {
         MakoConfigurationDto {
+            cooldown_ms: self.cooldown_ms,
+            target_filter: Some(self.target_filter.clone()),
             domain_fronting_enabled: self.domain_fronting_enabled,
             split_delay_ms: self.split_delay_ms,
             proxy_url: self.proxy_url.clone(),
@@ -57,6 +63,12 @@ impl MobilePreferences {
         }
     }
     pub(super) fn validate(&self) -> Result<(), String> {
+        if self.cooldown_ms > 5000 {
+            return Err("API request cooldown must be between 0 and 5000 ms".into());
+        }
+        if !matches!(self.target_filter.as_str(), "for_android" | "for_ios") {
+            return Err("Unknown API target filter".into());
+        }
         if self.download_concurrency == 0 || self.download_concurrency > 64 {
             return Err("Download concurrency must be between 1 and 64".into());
         }
@@ -90,5 +102,10 @@ mod tests {
         let prefs: MobilePreferences = serde_json::from_str(r#"{"language":"en-US"}"#).unwrap();
         assert_eq!(prefs.language, "en-US");
         assert_eq!(prefs.download_concurrency, 3);
+        assert_eq!(prefs.configuration().cooldown_ms, 700);
+        assert_eq!(
+            prefs.configuration().target_filter.as_deref(),
+            Some("for_android")
+        );
     }
 }

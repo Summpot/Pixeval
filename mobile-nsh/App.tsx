@@ -9,6 +9,7 @@ import { OrdinaryDownloads } from "./download-queue";
 import { NovelContents } from "./novel-contents";
 import { NovelAppearanceSettings } from "./novel-appearance";
 import { CacheSettings } from "./cache-settings";
+import { ApiSettings } from "./request-settings";
 import { ArtworkGallery, ArtworkReader, type ArtworkSelection } from "./artwork-gallery";
 
 type Route =
@@ -16,6 +17,7 @@ type Route =
   | { name: "downloads" }
   | { name: "queue" }
   | { name: "cache" }
+  | { name: "api-settings" }
   | { name: "artworks"; mixed: boolean }
   | { name: "artwork"; selection: ArtworkSelection }
   | { name: "pages"; title: string; pages: number }
@@ -101,6 +103,9 @@ function Library() {
           <Text>动图先选 Pixiv 帧元数据 JSON，再选对应的原始 ZIP。</Text>
           <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "cache" })}>
             <Text>图片缓存</Text>
+          </Button>
+          <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "api-settings" })}>
+            <Text>API 请求设置</Text>
           </Button>
           <If when={opening()}><Text>正在打开…</Text></If>
           <If when={error()}><Text>{error()}</Text></If>
@@ -188,6 +193,7 @@ mount(() => (
           case "library": return <Library />;
           case "queue": return <OrdinaryDownloads />;
           case "cache": return <CacheSettings />;
+          case "api-settings": return <ApiSettings />;
           case "artworks": return <ArtworkGallery mixed={route.mixed} readBook={readBook}
             play={(animation) => nav.push({ name: "animation", ...animation })}
             read={(selection) => nav.push({ name: "artwork", selection })} />;

@@ -1,0 +1,58 @@
+import { cleanup, Scroll, signal, Text } from "nsh";
+import { Button, MenuButton, NavPage, Slider } from "nsh/base";
+import { RequestSettings } from "pixeval/reader";
+
+const targets = [{ id: "for_android", label: "Android" }, { id: "for_ios", label: "iOS" }];
+
+export function ApiSettings() {
+  const value = signal<Awaited<ReturnType<typeof RequestSettings.read>> | null>(null);
+  const busy = signal(false);
+  const message = signal("");
+  let active = true;
+  cleanup(() => { active = false; });
+
+  async function load() {
+    busy.set(true);
+    message.set("");
+    try {
+      const preferences = await RequestSettings.read();
+      if (active) value.set(preferences);
+    } catch (failure) {
+      if (active) message.set(String(failure));
+    } finally { if (active) busy.set(false); }
+  }
+  async function save() {
+    const preferences = value();
+    if (busy() || !preferences) return;
+    busy.set(true);
+    message.set("");
+    try {
+      await RequestSettings.save(preferences);
+      if (active) message.set("已保存 API 请求设置");
+    } catch (failure) {
+      if (active) message.set(String(failure));
+    } finally { if (active) busy.set(false); }
+  }
+  void load();
+  return (
+    <NavPage title="API 请求设置">
+      <Scroll class="flex-1" contentClass="gap-4 p-4">
+        <If when={value()}>
+          <Text>{`请求冷却 · ${value()!.cooldownMs} 毫秒`}</Text>
+          <Slider class="min-h-11" accessibilityLabel="请求冷却时间" disabled={busy()}
+            min={0} max={5000} step={100} value={value()!.cooldownMs}
+            onChange={({ value: next }) => { value.set({ ...value()!, cooldownMs: Number(next) }); message.set(""); }} />
+          <MenuButton class="min-h-11 justify-center" accessibilityLabel="选择请求目标平台" disabled={busy()}
+            items={targets.map(item => ({ ...item, checked: item.id === value()!.targetFilter }))}
+            onSelect={({ id }) => { value.set({ ...value()!, targetFilter: id }); message.set(""); }}>
+            <Text>{`目标平台 · ${targets.find(item => item.id === value()!.targetFilter)?.label}`}</Text>
+          </MenuButton>
+          <Button class="min-h-11 justify-center" disabled={busy()} onPress={save}><Text>保存设置</Text></Button>
+        </If>
+        <If when={busy()}><Text>正在处理…</Text></If>
+        <If when={message()}><Text>{message()}</Text></If>
+        <If when={!busy() && !value()}><Button class="min-h-11" onPress={load}><Text>重试</Text></Button></If>
+      </Scroll>
+    </NavPage>
+  );
+}

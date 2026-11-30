@@ -5,6 +5,7 @@ mod image_cache;
 mod novel;
 mod novel_style;
 mod queue;
+mod request_settings;
 mod shared_page;
 mod shelf;
 mod thumbnail;
@@ -311,6 +312,7 @@ fn reader(registry: &mut Registry) {
         .module::<MobileSession>()
         .module::<image_cache::ReaderImageCache>()
         .module::<queue::DownloadQueue>()
+        .module::<request_settings::RequestSettings>()
         .module::<artwork::DownloadedArt>()
         .register::<artwork::ArtworkImage>()
         .module::<shelf::Bookshelf>()

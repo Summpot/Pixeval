@@ -176,8 +176,71 @@ impl MobileRuntime {
         self.preferences.lock().clone()
     }
     pub fn update_preferences(&self, preferences: MobilePreferences) -> Result<(), String> {
-        preferences.validate()?;
+        self.commit_preferences(preferences, &mut self.preferences.lock())
+    }
+    pub fn record_browse(&self, work: WorkEntry) -> Result<(), String> {
+        let payload = pixeval_storage::payload::ArtworkPayload::Work { entry: work };
+        let (key, json) =
+            pixeval_storage::payload::serialize(&payload).map_err(|e| e.to_string())?;
+        self.storage
+            .history()
+            .add_or_replace_browse_history(
+                pixeval_storage::payload::artwork_id(&payload),
+                Some(key),
+                pixeval_storage::payload::work_key(&payload),
+                json,
+            )
+            .map_err(|e| e.to_string())?;
+        Ok(())
+    }
+    pub fn help_document(&self, topic: Option<String>) -> String {
+        help::document(&self.preferences.lock().language, topic.as_deref()).into()
+    }
+    pub fn session_events(&self) -> SessionEventReceiver {
+        SessionEventReceiver::from_hub(&self.events)
+    }
+    pub fn capabilities(&self) -> MobileCapabilities {
+        MobileCapabilities {
+            dynamic_dotnet_plugins: false,
+            desktop_updater: false,
+            mp4_export: self.downloads.supports_mp4_export(),
+        }
+    }
+
+    /// Checkpoint work before suspension. Owners must still cancel their feeds
+    /// and join callback collectors before releasing their generated handles.
+    pub fn suspend(&self) {
+        self.subscriptions.stop_daemon();
+        self.subscriptions.cancel_all();
+        for task in self.downloads.current_page_snapshot().ordinary_items {
+            self.downloads.pause_work(task.key);
+        }
+        for folder in self.downloads.current_page_snapshot().folders {
+            for task in folder.items {
+                self.downloads.pause_work(task.key);
+            }
+        }
+    }
+}
+
+impl MobileRuntime {
+    /// Changes only the named fields under the same lock as full preference updates.
+    pub fn edit_preferences(
+        &self,
+        edit: impl FnOnce(&mut MobilePreferences),
+    ) -> Result<(), String> {
         let mut previous = self.preferences.lock();
+        let mut next = previous.clone();
+        edit(&mut next);
+        self.commit_preferences(next, &mut previous)
+    }
+
+    fn commit_preferences(
+        &self,
+        preferences: MobilePreferences,
+        previous: &mut MobilePreferences,
+    ) -> Result<(), String> {
+        preferences.validate()?;
         self.client
             .update_configuration(preferences.configuration())
             .map_err(|e| e.to_string())?;
@@ -222,49 +285,6 @@ impl MobileRuntime {
             .set_daemon_interval(preferences.subscription_interval_seconds);
         *previous = preferences;
         Ok(())
-    }
-    pub fn record_browse(&self, work: WorkEntry) -> Result<(), String> {
-        let payload = pixeval_storage::payload::ArtworkPayload::Work { entry: work };
-        let (key, json) =
-            pixeval_storage::payload::serialize(&payload).map_err(|e| e.to_string())?;
-        self.storage
-            .history()
-            .add_or_replace_browse_history(
-                pixeval_storage::payload::artwork_id(&payload),
-                Some(key),
-                pixeval_storage::payload::work_key(&payload),
-                json,
-            )
-            .map_err(|e| e.to_string())?;
-        Ok(())
-    }
-    pub fn help_document(&self, topic: Option<String>) -> String {
-        help::document(&self.preferences.lock().language, topic.as_deref()).into()
-    }
-    pub fn session_events(&self) -> SessionEventReceiver {
-        SessionEventReceiver::from_hub(&self.events)
-    }
-    pub fn capabilities(&self) -> MobileCapabilities {
-        MobileCapabilities {
-            dynamic_dotnet_plugins: false,
-            desktop_updater: false,
-            mp4_export: self.downloads.supports_mp4_export(),
-        }
-    }
-
-    /// Checkpoint work before suspension. Owners must still cancel their feeds
-    /// and join callback collectors before releasing their generated handles.
-    pub fn suspend(&self) {
-        self.subscriptions.stop_daemon();
-        self.subscriptions.cancel_all();
-        for task in self.downloads.current_page_snapshot().ordinary_items {
-            self.downloads.pause_work(task.key);
-        }
-        for folder in self.downloads.current_page_snapshot().folders {
-            for task in folder.items {
-                self.downloads.pause_work(task.key);
-            }
-        }
     }
 }
 
