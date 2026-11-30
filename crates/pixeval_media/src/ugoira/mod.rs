@@ -230,6 +230,9 @@ fn encode_gif<W: Write>(writer: &mut W, frames_data: &[(Vec<u8>, u32)]) -> Resul
         })?;
 
     for (bytes, delay_ms) in frames_data {
+        if *delay_ms > u32::from(u16::MAX) * 10 {
+            return Err(MediaError::InvalidInput { message: "Frame duration exceeds the GIF limit".into() });
+        }
         let dyn_img = image::load_from_memory(bytes)?;
         let rgba = dyn_img.to_rgba8();
         let frame = Frame::from_parts(rgba, 0, 0, Delay::from_numer_denom_ms(*delay_ms, 1));
@@ -241,6 +244,17 @@ fn encode_gif<W: Write>(writer: &mut W, frames_data: &[(Vec<u8>, u32)]) -> Resul
     }
 
     Ok(())
+}
+
+fn apng_delay(millis: u32) -> Result<(u16, u16), MediaError> {
+    let (mut a, mut b) = (millis, 1000);
+    while b != 0 {
+        (a, b) = (b, a % b);
+    }
+    let numerator = u16::try_from(millis / a).map_err(|_| MediaError::InvalidInput {
+        message: "Frame duration cannot be represented exactly in APNG".into(),
+    })?;
+    Ok((numerator, (1000 / a) as u16))
 }
 
 fn encode_apng<W: Write>(writer: &mut W, frames_data: &[(Vec<u8>, u32)]) -> Result<(), MediaError> {
@@ -259,12 +273,6 @@ fn encode_apng<W: Write>(writer: &mut W, frames_data: &[(Vec<u8>, u32)]) -> Resu
         .map_err(|e| MediaError::Synthesis {
             message: format!("Failed to set APNG animation: {e}"),
         })?;
-    let first_delay = frames_data[0].1;
-    encoder
-        .set_frame_delay(first_delay as u16, 1000)
-        .map_err(|e| MediaError::Synthesis {
-            message: format!("Failed to set APNG delay: {e}"),
-        })?;
 
     let mut png_writer = encoder
         .write_header()
@@ -274,9 +282,13 @@ fn encode_apng<W: Write>(writer: &mut W, frames_data: &[(Vec<u8>, u32)]) -> Resu
 
     for (bytes, delay_ms) in frames_data {
         let dyn_img = image::load_from_memory(bytes)?;
+        if dyn_img.width() != width || dyn_img.height() != height {
+            return Err(MediaError::InvalidInput { message: "APNG frames have different dimensions".into() });
+        }
         let rgba = dyn_img.to_rgba8();
+        let (num, den) = apng_delay(*delay_ms)?;
         png_writer
-            .set_frame_delay(*delay_ms as u16, 1000)
+            .set_frame_delay(num, den)
             .map_err(|e| MediaError::Synthesis {
                 message: format!("Failed to set frame delay: {e}"),
             })?;
@@ -306,9 +318,17 @@ fn encode_webp<W: Write>(writer: &mut W, frames_data: &[(Vec<u8>, u32)]) -> Resu
 
     // Collect encoded single-frame WebP subchunks
     let mut anmf_chunks = Vec::with_capacity(frames_data.len());
+    let mut has_alpha = false;
     for (bytes, delay_ms) in frames_data {
+        if *delay_ms > 0xff_ffff {
+            return Err(MediaError::InvalidInput { message: "Frame duration exceeds the WebP limit".into() });
+        }
         let dyn_img = image::load_from_memory(bytes)?;
+        if dyn_img.width() != width || dyn_img.height() != height {
+            return Err(MediaError::InvalidInput { message: "WebP frames have different dimensions".into() });
+        }
         let rgba = dyn_img.to_rgba8();
+        has_alpha |= rgba.pixels().any(|p| p[3] != 255);
 
         let mut single_webp = Vec::new();
         WebPEncoder::new_lossless(&mut single_webp).encode(
@@ -338,8 +358,8 @@ fn encode_webp<W: Write>(writer: &mut W, frames_data: &[(Vec<u8>, u32)]) -> Resu
     // VP8X Chunk
     webp_buf.extend_from_slice(b"VP8X");
     webp_buf.extend_from_slice(&10u32.to_le_bytes());
-    // Animation flag = 0x02
-    let flags: u32 = 0x00000002;
+    // The extended header declares both animation and any transparent pixels.
+    let flags: u32 = if has_alpha { 0x12 } else { 0x02 };
     webp_buf.extend_from_slice(&flags.to_le_bytes());
     let w_m1 = width - 1;
     let h_m1 = height - 1;
@@ -364,8 +384,8 @@ fn encode_webp<W: Write>(writer: &mut W, frames_data: &[(Vec<u8>, u32)]) -> Resu
         webp_buf.extend_from_slice(&[h_m1 as u8, (h_m1 >> 8) as u8, (h_m1 >> 16) as u8]);
         // Duration (3 bytes)
         webp_buf.extend_from_slice(&[*delay_ms as u8, (*delay_ms >> 8) as u8, (*delay_ms >> 16) as u8]);
-        // Flags (1 byte: do not blend = 0x01, dispose to bg = 0x02 -> 0x01)
-        webp_buf.push(1);
+        // A Pixiv frame replaces the entire canvas, including transparent pixels.
+        webp_buf.push(0x02);
         // Subchunks
         webp_buf.extend_from_slice(subchunk);
         if subchunk.len() % 2 != 0 {
