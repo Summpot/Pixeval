@@ -81,7 +81,7 @@ function TaskRow(props: { item: Item }) {
   );
 }
 
-export function OrdinaryDownloads() {
+export function OrdinaryDownloads(props: { settings: () => void }) {
   const items = signal<Item[]>([]);
   const loaded = signal(false);
   const query = signal("");
@@ -148,6 +148,7 @@ export function OrdinaryDownloads() {
   cleanup(() => { active = false; stop(); });
   return (
     <NavPage title="普通下载">
+      <Button class="min-h-11 justify-center" disabled={applying()} onPress={props.settings}><Text>下载设置</Text></Button>
       <If when={items().length > 0}>
         <View class="flex-row items-center gap-2 px-4">
           <Input testID="queue-search" class="flex-1 min-h-11" placeholder="搜索标题或作品 ID"

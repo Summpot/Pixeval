@@ -7,7 +7,6 @@ use std::sync::Arc;
 
 pub(crate) struct AccountRequest {
     pub(crate) client: Arc<MakoClient>,
-    session: std::sync::Weak<pixeval_native::app::mobile::MobileRuntime>,
     pub(crate) uid: i64,
     generation: u64,
     changes: tokio::sync::watch::Receiver<u64>,
@@ -23,7 +22,6 @@ impl AccountRequest {
         }
         Ok(Self {
             client: session.client(),
-            session: Arc::downgrade(&session),
             uid: i64::try_from(uid.get()).map_err(|_| "账号 UID 无效")?,
             generation,
             changes: observe_epoch(),
@@ -36,15 +34,7 @@ impl AccountRequest {
         + Send
         + 'static,
     ) -> Result<T, String> {
-        let gate = global::<super::Gate>().get_untracked().0;
-        let _guard = gate.lock().await;
-        if self.generation != epoch() {
-            return Err("账号已切换，请重新打开此页".into());
-        }
-        let session = self.session.upgrade().ok_or("资料已关闭")?;
-        blocking(move || operation(&session))
-            .await
-            .map_err(|e| e.to_string())?
+        super::edit_profile(self.generation, operation).await
     }
 
     pub(crate) async fn complete<T>(

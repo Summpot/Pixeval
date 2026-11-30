@@ -5,6 +5,7 @@ mod collections;
 mod comments;
 mod comment_drafts;
 mod discovery;
+mod download_settings;
 mod epub;
 mod image_cache;
 mod novel;
@@ -329,6 +330,7 @@ fn reader(registry: &mut Registry) {
         .module::<accounts::MobileAccounts>()
         .module::<accounts::profile::PixivAccount>()
         .module::<discovery::Discovery>()
+        .module::<download_settings::DownloadSettings>()
         .module::<collections::PixivCollections>()
         .module::<comments::PixivComments>()
         .register::<discovery::DiscoveryCover>()

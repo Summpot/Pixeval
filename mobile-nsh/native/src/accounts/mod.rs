@@ -118,6 +118,23 @@ pub(super) async fn runtime() -> Result<Arc<MobileRuntime>, String> {
     Ok(install(loaded))
 }
 
+pub(super) async fn edit_profile<T: Send + 'static>(
+    revision: u64,
+    edit: impl FnOnce(&MobileRuntime) -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
+    let gate = global::<Gate>().get_untracked().0;
+    let _guard = gate.lock().await;
+    if revision != epoch() {
+        return Err("资料已切换，请重新打开此页".into());
+    }
+    let session = global::<crate::Session>()
+        .get_untracked()
+        .ok_or("资料已关闭")?;
+    blocking(move || edit(&session))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
 pub(super) fn scoped_key(key: String) -> String {
     match global::<Active>().get_untracked().uid {
         Some(uid) => format!("account:{uid}:{key}"),

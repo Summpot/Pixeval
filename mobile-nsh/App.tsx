@@ -6,6 +6,7 @@ import { ComicGallery } from "./gallery";
 import { Reader } from "./reader";
 import { DownloadedBooks } from "./bookshelf";
 import { OrdinaryDownloads } from "./download-queue";
+import { QueueSettings } from "./download-settings";
 import { NovelContents } from "./novel-contents";
 import { NovelAppearanceSettings } from "./novel-appearance";
 import { CacheSettings } from "./cache-settings";
@@ -32,6 +33,7 @@ type Route =
   | { name: "activity"; later: boolean }
   | { name: "downloads" }
   | { name: "queue" }
+  | { name: "download-settings" }
   | { name: "cache" }
   | { name: "api-settings" }
   | { name: "accounts"; changed: (next: Accounts) => void }
@@ -254,7 +256,8 @@ mount(() => {
           case "discover": return <DiscoverWorks open={openLinkedItem} query={route.query} collection={route.collection}
             article={(title, url) => nav.push({name:"article",title,url})}
             login={(resume) => nav.push({ name: "accounts", changed: (next) => { homeProfile.set(profileName(next)); resume(next); } })} />;
-          case "queue": return <OrdinaryDownloads />;
+          case "queue": return <OrdinaryDownloads settings={() => nav.push({name:"download-settings"})} />;
+          case "download-settings": return <QueueSettings />;
           case "article": return <Spotlight title={route.title} url={route.url} open={openLinkedItem} />;
           case "comments": return <Comments route={route.comment} open={openLinkedItem} thread={comment => nav.push({name:"comments",comment})} />;
           case "cache": return <CacheSettings />;
