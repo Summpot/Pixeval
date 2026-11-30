@@ -3,6 +3,8 @@ use pixeval_storage::StorageEngine;
 
 /// One account's persistence target. A client keeps this binding for its lifetime.
 pub trait MobileCredentials: Send + Sync {
+    /// The UID bound to this live credential, including before the first refresh.
+    fn account_id(&self) -> Option<i64> { None }
     fn store(&self, response: &TokenResponse) -> Result<(), String>;
     fn invalidate(&self) -> Result<(), String>;
 }

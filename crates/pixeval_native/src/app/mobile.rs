@@ -11,7 +11,7 @@ use pixeval_mako::{MakoClient, MakoSessionCallback, WorkEntry};
 use pixeval_storage::StorageEngine;
 use pixeval_subscription::{SubscriptionSync, SubscriptionSyncConfig};
 use std::path::PathBuf;
-use std::sync::{Arc, LazyLock, Weak};
+use std::sync::{Arc, LazyLock, Once, Weak};
 
 use super::api::events::SessionEvent;
 use super::events::{EventHub, SessionEventReceiver};
@@ -56,6 +56,7 @@ pub struct MobileRuntime {
     storage: Arc<StorageEngine>,
     cache: Arc<ImageCache>,
     downloads: Arc<DownloadManager>,
+    restored_downloads: Once,
     events: EventHub<SessionEvent>,
     preferences: Mutex<MobilePreferences>,
     subscriptions: Arc<SubscriptionSync>,
@@ -87,6 +88,12 @@ impl MobileRuntime {
     }
     pub fn subscriptions(&self) -> Arc<SubscriptionSync> {
         self.subscriptions.clone()
+    }
+    pub fn subscription_owner_id(&self) -> Option<i64> {
+        match &self.external_credentials {
+            Some(binding) => binding.upgrade()?.account_id(),
+            None => self.client.get_user()?.id.parse().ok(),
+        }
     }
     pub fn download_snapshot_with_subscriptions(&self) -> Result<pixeval_download::plan::DownloadPageSnapshot, String> {
         let records = self.storage.get_all_subscriptions().map_err(|e|e.to_string())?;
@@ -159,8 +166,24 @@ impl MobileRuntime {
         directories: MobileDirectories,
         credentials: Option<Arc<dyn MobileCredentials>>,
     ) -> Result<Arc<Self>, String> {
+        let runtime = Self::prepare_profile(directories, credentials)?;
+        runtime.restore_downloads();
+        Ok(runtime)
+    }
+
+    pub fn restore_downloads(&self) {
+        self.restored_downloads.call_once(|| self.downloads.restore_histories());
+    }
+
+    /// Background discovery can create new subscription tasks. Saved user
+    /// transfers resume when the foreground adopts this same runtime.
+    pub fn prepare_profile(
+        directories: MobileDirectories,
+        credentials: Option<Arc<dyn MobileCredentials>>,
+    ) -> Result<Arc<Self>, String> {
         let directories = normalize_directories(directories)?;
         let external_credentials = credentials.as_ref().map(Arc::downgrade);
+        let owner_id = credentials.as_ref().and_then(|binding| binding.account_id());
         let mut active = ACTIVE.lock();
         if let Some(runtime) = active.upgrade() {
             let same_sink = match (&runtime.external_credentials, &external_credentials) {
@@ -230,7 +253,6 @@ impl MobileRuntime {
             ugoira_format: preferences.ugoira_format.clone(),
             novel_format: preferences.novel_format.clone(),
         });
-        downloads.restore_histories();
         let subscriptions = Arc::new(SubscriptionSync::new_with_services(
             storage.clone(),
             client.clone(),
@@ -240,7 +262,7 @@ impl MobileRuntime {
                 base_download_dir: directories.downloads.clone(),
                 overwrite: preferences.overwrite,
                 duplicate_stop_threshold: 5,
-                my_user_id: None,
+                my_user_id: owner_id,
             },
             None,
         ));
@@ -251,6 +273,7 @@ impl MobileRuntime {
             storage,
             cache,
             downloads,
+            restored_downloads: Once::new(),
             events,
             preferences: Mutex::new(preferences),
             subscriptions,
@@ -360,7 +383,7 @@ impl MobileRuntime {
             base_download_dir: self.directories.downloads.clone(),
             overwrite: preferences.overwrite,
             duplicate_stop_threshold: 5,
-            my_user_id: self.client.get_user().and_then(|u| u.id.parse().ok()),
+            my_user_id: self.subscription_owner_id(),
         });
         self.subscriptions
             .set_daemon_interval(preferences.subscription_interval_seconds);

@@ -80,7 +80,7 @@ impl Transition {
         vault: Arc<dyn TokenVault>,
     ) -> Result<(Loaded, AccountList), String> {
         let target = self.accounts.active;
-        let loaded = load(base, target, self.token.clone(), vault.clone())?;
+        let loaded = load(base, target, self.token.clone(), vault.clone(), true)?;
         if self.login
             && let (Some(uid), Some(token)) = (target, self.token.as_deref())
         {

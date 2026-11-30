@@ -45,6 +45,12 @@ impl Binding {
 }
 
 impl MobileCredentials for Binding {
+    fn account_id(&self) -> Option<i64> {
+        let state = self.state.lock().ok()?;
+        if state.retired || state.token.is_none() { return None; }
+        i64::try_from(self.uid.get()).ok()
+    }
+
     fn store(&self, response: &TokenResponse) -> Result<(), String> {
         let mut state = self.state.lock().map_err(|_| "账号状态不可用")?;
         if state.retired {

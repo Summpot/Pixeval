@@ -140,6 +140,21 @@ async fn own_bookmark_visibility_streams_stop_independently() {
             existing(id);
         }
         let sync = SubscriptionSync::new(Some(2), None);
+        let cancelled = CancellationToken::new();
+        cancelled.cancel();
+        SubscriptionSync::sync_subscription_internal(
+            &sync.inner,
+            sub.clone(),
+            storage.clone(),
+            client.clone(),
+            downloads.clone(),
+            &config,
+            None,
+            cancelled,
+        )
+        .await;
+        assert!(requested.lock().is_empty());
+        assert_eq!(storage.latest_subscription_sync().unwrap(), None);
         for expected in [1, 0] {
             let fetched = SubscriptionSync::sync_subscription_internal(
                 &sync.inner,
@@ -163,5 +178,6 @@ async fn own_bookmark_visibility_streams_stop_independently() {
             );
             existing(4);
         }
+        assert!(storage.latest_subscription_sync().unwrap().unwrap() > 0);
     }
 }

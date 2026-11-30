@@ -127,6 +127,7 @@ pub fn init_schema(conn: &Connection) -> Result<()> {
     ensure_column(conn, "WorkSubscriptionEntry", "Name", "TEXT NOT NULL DEFAULT ''")?;
     ensure_column(conn, "WorkSubscriptionEntry", "AvatarUrl", "TEXT NOT NULL DEFAULT ''")?;
     ensure_column(conn, "WorkSubscriptionEntry", "Account", "TEXT NOT NULL DEFAULT ''")?;
+    ensure_column(conn, "WorkSubscriptionEntry", "LastSuccessfulSync", "INTEGER")?;
 
     // Migration (Fix 2.5): Upgrade legacy State 0 to 1 (Queued = 1)
     conn.execute_batch(

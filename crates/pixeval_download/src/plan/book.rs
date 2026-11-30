@@ -68,6 +68,10 @@ pub struct WorkBook {
 }
 
 impl WorkItem {
+    pub fn needs_execution(&self) -> bool {
+        let (state, _, _, _, _, processing) = self.presentation();
+        self.control == Control::Run && (processing || state.is_active())
+    }
     pub fn fresh(key: DownloadTaskKey, blueprint: WorkBlueprint, subscription_id: i64) -> Self {
         let children = children_from_blueprint(&blueprint);
         Self {

@@ -44,6 +44,8 @@ fn main() {
     }
     let source = "../android/src/PixevalTextShare.java";
     let download_service = "../android/src/PixevalDownloadService.java";
+    let subscription_job = "../android/src/PixevalSubscriptionJob.java";
+    println!("cargo:rerun-if-changed={subscription_job}");
     println!("cargo:rerun-if-changed={download_service}");
     let image = "../android/src/PixevalImageShare.java";
     let album = "../android/src/PixevalAlbum.java";
@@ -102,7 +104,7 @@ fn main() {
         .arg(platform)
         .arg("-d")
         .arg(&class_dir)
-        .args([source, image, album, folder, publication, mp4, timing, proxy, download_service]));
+        .args([source, image, album, folder, publication, mp4, timing, proxy, download_service, subscription_job]));
     let classes = class_dir.join("classes.jar");
     run(jdk("jar")
         .args([

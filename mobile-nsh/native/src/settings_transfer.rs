@@ -60,6 +60,7 @@ const FIELDS: &[(&str, &str)] = &[
         "subscription_interval_seconds",
     ),
     ("NativeShell.SearchDefaultType", "search_default_type"),
+    ("NativeShell.BackgroundSubscriptionSync", "subscription_sync_in_background"),
     (
         "NativeShell.SubscriptionIntervalSeconds",
         "subscription_interval_seconds",
@@ -369,7 +370,7 @@ impl SettingsTransfer {
                 *current = next;
                 Ok(())
             })?;
-            crate::subscriptions::refresh_schedule(rt);
+            crate::subscriptions::refresh_schedule(rt)?;
             Ok(())
         })
         .await

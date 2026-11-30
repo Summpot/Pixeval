@@ -575,6 +575,21 @@ impl StorageEngine {
 }
 
 impl StorageEngine {
+    /// The latest successful fetch among this profile's current sources.
+    pub fn latest_subscription_sync(&self) -> Result<Option<i64>, StorageError> {
+        Ok(self.conn.lock().query_row(
+            "SELECT MAX(LastSuccessfulSync) FROM WorkSubscriptionEntry", [], |row| row.get(0),
+        )?)
+    }
+
+    pub fn record_subscription_sync(&self, history_id: i64) -> Result<(), StorageError> {
+        self.conn.lock().execute(
+            "UPDATE WorkSubscriptionEntry SET LastSuccessfulSync=CAST(strftime('%s','now') AS INTEGER) WHERE HistoryEntryId=?1",
+            [history_id],
+        )?;
+        Ok(())
+    }
+
     /// Re-entering a UID keeps its existing profile details.
     pub fn block_user_id(&self, uid: i64) -> Result<(), StorageError> {
         self.conn.lock().execute(

@@ -32,6 +32,8 @@ fn two_accounts_restore_their_own_settings_files_and_credentials() {
             1,
         ));
         assert_eq!(active.uid, Some(uid));
+        assert_eq!(session.subscription_owner_id(), Some(uid.get() as i64));
+        assert!(session.client().get_user().is_none());
         let cookie = format!("fixture={value}");
         active.binding.as_ref().unwrap().set_cookie(Some(&cookie)).unwrap();
         session.client().set_profile_cookie(Some(cookie));

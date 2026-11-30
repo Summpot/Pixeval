@@ -106,6 +106,7 @@ fn editing_and_removing_sources_preserves_queued_files_and_profile_preferences()
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0].id, 9007199254740993);
     assert!(reopened.preferences().subscription_sync_on_foreground);
+    assert!(!reopened.preferences().subscription_sync_in_background);
     assert!(db.delete_subscription(rows[0].history_entry_id).unwrap());
     let folders = reopened
         .download_snapshot_with_subscriptions()

@@ -1,0 +1,339 @@
+{
+  "_version": 2,
+  "subscriptions.Bookmarks": {
+    "zh": "收藏",
+    "en": "Bookmarks",
+    "fr": "Favoris",
+    "ru": "Закладки"
+  },
+  "subscriptions.Posted": {
+    "zh": "投稿",
+    "en": "Published works",
+    "fr": "Œuvres publiées",
+    "ru": "Публикации"
+  },
+  "subscriptions.Series": {
+    "zh": "系列",
+    "en": "Series",
+    "fr": "Série",
+    "ru": "Серия"
+  },
+  "subscriptions.Art": {
+    "zh": "插画",
+    "en": "Illustrations",
+    "fr": "Illustrations",
+    "ru": "Иллюстрации"
+  },
+  "subscriptions.Manga": {
+    "zh": "漫画",
+    "en": "Manga",
+    "fr": "Mangas",
+    "ru": "Манга"
+  },
+  "subscriptions.Novels": {
+    "zh": "小说",
+    "en": "Novels",
+    "fr": "Romans",
+    "ru": "Романы"
+  },
+  "subscriptions.Fetching": {
+    "zh": "正在同步",
+    "en": "Syncing",
+    "fr": "Synchronisation en cours",
+    "ru": "Синхронизация"
+  },
+  "subscriptions.Completed": {
+    "zh": "同步完成",
+    "en": "Sync complete",
+    "fr": "Synchronisation terminée",
+    "ru": "Синхронизация завершена"
+  },
+  "subscriptions.Failed": {
+    "zh": "同步失败",
+    "en": "Sync failed",
+    "fr": "Échec de la synchronisation",
+    "ru": "Ошибка синхронизации"
+  },
+  "subscriptions.Cancelled": {
+    "zh": "同步已取消",
+    "en": "Sync cancelled",
+    "fr": "Synchronisation annulée",
+    "ru": "Синхронизация отменена"
+  },
+  "subscriptions.Idle": {
+    "zh": "待同步",
+    "en": "Awaiting sync",
+    "fr": "En attente de synchronisation",
+    "ru": "Ожидание синхронизации"
+  },
+  "subscriptions.SourceId": {
+    "zh": "订阅来源 ID",
+    "en": "Subscription source ID",
+    "fr": "Identifiant de la source",
+    "ru": "ID источника подписки"
+  },
+  "subscriptions.IdHint": {
+    "zh": "用户或系列 ID",
+    "en": "User or series ID",
+    "fr": "Identifiant de l’utilisateur ou de la série",
+    "ru": "ID пользователя или серии"
+  },
+  "subscriptions.Source": {
+    "zh": "订阅来源 · %{source}",
+    "en": "Subscription source · %{source}",
+    "fr": "Source de l’abonnement · %{source}",
+    "ru": "Источник подписки · %{source}"
+  },
+  "subscriptions.Type": {
+    "zh": "订阅类型 · %{kind}",
+    "en": "Work type · %{kind}",
+    "fr": "Type d’œuvre · %{kind}",
+    "ru": "Тип работы · %{kind}"
+  },
+  "subscriptions.MoveHint": {
+    "zh": "更换来源后，原文件夹保留已排队任务和已下载文件。",
+    "en": "Changing the source keeps queued downloads and saved files in the original folder.",
+    "fr": "Après un changement de source, les téléchargements en attente et les fichiers enregistrés restent dans le dossier initial.",
+    "ru": "После смены источника очередь и скачанные файлы останутся в исходной папке."
+  },
+  "subscriptions.Cancel": {
+    "zh": "取消",
+    "en": "Cancel",
+    "fr": "Annuler",
+    "ru": "Отмена"
+  },
+  "subscriptions.Save": {
+    "zh": "保存订阅",
+    "en": "Save subscription",
+    "fr": "Enregistrer l’abonnement",
+    "ru": "Сохранить подписку"
+  },
+  "subscriptions.Saved": {
+    "zh": "订阅已保存",
+    "en": "Subscription saved",
+    "fr": "Abonnement enregistré",
+    "ru": "Подписка сохранена"
+  },
+  "subscriptions.PauseGroup": {
+    "zh": "暂停整组",
+    "en": "Pause group",
+    "fr": "Suspendre le groupe",
+    "ru": "Приостановить группу"
+  },
+  "subscriptions.ResumeGroup": {
+    "zh": "恢复整组",
+    "en": "Resume group",
+    "fr": "Reprendre le groupe",
+    "ru": "Возобновить группу"
+  },
+  "subscriptions.CancelGroup": {
+    "zh": "取消整组下载",
+    "en": "Cancel group downloads",
+    "fr": "Annuler les téléchargements du groupe",
+    "ru": "Отменить загрузки группы"
+  },
+  "subscriptions.ResetGroup": {
+    "zh": "重置整组下载",
+    "en": "Reset group downloads",
+    "fr": "Réinitialiser les téléchargements du groupe",
+    "ru": "Сбросить загрузки группы"
+  },
+  "subscriptions.ResetPrompt": {
+    "zh": "重新下载此组？",
+    "en": "Download this group again?",
+    "fr": "Télécharger à nouveau ce groupe ?",
+    "ru": "Заново скачать эту группу?"
+  },
+  "subscriptions.CancelPrompt": {
+    "zh": "取消整组下载？",
+    "en": "Cancel this group’s downloads?",
+    "fr": "Annuler les téléchargements de ce groupe ?",
+    "ru": "Отменить загрузки этой группы?"
+  },
+  "subscriptions.ResetBody": {
+    "zh": "将重新下载 %{count} 项。已有成品可能被移除后重建。",
+    "en": "Download %{count} items again. Existing files may be removed and recreated.",
+    "fr": "Télécharger à nouveau %{count} éléments. Les fichiers existants pourront être supprimés puis recréés.",
+    "ru": "Повторно скачать %{count} работ. Существующие файлы могут быть удалены и созданы заново."
+  },
+  "subscriptions.CancelBody": {
+    "zh": "将停止此文件夹中的 %{count} 个传输。",
+    "en": "Stop %{count} transfers in this folder.",
+    "fr": "Arrêter %{count} transferts dans ce dossier.",
+    "ru": "Остановить передачи в этой папке: %{count}."
+  },
+  "subscriptions.Back": {
+    "zh": "返回",
+    "en": "Back",
+    "fr": "Retour",
+    "ru": "Назад"
+  },
+  "subscriptions.GroupResult": {
+    "zh": "已处理 %{done} 项，跳过 %{skipped} 项",
+    "en": "Processed %{done}, skipped %{skipped}",
+    "fr": "Éléments traités : %{done}, ignorés : %{skipped}",
+    "ru": "Обработано: %{done}, пропущено: %{skipped}"
+  },
+  "subscriptions.Submitted": {
+    "zh": "已提交同步请求",
+    "en": "Sync requested",
+    "fr": "Synchronisation demandée",
+    "ru": "Запрос на синхронизацию отправлен"
+  },
+  "subscriptions.Duplicate": {
+    "zh": "已有相同的同步请求",
+    "en": "This sync is already queued",
+    "fr": "Cette synchronisation est déjà en attente",
+    "ru": "Такой запрос уже в очереди"
+  },
+  "subscriptions.UnsubscribePrompt": {
+    "zh": "取消此订阅？",
+    "en": "Remove this subscription?",
+    "fr": "Supprimer cet abonnement ?",
+    "ru": "Удалить эту подписку?"
+  },
+  "subscriptions.UnsubscribeBody": {
+    "zh": "停止获取新作品。该文件夹中已排队的任务继续执行，已下载文件会保留。",
+    "en": "Stop checking for new works. Queued downloads continue and saved files stay in this folder.",
+    "fr": "Cesser de rechercher de nouvelles œuvres. Les téléchargements en attente se poursuivent et les fichiers restent dans ce dossier.",
+    "ru": "Поиск новых работ прекратится. Загрузки в очереди продолжатся, а скачанные файлы останутся в этой папке."
+  },
+  "subscriptions.Keep": {
+    "zh": "保留订阅",
+    "en": "Keep subscription",
+    "fr": "Conserver l’abonnement",
+    "ru": "Оставить подписку"
+  },
+  "subscriptions.Remove": {
+    "zh": "取消订阅",
+    "en": "Unsubscribe",
+    "fr": "Se désabonner",
+    "ru": "Отписаться"
+  },
+  "subscriptions.Reading": {
+    "zh": "正在读取订阅…",
+    "en": "Loading subscriptions…",
+    "fr": "Chargement des abonnements…",
+    "ru": "Загрузка подписок…"
+  },
+  "subscriptions.Reload": {
+    "zh": "重新读取",
+    "en": "Reload",
+    "fr": "Recharger",
+    "ru": "Загрузить заново"
+  },
+  "subscriptions.Add": {
+    "zh": "添加订阅",
+    "en": "Add subscription",
+    "fr": "Ajouter un abonnement",
+    "ru": "Добавить подписку"
+  },
+  "subscriptions.SyncAll": {
+    "zh": "全部同步",
+    "en": "Sync all",
+    "fr": "Tout synchroniser",
+    "ru": "Синхронизировать все"
+  },
+  "subscriptions.Refresh": {
+    "zh": "刷新",
+    "en": "Refresh",
+    "fr": "Actualiser",
+    "ru": "Обновить"
+  },
+  "subscriptions.Settings": {
+    "zh": "同步设置",
+    "en": "Sync settings",
+    "fr": "Paramètres de synchronisation",
+    "ru": "Настройки синхронизации"
+  },
+  "subscriptions.ForegroundHelp": {
+    "zh": "启用后在返回前台时检查更新，停留前台期间按间隔同步。",
+    "en": "Check for updates when you return to the app and periodically while it stays open.",
+    "fr": "Rechercher les mises à jour au retour dans l’application, puis régulièrement tant qu’elle est ouverte.",
+    "ru": "Проверять обновления при возврате в приложение и периодически, пока оно открыто."
+  },
+  "subscriptions.Interval": {
+    "zh": "同步间隔秒数",
+    "en": "Sync interval in seconds",
+    "fr": "Intervalle de synchronisation en secondes",
+    "ru": "Интервал синхронизации в секундах"
+  },
+  "subscriptions.Enable": {
+    "zh": "启用前台同步",
+    "en": "Enable foreground sync",
+    "fr": "Activer la synchronisation au premier plan",
+    "ru": "Включить синхронизацию при открытом приложении"
+  },
+  "subscriptions.Disable": {
+    "zh": "关闭前台同步",
+    "en": "Disable foreground sync",
+    "fr": "Désactiver la synchronisation au premier plan",
+    "ru": "Отключить синхронизацию при открытом приложении"
+  },
+  "subscriptions.Every": {
+    "zh": "前台同步间隔 · %{seconds} 秒",
+    "en": "Foreground sync interval · %{seconds} s",
+    "fr": "Intervalle au premier plan · %{seconds} s",
+    "ru": "Интервал при открытом приложении · %{seconds} с"
+  },
+  "subscriptions.Off": {
+    "zh": "前台自动同步已关闭",
+    "en": "Foreground sync is off",
+    "fr": "Synchronisation au premier plan désactivée",
+    "ru": "Синхронизация при открытом приложении отключена"
+  },
+  "subscriptions.Guest": {
+    "zh": "当前资料可管理本地订阅，登录账号后可同步该账号的订阅。",
+    "en": "You can manage local subscriptions in this profile. Sign in to sync your account’s subscriptions.",
+    "fr": "Vous pouvez gérer les abonnements locaux dans ce profil. Connectez-vous pour synchroniser ceux de votre compte.",
+    "ru": "В этом профиле можно управлять локальными подписками. Войдите, чтобы синхронизировать подписки аккаунта."
+  },
+  "subscriptions.Empty": {
+    "zh": "暂无订阅文件夹",
+    "en": "No subscription folders",
+    "fr": "Aucun dossier d’abonnement",
+    "ru": "Папок подписок пока нет"
+  },
+  "subscriptions.Expand": {
+    "zh": "展开文件夹 %{id}",
+    "en": "Expand folder %{id}",
+    "fr": "Développer le dossier %{id}",
+    "ru": "Развернуть папку %{id}"
+  },
+  "subscriptions.Removed": {
+    "zh": "已取消的订阅 · %{title}",
+    "en": "Removed subscription · %{title}",
+    "fr": "Abonnement supprimé · %{title}",
+    "ru": "Удалённая подписка · %{title}"
+  },
+  "subscriptions.Progress": {
+    "zh": "%{status} · 本轮新增 %{added} · 已完成 %{done}/%{total} · 出错 %{errors}",
+    "en": "%{status} · Added %{added} · Completed %{done}/%{total} · Errors %{errors}",
+    "fr": "%{status} · Ajouts %{added} · Terminés %{done}/%{total} · Erreurs %{errors}",
+    "ru": "%{status} · Добавлено %{added} · Готово %{done}/%{total} · Ошибки %{errors}"
+  },
+  "subscriptions.SyncOne": {
+    "zh": "同步此项",
+    "en": "Sync this source",
+    "fr": "Synchroniser cette source",
+    "ru": "Синхронизировать источник"
+  },
+  "subscriptions.Edit": {
+    "zh": "编辑来源",
+    "en": "Edit source",
+    "fr": "Modifier la source",
+    "ru": "Изменить источник"
+  },
+  "subscriptions.FolderActions": {
+    "zh": "文件夹下载操作",
+    "en": "Folder download actions",
+    "fr": "Actions de téléchargement du dossier",
+    "ru": "Действия с загрузками папки"
+  },
+  "subscriptions.GroupActions": {
+    "zh": "整组操作",
+    "en": "Group actions",
+    "fr": "Actions du groupe",
+    "ru": "Действия с группой"
+  }
+}

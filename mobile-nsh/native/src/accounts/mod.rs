@@ -1,6 +1,8 @@
 mod binding;
 mod browser;
 mod catalog;
+#[cfg(target_os = "android")]
+pub(super) mod scheduled;
 pub(super) mod profile;
 #[cfg(test)]
 mod tests;
@@ -64,17 +66,18 @@ fn load(
     uid: Option<NonZeroU64>,
     token: Option<String>,
     vault: Arc<dyn TokenVault>,
+    restore_downloads: bool,
 ) -> Result<Loaded, String> {
     let dirs = directories(root, uid);
     #[cfg(any(target_os = "android", target_os = "ios"))]
     pixeval_native::app::mobile::register_system_proxy(crate::proxy_settings::resolve);
     let loaded = match uid {
-        None => (MobileRuntime::open(dirs)?, Active::default()),
+        None => (MobileRuntime::prepare_profile(dirs, None)?, Active::default()),
         Some(uid) => {
             let token = token.ok_or("此账号需要重新登录")?;
             let cookie = vault.get(uid, vault::Secret::Cookie)?;
             let binding = Arc::new(Binding::new(uid, vault, token.clone()));
-            let session = MobileRuntime::open_profile(dirs, Some(binding.clone()))?;
+            let session = MobileRuntime::prepare_profile(dirs, Some(binding.clone()))?;
             session.client().set_profile_cookie(cookie);
             session.client().set_refresh_token(token);
             (
@@ -90,22 +93,31 @@ fn load(
     crate::android_mp4::configure(&loaded.0);
     #[cfg(target_os = "ios")]
     crate::ios_mp4::configure(&loaded.0);
+    if restore_downloads {
+        loaded.0.restore_downloads();
+    }
     Ok(loaded)
 }
 
 fn restore(root: &Path, vault: Arc<dyn TokenVault>) -> Result<Loaded, String> {
+    restore_profile(root, vault, true)
+}
+
+fn restore_profile(root: &Path, vault: Arc<dyn TokenVault>, downloads: bool) -> Result<Loaded, String> {
     let mut accounts = Accounts::read(root)?;
     if let Some(uid) = accounts.active {
         if let Some(token) = vault.read(uid)? {
-            return load(root, Some(uid), Some(token), vault);
+            return load(root, Some(uid), Some(token), vault, downloads);
         }
         accounts.active = None;
         accounts.write(root)?;
     }
-    load(root, None, None, vault)
+    load(root, None, None, vault, downloads)
 }
 
 fn install((session, account): Loaded) -> Arc<MobileRuntime> {
+    #[cfg(target_os = "android")]
+    scheduled::install(&session, &account);
     #[cfg(target_os = "android")]
     crate::download_service::android::install(&session);
     global::<Active>().set(account);
@@ -123,7 +135,12 @@ pub(super) async fn runtime() -> Result<Arc<MobileRuntime>, String> {
         return Ok(session);
     }
     let root = root()?;
-    let loaded = blocking(move || restore(&root, Arc::new(PlatformVault)))
+    let loaded = blocking(move || {
+        #[cfg(target_os = "android")]
+        { scheduled::restore_ui(&root) }
+        #[cfg(not(target_os = "android"))]
+        { restore(&root, Arc::new(PlatformVault)) }
+    })
         .await
         .map_err(|e| e.to_string())??;
     Ok(install(loaded))
@@ -223,6 +240,8 @@ async fn change(action: Action) -> Result<AccountList, String> {
     let session = global::<crate::Session>();
     let old = session.get_untracked();
     let old_account = global::<Active>().get_untracked();
+    #[cfg(target_os = "android")]
+    let _switching = scheduled::switching();
     if let Some(generation) = login_generation {
         // Dismissal can cancel until the committed switch starts retiring the old profile.
         attempts

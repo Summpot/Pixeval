@@ -29,8 +29,11 @@ pub struct FolderList {
     pub profile: String,
     pub signed_in: bool,
     pub enabled: bool,
+    pub background_enabled: bool,
     pub interval: String,
     pub running: bool,
+    pub pending_syncs: u32,
+    pub last_synced: String,
     pub folders: Vec<Folder>,
 }
 fn number(id: &str) -> Result<i64, String> {
@@ -93,17 +96,23 @@ fn list(rt: &MobileRuntime, version: u64, open: Option<i64>) -> Result<FolderLis
     let prefs = rt.preferences();
     Ok(FolderList {
         profile: version.to_string(),
-        signed_in: rt.client().get_user().is_some(),
+        signed_in: rt.subscription_owner_id().is_some(),
         enabled: prefs.subscription_sync_on_foreground,
+        background_enabled: prefs.subscription_sync_in_background,
         interval: prefs.subscription_interval_seconds.to_string(),
         running,
+        pending_syncs: engine.get_pending_count(),
+        last_synced: rt.storage().latest_subscription_sync().map_err(|e| e.to_string())?
+            .and_then(|secs| chrono::DateTime::from_timestamp(secs, 0))
+            .map(|utc| utc.with_timezone(&chrono::Local).format("%Y-%m-%d %H:%M %:z").to_string())
+            .unwrap_or_default(),
         folders,
     })
 }
 fn schedule(rt: &MobileRuntime, active: bool) {
     let prefs = rt.preferences();
     let engine = rt.subscriptions();
-    if active && prefs.subscription_sync_on_foreground && rt.client().get_user().is_some() {
+    if active && prefs.subscription_sync_on_foreground && rt.subscription_owner_id().is_some() {
         if !engine.is_daemon_running() {
             engine.start_daemon(prefs.subscription_interval_seconds);
         }
@@ -112,8 +121,11 @@ fn schedule(rt: &MobileRuntime, active: bool) {
     }
 }
 
-pub(super) fn refresh_schedule(rt: &MobileRuntime) {
+pub(super) fn refresh_schedule(rt: &MobileRuntime) -> Result<(), String> {
     schedule(rt, FOREGROUND.load(Ordering::Acquire));
+    #[cfg(target_os = "android")]
+    crate::accounts::scheduled::configure(rt)?;
+    Ok(())
 }
 
 /// Manages scoped author, bookmark and series subscriptions and their retained downloads.
@@ -167,7 +179,7 @@ impl MobileSubscriptions {
     pub async fn sync(profile: String, row: Option<String>) -> Result<bool, String> {
         let row = row.as_deref().map(number).transpose()?;
         edit_profile(revision(&profile)?, move |rt| {
-            if rt.client().get_user().is_none() {
+            if rt.subscription_owner_id().is_none() {
                 return Err("请登录后同步此资料的订阅".into());
             }
             let _preparing = crate::download_service::prepare(rt, true)?;
@@ -257,16 +269,16 @@ impl MobileSubscriptions {
         })
         .await
     }
-    /// Updates the foreground schedule and applies it immediately.
-    pub async fn configure(profile: String, enabled: bool, interval: String) -> Result<(), String> {
+    /// Save both independent opt-ins and apply them to the active profile.
+    pub async fn configure(profile: String, enabled: bool, background: bool, interval: String) -> Result<(), String> {
         let interval = interval.parse::<u64>().map_err(|_| "同步间隔须填写秒数")?;
         edit_profile(revision(&profile)?, move |rt| {
             rt.edit_preferences(|p| {
                 p.subscription_sync_on_foreground = enabled;
+                p.subscription_sync_in_background = background;
                 p.subscription_interval_seconds = interval;
             })?;
-            refresh_schedule(rt);
-            Ok(())
+            refresh_schedule(rt)
         })
         .await
     }
@@ -276,6 +288,8 @@ impl MobileSubscriptions {
         let version = epoch();
         crate::runtime().await?;
         edit_profile(version, move |rt| {
+            #[cfg(target_os = "android")]
+            crate::accounts::scheduled::visible(active);
             schedule(rt, active);
             Ok(())
         })

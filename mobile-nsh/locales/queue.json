@@ -1,5 +1,33 @@
 {
   "_version": 2,
+  "queue.EnableBackgroundSync": {"zh":"启用后台同步","en":"Enable background sync","fr":"Activer la synchronisation en arrière-plan","ru":"Включить фоновую синхронизацию"},
+  "queue.DisableBackgroundSync": {"zh":"关闭后台同步","en":"Disable background sync","fr":"Désactiver la synchronisation en arrière-plan","ru":"Отключить фоновую синхронизацию"},
+  "queue.BackgroundEnabled": {"zh":"后台同步已启用","en":"Background sync is on","fr":"Synchronisation en arrière-plan activée","ru":"Фоновая синхронизация включена"},
+  "queue.BackgroundDisabled": {"zh":"后台同步已关闭","en":"Background sync is off","fr":"Synchronisation en arrière-plan désactivée","ru":"Фоновая синхронизация отключена"},
+  "queue.BackgroundSchedule": {
+    "zh": "Android 会在网络可用时安排后台同步，间隔最短为 15 分钟。实际运行时间由系统决定。",
+    "en": "Android schedules background sync when connected, at intervals of at least 15 minutes. The system chooses when it runs.",
+    "fr": "Android planifie la synchronisation en arrière-plan lorsqu’un réseau est disponible, à au moins 15 minutes d’intervalle. Le système choisit l’heure d’exécution.",
+    "ru": "Android планирует фоновую синхронизацию при наличии сети с интервалом не менее 15 минут. Время запуска выбирает система."
+  },
+  "queue.LastSync": {
+    "zh": "最近成功同步 · %{time}",
+    "en": "Last successful sync · %{time}",
+    "fr": "Dernière synchronisation réussie · %{time}",
+    "ru": "Последняя успешная синхронизация · %{time}"
+  },
+  "queue.NeverSynced": {
+    "zh": "尚无成功同步记录",
+    "en": "No successful sync yet",
+    "fr": "Aucune synchronisation réussie",
+    "ru": "Успешных синхронизаций пока нет"
+  },
+  "queue.PendingSyncs": {
+    "zh": "待同步请求 · %{count}",
+    "en": "Pending sync requests · %{count}",
+    "fr": "Demandes de synchronisation en attente · %{count}",
+    "ru": "Запросы на синхронизацию в очереди · %{count}"
+  },
   "queue.Queued": {
     "zh": "排队中",
     "en": "Queued",

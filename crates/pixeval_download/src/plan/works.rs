@@ -464,10 +464,13 @@ impl DownloadManager {
 impl DownloadManager {
     /// Number of transfers or conversions still requiring a platform execution grant.
     pub fn ongoing_work_count(&self) -> usize {
-        self.book.read().works.values().filter(|item| {
-            let (state, _, _, _, _, processing) = item.presentation();
-            item.control == Control::Run && (processing || matches!(state, DownloadState::Queued | DownloadState::Running))
-        }).count()
+        self.book.read().works.values().filter(|item| item.needs_execution()).count()
+    }
+
+    pub fn ongoing_subscription_keys(&self) -> Vec<DownloadTaskKey> {
+        self.book.read().works.values()
+            .filter(|item| item.subscription_id > 0 && item.needs_execution())
+            .map(|item| item.key.clone()).collect()
     }
 
     /// Retry a failed or cancelled task without restarting a completed output.

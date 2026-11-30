@@ -348,6 +348,13 @@ impl SubscriptionSync {
 }
 
 impl SubscriptionSync {
+    /// Check the sources belonging to the just-finished scheduled run.
+    pub fn has_failed_sources(&self, ids: &[i64]) -> bool {
+        let inner = self.inner.lock();
+        ids.iter().any(|id| inner.fetch_states.get(id)
+            .is_some_and(|state| state.status == SubscriptionStatus::Failed))
+    }
+
     fn commit_metadata(
         storage: &StorageEngine, sub: &WorkSubscriptionRecord, name: String, account: String,
         avatar: String, callback: Option<&dyn SubscriptionProgressCallback>,
@@ -853,6 +860,9 @@ impl SubscriptionSync {
         }
 
         // 4. Final state update
+        if !failed && !cancel_token.is_cancelled() && storage.record_subscription_sync(history_id).is_err() {
+            failed = true;
+        }
         {
             let mut g = inner.lock();
             let page = (total_fetched / 30) + 1;
