@@ -132,6 +132,7 @@ fn take_shared_text(root: &Path, key: &str) -> Result<Option<LinkTarget>, String
 
 #[module]
 impl PixivLinks {
+    /// Wakes a foreground iOS window when the share extension has committed a new attachment.
     pub fn observe_shares(listener: Callback<bool>, cx: CallCx<'_>) -> Stop {
         #[cfg(target_os = "ios")]
         { share_notification::observe(listener, cx) }
