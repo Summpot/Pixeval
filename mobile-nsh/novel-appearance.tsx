@@ -1,6 +1,7 @@
-import { cleanup, safeArea, Scroll, signal, Text, View, windowSize } from "nsh";
-import { Button, Input, MenuButton, Sheet } from "nsh/base";
+import { cleanup, Scroll, signal, Text, View, windowSize } from "nsh";
+import { Button, Input, MenuButton } from "nsh/base";
 import { Novel } from "pixeval/reader";
+import { ReaderSheet } from "./reader-sheet";
 
 type Appearance = Awaited<ReturnType<typeof Novel.appearance>>;
 const themes = [
@@ -10,6 +11,26 @@ const themes = [
 const fonts = [
   { id: "serif", label: "衬线" }, { id: "sans-serif", label: "无衬线" }, { id: "system-ui", label: "系统字体" },
 ];
+
+function ReaderChoice(props: {
+  inline: boolean; name: string; label: string; items: { id: string; label: string }[];
+  selected: string; choose: (id: string) => void;
+}) {
+  const expanded = signal(false);
+  return <>
+    <If when={!props.inline}><MenuButton class="min-h-11 justify-center" accessibilityLabel={props.name}
+      items={props.items.map(item => ({ ...item, checked: item.id === props.selected }))}
+      onSelect={({ id }) => props.choose(id)}><Text>{props.label}</Text></MenuButton></If>
+    <If when={props.inline}>
+      <Button class="min-h-11 justify-center" accessibilityLabel={props.name} accessibilityState={{ expanded: expanded() }}
+        onPress={() => expanded.set(!expanded())}><Text>{props.label}</Text></Button>
+      <If when={expanded()}><Each of={props.items}>{item =>
+        <Button class="min-h-11 justify-center" accessibilityState={{ selected: props.selected === item().id }}
+          onPress={() => { props.choose(item().id); expanded.set(false); }}><Text>{item().label}</Text></Button>
+      }</Each></If>
+    </If>
+  </>;
+}
 
 function Stepper(props: { name: string; value: number; unit?: string; min: number; max: number; step: number; change: (n: number) => void }) {
   return (
@@ -26,6 +47,8 @@ function Stepper(props: { name: string; value: number; unit?: string; min: numbe
 
 export function NovelAppearanceSettings() {
   const open = signal(false);
+  const inline = signal(false);
+  const mode = Novel.useActivityPanels();
   const draft = signal<Appearance | null>(null);
   const error = signal("");
   const busy = signal(false);
@@ -40,8 +63,8 @@ export function NovelAppearanceSettings() {
     busy.set(true);
     error.set("");
     try {
-      const value = await Novel.appearance();
-      if (active) { draft.set(value); open.set(true); }
+      const [value, activity] = await Promise.all([Novel.appearance(), mode]);
+      if (active) { draft.set(value); inline.set(activity); open.set(true); }
     } catch (failure) {
       if (active) error.set(String(failure));
     } finally { if (active) busy.set(false); }
@@ -62,9 +85,7 @@ export function NovelAppearanceSettings() {
     <>
       <Button accessibilityLabel="打开小说排版" class="min-h-11 min-w-11 justify-center" disabled={busy()} onPress={show}><Text>排版</Text></Button>
       <If when={!open() && error()}><Text>{error()}</Text></If>
-      <Sheet open={open()} onOpenChange={({ open: next }) => open.set(next)} closeOnSwipe
-        accessibilityLabel="小说排版" backdropClass="bg-scrim" popupClass="rounded-t-2xl bg-background"
-        popupStyle={{ paddingHorizontal: 16, paddingBottom: 4 + safeArea().bottom }}>
+      <ReaderSheet inline={inline()} open={open()} change={next => open.set(next)} name="小说排版" padding={16}>
         <If when={draft()}>
           <View class="flex-row items-center justify-between">
             <Button class="min-h-11 justify-center" onPress={() => open.set(false)}><Text>取消</Text></Button>
@@ -72,16 +93,12 @@ export function NovelAppearanceSettings() {
             <Button class="min-h-11 justify-center" disabled={busy()} onPress={save}><Text>应用</Text></Button>
           </View>
           <Scroll style={{ height: Math.min(520, windowSize().height * .6) }} contentClass="gap-1">
-            <MenuButton class="min-h-11 justify-center" accessibilityLabel="选择阅读主题"
-              items={themes.map(item => ({ ...item, checked: item.id === draft()!.theme }))}
-              onSelect={({ id }) => update({ theme: id, foreground: "", background: "" })}>
-              <Text>{`主题 · ${themes.find(item => item.id === draft()!.theme)?.label}`}</Text>
-            </MenuButton>
-            <MenuButton class="min-h-11 justify-center" accessibilityLabel="选择正文字体"
-              items={fonts.map(item => ({ ...item, checked: item.id === draft()!.font }))}
-              onSelect={({ id }) => update({ font: id })}>
-              <Text>{`字体 · ${fonts.find(item => item.id === draft()!.font)?.label}`}</Text>
-            </MenuButton>
+            <ReaderChoice inline={inline()} name="选择阅读主题" items={themes} selected={draft()!.theme}
+              label={`主题 · ${themes.find(item => item.id === draft()!.theme)?.label}`}
+              choose={theme => update({ theme, foreground: "", background: "" })} />
+            <ReaderChoice inline={inline()} name="选择正文字体" items={fonts} selected={draft()!.font}
+              label={`字体 · ${fonts.find(item => item.id === draft()!.font)?.label}`}
+              choose={font => update({ font })} />
             <Stepper name="字号" value={draft()!.size} min={12} max={36} step={2} change={size => update({ size })} />
             <Stepper name="字重" value={draft()!.weight} min={300} max={800} step={100} change={weight => update({ weight })} />
             <Stepper name="行高" value={draft()!.lineHeight} unit="%" min={100} max={260} step={10} change={lineHeight => update({ lineHeight })} />
@@ -97,7 +114,7 @@ export function NovelAppearanceSettings() {
           </Scroll>
           <If when={error()}><Text>{error()}</Text></If>
         </If>
-      </Sheet>
+      </ReaderSheet>
     </>
   );
 }

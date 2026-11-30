@@ -72,6 +72,12 @@ pub struct Novel;
 
 #[module]
 impl Novel {
+    /// Android 8.0 can dispatch accessibility changes to a detached dialog root.
+    /// Keep the reader's temporary panels in the activity window on that release.
+    pub fn use_activity_panels(_cx: &mut ModuleCx) -> bool {
+        os() == nsh_core::platform::Os::Android && os_version().0 == 26
+    }
+
     /// Returns the reader's saved type and color preferences.
     pub async fn appearance() -> NovelAppearance {
         NovelAppearance::load()
