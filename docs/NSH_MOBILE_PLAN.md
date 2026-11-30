@@ -4,6 +4,8 @@
 
 本文是待实施计划。范围基线为 2026-11-29 查看的 Pixeval `1ea18e78` 和 NSH `c02c43209`。桌面注册页、页面命令、设置和导出格式决定功能范围；现有移动代码只作为可复用实现。优先级中，P0 构成内部可用版本，P1 补齐面向用户的首版，列为“后续”的项目有单独的恢复条件。[桌面页面注册表](../src/Pixeval/Common/AvaloniaHelper.cs) · [作品命令](../src/Pixeval/ViewModels/Works/WorkCommands.cs) · [批量操作](../src/Pixeval/Views/Works/WorkContainerBatchOperations.cs) · [设置模型](../src/Pixeval/Config)
 
+2026-11-30 设备验收范围调整：用户指定以 Android 模拟器验证。下列平台基线保留作设计依据；本轮采用 API 26、37 模拟器，免除 Android ARM64 真机与 iOS/iPadOS 的运行验收。各环境实际覆盖和 F01–F18 的进度见[验收记录](NSH_MOBILE_ACCEPTANCE.md)。
+
 ## 一、首版交付范围
 
 表内每行均为 Android 和 iOS 的交付项。P0 完成后继续实施 P1；普通控件、空页面或静态示例均不能充当该行的验收结果。
