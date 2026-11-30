@@ -4,6 +4,7 @@ import { ArtworkImage, Bookshelf, DownloadedArt } from "pixeval/reader";
 import { type GalleryAnchor, waterfallLayout } from "./gallery-layout";
 import { VirtualPages } from "./virtual-pages";
 import { ShareFile } from "./share-file";
+import { ReaderPlayback } from "./reader-playback";
 
 type ArtCard = Awaited<ReturnType<typeof DownloadedArt.list>>[number];
 
@@ -156,6 +157,7 @@ export function ArtworkReader(props: ArtworkSelection & {imageSearch:(file:strin
         </Button>
       </View>
       <If when={props.items.length > 1}>
+        <ReaderPlayback position={index} count={props.items.length} move={to=>index.set(to)} scope="当前列表的插画" />
         <View class="flex-row items-center justify-between px-3">
           <Button class="min-h-11 justify-center" disabled={index() === 0}
             onPress={() => index.set(Math.max(0, index() - 1))}><Text>上一件作品</Text></Button>

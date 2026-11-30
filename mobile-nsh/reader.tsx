@@ -5,6 +5,7 @@ import { continuousLayout, type GalleryAnchor } from "./gallery-layout";
 import { PagePicker } from "./page-picker";
 import { VirtualPages } from "./virtual-pages";
 import { ShareFile } from "./share-file";
+import { ReaderPlayback } from "./reader-playback";
 
 export function Reader(props: { title: string; pages: number; start: number; online?:boolean }) {
   const original = signal(false);
@@ -90,6 +91,7 @@ export function Reader(props: { title: string; pages: number; start: number; onl
       </View>
       <If when={error()}><Text>{error()}</Text></If>
       <View class="px-3">
+        <If when={props.pages > 1}><ReaderPlayback position={page} count={props.pages} move={move} scope="当前作品的全部页面" /></If>
         <View class="flex-row items-center justify-between">
           <Button class="min-h-11 justify-center" disabled={page() === 0} onPress={() => move(page() - 1)}><Text>上一页</Text></Button>
           <If when={props.pages > 1}><PagePicker page={page()} total={props.pages} choose={move} /></If>

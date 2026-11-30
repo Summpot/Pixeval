@@ -41,6 +41,31 @@ fn mounted_pages(app: &Headless) -> Vec<u32> {
 }
 
 #[test]
+fn playback_advances_one_page_and_stays_stopped_after_background() {
+    use nsh_core::platform::Lifecycle;
+    use std::time::Duration;
+    let profile = tempfile::tempdir().unwrap();
+    let mut app = common::start(profile.path());
+    let data = ImageData::new(mixed_comic());
+    app.on_pick(move |_| vec![PickedFile::new("播放.cbz", "application/zip", data.clone())]);
+    app.wait_for_within("选择漫画文件",Duration::from_secs(30)).unwrap();
+    app.press("选择漫画文件").unwrap();
+    app.wait_for("阅读第 1 页").unwrap();
+    app.press("阅读第 1 页").unwrap();
+    app.press("自动播放").unwrap();
+    app.wait_for("播放范围 · 当前作品的全部页面").unwrap();
+    app.press("开始自动播放").unwrap();
+    app.wait_for_within("id:page-1",Duration::from_secs(12)).unwrap();
+    app.set_environment("background reader",|env|env.lifecycle=Lifecycle::Background).unwrap();
+    app.wait_for("自动播放").unwrap();
+    app.set_environment("foreground reader",|env|env.lifecycle=Lifecycle::Active).unwrap();
+    app.wait(Duration::from_millis(5200)).unwrap();
+    app.wait_for("id:page-1").unwrap();
+    app.back().unwrap();
+    app.wait_for("阅读第 1 页").unwrap();
+}
+
+#[test]
 fn mixed_gallery_recycles_cards_and_preserves_the_visible_page() {
     let profile = tempfile::tempdir().unwrap();
     let mut app = common::start(profile.path());
