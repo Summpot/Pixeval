@@ -8,6 +8,7 @@ import { type SearchQuery } from "./search";
 import { bookmarksChanged, onBookmarkChange, watchlist } from "./relations";
 import { BulkWorks } from "./bulk-works";
 import { selectable, workKey } from "./bulk-operation";
+import { WorkGrid } from "./work-grid";
 
 type Options = Parameters<typeof Discovery.open>[1];
 type Card = Awaited<ReturnType<typeof Discovery.next>>["items"][number];
@@ -222,14 +223,7 @@ export function DiscoverWorks(props: { query?: SearchQuery; collection?: Collect
       <If when={!busy() && !error() && end() && !cards().length}><Text>{props.collection ? "此列表暂无条目" : props.query ? "没有搜索结果" : options().source === "ranking" ? "该日期的榜单为空" : "暂无作品"}</Text></If>
       <If when={multi() && accounts()?.activeUid}><BulkWorks uid={accounts()!.activeUid!} items={cards()} selected={selected()}
         select={keys => selected.set(keys)} lock={value => selectionLocked.set(value)} exit={exitSelection} changed={bookmarksChanged} /></If>
-      <List each={cards()} keyExtractor={cardKey} estimatedItemSize={88} style={{ flex: 1 }}>
-        {(item) => <Button class="min-h-20 flex-row items-center gap-3" onPress={() => pressItem(item())}
-          accessibilityState={{ selected: multi() && selected().includes(cardKey(item())) }}>
-          <If when={multi()}><Text>{selected().includes(cardKey(item())) ? "☑" : "☐"}</Text></If>
-          <If when={item().cover}><View class="w-16 h-16"><DiscoveryCover url={item().cover!} /></View></If>
-          <View class="flex-1"><Text class="font-semibold">{item().title}</Text><Text>{item().author}</Text></View>
-        </Button>}
-      </List>
+      <If when={cards().length > 0}><WorkGrid items={cards()} press={pressItem} multi={multi()} selected={selected()} /></If>
       <If when={!multi() && (accounts()?.activeUid || error())}><View class="flex-row gap-2">
         <If when={cards().some(selectable)}><Button class="min-h-11 flex-1 justify-center" onPress={() => multi.set(true)}><Text>多选</Text></Button></If>
         <Button class="min-h-11 flex-1 justify-center" onPress={() => restart()}><Text>刷新</Text></Button>

@@ -11,12 +11,12 @@ export interface GalleryAnchor {
   fraction: number;
 }
 
-export function columnCount(width: number) {
-  return Math.max(1, Math.min(8, Math.floor(width / 155)));
+export function columnCount(width: number, minimum = 155) {
+  return Math.max(1, Math.min(8, Math.floor(width / minimum)));
 }
 
-export function waterfallLayout(ratios: number[], width: number) {
-  const count = columnCount(width);
+export function waterfallLayout(ratios: number[], width: number, minimum = 155) {
+  const count = columnCount(width, minimum);
   const columns: GalleryCard[][] = Array.from({ length: count }, () => []);
   const heights = Array<number>(count).fill(0);
   const cell = width / count;

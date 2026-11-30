@@ -1,6 +1,57 @@
 mod common;
 
 #[test]
+fn online_work_grid_appends_sorts_and_preserves_the_visible_work_on_resize() {
+    use nsh_core::{geometry::Size, prelude::px};
+    let profile = tempfile::tempdir().unwrap();
+    let mut app = common::start_entry(profile.path(), "../tests/fixtures/WorkGrid.tsx");
+    app.set_environment("menus", |env| env.os = nsh_core::platform::Os::Windows)
+        .unwrap();
+    app.set_viewport(Size::new(px(390.0), px(740.0))).unwrap();
+    app.wait_for("作品 1").unwrap();
+    let bounds = |app: &nsh_testing::Headless, name: &str| {
+        app.screen().layout(name).unwrap().unwrap().bounds
+    };
+    assert_eq!(
+        bounds(&app, "作品 1").size.height,
+        bounds(&app, "作品 2").size.height
+    );
+    app.press("布局 · 网格").unwrap();
+    app.choose_menu_item("瀑布流").unwrap();
+    app.wait_for("布局 · 瀑布流").unwrap();
+    assert!(bounds(&app, "作品 1").size.height < bounds(&app, "作品 2").size.height);
+    app.scroll("id:online-work-grid", px(2400.0)).unwrap();
+    let visible = (1..100)
+        .filter_map(|id| {
+            let label = format!("作品 {id}");
+            app.screen()
+                .layout(&label)
+                .ok()
+                .flatten()
+                .filter(|v| !v.clipped)
+                .map(|_| label)
+        })
+        .next()
+        .unwrap();
+    let old = bounds(&app, &visible);
+    app.press("追加一件").unwrap();
+    app.wait_for(&visible).unwrap();
+    assert_eq!(bounds(&app, &visible), old);
+    app.set_viewport(Size::new(px(820.0), px(390.0))).unwrap();
+    app.wait_for(&visible).unwrap();
+    app.press("显示密度 · 标准").unwrap();
+    app.choose_menu_item("紧凑").unwrap();
+    app.wait_for("显示密度 · 紧凑").unwrap();
+    app.press("本地排序 · 来源顺序").unwrap();
+    app.choose_menu_item("收藏数降序").unwrap();
+    app.wait_for("本地排序 · 收藏数降序").unwrap();
+    app.scroll("id:online-work-grid", px(-100000.0)).unwrap();
+    app.wait_for("作品 101").unwrap();
+    app.press("作品 101").unwrap();
+    app.wait_for("已选 101").unwrap();
+}
+
+#[test]
 fn guest_can_change_discovery_sources_and_return_from_login() {
     let profile = tempfile::tempdir().unwrap();
     let mut app = common::start(profile.path());

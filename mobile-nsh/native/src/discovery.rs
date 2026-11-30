@@ -24,6 +24,9 @@ pub struct DiscoveryCard {
     pub title: String,
     pub author: String,
     pub cover: Option<String>,
+    pub ratio: f64,
+    pub bookmarks: f64,
+    pub published: String,
 }
 
 #[derive(Debug, Clone, PartialEq, JsObject)]
@@ -33,21 +36,47 @@ pub struct DiscoveryPage {
 }
 
 pub(super) fn card(entry: WorkEntry) -> DiscoveryCard {
-    let (id, kind, title, author, urls) = match entry {
+    let (id, kind, title, author, urls, ratio, bookmarks, published) = match entry {
         WorkEntry::Illust { illustration: i } => {
-            (i.id, "artwork", i.title, i.user.name, i.image_urls)
+            let ratio = if i.width > 0 && i.height > 0 {
+                f64::from(i.height) / f64::from(i.width)
+            } else {
+                1.0
+            };
+            (
+                i.id,
+                "artwork",
+                i.title,
+                i.user.name,
+                i.image_urls,
+                ratio,
+                i.total_bookmarks,
+                i.create_date,
+            )
         }
-        WorkEntry::NovelWork { novel: n } => (n.id, "novel", n.title, n.user.name, n.image_urls),
+        WorkEntry::NovelWork { novel: n } => (
+            n.id,
+            "novel",
+            n.title,
+            n.user.name,
+            n.image_urls,
+            1.4,
+            n.total_bookmarks,
+            n.create_date,
+        ),
     };
     DiscoveryCard {
         id: id.to_string(),
         article: None,
         kind: kind.into(),
+        ratio,
+        bookmarks: bookmarks as f64,
+        published,
         title,
         author,
         cover: urls
-            .square_medium
-            .or(urls.medium)
+            .medium
+            .or(urls.square_medium)
             .filter(|url| preview_url(url)),
     }
 }
@@ -175,6 +204,9 @@ impl Results {
                         .map(|a| DiscoveryCard {
                             id: a.id.to_string(),
                             kind: "spotlight".into(),
+                            ratio: 0.65,
+                            bookmarks: 0.0,
+                            published: a.publish_date.clone(),
                             article: article_url(&a.article_url, a.id),
                             title: a.title,
                             author: [a.subcategory_label, a.publish_date]
@@ -195,6 +227,9 @@ impl Results {
                         .items
                         .into_iter()
                         .map(|series| DiscoveryCard {
+                            ratio: 1.4,
+                            bookmarks: 0.0,
+                            published: String::new(),
                             article: None,
                             id: series.id.to_string(),
                             kind: if *novel {
@@ -225,6 +260,9 @@ impl Results {
                         .items
                         .into_iter()
                         .map(|user| DiscoveryCard {
+                            ratio: 1.0,
+                            bookmarks: 0.0,
+                            published: String::new(),
                             article: None,
                             id: user.id.to_string(),
                             kind: "user".into(),
