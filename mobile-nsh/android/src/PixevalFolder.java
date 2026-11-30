@@ -31,7 +31,7 @@ public final class PixevalFolder {
     private static Uri root(Uri tree) {
         return DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
     }
-    private static String name(ContentResolver resolver, Uri document) throws IOException {
+    static String name(ContentResolver resolver, Uri document) throws IOException {
         try (Cursor c = resolver.query(document, new String[]{Document.COLUMN_DISPLAY_NAME}, null, null, null)) {
             if (c == null || !c.moveToFirst()) throw new IOException("Folder not available");
             return c.getString(0);
@@ -97,8 +97,7 @@ public final class PixevalFolder {
         return created;
     }
 
-    /** Adds a new child. A provider must never redirect this write onto an existing document. */
-    public static synchronized String append(Context context, String profile, int fd, String relative) throws IOException {
+    private static Uri parent(Context context, String profile, String relative) throws IOException {
         String value = settings(context).getString(profile, null);
         if (value == null) throw new IOException("Folder not selected");
         Uri tree = Uri.parse(value);
@@ -111,10 +110,29 @@ public final class PixevalFolder {
         }
         Uri parent = root(tree);
         for (int index = 0; index < parts.length - 1; index++) parent = directory(resolver, tree, parent, parts[index]);
-        String filename = parts[parts.length - 1];
+        return parent;
+    }
+    private static String mime(String filename) {
+        int dot = filename.lastIndexOf('.');
+        String ext = dot > 0 ? filename.substring(dot + 1).toLowerCase(Locale.ROOT) : "";
+        String known = "md".equals(ext) ? "text/markdown" : MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext);
+        return known == null ? "application/octet-stream" : known;
+    }
+    public static synchronized boolean publish(Context context, String profile, int fd, String relative, boolean overwrite) throws IOException {
+        Uri parent = parent(context, profile, relative);
+        String title = relative.substring(relative.lastIndexOf('/') + 1);
+        TreePublication writer = new TreePublication(context.getContentResolver(),
+            context.getSharedPreferences("pixeval-tree-recovery", Context.MODE_PRIVATE), parent, title);
+        return writer.save(fd, mime(title), overwrite);
+    }
+    /** Adds a new child. A provider must never redirect this write onto an existing document. */
+    public static synchronized String append(Context context, String profile, int fd, String relative) throws IOException {
+        Uri parent = parent(context, profile, relative);
+        String filename = relative.substring(relative.lastIndexOf('/') + 1);
+        ContentResolver resolver = context.getContentResolver();
         String folder = DocumentsContract.getDocumentId(parent);
         Set<String> names = new HashSet<>(), ids = new HashSet<>();
-        Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, folder);
+        Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(parent, folder);
         try (Cursor c = resolver.query(children, new String[]{Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME}, null, null, null)) {
             if (c == null) throw new IOException("Cannot list destination");
             while (c.moveToNext()) { ids.add(c.getString(0)); names.add(c.getString(1).toLowerCase(Locale.ROOT)); }
@@ -123,9 +141,7 @@ public final class PixevalFolder {
         String base = dot > 0 ? filename.substring(0,dot) : filename, ext = dot > 0 ? filename.substring(dot) : "";
         String title = filename;
         for (int i=2; names.contains(title.toLowerCase(Locale.ROOT)); ++i) title = base + " (" + i + ")" + ext;
-        String mime = ".md".equalsIgnoreCase(ext) ? "text/markdown" :
-            (dot > 0 ? MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext.substring(1).toLowerCase(Locale.ROOT)) : null);
-        Uri child = DocumentsContract.createDocument(resolver, parent, mime == null ? "application/octet-stream" : mime, title);
+        Uri child = DocumentsContract.createDocument(resolver, parent, mime(filename), title);
         if (child == null || ids.contains(DocumentsContract.getDocumentId(child))) throw new IOException("Provider did not create a new file");
         boolean complete = false;
         try {

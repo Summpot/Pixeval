@@ -11,6 +11,12 @@ pub struct FolderStatus {
     pub writable: bool,
 }
 
+#[derive(Clone, Debug, PartialEq, JsObject)]
+pub struct PublishedDownload {
+    pub name: String,
+    pub written: bool,
+}
+
 fn scope(rt: &MobileRuntime) -> String {
     hex::encode(Sha256::digest(rt.directories().data.as_bytes()))
 }
@@ -66,7 +72,7 @@ impl ExportFolder {
         profile: String,
         id: String,
         file: String,
-    ) -> Result<String, String> {
+    ) -> Result<PublishedDownload, String> {
         let owner = owner(profile)?;
         let shared = share_root()?;
         edit_profile(owner, move |rt| {
@@ -77,7 +83,9 @@ impl ExportFolder {
             let relative = path.strip_prefix(&root).map_err(|_| "无效的下载路径")?;
             let mut source = crate::document_export::open_source(&path, &root, &shared)?;
             source.name = relative.to_str().ok_or("文件名无效")?.to_owned();
-            platform::append(&scope(rt), source)
+            let name = source.name.clone();
+            let written = platform::publish(&scope(rt), source, rt.preferences().overwrite)?;
+            Ok(PublishedDownload { name, written })
         })
         .await
     }
@@ -114,6 +122,9 @@ mod platform {
         unavailable()
     }
     pub fn forget(_: &str) -> Result<(), String> {
+        unavailable()
+    }
+    pub fn publish(_: &str, _: Export, _: bool) -> Result<bool, String> {
         unavailable()
     }
     pub fn append(_: &str, _: Export) -> Result<String, String> {
@@ -224,6 +235,27 @@ mod platform {
             Ok(env.get_string(&JString::from(value))?.into())
         })
         .map_err(|_| "无法读取资料的目录授权".into())
+    }
+    pub fn publish(profile: &str, source: Export, overwrite: bool) -> Result<bool, String> {
+        nsh::with_env(|env| {
+            let (ctx, class) = bridge(env)?;
+            let id = env.new_string(profile)?;
+            let name = env.new_string(source.name)?;
+            env.call_static_method(
+                class,
+                "publish",
+                "(Landroid/content/Context;Ljava/lang/String;ILjava/lang/String;Z)Z",
+                &[
+                    JValue::Object(&ctx),
+                    JValue::Object(&id),
+                    JValue::Int(source.source.as_raw_fd()),
+                    JValue::Object(&name),
+                    JValue::Bool(overwrite.into()),
+                ],
+            )?
+            .z()
+        })
+        .map_err(|_| "无法完整写入授权目录，请检查权限、剩余空间和提供方的重命名支持后重试".into())
     }
     pub fn append(profile: &str, source: Export) -> Result<String, String> {
         nsh::with_env(|env|{

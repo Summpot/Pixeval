@@ -1,10 +1,14 @@
 """Verify single-file deletion from a restored queue on an isolated userdebug Android emulator."""
 import argparse
+import base64
+import hashlib
 import json
 import subprocess
 import time
 import uuid
-from chapter_turns import Device, PACKAGE
+from urllib.parse import quote, unquote
+import xml.etree.ElementTree as ET
+from chapter_turns import Device, PACKAGE, reveal
 from mixed_flow import ROOT
 
 
@@ -28,23 +32,52 @@ def check(device, export_tree=None):
     file = folder + "/fixture.png"
     sibling = folder + "/keep.txt"
     assert sql(f"SELECT count(*) FROM DownloadHistoryEntry WHERE Destination='{file}';") == "0"
-    try:
-        as_app(["mkdir", folder])
-        as_app(["tee", file], b"selected fixture")
-        as_app(["tee", sibling], b"unrelated fixture")
-        device.shell("restorecon", "-RF", folder)
-        entry = json.dumps(dict(id=int(token,16), title=title, type="illust", image_urls={}, page_count=1,
-                      user=dict(id=9,name="Fixture",account="fixture"), create_date="2024-01-01T00:00:00Z",
-                      meta_single_page=dict(original_image_url="https://example.invalid/fixture.png")))
-        sql("BEGIN IMMEDIATE; INSERT INTO ArtworkPayloadEntry(SerializedArtwork) VALUES('" + entry + "');"
-            "INSERT INTO DownloadHistoryEntry(ArtworkPayloadEntryId,SerializeKey,Destination,State,FormatToken) "
-            f"VALUES(last_insert_rowid(),'Mako.Model.Illustration','{file}',7,'Original'); COMMIT;")
-        device.shell("am", "start", "-W", "-n", activity)
+    more = "《" + title + "》的更多操作"
+    def set_policy(replace):
+        device.shell("am", "start", "-S", "-W", "-n", activity)
+        device.choose("更多")
+        device.tap(reveal(device, "导航 · 设置"))
+        device.tap(reveal(device, "下载设置"))
+        options = ("同名文件 · 保留", "同名文件 · 覆盖")
+        bounds = reveal(device, *options)
+        was_replace = options[1] in device.screen()
+        if was_replace != replace:
+            device.tap(bounds)
+            device.choose("覆盖已有文件" if replace else "保留已有文件")
+            device.tap(reveal(device, "保存下载设置"))
+            reveal(device, "已保存下载设置")
+        return was_replace
+
+    def simulate_interruption(root, display):
+        # Interrupt the replacement after the original moved aside. Seed only
+        # this test's transaction in the real provider and its private journal.
+        device.shell("am", "force-stop", PACKAGE)
+        prefs = "/data/user/0/" + PACKAGE + "/shared_prefs/"
+        grants = ET.fromstring(as_app(["cat", prefs + "pixeval-export-trees.xml"]))
+        tree = next(item.text for item in grants if item.text and item.text.startswith("content://")
+                    and unquote(item.text).endswith("Documents/" + display))
+        subdir = root + "/" + title + "/"
+        stage, backup = "pixeval-stage-" + token + ".png", "pixeval-previous-" + token + ".png"
+        device.shell("mv", subdir + "fixture.png", subdir + backup)
+        device.shell("touch", subdir + stage)
+        journal = prefs + "pixeval-tree-recovery.xml"
+        exists = device.shell("sh", "-c", f"'test -f {journal} && echo yes || echo no'")
+        state = ET.fromstring(as_app(["cat", journal])) if exists == "yes" else ET.Element("map")
+        directory = unquote(tree.split("/tree/", 1)[1]) + "/" + title
+        prefix = tree + "/document/" + quote(directory, safe="") + "/fixture.png/"
+        assert not any(item.get("name", "").startswith(prefix) for item in state)
+        checksum = base64.b64encode(hashlib.sha256(b"selected fixture").digest()).decode()
+        for field, value in (("stage", stage), ("backup", backup), ("digest", checksum)):
+            ET.SubElement(state, "string", name=prefix + field).text = value
+        as_app(["tee", journal], ET.tostring(state, encoding="utf-8", xml_declaration=True))
+        device.shell("restorecon", journal)
+
+    def open_file():
+        device.shell("am", "start", "-S", "-W", "-n", activity)
         device.choose("普通下载")
         device.choose("搜索标题或作品 ID")
         device.shell("input", "text", title)
         device.shell("input", "keyevent", "4")
-        more = "《" + title + "》的更多操作"
         # The keyboard inset animates the list after Back on Android 8. Wait for
         # the row to keep the same bounds across two accessibility snapshots.
         end = time.monotonic() + 30
@@ -57,20 +90,47 @@ def check(device, export_tree=None):
         device.choose(more)
         device.choose("查看下载文件")
         device.wait("另存到文件", "删除所选文件")
+    previous_policy = None
+    try:
+        as_app(["mkdir", folder])
+        as_app(["tee", file], b"selected fixture")
+        as_app(["tee", sibling], b"unrelated fixture")
+        device.shell("restorecon", "-RF", folder)
+        entry = json.dumps(dict(id=int(token,16), title=title, type="illust", image_urls={}, page_count=1,
+                      user=dict(id=9,name="Fixture",account="fixture"), create_date="2024-01-01T00:00:00Z",
+                      meta_single_page=dict(original_image_url="https://example.invalid/fixture.png")))
+        sql("BEGIN IMMEDIATE; INSERT INTO ArtworkPayloadEntry(SerializedArtwork) VALUES('" + entry + "');"
+            "INSERT INTO DownloadHistoryEntry(ArtworkPayloadEntryId,SerializeKey,Destination,State,FormatToken) "
+            f"VALUES(last_insert_rowid(),'Mako.Model.Illustration','{file}',7,'Original'); COMMIT;")
+        open_file()
         if export_tree:
             root, display = export_tree
             relative = title + "/fixture.png"
-            copy = title + "/fixture (2).png"
+            previous_policy = set_policy(False)
+            open_file()
             device.choose("存到授权目录")
             device.wait("已保存到 " + display + " · " + relative)
+            dest = root + "/" + relative
+            assert device.shell("cat", dest) == "selected fixture"
+            # Change the source so a skip cannot pass by rewriting identical bytes.
+            as_app(["tee", file], b"replacement fixture")
+            simulate_interruption(root, display)
+            open_file()
             device.choose("存到授权目录")
-            device.wait("已保存到 " + display + " · " + copy)
-            for path in [relative, copy]:
-                assert device.shell("cat", "'" + root + "/" + path + "'") == "selected fixture"
+            device.wait("已保留同名文件 · " + relative)
+            assert device.shell("cat", dest) == "selected fixture"
+            assert device.shell("ls", "-1", root + "/" + title) == "fixture.png"
+            set_policy(True)
+            open_file()
+            device.choose("存到授权目录")
+            device.wait("已保存到 " + display + " · " + relative)
+            assert device.shell("cat", dest) == "replacement fixture"
+            assert device.shell("ls", "-1", root + "/" + title) == "fixture.png"
             assert device.shell("sh", "-c", "'test ! -e " + root + "/fixture.png && echo nested'") == "nested"
-            for path in [relative, copy]:
-                device.shell("rm", "-f", "'" + root + "/" + path + "'")
+            device.shell("rm", "-f", dest)
             device.shell("rmdir", root + "/" + title)
+            as_app(["tee", file], b"selected fixture")
+            print(device.serial, "recovered interrupted replacement, retained prior bytes, then overwrote only the selected file", flush=True)
         device.choose("删除所选文件")
         device.choose("保留文件")
         assert as_app(["cat", file]) == b"selected fixture"
@@ -91,6 +151,8 @@ def check(device, export_tree=None):
             f"DELETE FROM DownloadHistoryEntry WHERE Destination='{file}'; COMMIT;")
         as_app(["rm", "-f", file, sibling])
         as_app(["rmdir", folder])
+        if previous_policy is not None:
+            set_policy(previous_policy)
 
 
 if __name__ == "__main__":
