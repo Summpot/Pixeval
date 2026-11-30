@@ -163,7 +163,7 @@ impl ImageSearch {
     pub async fn receive(key: String) -> Result<bool, String> {
         crate::runtime().await?;
         let owner = epoch();
-        let root = data_dir().ok_or("无法访问分享目录")?;
+        let root = crate::routes::share_root().ok_or("无法访问分享目录")?;
         let name = key.clone();
         let bytes = blocking(move || take_shared(&root, &name))
             .await

@@ -23,6 +23,10 @@ fn run(command: &mut Command) {
 }
 
 fn main() {
+    if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("ios") {
+        build_ios_share();
+        return;
+    }
     let source = "../android/src/PixevalTextShare.java";
     let image = "../android/src/PixevalImageShare.java";
     let album = "../android/src/PixevalAlbum.java";
@@ -118,4 +122,29 @@ fn main() {
             .expect("could not publish the generated Android share receiver");
     }
     println!("cargo:rerun-if-changed={}", output.display());
+}
+
+fn build_ios_share() {
+    let source = "../ios/share/PixevalShareController.m";
+    let plist = "../ios/share/Info.plist";
+    println!("cargo:rerun-if-changed={source}");
+    println!("cargo:rerun-if-changed={plist}");
+    println!("cargo:rerun-if-env-changed=IPHONEOS_DEPLOYMENT_TARGET");
+    let target = env::var("TARGET").expect("Cargo target");
+    let simulator = target.ends_with("-sim") || target.starts_with("x86_64");
+    let (sdk, platform) = if simulator { ("iphonesimulator", "iPhoneSimulator") } else { ("iphoneos", "iPhoneOS") };
+    let arch = if target.starts_with("aarch64-") { "arm64" } else { "x86_64" };
+    let minimum = env::var("IPHONEOS_DEPLOYMENT_TARGET").unwrap_or_else(|_| "15.0".into());
+    let suffix = if simulator { "-simulator" } else { "" };
+    let bundle = Path::new("../.nsh/ios").join(sdk).join("PixevalShare.appex");
+    fs::create_dir_all(&bundle).expect("create iOS share bundle");
+    let output = Command::new("xcrun").args(["--sdk", sdk, "clang", "-target",
+        &format!("{arch}-apple-ios{minimum}{suffix}"), "-fobjc-arc", "-fapplication-extension",
+        "-framework", "UIKit", "-framework", "Foundation", "-framework", "ImageIO",
+        "-framework", "CoreGraphics", "-Wl,-e,_NSExtensionMain", source, "-o"])
+        .arg(bundle.join("PixevalShare")).status().expect("start Xcode share extension compiler");
+    assert!(output.success(), "building PixevalShare.appex failed");
+    let info = fs::read_to_string(plist).expect("read extension Info.plist")
+        .replace("PLATFORM_NAME", platform).replace("DEPLOYMENT_TARGET", &minimum);
+    fs::write(bundle.join("Info.plist"), info).expect("write share extension Info.plist");
 }

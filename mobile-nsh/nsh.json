@@ -3,6 +3,14 @@
   "id": "io.github.pixeval.nativeshell",
   "schemes": ["pixeval"],
   "ios": {
+    "entitlements": {
+      "com.apple.security.application-groups": ["group.io.github.pixeval.nativeshell.share"]
+    },
+    "extensions": [{
+      "path": ".nsh/ios/iphoneos/PixevalShare.appex",
+      "simulatorPath": ".nsh/ios/iphonesimulator/PixevalShare.appex",
+      "entitlements": {"com.apple.security.application-groups": ["group.io.github.pixeval.nativeshell.share"]}
+    }],
     "infoPlist": {
       "NSPhotoLibraryAddUsageDescription": "Save the image you selected in Pixeval to Photos."
     },

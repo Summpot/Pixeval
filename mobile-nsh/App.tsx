@@ -433,8 +433,7 @@ mount(() => {
     if (owner !== "本地访客") scheduler = scheduler.then(() => MobileSubscriptions.foreground(active)).catch(() => {});
   });
   let pending = Promise.resolve();
-  UrlScheme.on("open", ({ url }) => {
-    pending = pending.then(async () => {
+  async function openSystemShare(url: string) {
       const prefix="pixeval://shared-image/";
       if(url.startsWith(prefix)){
         const key=url.slice(prefix.length);
@@ -451,8 +450,28 @@ mount(() => {
         const input = url.startsWith("pixeval://shared-text/") ? "" : url;
         if (top.name !== "links" || top.input !== input) nav.push({ name: "links", input });
       }
+  }
+  UrlScheme.on("open", ({url}) => { pending = pending.then(() => openSystemShare(url)); });
+  if (platform.os === "ios") {
+    let openedDepth = 0;
+    const wake = signal(0);
+    const stop = PixivLinks.observeShares(() => wake.set(wake() + 1));
+    cleanup(stop);
+    effect(() => {
+      const depth = nav.routes().length;
+      wake();
+      if (lifecycle() !== "active" || (openedDepth && depth >= openedDepth)) return;
+      pending = pending.then(async () => {
+        if (lifecycle() !== "active" || (openedDepth && nav.routes().length >= openedDepth)) return;
+        const url = await PixivLinks.pendingShare();
+        if (!url || lifecycle() !== "active") return;
+        const before = nav.routes().length;
+        await openSystemShare(url);
+        const after = nav.routes().length;
+        openedDepth = after > before ? after : 0;
+      }).catch(() => {});
     });
-  });
+  }
   return (
   <Window id="main">
     <View class="flex-1" style={{paddingBottom: platform.os === "android" ? safeArea().bottom : 0}}>

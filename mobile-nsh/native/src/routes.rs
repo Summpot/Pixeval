@@ -4,6 +4,22 @@ use pixeval_mako::{Series, User};
 use pixeval_native::app::api::deeplink::{MobileDestination, mobile_destination};
 use std::io::{ErrorKind, Read};
 use std::path::Path;
+#[cfg(any(test, target_os = "ios"))]
+mod inbox;
+#[cfg(target_os = "ios")]
+mod share_notification;
+
+pub(super) fn share_root() -> Option<std::path::PathBuf> {
+    #[cfg(target_os = "ios")]
+    {
+        use objc2_foundation::{NSFileManager, NSString};
+        let group = NSString::from_str("group.io.github.pixeval.nativeshell.share");
+        let url = NSFileManager::defaultManager().containerURLForSecurityApplicationGroupIdentifier(&group)?;
+        Some(std::path::PathBuf::from(url.path()?.to_string()))
+    }
+    #[cfg(not(target_os = "ios"))]
+    { data_dir() }
+}
 
 #[derive(Clone, Debug, PartialEq, JsObject)]
 pub struct LinkTarget {
@@ -116,10 +132,26 @@ fn take_shared_text(root: &Path, key: &str) -> Result<Option<LinkTarget>, String
 
 #[module]
 impl PixivLinks {
-    /// Consumes one Android text handoff, or parses a normal inbound app URI.
+    pub fn observe_shares(listener: Callback<bool>, cx: CallCx<'_>) -> Stop {
+        #[cfg(target_os = "ios")]
+        { share_notification::observe(listener, cx) }
+        #[cfg(not(target_os = "ios"))]
+        { let _ = (listener, cx); Stop::new(|| {}) }
+    }
+    /// Oldest unread iOS extension handoff. Reading the route does not consume the file.
+    pub async fn pending_share() -> Result<Option<String>, String> {
+        #[cfg(target_os = "ios")]
+        {
+            let root = share_root().ok_or("无法访问分享目录")?;
+            blocking(move || inbox::next(&root)).await.map_err(|e| e.to_string())?
+        }
+        #[cfg(not(target_os = "ios"))]
+        { Ok(None) }
+    }
+    /// Consumes one system text handoff, or parses a normal inbound app URI.
     pub async fn from_system(url: String) -> Result<Option<LinkTarget>, String> {
         if let Some(key) = url.strip_prefix("pixeval://shared-text/") {
-            let root = data_dir().ok_or("无法读取分享的文本")?;
+            let root = share_root().ok_or("无法读取分享的文本")?;
             let key = key.to_owned();
             return blocking(move || take_shared_text(&root, &key))
                 .await
