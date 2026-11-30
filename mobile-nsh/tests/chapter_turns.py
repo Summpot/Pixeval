@@ -94,13 +94,22 @@ def frames(output):
 
 def reveal(device, *labels):
     width, height = device.screenshot().size
-    for _ in range(10):
-        screen = device.screen()
-        for label in labels:
-            if label in screen:
-                return screen[label]
-        device.shell("input", "swipe", str(width // 2), str(height * 3 // 4),
-                     str(width // 2), str(height // 3), "300")
+    # The picker button can be above a restored scroll position, or appear
+    # while the home cards are loading. Search both directions using short swipes.
+    for begin, end in ((.72, .45), (.45, .72)):
+        previous = None
+        for _ in range(15):
+            screen = device.screen()
+            for label in labels:
+                if label in screen:
+                    return screen[label]
+            if not screen:
+                continue
+            if screen == previous:
+                break
+            previous = screen
+            device.shell("input", "swipe", str(width // 2), str(int(height * begin)),
+                         str(width // 2), str(int(height * end)), "330")
     raise RuntimeError(f"Missing {labels} in {list(screen)}")
 
 
