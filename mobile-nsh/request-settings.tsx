@@ -8,9 +8,10 @@ export function ApiSettings() {
   const value = signal<Awaited<ReturnType<typeof RequestSettings.read>> | null>(null);
   const busy = signal(false);
   const message = signal("");
+  const cookie = signal("");
   const targetLabel = () => `目标平台 · ${targets.find(item => item.id === value()?.targetFilter)?.label ?? ""}`;
   let active = true;
-  cleanup(() => { active = false; });
+  cleanup(() => { active = false; cookie.set(""); });
 
   async function load() {
     busy.set(true);
@@ -34,6 +35,22 @@ export function ApiSettings() {
       if (active) message.set(failure instanceof Error ? failure.message : String(failure));
     } finally { if (active) busy.set(false); }
   }
+  async function changeCookie(remove: boolean) {
+    const prefs = value();
+    if (!prefs || busy()) return;
+    busy.set(true);
+    message.set("");
+    try {
+      await RequestSettings.setCookie(prefs.profile, remove ? null : cookie());
+      if (active) {
+        cookie.set("");
+        value.set({...prefs, cookieSaved: !remove});
+        message.set(remove ? "已移除账号 Cookie" : "已保存账号 Cookie");
+      }
+    } catch (failure) {
+      if (active) message.set(failure instanceof Error ? failure.message : String(failure));
+    } finally { if (active) busy.set(false); }
+  }
   void load();
   return (
     <NavPage title="API 请求设置">
@@ -53,6 +70,14 @@ export function ApiSettings() {
             autoCapitalize="none" autoCorrect={false} value={value()!.imageMirror}
             onChange={({value: host}) => { value.set({...value()!, imageMirror: host}); message.set(""); }} />
           <Button class="min-h-11 justify-center" disabled={busy()} onPress={save}><Text>保存设置</Text></Button>
+          <If when={value()!.cookieAllowed}>
+            <Text>{value()!.cookieSaved ? "Pixiv Cookie · 已保存" : "Pixiv Cookie · 未设置"}</Text>
+            <Input masked autoComplete="off" autoCorrect={false} autoCapitalize="none"
+              testID="profile-cookie" accessibilityLabel="当前账号的新 Cookie" placeholder="名称=值"
+              value={cookie()} onChange={({value: next}) => cookie.set(next)} />
+            <Button class="min-h-11" disabled={busy() || !cookie()} onPress={() => changeCookie(false)}><Text>保存账号 Cookie</Text></Button>
+            <If when={value()!.cookieSaved}><Button class="min-h-11" disabled={busy()} onPress={() => changeCookie(true)}><Text>移除账号 Cookie</Text></Button></If>
+          </If>
         </If>
         <If when={busy()}><Text>正在处理…</Text></If>
         <If when={message()}><Text>{message()}</Text></If>

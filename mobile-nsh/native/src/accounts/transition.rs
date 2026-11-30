@@ -1,5 +1,5 @@
 use super::catalog::{Account, Accounts};
-use super::vault::TokenVault;
+use super::vault::{Secret, TokenVault};
 use super::{AccountList, Loaded, load};
 use std::num::NonZeroU64;
 use std::path::Path;
@@ -15,9 +15,15 @@ pub(super) enum Action {
 pub(super) struct Transition {
     accounts: Accounts,
     token: Option<String>,
-    forget: Option<(NonZeroU64, Option<String>)>,
+    forget: Option<ForgottenAccount>,
     login: bool,
     new_uid: bool,
+}
+
+struct ForgottenAccount {
+    uid: NonZeroU64,
+    token: Option<String>,
+    cookie: Option<String>,
 }
 
 impl Transition {
@@ -51,7 +57,11 @@ impl Transition {
             Action::Logout => {
                 let uid = accounts.active.take().ok_or("当前未登录")?;
                 accounts.saved.retain(|item| item.uid != uid);
-                forget = Some((uid, vault.read(uid)?));
+                forget = Some(ForgottenAccount {
+                    uid,
+                    token: vault.read(uid)?,
+                    cookie: vault.get(uid, Secret::Cookie)?,
+                });
                 None
             }
         };
@@ -76,12 +86,23 @@ impl Transition {
         {
             vault.write(uid, token)?;
         }
-        if let Some((uid, _)) = &self.forget {
-            vault.remove(*uid)?;
+        if let Some(account) = &self.forget {
+            vault.delete(account.uid, Secret::Cookie)?;
+            if let Err(error) = vault.remove(account.uid) {
+                if let Some(cookie) = &account.cookie {
+                    vault.set(account.uid, Secret::Cookie, cookie)?;
+                }
+                return Err(error);
+            }
         }
         if let Err(error) = self.accounts.write(base) {
-            if let Some((uid, Some(previous))) = self.forget {
-                vault.write(uid, &previous)?;
+            if let Some(account) = self.forget {
+                if let Some(token) = &account.token {
+                    vault.write(account.uid, token)?;
+                }
+                if let Some(cookie) = &account.cookie {
+                    vault.set(account.uid, Secret::Cookie, cookie)?;
+                }
             }
             if let Some(uid) = target.filter(|_| self.new_uid) {
                 vault.remove(uid)?;

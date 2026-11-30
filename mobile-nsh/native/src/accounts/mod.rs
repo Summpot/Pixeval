@@ -70,8 +70,10 @@ fn load(
         None => (MobileRuntime::open(dirs)?, Active::default()),
         Some(uid) => {
             let token = token.ok_or("此账号需要重新登录")?;
+            let cookie = vault.get(uid, vault::Secret::Cookie)?;
             let binding = Arc::new(Binding::new(uid, vault, token.clone()));
             let session = MobileRuntime::open_profile(dirs, Some(binding.clone()))?;
+            session.client().set_profile_cookie(cookie);
             session.client().set_refresh_token(token);
             (
                 session,
@@ -136,6 +138,15 @@ pub(super) async fn edit_profile<T: Send + 'static>(
     blocking(move || edit(&session))
         .await
         .map_err(|e| e.to_string())?
+}
+
+pub(super) async fn set_cookie(revision: u64, value: Option<String>) -> Result<(), String> {
+    let binding = global::<Active>().get_untracked().binding.ok_or("请先登录 Pixiv 账号")?;
+    edit_profile(revision, move |runtime| {
+        binding.set_cookie(value.as_deref())?;
+        runtime.client().set_profile_cookie(value);
+        Ok(())
+    }).await
 }
 
 pub(super) fn scoped_key(key: String) -> String {

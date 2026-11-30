@@ -32,6 +32,9 @@ fn two_accounts_restore_their_own_settings_files_and_credentials() {
             1,
         ));
         assert_eq!(active.uid, Some(uid));
+        let cookie = format!("fixture={value}");
+        active.binding.as_ref().unwrap().set_cookie(Some(&cookie)).unwrap();
+        session.client().set_profile_cookie(Some(cookie));
         fs::write(file(&session), value).unwrap();
         let payload = serde_json::json!({"id":7,"title":value,"type":"illust",
             "user":{"id":3,"name":"Fixture","account":"fixture"},"image_urls":{},
@@ -83,10 +86,16 @@ fn two_accounts_restore_their_own_settings_files_and_credentials() {
         "first"
     );
     let stale = first.client();
+    assert!(stale.has_profile_cookie());
+    assert!(!fs::read_to_string(PathBuf::from(first.directories().data).join("mobile.json")).unwrap().contains("fixture="));
     active.binding.unwrap().retire().unwrap();
     drop(first);
+    assert!(!stale.has_profile_cookie());
     let (guest, active) = switch(Action::Logout);
     assert_eq!(active.uid, None);
+    assert!(!guest.client().has_profile_cookie());
+    assert!(vault.get(a, vault::Secret::Cookie).unwrap().is_none());
+    assert_eq!(vault.get(b, vault::Secret::Cookie).unwrap().as_deref(), Some("fixture=second"));
     assert!(!file(&guest).exists());
     assert!(
         guest

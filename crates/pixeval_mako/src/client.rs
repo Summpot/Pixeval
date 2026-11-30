@@ -65,6 +65,25 @@ fn apply_request_headers(
     req
 }
 
+#[cfg(test)]
+mod profile_cookie_tests {
+    use super::*;
+
+    #[test]
+    fn mobile_cookie_survives_network_edits_and_is_scoped_to_pixiv() {
+        let client = MakoClient::new(Default::default()).unwrap();
+        client.set_profile_cookie(Some("fixture=one".into()));
+        client.update_configuration(Default::default()).unwrap();
+        assert_eq!(client.cookie_for_url("https://app-api.pixiv.net/v1/user/detail").as_deref(), Some("fixture=one"));
+        for other in ["http://www.pixiv.net/", "https://www.pixiv.net:8443/", "https://www.pixiv.net.example/",
+            "https://i.pximg.net/", "https://image-mirror.example/"] {
+            assert!(client.cookie_for_url(other).is_none());
+        }
+        client.set_profile_cookie(None);
+        assert!(client.cookie_for_url("https://www.pixiv.net/").is_none());
+    }
+}
+
 #[boltffi::error]
 #[derive(Debug, thiserror::Error, uniffi::Error)]
 pub enum MakoError {
@@ -163,6 +182,7 @@ pub struct MakoClient {
     target_filter: Arc<parking_lot::RwLock<String>>,
     mirror_host: Arc<parking_lot::RwLock<Option<String>>>,
     web_cookie: Arc<parking_lot::RwLock<Option<String>>>,
+    profile_cookie: Arc<parking_lot::RwLock<Option<String>>>,
     session_callback: Arc<parking_lot::RwLock<Option<Box<dyn MakoSessionCallback>>>>,
     tag_translation_cache: Arc<parking_lot::RwLock<std::collections::HashMap<String, String>>>,
     // Bounded, account-scoped successful content cache; failed/cancelled loads are retryable.
@@ -180,6 +200,26 @@ impl Drop for MakoClient {
 }
 
 impl MakoClient {
+    /// Mobile profile secrets are independent of the portable network configuration.
+    pub fn set_profile_cookie(&self, cookie: Option<String>) {
+        *self.profile_cookie.write() = cookie;
+    }
+
+    pub fn has_profile_cookie(&self) -> bool {
+        self.profile_cookie.read().is_some()
+    }
+
+    fn cookie_for_url(&self, target: &str) -> Option<String> {
+        if let Some(cookie) = self.profile_cookie.read().as_ref() {
+            let url = url::Url::parse(target).ok()?;
+            let trusted = url.scheme() == "https" && url.port_or_known_default() == Some(443)
+                && url.username().is_empty() && url.password().is_none()
+                && matches!(url.host_str(), Some("app-api.pixiv.net" | "www.pixiv.net" | "pixiv.net"));
+            return trusted.then(|| cookie.clone());
+        }
+        self.web_cookie.read().clone()
+    }
+
     fn catalog_work_feed(&self, url: String, is_novel: bool) -> Arc<WorkFeed> {
         let fetcher = Arc::new(WorkEntryPageFetcher {
             client: self.clone(),
@@ -242,6 +282,7 @@ impl MakoClient {
             target_filter: Arc::new(parking_lot::RwLock::new(target_filter)),
             mirror_host: Arc::new(parking_lot::RwLock::new(config.mirror_host)),
             web_cookie: Arc::new(parking_lot::RwLock::new(config.web_cookie)),
+            profile_cookie: Default::default(),
             session_callback: Arc::new(parking_lot::RwLock::new(None)),
             tag_translation_cache: Arc::new(parking_lot::RwLock::new(std::collections::HashMap::new())),
             novel_content_cache: Arc::new(parking_lot::Mutex::new(std::collections::VecDeque::new())),
@@ -1993,7 +2034,7 @@ impl MakoClient {
             url.to_string()
         };
 
-        let cookie = self.web_cookie.read().clone();
+        let cookie = self.cookie_for_url(&target_url);
         let client = self.http_client.read().clone();
 
         let req = apply_request_headers(client.get(&target_url), &token, &cookie);
@@ -2090,7 +2131,7 @@ impl MakoClient {
             url.to_string()
         };
 
-        let cookie = self.web_cookie.read().clone();
+        let cookie = self.cookie_for_url(&target_url);
         let client = self.http_client.read().clone();
 
         let req = apply_request_headers(client.post(&target_url).form(params), &token, &cookie);
@@ -2187,7 +2228,7 @@ impl MakoClient {
             url.to_string()
         };
 
-        let cookie = self.web_cookie.read().clone();
+        let cookie = self.cookie_for_url(&target_url);
         let client = self.http_client.read().clone();
 
         let req = apply_request_headers(

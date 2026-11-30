@@ -34,6 +34,14 @@ impl Binding {
         state.token = None;
         Ok(())
     }
+
+    pub fn set_cookie(&self, value: Option<&str>) -> Result<(), String> {
+        let state = self.state.lock().map_err(|_| "账号状态不可用")?;
+        if state.retired || state.token.is_none() { return Err("账号需要重新登录".into()); }
+        let kind = super::vault::Secret::Cookie;
+        if let Some(value) = value { self.vault.set(self.uid, kind, value) }
+        else { self.vault.delete(self.uid, kind) }
+    }
 }
 
 impl MobileCredentials for Binding {
@@ -70,28 +78,29 @@ impl MobileCredentials for Binding {
 #[cfg(test)]
 pub(super) mod tests {
     use super::*;
+    use super::super::vault::Secret;
     use std::collections::BTreeMap;
     use std::sync::atomic::{AtomicBool, Ordering};
 
     #[derive(Default)]
     pub(in crate::accounts) struct Vault {
-        entries: Mutex<BTreeMap<NonZeroU64, String>>,
+        entries: Mutex<BTreeMap<(NonZeroU64, Secret), String>>,
         reject: AtomicBool,
     }
 
     impl TokenVault for Vault {
-        fn read(&self, uid: NonZeroU64) -> Result<Option<String>, String> {
-            Ok(self.entries.lock().unwrap().get(&uid).cloned())
+        fn get(&self, uid: NonZeroU64, secret: Secret) -> Result<Option<String>, String> {
+            Ok(self.entries.lock().unwrap().get(&(uid, secret)).cloned())
         }
-        fn write(&self, uid: NonZeroU64, token: &str) -> Result<(), String> {
+        fn set(&self, uid: NonZeroU64, secret: Secret, token: &str) -> Result<(), String> {
             if self.reject.load(Ordering::SeqCst) {
                 return Err("storage unavailable".into());
             }
-            self.entries.lock().unwrap().insert(uid, token.to_owned());
+            self.entries.lock().unwrap().insert((uid, secret), token.to_owned());
             Ok(())
         }
-        fn remove(&self, uid: NonZeroU64) -> Result<(), String> {
-            self.entries.lock().unwrap().remove(&uid);
+        fn delete(&self, uid: NonZeroU64, secret: Secret) -> Result<(), String> {
+            self.entries.lock().unwrap().remove(&(uid, secret));
             Ok(())
         }
     }

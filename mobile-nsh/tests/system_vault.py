@@ -20,7 +20,7 @@ RUST = """
 mod vault;
 use nsh_core::prelude::*;
 use std::num::NonZeroU64;
-use vault::{PlatformVault, TokenVault};
+use vault::{PlatformVault, Secret, TokenVault};
 
 /// Exercises synthetic credentials in this test app's private system storage.
 #[module]
@@ -37,16 +37,24 @@ impl Probe {
             if step == "seed" {
                 vault.write(a, "synthetic-one")?;
                 vault.write(b, "synthetic-two")?;
+                vault.set(a, Secret::Cookie, "fixture=one")?;
+                vault.set(b, Secret::Cookie, "fixture=two")?;
             } else if step == "rotate" {
                 if vault.read(a)?.as_deref() != Some("synthetic-one") ||
                     vault.read(b)?.as_deref() != Some("synthetic-two") { return Err("restore failed".into()); }
                 vault.write(b, "synthetic-rotated")?;
+                if vault.get(a, Secret::Cookie)?.as_deref() != Some("fixture=one") ||
+                    vault.get(b, Secret::Cookie)?.as_deref() != Some("fixture=two") { return Err("cookie isolation failed".into()); }
+                vault.delete(a, Secret::Cookie)?;
                 vault.remove(a)?;
             } else {
                 if vault.read(a)?.is_some() || vault.read(b)?.as_deref() != Some("synthetic-rotated") {
                     return Err("isolation failed".into());
                 }
                 vault.remove(b)?;
+                if vault.get(a, Secret::Cookie)?.is_some() ||
+                    vault.get(b, Secret::Cookie)?.as_deref() != Some("fixture=two") { return Err("cookie restore failed".into()); }
+                vault.delete(b, Secret::Cookie)?;
                 if vault.read(b)?.is_some() { return Err("delete failed".into()); }
             }
             Ok(format!("{step} passed"))

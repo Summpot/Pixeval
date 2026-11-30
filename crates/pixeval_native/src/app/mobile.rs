@@ -372,6 +372,7 @@ impl Drop for MobileRuntime {
         self.suspend();
         self.client.set_session_callback(None);
         self.client.set_token_persistence(None);
+        self.client.set_profile_cookie(None);
         self.downloads.set_page_callback(None);
         self.downloads.set_format_encoder(None);
         self.cache.close();
