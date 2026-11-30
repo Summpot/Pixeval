@@ -1,0 +1,561 @@
+{
+  "_version": 2,
+  "search.Artwork": {
+    "zh": "插画与漫画",
+    "en": "Illustrations and manga",
+    "fr": "Illustrations et mangas",
+    "ru": "Иллюстрации и манга"
+  },
+  "search.Novel": {
+    "zh": "小说",
+    "en": "Novels",
+    "fr": "Romans",
+    "ru": "Романы"
+  },
+  "search.User": {
+    "zh": "用户",
+    "en": "Users",
+    "fr": "Utilisateurs",
+    "ru": "Пользователи"
+  },
+  "search.Copied": {
+    "zh": "已复制搜索词",
+    "en": "Search term copied",
+    "fr": "Terme de recherche copié",
+    "ru": "Поисковый запрос скопирован"
+  },
+  "search.CopyRequested": {
+    "zh": "已请求复制",
+    "en": "Copy requested",
+    "fr": "Copie demandée",
+    "ru": "Запрошено копирование"
+  },
+  "search.CopyFailed": {
+    "zh": "复制失败",
+    "en": "Could not copy",
+    "fr": "Échec de la copie",
+    "ru": "Не удалось скопировать"
+  },
+  "search.DefaultSaved": {
+    "zh": "已保存默认搜索类型",
+    "en": "Default search type saved",
+    "fr": "Type de recherche par défaut enregistré",
+    "ru": "Тип поиска по умолчанию сохранён"
+  },
+  "search.Manage": {
+    "zh": "管理",
+    "en": "Manage",
+    "fr": "Gérer",
+    "ru": "Управление"
+  },
+  "search.Copy": {
+    "zh": "复制",
+    "en": "Copy",
+    "fr": "Copier",
+    "ru": "Копировать"
+  },
+  "search.Unpin": {
+    "zh": "取消置顶",
+    "en": "Unpin",
+    "fr": "Désépingler",
+    "ru": "Открепить"
+  },
+  "search.Pin": {
+    "zh": "置顶",
+    "en": "Pin",
+    "fr": "Épingler",
+    "ru": "Закрепить"
+  },
+  "search.Delete": {
+    "zh": "删除历史",
+    "en": "Remove from history",
+    "fr": "Retirer de l’historique",
+    "ru": "Удалить из истории"
+  },
+  "search.Input": {
+    "zh": "关键词或 ID",
+    "en": "Keyword or ID",
+    "fr": "Mot-clé ou ID",
+    "ru": "Ключевое слово или ID"
+  },
+  "search.Placeholder": {
+    "zh": "关键词、标签或数字 ID",
+    "en": "Keyword, tag or numeric ID",
+    "fr": "Mot-clé, tag ou ID numérique",
+    "ru": "Ключевое слово, тег или числовой ID"
+  },
+  "search.Type": {
+    "zh": "搜索类型",
+    "en": "Search type",
+    "fr": "Type de recherche",
+    "ru": "Тип поиска"
+  },
+  "search.Submit": {
+    "zh": "搜索关键词",
+    "en": "Search by keyword",
+    "fr": "Rechercher par mot-clé",
+    "ru": "Искать по ключевому слову"
+  },
+  "search.SaveDefault": {
+    "zh": "设为默认搜索类型",
+    "en": "Set as default search type",
+    "fr": "Définir comme type de recherche par défaut",
+    "ru": "Использовать этот тип поиска по умолчанию"
+  },
+  "search.OpenId": {
+    "zh": "%{kind} ID 直达",
+    "en": "Open by ID · %{kind}",
+    "fr": "Ouvrir par ID · %{kind}",
+    "ru": "Открыть по ID · %{kind}"
+  },
+  "search.Suggestions": {
+    "zh": "标签联想",
+    "en": "Suggested tags",
+    "fr": "Tags suggérés",
+    "ru": "Подсказки тегов"
+  },
+  "search.Pinned": {
+    "zh": "置顶标签",
+    "en": "Pinned tags",
+    "fr": "Tags épinglés",
+    "ru": "Закреплённые теги"
+  },
+  "search.History": {
+    "zh": "搜索历史",
+    "en": "Search history",
+    "fr": "Historique de recherche",
+    "ru": "История поиска"
+  },
+  "search.TrendingType": {
+    "zh": "热门标签类型",
+    "en": "Trending tag category",
+    "fr": "Catégorie des tags populaires",
+    "ru": "Категория популярных тегов"
+  },
+  "search.Trending": {
+    "zh": "热门标签",
+    "en": "Trending tags",
+    "fr": "Tags populaires",
+    "ru": "Популярные теги"
+  },
+  "search.SignIn": {
+    "zh": "登录以查看热门标签和联想",
+    "en": "Sign in for trending tags and suggestions",
+    "fr": "Connectez-vous pour voir les tags populaires et les suggestions",
+    "ru": "Войдите, чтобы увидеть популярные теги и подсказки"
+  },
+  "search.Any": {
+    "zh": "不限",
+    "en": "Any",
+    "fr": "Sans restriction",
+    "ru": "Любое"
+  },
+  "search.On": {
+    "zh": "开",
+    "en": "On",
+    "fr": "Activé",
+    "ru": "Вкл."
+  },
+  "search.Off": {
+    "zh": "关",
+    "en": "Off",
+    "fr": "Désactivé",
+    "ru": "Выкл."
+  },
+  "search.HideFilters": {
+    "zh": "收起搜索条件",
+    "en": "Hide search filters",
+    "fr": "Masquer les filtres",
+    "ru": "Скрыть фильтры"
+  },
+  "search.Filters": {
+    "zh": "搜索条件",
+    "en": "Search filters",
+    "fr": "Filtres de recherche",
+    "ru": "Фильтры поиска"
+  },
+  "search.Match": {
+    "zh": "匹配方式",
+    "en": "Match by",
+    "fr": "Mode de correspondance",
+    "ru": "Область поиска"
+  },
+  "search.Partial": {
+    "zh": "标签部分匹配",
+    "en": "Partial tag match",
+    "fr": "Tag partiellement identique",
+    "ru": "Частичное совпадение тега"
+  },
+  "search.Exact": {
+    "zh": "标签完全匹配",
+    "en": "Exact tag match",
+    "fr": "Tag identique",
+    "ru": "Точное совпадение тега"
+  },
+  "search.FullText": {
+    "zh": "正文",
+    "en": "Full text",
+    "fr": "Texte intégral",
+    "ru": "Полный текст"
+  },
+  "search.TitleCaption": {
+    "zh": "标题和简介",
+    "en": "Title and caption",
+    "fr": "Titre et description",
+    "ru": "Название и описание"
+  },
+  "search.Keyword": {
+    "zh": "关键词",
+    "en": "Keyword",
+    "fr": "Mot-clé",
+    "ru": "Ключевое слово"
+  },
+  "search.Sort": {
+    "zh": "排序",
+    "en": "Sort order",
+    "fr": "Ordre de tri",
+    "ru": "Сортировка"
+  },
+  "search.Newest": {
+    "zh": "最新",
+    "en": "Newest first",
+    "fr": "Plus récentes d’abord",
+    "ru": "Сначала новые"
+  },
+  "search.Oldest": {
+    "zh": "最早",
+    "en": "Oldest first",
+    "fr": "Plus anciennes d’abord",
+    "ru": "Сначала старые"
+  },
+  "search.Popularity": {
+    "zh": "人气 · Premium",
+    "en": "Popularity · Premium",
+    "fr": "Popularité · Premium",
+    "ru": "Популярность · Premium"
+  },
+  "search.Start": {
+    "zh": "开始日期",
+    "en": "Start date",
+    "fr": "Date de début",
+    "ru": "Начальная дата"
+  },
+  "search.End": {
+    "zh": "结束日期",
+    "en": "End date",
+    "fr": "Date de fin",
+    "ru": "Конечная дата"
+  },
+  "search.WorkType": {
+    "zh": "作品类型",
+    "en": "Work type",
+    "fr": "Type d’œuvre",
+    "ru": "Тип работы"
+  },
+  "search.Illustration": {
+    "zh": "插画",
+    "en": "Illustration",
+    "fr": "Illustration",
+    "ru": "Иллюстрация"
+  },
+  "search.Manga": {
+    "zh": "漫画",
+    "en": "Manga",
+    "fr": "Manga",
+    "ru": "Манга"
+  },
+  "search.Ugoira": {
+    "zh": "动图",
+    "en": "Ugoira",
+    "fr": "Ugoira",
+    "ru": "Угоира"
+  },
+  "search.Ratio": {
+    "zh": "宽高比",
+    "en": "Aspect ratio",
+    "fr": "Format d’image",
+    "ru": "Соотношение сторон"
+  },
+  "search.Horizontal": {
+    "zh": "横向",
+    "en": "Landscape",
+    "fr": "Paysage",
+    "ru": "Альбомное"
+  },
+  "search.Vertical": {
+    "zh": "纵向",
+    "en": "Portrait",
+    "fr": "Portrait",
+    "ru": "Книжное"
+  },
+  "search.Square": {
+    "zh": "正方形",
+    "en": "Square",
+    "fr": "Carré",
+    "ru": "Квадратное"
+  },
+  "search.WidthMin": {
+    "zh": "最小宽度",
+    "en": "Minimum width",
+    "fr": "Largeur minimale",
+    "ru": "Минимальная ширина"
+  },
+  "search.WidthMax": {
+    "zh": "最大宽度",
+    "en": "Maximum width",
+    "fr": "Largeur maximale",
+    "ru": "Максимальная ширина"
+  },
+  "search.HeightMin": {
+    "zh": "最小高度",
+    "en": "Minimum height",
+    "fr": "Hauteur minimale",
+    "ru": "Минимальная высота"
+  },
+  "search.HeightMax": {
+    "zh": "最大高度",
+    "en": "Maximum height",
+    "fr": "Hauteur maximale",
+    "ru": "Максимальная высота"
+  },
+  "search.Pixels": {
+    "zh": "像素",
+    "en": "Pixels",
+    "fr": "Pixels",
+    "ru": "Пиксели"
+  },
+  "search.Tool": {
+    "zh": "创作工具",
+    "en": "Drawing tool",
+    "fr": "Outil de dessin",
+    "ru": "Инструмент рисования"
+  },
+  "search.ToolName": {
+    "zh": "工具名",
+    "en": "Tool name",
+    "fr": "Nom de l’outil",
+    "ru": "Название инструмента"
+  },
+  "search.Language": {
+    "zh": "小说语言",
+    "en": "Novel language",
+    "fr": "Langue du roman",
+    "ru": "Язык романа"
+  },
+  "search.LanguageCode": {
+    "zh": "语言代码",
+    "en": "Language code",
+    "fr": "Code de langue",
+    "ru": "Код языка"
+  },
+  "search.Length": {
+    "zh": "篇幅",
+    "en": "Length",
+    "fr": "Longueur",
+    "ru": "Объём"
+  },
+  "search.Characters": {
+    "zh": "字符数",
+    "en": "Characters",
+    "fr": "Caractères",
+    "ru": "Символы"
+  },
+  "search.Words": {
+    "zh": "词数",
+    "en": "Words",
+    "fr": "Mots",
+    "ru": "Слова"
+  },
+  "search.ReadingTime": {
+    "zh": "阅读时间（分钟）",
+    "en": "Reading time (minutes)",
+    "fr": "Temps de lecture (minutes)",
+    "ru": "Время чтения (минуты)"
+  },
+  "search.LengthMin": {
+    "zh": "最小篇幅",
+    "en": "Minimum length",
+    "fr": "Longueur minimale",
+    "ru": "Минимальный объём"
+  },
+  "search.LengthMax": {
+    "zh": "最大篇幅",
+    "en": "Maximum length",
+    "fr": "Longueur maximale",
+    "ru": "Максимальный объём"
+  },
+  "search.Original": {
+    "zh": "仅原创",
+    "en": "Original works only",
+    "fr": "Œuvres originales uniquement",
+    "ru": "Только оригинальные работы"
+  },
+  "search.Genre": {
+    "zh": "题材",
+    "en": "Genre",
+    "fr": "Genre",
+    "ru": "Жанр"
+  },
+  "search.OriginalGenre": {
+    "zh": "原创题材",
+    "en": "Original work genre",
+    "fr": "Genre de l’œuvre originale",
+    "ru": "Жанр оригинальной работы"
+  },
+  "search.GenreId": {
+    "zh": "题材 ID",
+    "en": "Genre ID",
+    "fr": "ID du genre",
+    "ru": "ID жанра"
+  },
+  "search.Replaceable": {
+    "zh": "仅可替换角色",
+    "en": "Only stories with replaceable characters",
+    "fr": "Uniquement les récits à personnages remplaçables",
+    "ru": "Только истории с заменяемыми персонажами"
+  },
+  "search.Ai": {
+    "zh": "AI 搜索条件",
+    "en": "AI search filter",
+    "fr": "Filtre de recherche IA",
+    "ru": "Фильтр поиска ИИ"
+  },
+  "search.Merge": {
+    "zh": "合并普通关键词结果",
+    "en": "Merge standard keyword results",
+    "fr": "Fusionner les résultats de recherche par mot-clé",
+    "ru": "Объединять результаты обычного поиска по ключевым словам"
+  },
+  "search.Translated": {
+    "zh": "包括翻译标签",
+    "en": "Include translated tags",
+    "fr": "Inclure les tags traduits",
+    "ru": "Включать переведённые теги"
+  },
+  "search.Violations": {
+    "zh": "包括可能违规的作品",
+    "en": "Include works with possible violations",
+    "fr": "Inclure les œuvres potentiellement non conformes",
+    "ru": "Включать работы с возможными нарушениями"
+  },
+  "search.Reset": {
+    "zh": "重置搜索条件",
+    "en": "Reset search filters",
+    "fr": "Réinitialiser les filtres",
+    "ru": "Сбросить фильтры"
+  },
+  "search.NumericError": {
+    "zh": "范围和题材 ID 需要非负整数",
+    "en": "Enter non-negative whole numbers for ranges and genre IDs",
+    "fr": "Saisissez des entiers positifs ou nuls pour les limites et les ID de genre",
+    "ru": "Для границ диапазона и ID жанра введите целые неотрицательные числа"
+  },
+  "search.RangeError": {
+    "zh": "范围下限不能超过上限",
+    "en": "The minimum must not exceed the maximum",
+    "fr": "Le minimum ne peut pas dépasser le maximum",
+    "ru": "Минимум не может превышать максимум"
+  },
+  "search.DateError": {
+    "zh": "请输入有效的日期（YYYY-MM-DD）",
+    "en": "Enter a valid date (YYYY-MM-DD)",
+    "fr": "Saisissez une date valide (AAAA-MM-JJ)",
+    "ru": "Введите дату в формате ГГГГ-ММ-ДД"
+  },
+  "search.FutureDate": {
+    "zh": "日期不能晚于日本今日",
+    "en": "The date cannot be later than today in Japan",
+    "fr": "La date ne peut pas dépasser la date du jour au Japon",
+    "ru": "Дата не может быть позже сегодняшнего дня в Японии"
+  },
+  "search.PremiumSort": {
+    "zh": "按人气排序需要 Pixiv Premium",
+    "en": "Sorting by popularity requires Pixiv Premium",
+    "fr": "Le tri par popularité nécessite Pixiv Premium",
+    "ru": "Для сортировки по популярности нужен Pixiv Premium"
+  },
+  "search.InvalidSort": {
+    "zh": "无效的排序方式",
+    "en": "Invalid sort order",
+    "fr": "Ordre de tri invalide",
+    "ru": "Недопустимый порядок сортировки"
+  },
+  "search.DateRange": {
+    "zh": "开始日期不能晚于结束日期",
+    "en": "Start date must be on or before end date",
+    "fr": "La date de début ne peut pas dépasser la date de fin",
+    "ru": "Начальная дата не может быть позже конечной"
+  },
+  "search.InvalidMatch": {
+    "zh": "无效的匹配方式",
+    "en": "Invalid match mode",
+    "fr": "Mode de correspondance invalide",
+    "ru": "Недопустимая область поиска"
+  },
+  "search.InvalidType": {
+    "zh": "无效的作品类型",
+    "en": "Invalid work type",
+    "fr": "Type d’œuvre invalide",
+    "ru": "Недопустимый тип работы"
+  },
+  "search.InvalidRatio": {
+    "zh": "无效的宽高比",
+    "en": "Invalid aspect ratio",
+    "fr": "Format d’image invalide",
+    "ru": "Недопустимое соотношение сторон"
+  },
+  "search.InvalidLength": {
+    "zh": "无效的篇幅类型",
+    "en": "Invalid length unit",
+    "fr": "Unité de longueur invalide",
+    "ru": "Недопустимая единица объёма"
+  },
+  "search.PremiumTime": {
+    "zh": "自定义阅读时间需要 Premium。免费档为 9 分钟以内、10–59、60–179 或 180 分钟起",
+    "en": "Custom reading time requires Premium. Free ranges in minutes are up to 9, 10–59, 60–179 and 180 or more.",
+    "fr": "Un temps de lecture personnalisé nécessite Premium. Plages gratuites en minutes : jusqu’à 9, 10–59, 60–179 ou 180 et plus.",
+    "ru": "Произвольное время чтения доступно с Premium. Бесплатные диапазоны в минутах — до 9, 10–59, 60–179 и от 180."
+  },
+  "search.PremiumLength": {
+    "zh": "自定义篇幅需要 Premium。免费档为 4999 以内、5000–19999、20000–79999 或 80000 起",
+    "en": "Custom length requires Premium. Free ranges are up to 4,999, 5,000–19,999, 20,000–79,999 and 80,000 or more.",
+    "fr": "Une longueur personnalisée nécessite Premium. Plages gratuites : jusqu’à 4 999, 5 000–19 999, 20 000–79 999 ou 80 000 et plus.",
+    "ru": "Произвольный объём доступен с Premium. Бесплатные диапазоны — до 4 999, 5 000–19 999, 20 000–79 999 и от 80 000."
+  },
+  "search.ChooseWork": {
+    "zh": "请选择插画或小说",
+    "en": "Choose illustrations or novels",
+    "fr": "Choisissez les illustrations ou les romans",
+    "ru": "Выберите иллюстрации или романы"
+  },
+  "search.EnterTerm": {
+    "zh": "请输入搜索词",
+    "en": "Enter a search term",
+    "fr": "Saisissez un terme de recherche",
+    "ru": "Введите поисковый запрос"
+  },
+  "search.MembershipError": {
+    "zh": "无法读取账号会员状态",
+    "en": "Could not read membership status",
+    "fr": "Impossible de lire le statut de l’abonnement",
+    "ru": "Не удалось получить статус подписки"
+  },
+  "search.HistoryRead": {
+    "zh": "无法读取搜索历史",
+    "en": "Could not read search history",
+    "fr": "Impossible de lire l’historique de recherche",
+    "ru": "Не удалось прочитать историю поиска"
+  },
+  "search.HistoryWrite": {
+    "zh": "无法保存搜索历史",
+    "en": "Could not save search history",
+    "fr": "Impossible d’enregistrer l’historique de recherche",
+    "ru": "Не удалось сохранить историю поиска"
+  },
+  "search.HistoryDelete": {
+    "zh": "无法删除搜索历史",
+    "en": "Could not remove the search history entry",
+    "fr": "Impossible de supprimer cette entrée de l’historique",
+    "ru": "Не удалось удалить запись из истории поиска"
+  }
+}

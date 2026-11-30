@@ -1,15 +1,16 @@
+import { t } from "nsh/i18n";
 import { cleanup, Clipboard, Scroll, signal, Text, View } from "nsh";
 import { Button, Input, MenuButton, NavPage } from "nsh/base";
 import { DiscoveryCover, MobileAccounts, PixivLinks, PixivSearch } from "pixeval/reader";
 import { type Accounts } from "./accounts";
 import { type LinkTarget } from "./pixiv-links";
-import { SearchFilterForm, defaults, type Filters, type SearchChoices } from "./search-filters";
+import { SearchFilterForm, defaults, searchError, type Filters, type SearchChoices } from "./search-filters";
 
 export type SearchQuery = { kind: string; word: string; filters: Filters };
 type Local = Awaited<ReturnType<typeof PixivSearch.local>>;
 type Tag = Awaited<ReturnType<typeof PixivSearch.suggest>>[number];
-const kinds = [{ id: "illust", label: "插画与漫画" }, { id: "novel", label: "小说" }, { id: "user", label: "用户" }];
-const label = (kind: string) => kinds.find(item => item.id === kind)?.label ?? "";
+const kinds = () => [{ id: "illust", label: t("search.Artwork") }, { id: "novel", label: t("search.Novel") }, { id: "user", label: t("search.User") }];
+const label = (kind: string) => kinds().find(item => item.id === kind)?.label ?? "";
 
 export function SearchInput(props: {
   open: (target: LinkTarget) => void; results: (query: SearchQuery) => void;
@@ -27,7 +28,7 @@ export function SearchInput(props: {
   }
   let active = true, hints = 0, trends = 0, timer = 0, locals = 0, sessions = 0;
   cleanup(() => { active = false; clearTimeout(timer); });
-  const failure = (e: unknown) => { if (active) status.set(e instanceof Error ? e.message : String(e)); };
+  const failure = (e: unknown) => { if (active) status.set(searchError(e)); };
   async function readLocal(first = false) {
     const rev = ++locals;
     const value = await PixivSearch.local(input().trim());
@@ -99,7 +100,7 @@ export function SearchInput(props: {
     try {
       if (action === "copy") {
         const result = await Clipboard.writeText(word);
-        if (active) status.set(result === "written" ? "已复制搜索词" : result === "requested" ? "已请求复制" : "复制失败");
+        if (active) status.set(result === "written" ? t("search.Copied") : result === "requested" ? t("search.CopyRequested") : t("search.CopyFailed"));
       } else {
         if (action === "delete") await PixivSearch.forget(word);
         else await PixivSearch.pin(word, action === "pin");
@@ -110,7 +111,7 @@ export function SearchInput(props: {
   async function saveType() {
     try {
       await PixivSearch.setDefault(kind()); await readLocal();
-      if (active) status.set("已保存默认搜索类型");
+      if (active) status.set(t("search.DefaultSaved"));
     }
     catch (e) { failure(e); }
   }
@@ -123,41 +124,41 @@ export function SearchInput(props: {
   function entry(word: () => string, pinned: boolean) {
     return <View class="flex-row gap-2">
       <Button class="min-h-11 flex-1 justify-center" onPress={() => submit(word())}><Text>{word()}</Text></Button>
-      <MenuButton class="min-h-11 justify-center" accessibilityLabel={"管理 · " + word()}
-        items={[{ id: "copy", label: "复制" }, ...(pinned ? [{ id: "unpin", label: "取消置顶" }] :
-          [{ id: "pin", label: "置顶" }, { id: "delete", label: "删除历史" }])]}
-        onSelect={({ id }) => edit(id, word())}><Text>管理</Text></MenuButton>
+      <MenuButton class="min-h-11 justify-center" accessibilityLabel={t("search.Manage") + " · " + word()}
+        items={[{ id: "copy", label: t("search.Copy") }, ...(pinned ? [{ id: "unpin", label: t("search.Unpin") }] :
+          [{ id: "pin", label: t("search.Pin") }, { id: "delete", label: t("search.Delete") }])]}
+        onSelect={({ id }) => edit(id, word())}><Text>{t("search.Manage")}</Text></MenuButton>
     </View>;
   }
   void load();
-  return <NavPage title="搜索">
+  return <NavPage title={t("navigation.Search")}>
     <Scroll class="flex-1" contentClass="gap-2 p-3" keyboardShouldPersistTaps="handled">
-      <Input class="min-h-11" testID="search-words" accessibilityLabel="关键词或 ID" value={input()}
-        placeholder="关键词、标签或数字 ID" onChange={({ value }) => change(value)} />
+      <Input class="min-h-11" testID="search-words" accessibilityLabel={t("search.Input")} value={input()}
+        placeholder={t("search.Placeholder")} onChange={({ value }) => change(value)} />
       <View class="flex-row gap-2">
-        <MenuButton class="min-h-11 flex-1 justify-center" accessibilityLabel={"搜索类型 · " + label(kind())}
-          items={kinds.map(item => ({ ...item, checked: item.id === kind() }))} onSelect={({ id }) => kind.set(id)}>
+        <MenuButton class="min-h-11 flex-1 justify-center" accessibilityLabel={t("search.Type") + " · " + label(kind())}
+          items={kinds().map(item => ({ ...item, checked: item.id === kind() }))} onSelect={({ id }) => kind.set(id)}>
           <Text>{label(kind())}</Text></MenuButton>
-        <Button class="min-h-11 flex-1 justify-center" disabled={!input().trim() || busy()} onPress={() => submit(input())}><Text>搜索关键词</Text></Button>
+        <Button class="min-h-11 flex-1 justify-center" disabled={!input().trim() || busy()} onPress={() => submit(input())}><Text>{t("search.Submit")}</Text></Button>
       </View>
       <If when={kind() !== "user"}><SearchFilterForm kind={kind()} filters={activeFilters()} change={setFilters}
         choices={choices()} opened={loadChoices} /></If>
-      <If when={local() && kind() !== local()!.defaultType}><Button class="min-h-11 justify-center" onPress={saveType}><Text>设为默认搜索类型</Text></Button></If>
+      <If when={local() && kind() !== local()!.defaultType}><Button class="min-h-11 justify-center" onPress={saveType}><Text>{t("search.SaveDefault")}</Text></Button></If>
       <If when={/^\d+$/.test(input().trim())}><Button class="min-h-11 justify-center" disabled={busy()} onPress={() => submit(input(), true)}>
-        <Text>{label(kind()) + " ID 直达"}</Text></Button></If>
+        <Text>{t("search.OpenId", { kind: label(kind()) })}</Text></Button></If>
       <If when={status()}><Text>{status()}</Text></If>
-      <If when={suggestions().length}><Text class="font-semibold">标签联想</Text><Each of={suggestions()}>{tag => tagRow(tag)}</Each></If>
-      <If when={local()?.pins.length}><Text class="font-semibold">置顶标签</Text><Each of={local()!.pins}>{word => entry(word, true)}</Each></If>
-      <If when={local()?.history.some(word => !local()!.pins.includes(word))}><Text class="font-semibold">搜索历史</Text>
+      <If when={suggestions().length}><Text class="font-semibold">{t("search.Suggestions")}</Text><Each of={suggestions()}>{tag => tagRow(tag)}</Each></If>
+      <If when={local()?.pins.length}><Text class="font-semibold">{t("search.Pinned")}</Text><Each of={local()!.pins}>{word => entry(word, true)}</Each></If>
+      <If when={local()?.history.some(word => !local()!.pins.includes(word))}><Text class="font-semibold">{t("search.History")}</Text>
         <Each of={local()!.history.filter(word => !local()!.pins.includes(word))}>{word => entry(word, false)}</Each></If>
       <If when={uid()}>
-        <MenuButton class="min-h-11 justify-center" accessibilityLabel="热门标签类型"
-          items={kinds.slice(0, 2).map(item => ({ ...item, checked: item.id === trendKind() }))} onSelect={({ id }) => loadTrends(id)}>
-          <Text>{"热门标签 · " + label(trendKind())}</Text></MenuButton>
+        <MenuButton class="min-h-11 justify-center" accessibilityLabel={t("search.TrendingType")}
+          items={kinds().slice(0, 2).map(item => ({ ...item, checked: item.id === trendKind() }))} onSelect={({ id }) => loadTrends(id)}>
+          <Text>{t("search.Trending") + " · " + label(trendKind())}</Text></MenuButton>
         <Each of={trending()}>{tag => tagRow(tag)}</Each>
       </If>
       <If when={local() && !uid()}><Button class="min-h-11 justify-center" onPress={() => props.login(next => { void load(next); })}>
-        <Text>登录以查看热门标签和联想</Text></Button></If>
+        <Text>{t("search.SignIn")}</Text></Button></If>
     </Scroll>
   </NavPage>;
 }

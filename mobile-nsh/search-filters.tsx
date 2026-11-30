@@ -1,6 +1,35 @@
+import { t } from "nsh/i18n";
 import { signal, Text, View } from "nsh";
 import { Button, Input, MenuButton } from "nsh/base";
 import { PixivSearch } from "pixeval/reader";
+
+export function searchError(failure: unknown) {
+  const message = failure instanceof Error ? failure.message : String(failure).replace(/^Error: /, "");
+  switch (message) {
+    case "search.NumericError":
+    case "search.RangeError":
+    case "search.DateError":
+    case "search.FutureDate":
+    case "search.PremiumSort":
+    case "search.InvalidSort":
+    case "search.DateRange":
+    case "search.InvalidMatch":
+    case "search.InvalidType":
+    case "search.InvalidRatio":
+    case "search.InvalidLength":
+    case "search.PremiumTime":
+    case "search.PremiumLength":
+    case "search.ChooseWork":
+    case "search.EnterTerm":
+    case "search.MembershipError":
+    case "search.HistoryRead":
+    case "search.HistoryWrite":
+    case "search.HistoryDelete":
+      return t(message);
+    default:
+      return message;
+  }
+}
 
 export type Filters = Parameters<typeof PixivSearch.open>[3];
 export type SearchChoices = Awaited<ReturnType<typeof PixivSearch.choices>>;
@@ -11,7 +40,6 @@ export const defaults: Filters = {
 };
 type Choice = { id: string; label: string };
 const choices = (...entries: [string, string][]): Choice[] => entries.map(([id, label]) => ({ id, label }));
-const any = { id: "", label: "不限" };
 type TextField = { [K in keyof Filters]: Filters[K] extends string ? K : never }[keyof Filters];
 type Flag = { [K in keyof Filters]: Filters[K] extends boolean ? K : never }[keyof Filters];
 
@@ -19,6 +47,7 @@ export function SearchFilterForm(props: {
   kind: string; filters: Filters; change: (value: Filters) => void; choices: SearchChoices | null; opened: () => void;
 }) {
   const open = signal(false);
+  const any = () => ({ id: "", label: t("search.Any") });
   function write(key: keyof Filters, value: string | boolean) { props.change({ ...props.filters, [key]: value }); }
   function menu(key: TextField, name: string, items: Choice[]) {
     const selected = () => items.find(v => v.id === props.filters[key])?.label ?? props.filters[key];
@@ -33,37 +62,37 @@ export function SearchFilterForm(props: {
   }
   function flag(key: Flag, name: string) {
     return <Button class="min-h-11 justify-center" accessibilityState={{ selected: props.filters[key] }}
-      onPress={() => write(key, !props.filters[key])}><Text>{name + (props.filters[key] ? " · 开" : " · 关")}</Text></Button>;
+      onPress={() => write(key, !props.filters[key])}><Text>{name + " · " + (props.filters[key] ? t("search.On") : t("search.Off"))}</Text></Button>;
   }
   return <View class="gap-2">
     <Button class="min-h-11 justify-center" onPress={() => { open.set(!open()); if (open()) props.opened(); }}>
-      <Text>{open() ? "收起搜索条件" : "搜索条件"}</Text></Button>
+      <Text>{open() ? t("search.HideFilters") : t("search.Filters")}</Text></Button>
     <If when={open()}><View class="gap-2">
-      {menu("target", "匹配方式", choices(["partial", "标签部分匹配"], ["exact", "标签完全匹配"],
-        ["text", props.kind === "novel" ? "正文" : "标题和简介"], ["keyword", "关键词"]))}
-      {menu("sort", "排序", choices(["date_desc", "最新"], ["date_asc", "最早"], ["popular_desc", "人气 · Premium"]))}
-      <View class="flex-row gap-2">{field("start", "开始日期", "YYYY-MM-DD")}{field("end", "结束日期", "YYYY-MM-DD")}</View>
+      {menu("target", t("search.Match"), choices(["partial", t("search.Partial")], ["exact", t("search.Exact")],
+        ["text", props.kind === "novel" ? t("search.FullText") : t("search.TitleCaption")], ["keyword", t("search.Keyword")]))}
+      {menu("sort", t("search.Sort"), choices(["date_desc", t("search.Newest")], ["date_asc", t("search.Oldest")], ["popular_desc", t("search.Popularity")]))}
+      <View class="flex-row gap-2">{field("start", t("search.Start"), "YYYY-MM-DD")}{field("end", t("search.End"), "YYYY-MM-DD")}</View>
       <If when={props.kind === "illust"}>
-        {menu("content", "作品类型", [any, ...choices(["illust", "插画"], ["manga", "漫画"], ["ugoira", "动图"])])}
-        {menu("ratio", "宽高比", [any, ...choices(["horizontal", "横向"], ["vertical", "纵向"], ["square", "正方形"])])}
-        <View class="flex-row gap-2">{field("widthMin", "最小宽度", "像素")}{field("widthMax", "最大宽度", "像素")}</View>
-        <View class="flex-row gap-2">{field("heightMin", "最小高度", "像素")}{field("heightMax", "最大高度", "像素")}</View>
-        <If when={props.choices?.tools.length}>{menu("tool", "创作工具", [any, ...(props.choices?.tools ?? []).map(t => ({ id: t, label: t }))])}</If>
-        <If when={!props.choices?.tools.length}>{field("tool", "创作工具", "工具名")}</If>
+        {menu("content", t("search.WorkType"), [any(), ...choices(["illust", t("search.Illustration")], ["manga", t("search.Manga")], ["ugoira", t("search.Ugoira")])])}
+        {menu("ratio", t("search.Ratio"), [any(), ...choices(["horizontal", t("search.Horizontal")], ["vertical", t("search.Vertical")], ["square", t("search.Square")])])}
+        <View class="flex-row gap-2">{field("widthMin", t("search.WidthMin"), t("search.Pixels"))}{field("widthMax", t("search.WidthMax"), t("search.Pixels"))}</View>
+        <View class="flex-row gap-2">{field("heightMin", t("search.HeightMin"), t("search.Pixels"))}{field("heightMax", t("search.HeightMax"), t("search.Pixels"))}</View>
+        <If when={props.choices?.tools.length}>{menu("tool", t("search.Tool"), [any(), ...(props.choices?.tools ?? []).map(t => ({ id: t, label: t }))])}</If>
+        <If when={!props.choices?.tools.length}>{field("tool", t("search.Tool"), t("search.ToolName"))}</If>
       </If>
       <If when={props.kind === "novel"}>
-        <If when={props.choices?.languages.length}>{menu("language", "小说语言", [any, ...(props.choices?.languages ?? [])])}</If>
-        <If when={!props.choices?.languages.length}>{field("language", "小说语言", "语言代码")}</If>
-        {menu("length", "篇幅", [any, ...choices(["text_length", "字符数"], ["word_count", "词数"], ["reading_time", "阅读时间（分钟）"])])}
-        <If when={props.filters.length}><View class="flex-row gap-2">{field("lengthMin", "最小篇幅", "不限")}{field("lengthMax", "最大篇幅", "不限")}</View></If>
-        {flag("original", "仅原创")}
-        <If when={props.filters.original && props.choices?.genres.length}>{menu("genre", "题材", [any, ...(props.choices?.genres ?? [])])}</If>
-        <If when={props.filters.original && !props.choices?.genres.length}>{field("genre", "原创题材", "题材 ID")}</If>
-        {flag("replaceable", "仅可替换角色")}
+        <If when={props.choices?.languages.length}>{menu("language", t("search.Language"), [any(), ...(props.choices?.languages ?? [])])}</If>
+        <If when={!props.choices?.languages.length}>{field("language", t("search.Language"), t("search.LanguageCode"))}</If>
+        {menu("length", t("search.Length"), [any(), ...choices(["text_length", t("search.Characters")], ["word_count", t("search.Words")], ["reading_time", t("search.ReadingTime")])])}
+        <If when={props.filters.length}><View class="flex-row gap-2">{field("lengthMin", t("search.LengthMin"), t("search.Any"))}{field("lengthMax", t("search.LengthMax"), t("search.Any"))}</View></If>
+        {flag("original", t("search.Original"))}
+        <If when={props.filters.original && props.choices?.genres.length}>{menu("genre", t("search.Genre"), [any(), ...(props.choices?.genres ?? [])])}</If>
+        <If when={props.filters.original && !props.choices?.genres.length}>{field("genre", t("search.OriginalGenre"), t("search.GenreId"))}</If>
+        {flag("replaceable", t("search.Replaceable"))}
       </If>
-      {flag("ai", "AI 搜索条件")}{flag("merge", "合并普通关键词结果")}
-      {flag("translated", "包括翻译标签")}{flag("includeViolations", "包括可能违规的作品")}
-      <Button class="min-h-11 justify-center" onPress={() => props.change({ ...defaults })}><Text>重置搜索条件</Text></Button>
+      {flag("ai", t("search.Ai"))}{flag("merge", t("search.Merge"))}
+      {flag("translated", t("search.Translated"))}{flag("includeViolations", t("search.Violations"))}
+      <Button class="min-h-11 justify-center" onPress={() => props.change({ ...defaults })}><Text>{t("search.Reset")}</Text></Button>
     </View></If>
   </View>;
 }

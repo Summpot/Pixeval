@@ -157,7 +157,7 @@ fn number(value: &str) -> Result<Option<i32>, String> {
             s.parse::<i32>()
                 .ok()
                 .filter(|n| *n >= 0)
-                .ok_or_else(|| "范围和题材 ID 需要非负整数".to_owned())
+                .ok_or_else(|| "search.NumericError".to_owned())
         })
         .transpose()
 }
@@ -165,7 +165,7 @@ fn number(value: &str) -> Result<Option<i32>, String> {
 fn range(min: &str, max: &str) -> Result<(Option<i32>, Option<i32>), String> {
     let (min, max) = (number(min)?, number(max)?);
     if matches!((min, max), (Some(a), Some(b)) if a > b) {
-        return Err("范围下限不能超过上限".into());
+        return Err("search.RangeError".into());
     }
     Ok((min, max))
 }
@@ -175,9 +175,9 @@ fn date(input: &str, today: &str) -> Result<Option<QueryDate>, String> {
     if input.is_empty() {
         return Ok(None);
     }
-    let value = QueryDate::parse_iso(input).ok_or("请输入有效的日期（YYYY-MM-DD）")?;
+    let value = QueryDate::parse_iso(input).ok_or("search.DateError")?;
     if input > today {
-        return Err("日期不能晚于日本今日".into());
+        return Err("search.FutureDate".into());
     }
     Ok(Some(value))
 }
@@ -198,12 +198,12 @@ pub fn build(
         "date_desc" => SortOrder::DateDesc,
         "date_asc" => SortOrder::DateAsc,
         "popular_desc" if premium => SortOrder::PopularDesc,
-        "popular_desc" => return Err("按人气排序需要 Pixiv Premium".into()),
-        _ => return Err("无效的排序方式".into()),
+        "popular_desc" => return Err("search.PremiumSort".into()),
+        _ => return Err("search.InvalidSort".into()),
     };
     let (start_date, end_date) = (date(&f.start, today)?, date(&f.end, today)?);
     if start_date.is_some() && end_date.is_some() && f.start.trim() > f.end.trim() {
-        return Err("开始日期不能晚于结束日期".into());
+        return Err("search.DateRange".into());
     }
     let search_ai_type = Some(i32::from(f.ai));
     match kind {
@@ -215,21 +215,21 @@ pub fn build(
                 "exact" => IllustSearchTarget::ExactMatchForTags,
                 "text" => IllustSearchTarget::TitleAndCaption,
                 "keyword" => IllustSearchTarget::Keyword,
-                _ => return Err("无效的匹配方式".into()),
+                _ => return Err("search.InvalidMatch".into()),
             };
             let content_type = match f.content.as_str() {
                 "" => None,
                 "illust" => Some(IllustContentType::Illustration),
                 "manga" => Some(IllustContentType::Manga),
                 "ugoira" => Some(IllustContentType::Ugoira),
-                _ => return Err("无效的作品类型".into()),
+                _ => return Err("search.InvalidType".into()),
             };
             let ratio_pattern = match f.ratio.as_str() {
                 "" => None,
                 "horizontal" => Some(RatioPattern::Landscape),
                 "vertical" => Some(RatioPattern::Portrait),
                 "square" => Some(RatioPattern::Square),
-                _ => return Err("无效的宽高比".into()),
+                _ => return Err("search.InvalidRatio".into()),
             };
             Ok(WorkSearch::Art(IllustrationSearchParams {
                 word,
@@ -256,14 +256,14 @@ pub fn build(
                 "exact" => NovelSearchTarget::ExactMatchForTags,
                 "text" => NovelSearchTarget::Text,
                 "keyword" => NovelSearchTarget::Keyword,
-                _ => return Err("无效的匹配方式".into()),
+                _ => return Err("search.InvalidMatch".into()),
             };
             let content_length_option = match f.length.as_str() {
                 "" => None,
                 "text_length" => Some(NovelContentLengthOption::TextLength),
                 "word_count" => Some(NovelContentLengthOption::WordCount),
                 "reading_time" => Some(NovelContentLengthOption::ReadingTime),
-                _ => return Err("无效的篇幅类型".into()),
+                _ => return Err("search.InvalidLength".into()),
             };
             let (min, max) = if content_length_option.is_some() {
                 range(&f.length_min, &f.length_max)?
@@ -290,8 +290,8 @@ pub fn build(
             };
             if !premium && !free {
                 return Err(if f.length == "reading_time" {
-                "自定义阅读时间需要 Premium。免费档为 9 分钟以内、10–59、60–179 或 180 分钟起"
-            } else { "自定义篇幅需要 Premium。免费档为 4999 以内、5000–19999、20000–79999 或 80000 起" }.into());
+                "search.PremiumTime"
+            } else { "search.PremiumLength" }.into());
             }
             Ok(WorkSearch::Novel(NovelSearchParams {
                 word,
@@ -316,6 +316,6 @@ pub fn build(
                 include_potential_violation_works: Some(f.include_violations),
             }))
         }
-        _ => Err("请选择插画或小说".into()),
+        _ => Err("search.ChooseWork".into()),
     }
 }

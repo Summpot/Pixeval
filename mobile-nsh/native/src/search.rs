@@ -21,7 +21,7 @@ pub struct SearchStart {
 fn words(input: &str) -> Result<String, String> {
     let word = input.trim();
     if word.is_empty() {
-        return Err("请输入搜索词".into());
+        return Err("search.EnterTerm".into());
     }
     Ok(word.to_owned())
 }
@@ -30,7 +30,7 @@ fn work_type(kind: &str) -> Result<SimpleWorkKind, String> {
     match kind {
         "illust" => Ok(SimpleWorkKind::Illustration),
         "novel" => Ok(SimpleWorkKind::Novel),
-        _ => Err("请选择插画或小说".into()),
+        _ => Err("search.ChooseWork".into()),
     }
 }
 
@@ -53,7 +53,7 @@ async fn checked_query(
                 auth.complete(auth.client.refresh_token())
                     .await?
                     .user
-                    .ok_or("无法读取账号会员状态")?
+                    .ok_or("search.MembershipError")?
                     .is_premium
             }
         }
@@ -93,7 +93,7 @@ impl PixivSearch {
                 .storage()
                 .history()
                 .query_search_history_suggestions(&pattern, 50)
-                .map_err(|_| "无法读取搜索历史".to_string())?;
+                .map_err(|_| "search.HistoryRead".to_string())?;
             Ok(SearchStart {
                 default_type: prefs.search_default_type,
                 pins: prefs.pinned_tags,
@@ -114,7 +114,7 @@ impl PixivSearch {
                 .history()
                 .upsert_search_history(word, None, time)
                 .map(|_| ())
-                .map_err(|_| "无法保存搜索历史".to_owned())
+                .map_err(|_| "search.HistoryWrite".to_owned())
         })
         .await
         .map_err(|e| e.to_string())?
@@ -129,7 +129,7 @@ impl PixivSearch {
                 .history()
                 .try_delete_search_history_by_value(word)
                 .map(|_| ())
-                .map_err(|_| "无法删除搜索历史".to_owned())
+                .map_err(|_| "search.HistoryDelete".to_owned())
         })
         .await
         .map_err(|e| e.to_string())?

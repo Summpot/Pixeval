@@ -1,3 +1,4 @@
+import { searchError } from "./search-filters";
 import { cleanup, computed, List, signal, Text, View } from "nsh";
 import { Button, Input, MenuButton, NavPage } from "nsh/base";
 import { Discovery, DiscoveryCover, HomeCards, MobileAccounts, PixivCollections, PixivSearch } from "pixeval/reader";
@@ -95,7 +96,7 @@ export function DiscoverWorks(props: { source?:string; homeCard?:HomeCard; query
   }
   const choices = () => grouped(options().source) ? [{ id: "illust", label: "插画与漫画" }, kinds[2]] : kinds;
   function failed(version: number, failure: unknown) {
-    if (current(version)) error.set(failure instanceof Error ? failure.message : String(failure));
+    if (current(version)) error.set(searchError(failure));
   }
   let previewRevision = 0;
   async function loadPreview(version: number, uid: string) {
@@ -106,7 +107,7 @@ export function DiscoverWorks(props: { source?:string; homeCard?:HomeCard; query
     try {
       const items = await PixivSearch.popular(uid, query.kind, query.word, query.filters);
       if (current(version) && attempt === previewRevision) popular.set(items);
-    } catch (failure) { if (current(version) && attempt === previewRevision) previewError.set(String(failure)); }
+    } catch (failure) { if (current(version) && attempt === previewRevision) previewError.set(searchError(failure)); }
   }
   async function loadTags(version: number, uid: string, options: Options) {
     tagError.set(""); bookmarkTags.set([]);

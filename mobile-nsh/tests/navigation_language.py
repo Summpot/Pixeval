@@ -63,7 +63,15 @@ ACCOUNT = {
 }
 
 
-def check(d, reader=False, cards=False, image_search=False, account=False):
+SEARCH = {
+    "English": ("Keyword or ID", "Search filters", "Sort order · Newest first", "Popularity · Premium", "Sorting by popularity requires Pixiv Premium"),
+    "Français": ("Mot-clé ou ID", "Filtres de recherche", "Ordre de tri · Plus récentes d’abord", "Popularité · Premium", "Le tri par popularité nécessite Pixiv Premium"),
+    "Русский": ("Ключевое слово или ID", "Фильтры поиска", "Сортировка · Сначала новые", "Популярность · Premium", "Для сортировки по популярности нужен Pixiv Premium"),
+    "简体中文": ("关键词或 ID", "搜索条件", "排序 · 最新", "人气 · Premium", "按人气排序需要 Pixiv Premium"),
+}
+
+
+def check(d, reader=False, cards=False, image_search=False, account=False, search=False):
     if not d.serial.startswith("emulator-") or d.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Use an isolated emulator")
     activity = PACKAGE + "/com.longbridge.nsh.AppActivity"
@@ -151,6 +159,24 @@ def check(d, reader=False, cards=False, image_search=False, account=False):
                 assert browser in raw_labels()
                 reveal(d, token)
                 assert token in raw_labels()
+            if search:
+                d.shell("am", "start", "-S", "-W", "-n", activity)
+                d.tap(reveal(d, "搜索 Pixiv"))
+                term, filters, sort, premium, error = SEARCH[name]
+                d.wait(term, filters)
+                assert {term, filters}.issubset(raw_labels())
+                d.choose(term)
+                d.shell("input", "text", "fox")
+                d.shell("input", "keyevent", "4")
+                d.tap(reveal(d, filters))
+                d.tap(reveal(d, sort))
+                d.wait(premium)
+                assert premium in raw_labels()
+                d.choose(premium)
+                d.tap(reveal(d, "收起搜索条件"))
+                d.choose("搜索关键词")
+                d.wait(error)
+                assert error in raw_labels()
             button = help_page(name)
             print(d.serial, name, nav, queue, SHELL[name][1], flush=True)
     finally:
@@ -170,5 +196,6 @@ if __name__ == "__main__":
     parser.add_argument("--home-cards", action="store_true", help="also check the default feed cards and their editor")
     parser.add_argument("--image-search", action="store_true", help="also check pasting, submission and the missing-key message")
     parser.add_argument("--account", action="store_true", help="check the guest profile's sign-in controls")
+    parser.add_argument("--search", action="store_true", help="check guest search filters and the Premium validation message")
     args = parser.parse_args()
-    check(Device(args.serial), args.reader, args.home_cards, args.image_search, args.account)
+    check(Device(args.serial), args.reader, args.home_cards, args.image_search, args.account, args.search)
