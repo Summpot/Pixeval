@@ -92,10 +92,22 @@ def frames(output):
                 yield (start, end), ((end - start) / 1e6, end > deadline if deadline else None)
 
 
+def reveal(device, *labels):
+    width, height = device.screenshot().size
+    for _ in range(10):
+        screen = device.screen()
+        for label in labels:
+            if label in screen:
+                return screen[label]
+        device.shell("input", "swipe", str(width // 2), str(height * 3 // 4),
+                     str(width // 2), str(height // 3), "300")
+    raise RuntimeError(f"Missing {labels} in {list(screen)}")
+
+
 def open_epub(device):
     device.shell("am", "start", "-S", "-W", "-f", "0x10008000", "-n",
                  PACKAGE + "/com.longbridge.nsh.AppActivity")
-    device.choose("选择小说文件")
+    device.tap(reveal(device, "选择小说文件"))
     if BOOK.name not in device.wait("Show roots"):
         device.choose("Show roots")
         device.choose("Downloads")

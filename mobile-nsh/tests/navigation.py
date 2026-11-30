@@ -1,18 +1,6 @@
 """Exercise native navigation editing on an isolated emulator using the default layout."""
 import argparse
-from chapter_turns import Device, PACKAGE
-
-
-def reveal(device, *labels):
-    width, height = device.screenshot().size
-    for _ in range(10):
-        screen = device.screen()
-        for label in labels:
-            if label in screen:
-                return screen[label]
-        device.shell("input", "swipe", str(width // 2), str(height * 3 // 4),
-                     str(width // 2), str(height // 3), "300")
-    raise RuntimeError(f"Missing {labels} in {list(screen)}")
+from chapter_turns import Device, PACKAGE, reveal
 
 
 def run(device):
