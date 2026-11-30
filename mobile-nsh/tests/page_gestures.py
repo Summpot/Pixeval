@@ -9,7 +9,7 @@ import uuid
 import zipfile
 from pathlib import Path
 from PIL import Image, ImageDraw
-from chapter_turns import Device, PACKAGE
+from chapter_turns import Device
 from navigation import reveal
 import re
 
@@ -105,13 +105,13 @@ def check(device, export=False, clipboard=False, album=False, zoom=False):
     legacy_album = album and int(device.shell("getprop","ro.build.version.sdk")) <= 28
     initial_grants = {}
     if legacy_album:
-        permissions=device.shell("dumpsys","package",PACKAGE)
+        permissions=device.shell("dumpsys","package",device.package)
         # Android 8 can automatically grant WRITE when READ in the same
         # group was already allowed. Start from the user's denied group.
         for permission in ("android.permission.WRITE_EXTERNAL_STORAGE","android.permission.READ_EXTERNAL_STORAGE"):
             initial_grants[permission] = permission+": granted=true" in permissions
             if initial_grants[permission]:
-                device.shell("pm","revoke",PACKAGE,permission)
+                device.shell("pm","revoke",device.package,permission)
     name = "nsh-taps-" + uuid.uuid4().hex[:8] + ".cbz"
     remote = "/sdcard/Download/" + name
     exported = name.removesuffix(".cbz") + ".png"
@@ -139,7 +139,7 @@ def check(device, export=False, clipboard=False, album=False, zoom=False):
                 archive.writestr("2.png", output.getvalue())
         device.adb("push", str(file), remote)
     try:
-        device.shell("am", "start", "-S", "-W", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
+        device.shell("am", "start", "-S", "-W", "-n", device.package + "/com.longbridge.nsh.AppActivity")
         device.tap(reveal(device,"选择漫画文件"))
         picker = device.wait("Show roots")
         def entry(screen):
@@ -206,7 +206,7 @@ def check(device, export=False, clipboard=False, album=False, zoom=False):
             if device.shell("id","-u")=="0":
                 # On a rooted test image the granted content URI's backing
                 # file can also be compared without adding any app permission.
-                folder=f"/data/user/0/{PACKAGE}/cache/nsh-clipboard/write"
+                folder=f"/data/user/0/{device.package}/cache/nsh-clipboard/write"
                 files=device.shell("ls","-1",folder).splitlines()
                 assert len(files)==1,files
                 digest=device.shell("sha256sum",folder+"/"+files[0]).split()[0]
@@ -265,9 +265,33 @@ def check(device, export=False, clipboard=False, album=False, zoom=False):
         if export:
             device.shell("rm", "-f", "/sdcard/Download/" + exported)
         for permission,was_granted in initial_grants.items():
-            current=permission+": granted=true" in device.shell("dumpsys","package",PACKAGE)
+            current=permission+": granted=true" in device.shell("dumpsys","package",device.package)
             if current!=was_granted:
-                device.shell("pm","grant" if was_granted else "revoke",PACKAGE,permission)
+                device.shell("pm","grant" if was_granted else "revoke",device.package,permission)
+
+
+def settings_revocation(serial, apk):
+    from export_folder import fresh_profile
+    with fresh_profile(serial, apk, "io.github.pixeval.tests.history") as d:
+        if d.shell("getprop", "ro.build.version.sdk") != "26":
+            raise RuntimeError("The storage group is required only on legacy Android")
+        for mode in ("READ", "WRITE"):
+            d.shell("pm", "grant", d.package, "android.permission." + mode + "_EXTERNAL_STORAGE")
+        d.shell("am", "start", "-W", "-a", "android.settings.APPLICATION_DETAILS_SETTINGS",
+                "-d", "package:" + d.package)
+        d.choose("Permissions")
+        d.choose("Storage")
+        for _ in range(10):
+            if "android.permission.WRITE_EXTERNAL_STORAGE: granted=true" not in d.shell("dumpsys", "package", d.package):
+                break
+            screen = d.screen()
+            if "Deny anyway" in screen:
+                d.tap(screen["Deny anyway"])
+            time.sleep(.3)
+        else:
+            raise AssertionError("The Android Settings screen did not revoke Storage")
+        check(d, album=True)
+        print(d.serial, "Android Settings revoked the previously granted storage permission")
 
 
 if __name__ == "__main__":
@@ -278,5 +302,9 @@ if __name__ == "__main__":
     mode.add_argument("--clipboard",action="store_true")
     mode.add_argument("--album",action="store_true")
     mode.add_argument("--zoom",action="store_true")
+    mode.add_argument("--settings-revoke-apk", help="test system-side revocation in an isolated Android 8 application")
     args = parser.parse_args()
-    check(Device(args.serial), args.export,args.clipboard,args.album,args.zoom)
+    if args.settings_revoke_apk:
+        settings_revocation(args.serial, args.settings_revoke_apk)
+    else:
+        check(Device(args.serial), args.export,args.clipboard,args.album,args.zoom)

@@ -153,6 +153,8 @@ API 26 与 37 的签名包从以图搜图页面分别切换中、英、法、俄
 
 两台模拟器从「设置 → 缓存与历史记录」依次取消、确认清除搜索、浏览和下载历史。隔离安装中预置了三类历史、一个稍后再看条目、普通和订阅成品。每次取消后分别查询五张表，确认后核对只有对应记录消失；重新启动后再读取两个成品的原始字节。主机另外验证其他资料的搜索历史和缓存、当前资料的在途文件、相邻文件和凭据均保留。下载清理会停止该资料的当前任务，保留订阅定义；两个下载历史表在同一事务中清除。回归亦修正了子文件全部就绪到 CBZ 完成打包之间曾短暂显示「已完成」的问题。[桌面清理命令](../src/Pixeval/ViewModels/Settings/SettingsPageViewModel.cs) · [移动端设备回归](../mobile-nsh/tests/clear_history.py) · [资料隔离回归](../mobile-nsh/native/tests/image_cache.rs)
 
+API 26 在独立安装中先授予读写存储权限，再从 Android 的应用信息 → 权限 → 存储关闭权限，并通过系统包状态核实撤权。回到阅读器后，拒绝相册写入未产生文件；显式允许并重试，两次保存分别新增一个 MediaStore 条目，两个文件的 SHA-256 均与原始 PNG 一致。API 37 的新增相册图片走分区存储，无此运行时授权步骤。[系统撤权复验](../mobile-nsh/tests/page_gestures.py)
+
 该次设备测试使用独立应用 ID，APK SHA-256 为 `8a9203a3eebc9d3a5fa7bb948071031a7748a3fe313713390e97c2363463a8ae`。其 x86_64 原生库与签名应用包（SHA-256 `48f83c91c8868748af48ac7424f69bfe9da94ad25258d466855ad411a8448a2b`）的 SHA-256 一致。共享下载和存储核心分别通过 38、14 项测试；桌面 Release 测试 386 项通过、2 项跳过。
 
 两台 Android 模拟器随后从正常「关于 → 版本说明」读取 GitHub 公网的发布说明。主机用独立、未认证的 HTTPS 请求获取同一仓库的公开发布列表，比较应用无障碍节点显示的标签、标题和完整正文（仅归一空白）。API 26 和 API 37 均匹配 `5.1.1`，此次未请求发布附件。[公网复验](../mobile-nsh/tests/host_routes.py)
@@ -198,7 +200,7 @@ Android MP4 验证包 SHA-256 为 `24756a9706a633859e0c58678d79d12bc3fffd8302a86
 | F15 | [SauceNAO 搜索](../src/Pixeval/Views/Search/SauceNaoSearchPage.axaml) · [移动端](../mobile-nsh/image-search.tsx) | 以图搜图 → 选图、作品原图、显式提交 | 两台模拟器从系统选图并取消，保留已选图；主机验证本地输入、来源解析及缺少密钥 | 同样本与桌面对照、真实额度／站点异常 |
 | F16 | [导航配置](../src/Pixeval/Config/Navigation/NavigationMenuYaml.cs) · [移动端](../mobile-nsh/navigation.tsx) | 桌面首页／导航 YAML → 移动端可视化编辑 | 两台模拟器拖动卡片、移动底栏入口并在重启后打开；主机核对 19 个来源映射、长整数 ID、查询参数、未知入口和无效 YAML | 19 类已登录来源的真实数据与分页 |
 | F17 | [设置命令](../src/Pixeval/ViewModels/Settings/SettingsPageViewModel.cs) · [移动端](../mobile-nsh/settings-transfer.tsx) | API 设置、设置迁移、缓存与历史记录、屏蔽作者、四语离线帮助 | 两台模拟器验证桌面 YAML 合法字段、略过敏感字段和重启恢复，并核对帮助缺译回退；主机验证默认值、无效设置及缓存隔离 | 网络策略一致性、iOS 诊断文件的跨应用读回复验、完整界面四语、字体与读屏 |
-| F18 | [作品分享操作](../src/Pixeval/Services/Media/ArtworkActionService.cs) · [移动端](../mobile-nsh/share-file.tsx) | 下载原图／当前页 → 系统分享；从图库分享至搜图 | 两台模拟器均以实际 MediaStore URI 做冷／热启动两轮；另存使用系统文件选择器；相册保存和系统剪贴板回读核对原图字节 | 系统设置侧撤权、iOS 相册与系统分享扩展 |
+| F18 | [作品分享操作](../src/Pixeval/Services/Media/ArtworkActionService.cs) · [移动端](../mobile-nsh/share-file.tsx) | 下载原图／当前页 → 系统分享；从图库分享至搜图 | 两台模拟器均以实际 MediaStore URI 做冷／热启动两轮；另存使用系统文件选择器；相册保存和系统剪贴板回读核对原图字节 | Android 8 相册权限已从系统设置撤回并重试；iOS 相册与系统分享扩展运行免验 |
 
 `image_search.py SERIAL --share` 的 x86_64 调试包 SHA-256 为 `9bb90469707d81d840a02a230a870b0659d309af9f6106e2cb004ac2f9943a85`。`page_gestures.py SERIAL` 的包为 `8a97f2c212f479170bf05603faa1ead548020c77d432cb206f83eae312e1bd48`，均使用仓库锁定的 NSH。另已构建含自动播放的双 ABI 调试 APK（`71200d72`，SHA-256 `b80c10634f8f22bc89a17937304dd9f5f7bccbc3d865ddc30be616a3080501a3`）。
 
