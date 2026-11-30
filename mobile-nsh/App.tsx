@@ -7,12 +7,14 @@ import { Reader } from "./reader";
 import { DownloadedBooks } from "./bookshelf";
 import { OrdinaryDownloads } from "./download-queue";
 import { NovelContents } from "./novel-contents";
+import { CacheSettings } from "./cache-settings";
 import { ArtworkGallery, ArtworkReader, type ArtworkSelection } from "./artwork-gallery";
 
 type Route =
   | { name: "library" }
   | { name: "downloads" }
   | { name: "queue" }
+  | { name: "cache" }
   | { name: "artworks" }
   | { name: "artwork"; selection: ArtworkSelection }
   | { name: "pages"; title: string; pages: number }
@@ -88,6 +90,9 @@ function Library() {
             <Text>选择 Ugoira 动图</Text>
           </Button>
           <Text>动图先选 Pixiv 帧元数据 JSON，再选对应的原始 ZIP。</Text>
+          <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "cache" })}>
+            <Text>图片缓存</Text>
+          </Button>
           <If when={opening()}><Text>正在打开…</Text></If>
           <If when={error()}><Text>{error()}</Text></If>
         </If>
@@ -172,6 +177,7 @@ mount(() => (
         switch (route.name) {
           case "library": return <Library />;
           case "queue": return <OrdinaryDownloads />;
+          case "cache": return <CacheSettings />;
           case "artworks": return <ArtworkGallery read={(selection) => nav.push({ name: "artwork", selection })} />;
           case "artwork": return <ArtworkReader {...route.selection} />;
           case "downloads": return <DownloadedBooks read={(book, novel) => {

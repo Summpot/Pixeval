@@ -1,6 +1,7 @@
 mod archive;
 mod artwork;
 mod epub;
+mod image_cache;
 mod novel;
 mod queue;
 mod shared_page;
@@ -306,6 +307,7 @@ fn display_page(
 fn reader(registry: &mut Registry) {
     registry
         .module::<MobileSession>()
+        .module::<image_cache::ReaderImageCache>()
         .module::<queue::DownloadQueue>()
         .module::<artwork::DownloadedArt>()
         .register::<artwork::ArtworkImage>()

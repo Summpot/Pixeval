@@ -57,6 +57,16 @@ mod tests {
         assert_eq!(cache.get("key1".to_string()), None);
     }
 
+    #[tokio::test]
+    async fn clear_and_release_cache_from_async_callback() {
+        let dir = create_test_dir();
+        let cache = ImageCache::new(dir.path().display().to_string(), Some(64 * 1024)).unwrap();
+        cache.put("key".into(), vec![42]).unwrap();
+        cache.clear().unwrap();
+        assert_eq!(cache.get("key".into()), None);
+        drop(cache);
+    }
+
     #[test]
     fn test_foyer_persistence_across_restart() {
         let dir = create_test_dir();

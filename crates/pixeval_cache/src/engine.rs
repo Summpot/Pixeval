@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use std::fs;
 use std::net::IpAddr;
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 use foyer::{
     BlockEngineConfig, DeviceBuilder, FileDeviceBuilder, HybridCache, HybridCacheBuilder,
@@ -96,10 +96,19 @@ fn build_http_client(
     MahoHttpClient::new(maho_config, clean_proxy)
 }
 
+// FFI and download workers may release the last cache from inside Tokio.
+// Share the executor while keeping the actual cache and its files per instance.
+static CACHE_RUNTIME: LazyLock<std::io::Result<tokio::runtime::Runtime>> = LazyLock::new(|| {
+    tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .thread_name("pixeval-image-cache")
+        .build()
+});
+
 #[derive(uniffi::Object)]
 pub struct ImageCache {
     pub(crate) hybrid_cache: HybridCache<String, Vec<u8>>,
-    pub(crate) rt: Arc<tokio::runtime::Runtime>,
+    rt: &'static tokio::runtime::Runtime,
     http_client: Arc<parking_lot::RwLock<MahoHttpClient>>,
     storage_capacity: u64,
 }
@@ -137,22 +146,16 @@ impl ImageCache {
 
         let cache_file = dir.join("foyer_cache.bin");
 
-        let rt = Arc::new(
-            tokio::runtime::Builder::new_multi_thread()
-                .enable_all()
-                .build()
-                .map_err(|e| CacheError::Io {
-                    message: format!("Failed to create Tokio runtime: {e}"),
-                })?,
-        );
+        let rt = CACHE_RUNTIME.as_ref().map_err(|e| CacheError::Io {
+            message: format!("Failed to create Tokio runtime: {e}"),
+        })?;
 
         let cache_file_clone = cache_file.clone();
-        let rt_clone = rt.clone();
         let block_size = ((storage_capacity / 16) as usize).clamp(16 * 1024, 16 * 1024 * 1024);
         let block_size = (block_size + 4095) & !4095;
 
         let hybrid_cache = std::thread::spawn(move || {
-            rt_clone.block_on(async {
+            rt.block_on(async {
                 HybridCacheBuilder::new()
                     .with_name("pixeval_foyer")
                     .with_policy(HybridCachePolicy::WriteOnEviction)
@@ -285,12 +288,7 @@ impl ImageCache {
     }
 
     pub fn clear(&self) -> Result<(), CacheError> {
-        let cache = self.hybrid_cache.clone();
-        self.block_on(async {
-            let _ = cache.clear().await;
-        });
-
-        Ok(())
+        self.block_on(self.hybrid_cache.clear()).map_err(Into::into)
     }
 
     pub fn stats(&self) -> CacheStats {
@@ -516,14 +514,17 @@ impl Drop for ImageCache {
 impl ImageCache {
     fn block_on<F, R>(&self, f: F) -> R
     where
-        F: std::future::Future<Output = R>,
+        F: std::future::Future<Output = R> + Send,
+        R: Send,
     {
-        if tokio::runtime::Handle::try_current().is_ok() {
-            tokio::task::block_in_place(|| {
-                tokio::runtime::Handle::current().block_on(f)
+        match tokio::runtime::Handle::try_current().map(|handle| handle.runtime_flavor()) {
+            Err(_) => self.rt.block_on(f),
+            Ok(tokio::runtime::RuntimeFlavor::MultiThread) => {
+                tokio::task::block_in_place(|| self.rt.block_on(f))
+            }
+            Ok(_) => std::thread::scope(|scope| {
+                scope.spawn(|| self.rt.block_on(f)).join().unwrap_or_else(|e| std::panic::resume_unwind(e))
             })
-        } else {
-            self.rt.block_on(f)
         }
     }
 }
