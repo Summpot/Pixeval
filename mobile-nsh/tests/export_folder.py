@@ -26,7 +26,7 @@ def check(d):
     def choose_entry(screen, text):
         return next((v for k,v in screen.items() if k==text or k.startswith(text+",")),None)
 
-    def select_folder():
+    def select_folder(target):
         d.wait("Show roots")
         if int(d.shell("getprop","ro.build.version.sdk"))<=28:
             d.choose("More options")
@@ -45,8 +45,8 @@ def check(d):
         d.tap(storage)
         d.tap(reveal(d,"Documents"))
         screen=d.screen()
-        entry=choose_entry(screen,name)
-        if not entry:entry=reveal(d,name)
+        entry=choose_entry(screen,target)
+        if not entry:entry=reveal(d,target)
         d.tap(entry)
         deadline=time.monotonic()+30
         while time.monotonic()<deadline:
@@ -79,7 +79,7 @@ def check(d):
     cancel_picker()
     assert d.shell("ls","-1",root)=="settings.yaml"
     d.choose("存到授权目录")
-    select_folder()
+    select_folder(name)
     first="settings (2).yaml"
     second="settings (3).yaml"
     d.wait(f"已保存到 {name} · {first}")
@@ -88,18 +88,35 @@ def check(d):
     d.wait(f"已保存到 {name} · {second}")
     assert digest("settings.yaml")==hashlib.sha256(b"").hexdigest()
     assert digest(first)==digest(second)!=digest("settings.yaml")
+    # Moving the test-owned directory outside Pixeval invalidates its provider
+    # document ID. Confirm recovery without deleting or recreating the source.
+    moved=name+"-moved"
+    destination="/sdcard/Documents/"+moved
+    if d.shell("sh","-c",f"'test ! -e {destination} && echo available'")!="available":
+        raise RuntimeError("Reserved recovery directory already exists")
+    d.shell("mv",root,destination)
+    root=destination
     open_settings("下载设置")
-    reveal(d,"导出目录 · "+name)
+    reveal(d,"导出目录 · "+name+"（请重新授权）")
+    open_settings("设置迁移")
+    d.choose("存到授权目录")
+    select_folder(moved)
+    third="settings (4).yaml"
+    d.wait(f"已保存到 {moved} · {third}")
+    assert digest("settings.yaml")==hashlib.sha256(b"").hexdigest()
+    assert digest(first)==digest(second)==digest(third)
+    open_settings("下载设置")
+    reveal(d,"导出目录 · "+moved)
     d.tap(reveal(d,"解除此资料的目录授权"))
     reveal(d,"尚未选择导出目录")
     open_settings("设置迁移")
     d.choose("存到授权目录")
     d.wait("Show roots")
     cancel_picker()
-    for file in ("settings.yaml",first,second):
+    for file in ("settings.yaml",first,second,third):
         d.shell("rm","-f","'"+root+"/"+file+"'")
     d.shell("rmdir",root)
-    print(d.serial,"cancel preserved files; two unique exports survived restart; release required a new directory grant")
+    print(d.serial,"cancel and restart preserved files; a moved tree required reauthorization; three exports matched")
 
 
 if __name__=="__main__":
