@@ -1,0 +1,153 @@
+{
+  "_version": 2,
+  "request.Target": {
+    "zh": "目标平台 · %{platform}",
+    "en": "Target platform · %{platform}",
+    "fr": "Plateforme cible · %{platform}",
+    "ru": "Целевая платформа · %{platform}"
+  },
+  "request.Cooldown": {
+    "zh": "请求冷却 · %{ms} 毫秒",
+    "en": "Request interval · %{ms} ms",
+    "fr": "Intervalle entre requêtes · %{ms} ms",
+    "ru": "Интервал между запросами · %{ms} мс"
+  },
+  "request.CooldownLabel": {
+    "zh": "请求冷却时间",
+    "en": "Request interval",
+    "fr": "Intervalle entre requêtes",
+    "ru": "Интервал между запросами"
+  },
+  "request.Saved": {
+    "zh": "已保存 API 请求设置",
+    "en": "API request settings saved",
+    "fr": "Paramètres des requêtes API enregistrés",
+    "ru": "Настройки запросов API сохранены"
+  },
+  "request.Mirror": {
+    "zh": "图片镜像主机",
+    "en": "Image mirror host",
+    "fr": "Hôte du miroir d’images",
+    "ru": "Сервер зеркала изображений"
+  },
+  "request.MirrorHint": {
+    "zh": "留空使用 i.pximg.net",
+    "en": "Leave blank to use i.pximg.net",
+    "fr": "Laisser vide pour utiliser i.pximg.net",
+    "ru": "Оставьте пустым для i.pximg.net"
+  },
+  "request.Save": {
+    "zh": "保存设置",
+    "en": "Save settings",
+    "fr": "Enregistrer les paramètres",
+    "ru": "Сохранить настройки"
+  },
+  "request.CookieSaved": {
+    "zh": "已保存账号 Cookie",
+    "en": "Account cookie saved",
+    "fr": "Cookie du compte enregistré",
+    "ru": "Файл cookie аккаунта сохранён"
+  },
+  "request.CookieRemoved": {
+    "zh": "已移除账号 Cookie",
+    "en": "Account cookie removed",
+    "fr": "Cookie du compte supprimé",
+    "ru": "Файл cookie аккаунта удалён"
+  },
+  "request.HasCookie": {
+    "zh": "Pixiv Cookie · 已保存",
+    "en": "Pixiv cookie · saved",
+    "fr": "Cookie Pixiv · enregistré",
+    "ru": "Файл cookie Pixiv · сохранён"
+  },
+  "request.NoCookie": {
+    "zh": "Pixiv Cookie · 未设置",
+    "en": "Pixiv cookie · unset",
+    "fr": "Cookie Pixiv · non défini",
+    "ru": "Файл cookie Pixiv · не задан"
+  },
+  "request.NewCookie": {
+    "zh": "当前账号的新 Cookie",
+    "en": "New cookie for this account",
+    "fr": "Nouveau cookie pour ce compte",
+    "ru": "Новый файл cookie для этого аккаунта"
+  },
+  "request.CookieHint": {
+    "zh": "名称=值",
+    "en": "name=value",
+    "fr": "nom=valeur",
+    "ru": "имя=значение"
+  },
+  "request.SaveCookie": {
+    "zh": "保存账号 Cookie",
+    "en": "Save account cookie",
+    "fr": "Enregistrer le cookie du compte",
+    "ru": "Сохранить cookie аккаунта"
+  },
+  "request.RemoveCookie": {
+    "zh": "移除账号 Cookie",
+    "en": "Remove account cookie",
+    "fr": "Supprimer le cookie du compte",
+    "ru": "Удалить cookie аккаунта"
+  },
+  "request.Working": {
+    "zh": "正在处理…",
+    "en": "Working…",
+    "fr": "Traitement en cours…",
+    "ru": "Обработка…"
+  },
+  "request.System": {
+    "zh": "系统代理",
+    "en": "System proxy",
+    "fr": "Proxy système",
+    "ru": "Системный прокси"
+  },
+  "request.Direct": {
+    "zh": "直连",
+    "en": "Direct connection",
+    "fr": "Connexion directe",
+    "ru": "Прямое подключение"
+  },
+  "request.Custom": {
+    "zh": "自定义 HTTP 代理",
+    "en": "Custom HTTP proxy",
+    "fr": "Proxy HTTP personnalisé",
+    "ru": "Свой HTTP-прокси"
+  },
+  "request.ProxyMode": {
+    "zh": "代理模式 · %{mode}",
+    "en": "Proxy mode · %{mode}",
+    "fr": "Mode proxy · %{mode}",
+    "ru": "Режим прокси · %{mode}"
+  },
+  "request.Address": {
+    "zh": "HTTP 代理地址",
+    "en": "HTTP proxy address",
+    "fr": "Adresse du proxy HTTP",
+    "ru": "Адрес HTTP-прокси"
+  },
+  "request.AddressHint": {
+    "zh": "http://主机:端口",
+    "en": "http://host:port",
+    "fr": "http://hôte:port",
+    "ru": "http://сервер:порт"
+  },
+  "request.SaveProxy": {
+    "zh": "保存代理设置",
+    "en": "Save proxy settings",
+    "fr": "Enregistrer les paramètres du proxy",
+    "ru": "Сохранить настройки прокси"
+  },
+  "request.ProxySaved": {
+    "zh": "已保存代理设置",
+    "en": "Proxy settings saved",
+    "fr": "Paramètres du proxy enregistrés",
+    "ru": "Настройки прокси сохранены"
+  },
+  "request.ReloadProxy": {
+    "zh": "重新读取代理设置",
+    "en": "Reload proxy settings",
+    "fr": "Recharger les paramètres du proxy",
+    "ru": "Загрузить настройки прокси повторно"
+  }
+}

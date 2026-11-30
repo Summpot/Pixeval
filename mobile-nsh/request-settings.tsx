@@ -1,3 +1,4 @@
+import { t } from "nsh/i18n";
 import { cleanup, Scroll, signal, Text } from "nsh";
 import { Button, Input, MenuButton, NavPage, Slider } from "nsh/base";
 import { RequestSettings } from "pixeval/reader";
@@ -10,7 +11,7 @@ export function ApiSettings() {
   const busy = signal(false);
   const message = signal("");
   const cookie = signal("");
-  const targetLabel = () => `目标平台 · ${targets.find(item => item.id === value()?.targetFilter)?.label ?? ""}`;
+  const targetLabel = () => t("request.Target", {platform:targets.find(item => item.id === value()?.targetFilter)?.label ?? ""});
   let active = true;
   cleanup(() => { active = false; cookie.set(""); });
 
@@ -31,7 +32,7 @@ export function ApiSettings() {
     message.set("");
     try {
       await RequestSettings.save(preferences);
-      if (active) message.set("已保存 API 请求设置");
+      if (active) message.set(t("request.Saved"));
     } catch (failure) {
       if (active) message.set(failure instanceof Error ? failure.message : String(failure));
     } finally { if (active) busy.set(false); }
@@ -46,7 +47,7 @@ export function ApiSettings() {
       if (active) {
         cookie.set("");
         value.set({...prefs, cookieSaved: !remove});
-        message.set(remove ? "已移除账号 Cookie" : "已保存账号 Cookie");
+        message.set(remove ? t("request.CookieRemoved") : t("request.CookieSaved"));
       }
     } catch (failure) {
       if (active) message.set(failure instanceof Error ? failure.message : String(failure));
@@ -54,11 +55,11 @@ export function ApiSettings() {
   }
   void load();
   return (
-    <NavPage title="API 请求设置">
+    <NavPage title={t("shell.Api")}>
       <Scroll class="flex-1" contentClass="gap-4 p-4" keyboardShouldPersistTaps="handled">
         <If when={value()}>
-          <Text>{`请求冷却 · ${value()!.cooldownMs} 毫秒`}</Text>
-          <Slider class="min-h-11" accessibilityLabel="请求冷却时间" disabled={busy()}
+          <Text>{t("request.Cooldown", {ms:value()!.cooldownMs})}</Text>
+          <Slider class="min-h-11" accessibilityLabel={t("request.CooldownLabel")} disabled={busy()}
             min={0} max={5000} step={100} value={value()!.cooldownMs}
             onChange={({ value: next }) => { value.set({ ...value()!, cooldownMs: Number(next) }); message.set(""); }} />
           <MenuButton class="min-h-11 justify-center" accessibilityLabel={targetLabel()} disabled={busy()}
@@ -66,24 +67,24 @@ export function ApiSettings() {
             onSelect={({ id }) => { value.set({ ...value()!, targetFilter: id }); message.set(""); }}>
             <Text>{targetLabel()}</Text>
           </MenuButton>
-          <Text>图片镜像主机</Text>
-          <Input testID="image-mirror" accessibilityLabel="图片镜像主机" placeholder="留空使用 i.pximg.net"
+          <Text>{t("request.Mirror")}</Text>
+          <Input testID="image-mirror" accessibilityLabel={t("request.Mirror")} placeholder={t("request.MirrorHint")}
             autoCapitalize="none" autoCorrect={false} value={value()!.imageMirror}
             onChange={({value: host}) => { value.set({...value()!, imageMirror: host}); message.set(""); }} />
-          <Button class="min-h-11 justify-center" disabled={busy()} onPress={save}><Text>保存设置</Text></Button>
+          <Button class="min-h-11 justify-center" disabled={busy()} onPress={save}><Text>{t("request.Save")}</Text></Button>
           <If when={value()!.cookieAllowed}>
-            <Text>{value()!.cookieSaved ? "Pixiv Cookie · 已保存" : "Pixiv Cookie · 未设置"}</Text>
+            <Text>{value()!.cookieSaved ? t("request.HasCookie") : t("request.NoCookie")}</Text>
             <Input masked autoComplete="off" autoCorrect={false} autoCapitalize="none"
-              testID="profile-cookie" accessibilityLabel="当前账号的新 Cookie" placeholder="名称=值"
+              testID="profile-cookie" accessibilityLabel={t("request.NewCookie")} placeholder={t("request.CookieHint")}
               value={cookie()} onChange={({value: next}) => cookie.set(next)} />
-            <Button class="min-h-11" disabled={busy() || !cookie()} onPress={() => changeCookie(false)}><Text>保存账号 Cookie</Text></Button>
-            <If when={value()!.cookieSaved}><Button class="min-h-11" disabled={busy()} onPress={() => changeCookie(true)}><Text>移除账号 Cookie</Text></Button></If>
+            <Button class="min-h-11" disabled={busy() || !cookie()} onPress={() => changeCookie(false)}><Text>{t("request.SaveCookie")}</Text></Button>
+            <If when={value()!.cookieSaved}><Button class="min-h-11" disabled={busy()} onPress={() => changeCookie(true)}><Text>{t("request.RemoveCookie")}</Text></Button></If>
           </If>
         </If>
         <ProxyPanel />
-        <If when={busy()}><Text>正在处理…</Text></If>
+        <If when={busy()}><Text>{t("request.Working")}</Text></If>
         <If when={message()}><Text>{message()}</Text></If>
-        <If when={!busy() && !value()}><Button class="min-h-11" onPress={load}><Text>重试</Text></Button></If>
+        <If when={!busy() && !value()}><Button class="min-h-11" onPress={load}><Text>{t("shell.Retry")}</Text></Button></If>
       </Scroll>
     </NavPage>
   );

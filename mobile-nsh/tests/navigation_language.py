@@ -26,6 +26,13 @@ FILES = {
     "简体中文": "下载路径宏",
 }
 
+REQUEST = {
+    "English": ("API request settings", "Request interval", "Image mirror host"),
+    "Français": ("Paramètres des requêtes API", "Intervalle entre requêtes", "Hôte du miroir d’images"),
+    "Русский": ("Настройки запросов API", "Интервал между запросами", "Сервер зеркала изображений"),
+    "简体中文": ("API 请求设置", "请求冷却时间", "图片镜像主机"),
+}
+
 
 def check(d):
     if not d.serial.startswith("emulator-") or d.shell("getprop", "ro.kernel.qemu") != "1":
@@ -43,6 +50,11 @@ def check(d):
             d.choose(settings)
             reveal(d, FILES[language])
             assert FILES[language] in raw_labels()
+            d.shell("input", "keyevent", "4")
+            api, cooldown, mirror = REQUEST[language]
+            d.tap(reveal(d, api))
+            reveal(d, mirror)
+            assert {cooldown, mirror} <= raw_labels()
             d.shell("input", "keyevent", "4")
         d.tap(reveal(d, "使用帮助"))
         return reveal(d, *LANGUAGES, *(labels[0] for labels in LANGUAGES.values()))
