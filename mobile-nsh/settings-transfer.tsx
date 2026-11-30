@@ -1,3 +1,4 @@
+import { t } from "nsh/i18n";
 import {cleanup, Scroll, signal, Text} from "nsh";
 import {Button, NavPage} from "nsh/base";
 import {Diagnostics,SettingsTransfer} from "pixeval/reader";
@@ -5,23 +6,39 @@ import {refreshLanguage} from "./ui-language";
 import {ShareFile} from "./share-file";
 
 type Preview = Awaited<ReturnType<typeof SettingsTransfer.defaults>>;
-const names: Record<string,string> = {
-  CultureName:"界面语言", ApiRequestCooldown:"API 请求间隔", TargetFilter:"目标平台", MirrorHost:"图片镜像主机",
-  PinnedTags:"置顶标签", BlockedTags:"屏蔽标签", IllustrationRankOption:"插画榜单", NovelRankOption:"小说榜单",
-  DefaultSimpleWorkType:"默认搜索类别", DownloadPathMacro:"下载路径宏", OverwriteDownloadedFile:"覆盖同名文件",
-  MaxDownloadTaskConcurrencyLevel:"下载并发数", IllustrationDownloadFormat:"插画格式", UgoiraDownloadFormat:"动图格式",
-  NovelDownloadFormat:"小说格式", EnableSubscriptionDaemon:"前台订阅同步", SubscriptionDaemonIntervalMinutes:"订阅同步间隔（分钟）",
-  SearchDefaultType:"移动端搜索类别", SubscriptionIntervalSeconds:"移动端同步间隔（秒）",
-  WorkFilterExpression:"作品筛选条件", DarkTheme:"深色外观", FileCacheSizeLimitInMegabytes:"图片缓存上限（MiB）",
-};
+const names = {
+  CultureName: "transfer.CultureName",
+  ApiRequestCooldown: "transfer.ApiRequestCooldown",
+  TargetFilter: "transfer.TargetFilter",
+  MirrorHost: "transfer.MirrorHost",
+  PinnedTags: "transfer.PinnedTags",
+  BlockedTags: "transfer.BlockedTags",
+  IllustrationRankOption: "transfer.IllustrationRankOption",
+  NovelRankOption: "transfer.NovelRankOption",
+  DefaultSimpleWorkType: "transfer.DefaultSimpleWorkType",
+  DownloadPathMacro: "files.Pattern",
+  OverwriteDownloadedFile: "transfer.OverwriteDownloadedFile",
+  MaxDownloadTaskConcurrencyLevel: "transfer.MaxDownloadTaskConcurrencyLevel",
+  IllustrationDownloadFormat: "transfer.IllustrationDownloadFormat",
+  UgoiraDownloadFormat: "transfer.UgoiraDownloadFormat",
+  NovelDownloadFormat: "files.Novel",
+  EnableSubscriptionDaemon: "transfer.EnableSubscriptionDaemon",
+  SubscriptionDaemonIntervalMinutes: "transfer.SubscriptionDaemonIntervalMinutes",
+  SearchDefaultType: "transfer.SearchDefaultType",
+  SubscriptionIntervalSeconds: "transfer.SubscriptionIntervalSeconds",
+  WorkFilterExpression: "transfer.WorkFilterExpression",
+  DarkTheme: "transfer.DarkTheme",
+  FileCacheSizeLimitInMegabytes: "transfer.FileCacheSizeLimitInMegabytes",
+} as const;
 
 function describe(patch: Record<string, unknown>, path: string) {
   const keys=path.split(".");
   let value:unknown=patch;
   for(const key of keys) value=(value as Record<string,unknown>)[key];
-  const label=names[keys[keys.length-1]] ?? path;
-  const display=Array.isArray(value)?value.join("、"):typeof value==="boolean"?(value?"开":"关"):String(value);
-  return label+" · "+(display||"（空）");
+  const field=keys[keys.length-1];
+  const label=Object.prototype.hasOwnProperty.call(names,field) ? t(names[field as keyof typeof names]) : path;
+  const display=Array.isArray(value)?value.join(t("transfer.Join")):typeof value==="boolean"?(value?t("transfer.On"):t("transfer.Off")):String(value);
+  return label+" · "+(display||t("transfer.Empty"));
 }
 
 export function SettingsTransferPage(){
@@ -39,22 +56,22 @@ export function SettingsTransferPage(){
     const next=await (reset?SettingsTransfer.defaults():SettingsTransfer.pick());
     if(active)preview.set(next);
   }
-  return <NavPage title="设置迁移"><Scroll class="flex-1" contentClass="gap-2 p-4">
-    <Button class="min-h-11" disabled={busy()} onPress={()=>run(()=>prepare(false))}><Text>导入 settings.yaml</Text></Button>
-    <ShareFile title="settings.yaml" label="导出当前设置" file={()=>SettingsTransfer.exportFile()}/>
-    <Button class="min-h-11" disabled={busy()} onPress={()=>run(()=>prepare(true))}><Text>预览默认设置</Text></Button>
+  return <NavPage title={t("shell.Transfer")}><Scroll class="flex-1" contentClass="gap-2 p-4">
+    <Button class="min-h-11" disabled={busy()} onPress={()=>run(()=>prepare(false))}><Text>{t("transfer.Import")}</Text></Button>
+    <ShareFile title="settings.yaml" label={t("transfer.Export")} file={()=>SettingsTransfer.exportFile()}/>
+    <Button class="min-h-11" disabled={busy()} onPress={()=>run(()=>prepare(true))}><Text>{t("transfer.Defaults")}</Text></Button>
     <If when={preview()}>
-      <Text>将应用到当前资料</Text>
+      <Text>{t("transfer.Preview")}</Text>
       <Each of={preview()!.applied}>{path=><Text>{describe(JSON.parse(preview()!.patch),path())}</Text>}</Each>
-      <Each of={preview()!.skipped}>{path=><Text>已跳过 · {path()}</Text>}</Each>
+      <Each of={preview()!.skipped}>{path=><Text>{t("transfer.Skipped", {path:path()})}</Text>}</Each>
       <Button class="min-h-11" disabled={busy()} onPress={()=>run(async()=>{
         await SettingsTransfer.apply(preview()!);
         await refreshLanguage();
         Diagnostics.event("settings-applied");
-        if(active){preview.set(null);message.set("设置已保存");}
-      })}><Text>应用这些设置</Text></Button>
-      <Button class="min-h-11" disabled={busy()} onPress={()=>{preview.set(null);message.set("已取消");}}><Text>取消更改</Text></Button>
+        if(active){preview.set(null);message.set("saved");}
+      })}><Text>{t("transfer.Apply")}</Text></Button>
+      <Button class="min-h-11" disabled={busy()} onPress={()=>{preview.set(null);message.set("cancelled");}}><Text>{t("transfer.Cancel")}</Text></Button>
     </If>
-    <If when={message()}><Text testID={failed()?"transfer-error":"transfer-notice"}>{message()}</Text></If>
+    <If when={message()}><Text testID={failed()?"transfer-error":"transfer-notice"}>{failed() ? message() : message() === "saved" ? t("transfer.Saved") : t("transfer.Cancelled")}</Text></If>
   </Scroll></NavPage>;
 }

@@ -36,21 +36,21 @@ fn preview_import_export_cancel_and_reset_portable_fields_in_one_profile() {
         )]
     };
     app.on_pick(move |_|file("ApplicationSettings:\n  CultureName: ru-RU\nNetworkSettings:\n  ApiRequestCooldown: 1200\nSearchSettings:\n  SauceNaoApiKey: fake-sensitive-value\n  DefaultSimpleWorkType: Novel\nDownloadSettings:\n  DownloadFormats:\n    IllustrationDownloadFormat: Cbz\n"));
-    app.press("导入 settings.yaml").unwrap();
-    app.wait_for("API 请求间隔 · 1200").unwrap();
-    app.wait_for("已跳过 · SearchSettings.SauceNaoApiKey")
+    app.press("Importer settings.yaml").unwrap();
+    app.wait_for("Intervalle des requêtes API · 1200").unwrap();
+    app.wait_for("Ignoré · SearchSettings.SauceNaoApiKey")
         .unwrap();
     assert_eq!(prefs()["language"], "fr-FR");
-    app.press("应用这些设置").unwrap();
-    app.wait_for("设置已保存").unwrap();
+    app.press("Appliquer ces paramètres").unwrap();
+    app.wait_for("Настройки сохранены").unwrap();
     let updated = prefs();
     assert_eq!(updated["language"], "ru-RU");
     assert_eq!(updated["search_default_type"], "novel");
     assert_eq!(updated["illustration_format"], "Cbz");
     assert_eq!(updated["download_concurrency"], 7);
     assert_eq!(updated["mcp_port"], 18111);
-    app.press("导出当前设置").unwrap();
-    app.wait_for_within("导出当前设置", Duration::from_secs(30))
+    app.press("Экспортировать текущие настройки").unwrap();
+    app.wait_for_within("Экспортировать текущие настройки", Duration::from_secs(30))
         .unwrap();
     let shares = app.call_fake("nsh-extra/share", "shares", &[]).unwrap();
     let exported = fs::read_to_string(shares[0]["files"][0].as_str().unwrap()).unwrap();
@@ -62,20 +62,20 @@ fn preview_import_export_cancel_and_reset_portable_fields_in_one_profile() {
             && !exported.contains("18111")
     );
     app.on_pick(move |_| file("NetworkSettings:\n  ApiRequestCooldown: 5001\n"));
-    app.press("导入 settings.yaml").unwrap();
+    app.press("Импортировать settings.yaml").unwrap();
     app.wait_for("id:transfer-error").unwrap();
     assert_eq!(prefs(), updated);
     app.on_pick(move |_| file("NativeShell:\n  WorkFilterExpression: '(('"));
-    app.press("导入 settings.yaml").unwrap();
+    app.press("Импортировать settings.yaml").unwrap();
     app.wait_for("id:transfer-error").unwrap();
     assert_eq!(prefs(), updated);
-    app.press("预览默认设置").unwrap();
-    app.wait_for("API 请求间隔 · 700").unwrap();
-    app.press("取消更改").unwrap();
+    app.press("Посмотреть настройки по умолчанию").unwrap();
+    app.wait_for("Интервал запросов API · 700").unwrap();
+    app.press("Отменить изменения").unwrap();
     assert_eq!(prefs(), updated);
-    app.press("预览默认设置").unwrap();
-    app.wait_for("应用这些设置").unwrap();
-    app.press("应用这些设置").unwrap();
+    app.press("Посмотреть настройки по умолчанию").unwrap();
+    app.wait_for("Применить эти настройки").unwrap();
+    app.press("Применить эти настройки").unwrap();
     app.wait_for("设置已保存").unwrap();
     assert_eq!(prefs()["cooldown_ms"], 700);
     assert_eq!(prefs()["mcp_port"], 18111);

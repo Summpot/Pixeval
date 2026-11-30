@@ -1,0 +1,201 @@
+{
+  "_version": 2,
+  "transfer.CultureName": {
+    "zh": "界面语言",
+    "en": "Interface language",
+    "fr": "Langue de l’interface",
+    "ru": "Язык интерфейса"
+  },
+  "transfer.ApiRequestCooldown": {
+    "zh": "API 请求间隔",
+    "en": "API request interval",
+    "fr": "Intervalle des requêtes API",
+    "ru": "Интервал запросов API"
+  },
+  "transfer.TargetFilter": {
+    "zh": "目标平台",
+    "en": "Target platform",
+    "fr": "Plateforme cible",
+    "ru": "Целевая платформа"
+  },
+  "transfer.MirrorHost": {
+    "zh": "图片镜像主机",
+    "en": "Image mirror host",
+    "fr": "Hôte miroir des images",
+    "ru": "Сервер зеркала изображений"
+  },
+  "transfer.PinnedTags": {
+    "zh": "置顶标签",
+    "en": "Pinned tags",
+    "fr": "Tags épinglés",
+    "ru": "Закреплённые теги"
+  },
+  "transfer.BlockedTags": {
+    "zh": "屏蔽标签",
+    "en": "Blocked tags",
+    "fr": "Tags bloqués",
+    "ru": "Заблокированные теги"
+  },
+  "transfer.IllustrationRankOption": {
+    "zh": "插画榜单",
+    "en": "Illustration ranking",
+    "fr": "Classement des illustrations",
+    "ru": "Рейтинг иллюстраций"
+  },
+  "transfer.NovelRankOption": {
+    "zh": "小说榜单",
+    "en": "Novel ranking",
+    "fr": "Classement des romans",
+    "ru": "Рейтинг романов"
+  },
+  "transfer.DefaultSimpleWorkType": {
+    "zh": "默认搜索类别",
+    "en": "Default search category",
+    "fr": "Catégorie de recherche par défaut",
+    "ru": "Категория поиска по умолчанию"
+  },
+  "transfer.OverwriteDownloadedFile": {
+    "zh": "覆盖同名文件",
+    "en": "Replace files with the same name",
+    "fr": "Remplacer les fichiers de même nom",
+    "ru": "Заменять одноимённые файлы"
+  },
+  "transfer.MaxDownloadTaskConcurrencyLevel": {
+    "zh": "下载并发数",
+    "en": "Simultaneous downloads",
+    "fr": "Téléchargements simultanés",
+    "ru": "Одновременные загрузки"
+  },
+  "transfer.IllustrationDownloadFormat": {
+    "zh": "插画格式",
+    "en": "Illustration format",
+    "fr": "Format des illustrations",
+    "ru": "Формат иллюстраций"
+  },
+  "transfer.UgoiraDownloadFormat": {
+    "zh": "动图格式",
+    "en": "Animation format",
+    "fr": "Format des animations",
+    "ru": "Формат анимации"
+  },
+  "transfer.EnableSubscriptionDaemon": {
+    "zh": "前台订阅同步",
+    "en": "Foreground subscription sync",
+    "fr": "Synchronisation des abonnements au premier plan",
+    "ru": "Синхронизация подписок при открытом приложении"
+  },
+  "transfer.SubscriptionDaemonIntervalMinutes": {
+    "zh": "订阅同步间隔（分钟）",
+    "en": "Subscription sync interval (minutes)",
+    "fr": "Intervalle de synchronisation des abonnements (minutes)",
+    "ru": "Интервал синхронизации подписок (минуты)"
+  },
+  "transfer.SearchDefaultType": {
+    "zh": "移动端搜索类别",
+    "en": "Mobile search category",
+    "fr": "Catégorie de recherche sur mobile",
+    "ru": "Категория поиска на мобильном устройстве"
+  },
+  "transfer.SubscriptionIntervalSeconds": {
+    "zh": "移动端同步间隔（秒）",
+    "en": "Mobile sync interval (seconds)",
+    "fr": "Intervalle de synchronisation sur mobile (secondes)",
+    "ru": "Интервал синхронизации на мобильном устройстве (секунды)"
+  },
+  "transfer.WorkFilterExpression": {
+    "zh": "作品筛选条件",
+    "en": "Work filter",
+    "fr": "Filtre des œuvres",
+    "ru": "Фильтр работ"
+  },
+  "transfer.DarkTheme": {
+    "zh": "深色外观",
+    "en": "Dark appearance",
+    "fr": "Apparence sombre",
+    "ru": "Тёмная тема"
+  },
+  "transfer.FileCacheSizeLimitInMegabytes": {
+    "zh": "图片缓存上限（MiB）",
+    "en": "Image cache limit (MiB)",
+    "fr": "Limite du cache des images (Mio)",
+    "ru": "Лимит кэша изображений (МиБ)"
+  },
+  "transfer.On": {
+    "zh": "开",
+    "en": "On",
+    "fr": "Activé",
+    "ru": "Включено"
+  },
+  "transfer.Off": {
+    "zh": "关",
+    "en": "Off",
+    "fr": "Désactivé",
+    "ru": "Выключено"
+  },
+  "transfer.Empty": {
+    "zh": "（空）",
+    "en": "(empty)",
+    "fr": "(vide)",
+    "ru": "(пусто)"
+  },
+  "transfer.Join": {
+    "zh": "、",
+    "en": ", ",
+    "fr": ", ",
+    "ru": ", "
+  },
+  "transfer.Import": {
+    "zh": "导入 settings.yaml",
+    "en": "Import settings.yaml",
+    "fr": "Importer settings.yaml",
+    "ru": "Импортировать settings.yaml"
+  },
+  "transfer.Export": {
+    "zh": "导出当前设置",
+    "en": "Export current settings",
+    "fr": "Exporter les paramètres actuels",
+    "ru": "Экспортировать текущие настройки"
+  },
+  "transfer.Defaults": {
+    "zh": "预览默认设置",
+    "en": "Preview defaults",
+    "fr": "Voir les paramètres par défaut",
+    "ru": "Посмотреть настройки по умолчанию"
+  },
+  "transfer.Preview": {
+    "zh": "将应用到当前资料",
+    "en": "Changes for the current profile",
+    "fr": "Modifications pour le profil actuel",
+    "ru": "Изменения для текущего профиля"
+  },
+  "transfer.Skipped": {
+    "zh": "已跳过 · %{path}",
+    "en": "Skipped · %{path}",
+    "fr": "Ignoré · %{path}",
+    "ru": "Пропущено · %{path}"
+  },
+  "transfer.Apply": {
+    "zh": "应用这些设置",
+    "en": "Apply these settings",
+    "fr": "Appliquer ces paramètres",
+    "ru": "Применить эти настройки"
+  },
+  "transfer.Saved": {
+    "zh": "设置已保存",
+    "en": "Settings saved",
+    "fr": "Paramètres enregistrés",
+    "ru": "Настройки сохранены"
+  },
+  "transfer.Cancel": {
+    "zh": "取消更改",
+    "en": "Cancel changes",
+    "fr": "Annuler les modifications",
+    "ru": "Отменить изменения"
+  },
+  "transfer.Cancelled": {
+    "zh": "已取消",
+    "en": "Changes cancelled",
+    "fr": "Modifications annulées",
+    "ru": "Изменения отменены"
+  }
+}
