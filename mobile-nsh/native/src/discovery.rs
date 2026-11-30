@@ -1,0 +1,400 @@
+use crate::accounts::{epoch, profile::AccountRequest};
+use nsh_core::prelude::*;
+use pixeval_mako::{
+    MakoClient, PrivacyRestrict, QueryDate, RankMode, WorkEntry, WorkFeed, WorkKind,
+};
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+
+#[derive(Clone, Debug, PartialEq, JsObject)]
+pub struct FeedOptions {
+    pub source: String,
+    pub kind: String,
+    pub rank: String,
+    pub date: String,
+    pub private: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, JsObject)]
+pub struct DiscoveryCard {
+    pub id: String,
+    pub kind: String,
+    pub title: String,
+    pub author: String,
+    pub cover: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct DiscoveryPage {
+    pub items: Vec<DiscoveryCard>,
+    pub exhausted: bool,
+}
+
+fn card(entry: WorkEntry) -> DiscoveryCard {
+    let (id, kind, title, author, urls) = match entry {
+        WorkEntry::Illust { illustration: i } => {
+            (i.id, "artwork", i.title, i.user.name, i.image_urls)
+        }
+        WorkEntry::NovelWork { novel: n } => (n.id, "novel", n.title, n.user.name, n.image_urls),
+    };
+    DiscoveryCard {
+        id: id.to_string(),
+        kind: kind.into(),
+        title,
+        author,
+        cover: urls
+            .square_medium
+            .or(urls.medium)
+            .filter(|url| preview_url(url)),
+    }
+}
+
+fn preview_url(url: &str) -> bool {
+    url.starts_with("https://i.pximg.net/") || url.starts_with("https://s.pximg.net/")
+}
+
+fn kind(value: &str) -> Result<WorkKind, String> {
+    match value {
+        "illust" => Ok(WorkKind::Illustration),
+        "manga" => Ok(WorkKind::Manga),
+        "novel" => Ok(WorkKind::Novel),
+        _ => Err("未知作品类型".into()),
+    }
+}
+
+fn ranking_date(value: &str, maximum: &str) -> Result<Option<QueryDate>, String> {
+    if value.is_empty() {
+        return Ok(None);
+    }
+    let invalid = "请输入有效的日期（YYYY-MM-DD）";
+    let mut parts = value.split('-');
+    let date = QueryDate {
+        year: parts.next().and_then(|v| v.parse().ok()).ok_or(invalid)?,
+        month: parts.next().and_then(|v| v.parse().ok()).ok_or(invalid)?,
+        day: parts.next().and_then(|v| v.parse().ok()).ok_or(invalid)?,
+    };
+    if parts.next().is_some() || date.format().ok().as_deref() != Some(value) {
+        return Err(invalid.into());
+    }
+    if value > maximum {
+        return Err(format!("榜单最晚可选 {maximum}"));
+    }
+    Ok(Some(date))
+}
+
+fn open_feed(client: &MakoClient, input: FeedOptions) -> Result<Arc<WorkFeed>, String> {
+    let kind = kind(&input.kind)?;
+    Ok(match input.source.as_str() {
+        "recommend" => client.work_recommended_unified(kind),
+        "new" => client.work_new_unified(kind),
+        "following" => client.work_following_unified(
+            kind.into(),
+            if input.private {
+                PrivacyRestrict::Private
+            } else {
+                PrivacyRestrict::Public
+            },
+        ),
+        "mypixiv" => client.work_mypixiv_unified(kind.into()),
+        "ranking" => {
+            let mode = RankMode::supported_for(kind.into())
+                .into_iter()
+                .find(|v| v.as_str() == input.rank)
+                .ok_or("此类型不支持所选榜单")?;
+            let date = ranking_date(&input.date, &client.ranking_max_date())?
+                .or_else(|| Some(client.ranking_max_query_date()));
+            client
+                .work_ranking_unified(kind.into(), mode, date)
+                .map_err(|_| "无效的榜单参数")?
+        }
+        _ => return Err("未知作品流".into()),
+    })
+}
+
+struct Cursor {
+    generation: u64,
+    feed: Arc<WorkFeed>,
+    cancelled: tokio::sync::watch::Sender<bool>,
+    paging: tokio::sync::Mutex<()>,
+}
+
+impl Cursor {
+    fn new(generation: u64, feed: Arc<WorkFeed>) -> Self {
+        Self {
+            generation,
+            feed,
+            cancelled: tokio::sync::watch::channel(false).0,
+            paging: Default::default(),
+        }
+    }
+
+    fn stop(&self) {
+        self.cancelled.send_replace(true);
+        self.feed.cancel();
+    }
+
+    async fn page(&self) -> Result<pixeval_mako::stream::WorkFeedPage, pixeval_mako::MakoError> {
+        let mut stop = self.cancelled.subscribe();
+        let closed = || pixeval_mako::MakoError::InvalidParameter {
+            message: "作品流已关闭".into(),
+        };
+        if *stop.borrow() {
+            return Err(closed());
+        }
+        tokio::select! {
+            biased;
+            _ = stop.changed() => Err(closed()),
+            result = async {
+                let _guard = self.paging.lock().await;
+                self.feed.next_page_once().await
+            } => result,
+        }
+    }
+}
+
+#[derive(Default)]
+struct Registry {
+    last: u32,
+    feeds: HashMap<u32, Arc<Cursor>>,
+}
+
+#[derive(Clone, Default)]
+struct Feeds(Arc<Mutex<Registry>>);
+
+pub(super) fn reset_account() {
+    let feeds = global::<Feeds>().get_untracked();
+    for (_, cursor) in feeds.0.lock().unwrap().feeds.drain() {
+        cursor.stop();
+    }
+}
+
+/// Account-scoped, independently cancellable discovery lists.
+#[module]
+pub struct Discovery;
+
+#[module]
+impl Discovery {
+    /// Returns ranking modes and the latest permitted date from the shared API.
+    pub async fn rank_modes(work_kind: String) -> Result<Vec<String>, String> {
+        Ok(RankMode::supported_for(kind(&work_kind)?.into())
+            .into_iter()
+            .map(|mode| mode.as_str().to_owned())
+            .collect())
+    }
+    /// Returns the latest selectable date for a ranking query.
+    pub async fn max_date() -> Result<String, String> {
+        pixeval_mako::catalog::ranking_max_date()
+            .format()
+            .map_err(|_| "无法取得榜单日期".into())
+    }
+    /// Reads the active profile's default ranking mode for this work type.
+    pub async fn default_rank(work_kind: String) -> Result<String, String> {
+        let prefs = crate::runtime().await?.preferences();
+        Ok(if kind(&work_kind)? == WorkKind::Novel {
+            prefs.novel_rank_mode
+        } else {
+            prefs.illustration_rank_mode
+        })
+    }
+
+    /// Saves the current selection as the default for this type in the active profile.
+    pub async fn save_default_rank(work_kind: String, mode: String) -> Result<(), String> {
+        let kind = kind(&work_kind)?;
+        let session = crate::runtime().await?;
+        blocking(move || {
+            session.edit_preferences(|prefs| {
+                if kind == WorkKind::Novel {
+                    prefs.novel_rank_mode = mode;
+                } else {
+                    prefs.illustration_rank_mode = mode;
+                }
+            })
+        })
+        .await
+        .map_err(|error| error.to_string())?
+    }
+
+    /// Opens the selected source with an independent page cursor.
+    pub async fn open(uid: String, options: FeedOptions) -> Result<u32, String> {
+        let request = AccountRequest::start(&uid).await?;
+        let feed = open_feed(&request.client, options)?;
+        let feeds = global::<Feeds>().get_untracked();
+        let mut store = feeds.0.lock().unwrap();
+        let id = store.last.checked_add(1).ok_or("请重新启动应用")?;
+        store.last = id;
+        store.feeds.insert(id, Arc::new(Cursor::new(epoch(), feed)));
+        Ok(id)
+    }
+    /// Reads one page and retains its cursor for retry on failure.
+    pub async fn next(uid: String, id: u32) -> Result<DiscoveryPage, String> {
+        let request = AccountRequest::start(&uid).await?;
+        let feeds = global::<Feeds>().get_untracked();
+        let feed = feeds
+            .0
+            .lock()
+            .unwrap()
+            .feeds
+            .get(&id)
+            .filter(|cursor| cursor.generation == epoch())
+            .cloned()
+            .ok_or("作品流已关闭")?;
+        let page = request.complete(feed.page()).await?;
+        Ok(DiscoveryPage {
+            items: page.items.into_iter().map(card).collect(),
+            exhausted: page.exhausted,
+        })
+    }
+    /// Cancels in-flight requests and releases the page cursor.
+    pub fn close(id: u32, _cx: &mut ModuleCx) {
+        let feeds = global::<Feeds>().get_untracked();
+        if let Some(cursor) = feeds.0.lock().unwrap().feeds.remove(&id) {
+            cursor.stop();
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Props)]
+pub struct DiscoveryCoverProps {
+    /// HTTPS address supplied by the work's image metadata.
+    pub url: Prop<String>,
+}
+
+/// Displays a gallery-size thumbnail from the active account's image cache.
+#[component]
+pub fn DiscoveryCover(props: DiscoveryCoverProps) -> impl IntoElement {
+    let image_result = resource(
+        move || {
+            let url = props.url.get();
+            Some((global::<crate::Session>().get()?, url))
+        },
+        |(session, url), _| async move {
+            if !preview_url(&url) {
+                return Err("无预览图".to_owned());
+            }
+            let bytes = session
+                .cache()
+                .get_or_fetch(url.clone(), Some("https://www.pixiv.net/".into()), None)
+                .await
+                .map_err(|_| "无法取得预览图".to_owned())?;
+            let _slot = crate::DECODERS
+                .acquire()
+                .await
+                .map_err(|_| "图像解码已停止")?;
+            blocking(move || {
+                crate::thumbnail::load(&session.cache(), &url, || Ok(bytes))
+                    .map(|png| crate::png_source(&png))
+            })
+            .await
+            .map_err(|e| e.to_string())?
+        },
+    );
+    dynamic(move || {
+        if image_result.loading() {
+            return view().into_element();
+        }
+        match image_result.get() {
+            Some(src) => image(src)
+                .w_full()
+                .h_full()
+                .object_fit(ResizeMode::Cover)
+                .into_element(),
+            None => text("无预览图").into_element(),
+        }
+    })
+}
+
+#[cfg(test)]
+#[test]
+fn ranking_dates_and_work_identity() {
+    assert!(ranking_date("2024-02-29", "2024-03-02").unwrap().is_some());
+    for invalid in ["2023-02-29", "2024-3-01", "2024-03-03", "2024-03-02-extra"] {
+        assert!(ranking_date(invalid, "2024-03-02").is_err());
+    }
+    let mut novel = pixeval_mako::Novel::default();
+    novel.id = 9007199254740993;
+    novel.image_urls.medium = Some("https://i.pximg.net.example.org/x".into());
+    let c = card(WorkEntry::NovelWork { novel });
+    assert_eq!(
+        (c.kind.as_str(), c.id.as_str()),
+        ("novel", "9007199254740993")
+    );
+    assert!(c.cover.is_none());
+}
+
+#[cfg(test)]
+mod cursor_tests {
+    use super::*;
+    use pixeval_mako::stream::{MakoFeed, PageFetchResult, PageFetcher};
+    use std::future::Future;
+    use std::pin::Pin;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    #[derive(Default)]
+    struct Pages {
+        calls: AtomicUsize,
+        waiting: tokio::sync::Notify,
+    }
+
+    impl PageFetcher<WorkEntry> for Pages {
+        fn fetch_page<'a>(
+            &'a self,
+            url: Option<&'a str>,
+        ) -> Pin<Box<dyn Future<Output = PageFetchResult<WorkEntry>> + Send + 'a>> {
+            Box::pin(async move {
+                let call = self.calls.fetch_add(1, Ordering::SeqCst);
+                tokio::task::yield_now().await;
+                let (id, next) = match url {
+                    Some("first") if call == 0 => return Err("temporary failure".into()),
+                    Some("first") => (1, Some("second".into())),
+                    Some("second") => (2, None),
+                    Some("blocked") => {
+                        self.waiting.notify_one();
+                        return std::future::pending().await;
+                    }
+                    _ => panic!("unexpected cursor {url:?}"),
+                };
+                let novel = pixeval_mako::Novel {
+                    id,
+                    ..Default::default()
+                };
+                Ok((vec![WorkEntry::NovelWork { novel }], next))
+            })
+        }
+    }
+
+    fn cursor(pages: Arc<Pages>, first: &str) -> Cursor {
+        Cursor::new(
+            1,
+            Arc::new(WorkFeed::new(Arc::new(MakoFeed::new(
+                pages,
+                Some(first.into()),
+            )))),
+        )
+    }
+
+    #[tokio::test]
+    async fn retry_and_overlapping_reads_preserve_the_next_url() {
+        let pages = Arc::new(Pages::default());
+        let cursor = cursor(pages.clone(), "first");
+        assert!(cursor.page().await.is_err());
+        let (a, b) = tokio::join!(biased; cursor.page(), cursor.page());
+        let (a, b) = (a.unwrap(), b.unwrap());
+        assert!(!a.exhausted && b.exhausted);
+        assert_eq!(card(a.items.into_iter().next().unwrap()).id, "1");
+        assert_eq!(card(b.items.into_iter().next().unwrap()).id, "2");
+        assert!(cursor.page().await.unwrap().items.is_empty());
+        assert_eq!(pages.calls.load(Ordering::SeqCst), 3);
+    }
+
+    #[tokio::test]
+    async fn closing_an_inflight_feed_releases_current_and_queued_readers() {
+        let pages = Arc::new(Pages::default());
+        let cursor = cursor(pages.clone(), "blocked");
+        let (first, second, ()) = tokio::join!(cursor.page(), cursor.page(), async {
+            pages.waiting.notified().await;
+            cursor.stop();
+        });
+        assert!(first.is_err() && second.is_err() && cursor.page().await.is_err());
+        assert_eq!(pages.calls.load(Ordering::SeqCst), 1);
+    }
+}

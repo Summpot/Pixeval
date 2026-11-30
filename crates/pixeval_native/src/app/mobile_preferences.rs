@@ -9,6 +9,8 @@ pub struct MobilePreferences {
     pub dark_theme: bool,
     pub cooldown_ms: u64,
     pub target_filter: String,
+    pub illustration_rank_mode: String,
+    pub novel_rank_mode: String,
     pub domain_fronting_enabled: bool,
     pub split_delay_ms: u64,
     pub proxy_url: Option<String>,
@@ -32,6 +34,8 @@ impl Default for MobilePreferences {
             dark_theme: false,
             cooldown_ms: config.cooldown_ms,
             target_filter: config.target_filter.unwrap_or_else(|| "for_android".into()),
+            illustration_rank_mode: "day".into(),
+            novel_rank_mode: "day".into(),
             domain_fronting_enabled: config.domain_fronting_enabled,
             split_delay_ms: config.split_delay_ms,
             proxy_url: config.proxy_url,
@@ -63,6 +67,18 @@ impl MobilePreferences {
         }
     }
     pub(super) fn validate(&self) -> Result<(), String> {
+        use pixeval_mako::{RankMode, SimpleWorkKind};
+        for (kind, mode) in [
+            (SimpleWorkKind::Illustration, &self.illustration_rank_mode),
+            (SimpleWorkKind::Novel, &self.novel_rank_mode),
+        ] {
+            if !RankMode::supported_for(kind)
+                .iter()
+                .any(|rank| rank.as_str() == mode)
+            {
+                return Err("Unsupported default ranking mode for this work type".into());
+            }
+        }
         if self.cooldown_ms > 5000 {
             return Err("API request cooldown must be between 0 and 5000 ms".into());
         }
@@ -102,6 +118,8 @@ mod tests {
         let prefs: MobilePreferences = serde_json::from_str(r#"{"language":"en-US"}"#).unwrap();
         assert_eq!(prefs.language, "en-US");
         assert_eq!(prefs.download_concurrency, 3);
+        assert_eq!(prefs.illustration_rank_mode, "day");
+        assert_eq!(prefs.novel_rank_mode, "day");
         assert_eq!(prefs.configuration().cooldown_ms, 700);
         assert_eq!(
             prefs.configuration().target_filter.as_deref(),

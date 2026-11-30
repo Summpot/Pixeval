@@ -43,6 +43,16 @@ impl AccountRequest {
         }
         response.map_err(|failure| match failure {
             MakoError::Unauthorized => "登录已失效，请重新登录".into(),
+            MakoError::ApiStatus { code: 403, .. } => "当前账号无权查看此内容".into(),
+            // The shared feed iterator retains its fetch error as a string.
+            MakoError::Network { ref message }
+                if message.starts_with("API status error (403):") =>
+            {
+                "当前账号无权查看此内容".into()
+            }
+            MakoError::Network { ref message } if message == "Unauthorized" => {
+                "登录已失效，请重新登录".into()
+            }
             MakoError::Auth { .. } => "认证请求失败，请重试或重新登录".into(),
             MakoError::RateLimited { retry_after_secs } => {
                 format!("请求过于频繁，请在 {retry_after_secs} 秒后重试")

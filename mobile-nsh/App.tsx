@@ -13,11 +13,13 @@ import { ApiSettings } from "./request-settings";
 import { MobileAccounts, PixivLinks } from "pixeval/reader";
 import { AccountSettings, profileName, type Accounts } from "./accounts";
 import { OwnProfile } from "./account-profile";
+import { DiscoverWorks } from "./discovery";
 import { LinkInput, LinkedItem, type LinkTarget } from "./pixiv-links";
 import { ArtworkGallery, ArtworkReader, type ArtworkSelection } from "./artwork-gallery";
 
 type Route =
   | { name: "library" }
+  | { name: "discover" }
   | { name: "downloads" }
   | { name: "queue" }
   | { name: "cache" }
@@ -134,6 +136,7 @@ function Library() {
           },
         })}><Text>{`账号 · ${homeProfile()}`}</Text></Button>
         <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "links" })}><Text>打开 Pixiv 链接</Text></Button>
+        <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "discover" })}><Text>发现作品</Text></Button>
       </Scroll>
     </NavPage>
   );
@@ -230,6 +233,8 @@ mount(() => {
       {(route) => {
         switch (route.name) {
           case "library": return <Library />;
+          case "discover": return <DiscoverWorks open={openLinkedItem}
+            login={(resume) => nav.push({ name: "accounts", changed: (next) => { homeProfile.set(profileName(next)); resume(next); } })} />;
           case "queue": return <OrdinaryDownloads />;
           case "cache": return <CacheSettings />;
           case "api-settings": return <ApiSettings />;

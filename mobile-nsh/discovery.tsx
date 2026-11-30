@@ -1,0 +1,146 @@
+import { cleanup, List, signal, Text, View } from "nsh";
+import { Button, Input, MenuButton, NavPage } from "nsh/base";
+import { Discovery, DiscoveryCover, MobileAccounts } from "pixeval/reader";
+import { type Accounts } from "./accounts";
+import { type LinkTarget } from "./pixiv-links";
+
+type Options = Parameters<typeof Discovery.open>[1];
+type Card = Awaited<ReturnType<typeof Discovery.next>>["items"][number];
+const sources = [
+  { id: "recommend", label: "推荐" }, { id: "ranking", label: "排行榜" }, { id: "new", label: "发现新作" },
+  { id: "following", label: "关注新作" }, { id: "mypixiv", label: "好 P 友作品" },
+];
+const kinds = [{ id: "illust", label: "插画" }, { id: "manga", label: "漫画" }, { id: "novel", label: "小说" }];
+const rankNames: Record<string, string> = {
+  day: "日榜", week: "周榜", month: "月榜", day_male: "男性喜爱", day_female: "女性喜爱",
+  day_manga: "漫画日榜", week_manga: "漫画周榜", month_manga: "漫画月榜", week_original: "原创周榜",
+  week_rookie: "新人周榜", day_r18: "R-18 日榜", day_male_r18: "R-18 男性喜爱", day_female_r18: "R-18 女性喜爱",
+  week_r18: "R-18 周榜", week_r18g: "R-18G 周榜", day_ai: "AI 日榜", day_r18_ai: "AI R-18 日榜",
+  week_ai: "AI 周榜", week_ai_r18: "AI R-18 周榜",
+};
+const initial: Options = { source: "recommend", kind: "illust", rank: "day", date: "", private: false };
+const cardKey = (item: Card) => item.kind + ":" + item.id;
+const grouped = (source: string) => ["ranking", "following", "mypixiv"].includes(source);
+
+export function DiscoverWorks(props: { open: (target: LinkTarget) => void; login: (changed: (next: Accounts) => void) => void }) {
+  const options = signal<Options>(initial);
+  const accounts = signal<Accounts | null>(null);
+  const cards = signal<Card[]>([]);
+  const rankModes = signal<string[]>([]);
+  const maxDate = signal("");
+  const date = signal("");
+  const busy = signal(false);
+  const error = signal("");
+  const end = signal(false);
+  const defaultRank = signal("");
+  let handle: number | undefined, generation = 0, active = true;
+  function close() {
+    if (handle !== undefined) { Discovery.close(handle); handle = undefined; }
+  }
+  cleanup(() => { active = false; ++generation; close(); });
+  const current = (version: number) => active && version === generation;
+  const choices = () => grouped(options().source) ? [{ id: "illust", label: "插画与漫画" }, kinds[2]] : kinds;
+  function failed(version: number, failure: unknown) {
+    if (current(version)) error.set(failure instanceof Error ? failure.message : String(failure));
+  }
+  async function page(version: number, id: number, uid: string) {
+    const result = await Discovery.next(uid, id);
+    if (!current(version)) return;
+    const seen = new Set(cards().map(cardKey));
+    const fresh = result.items.filter(item => {
+      const key = cardKey(item);
+      if (seen.has(key)) return false;
+      seen.add(key); return true;
+    });
+    cards.set([...cards(), ...fresh]); end.set(result.exhausted);
+  }
+  async function restart(next: Options = options(), nextAccount?: Accounts) {
+    const version = ++generation;
+    const useDefault = !!nextAccount || next.source !== options().source || next.kind !== options().kind;
+    if (grouped(next.source) && next.kind === "manga") next = { ...next, kind: "illust" };
+    close(); options.set(next); cards.set([]); error.set(""); busy.set(true); end.set(false);
+    try {
+      const list = nextAccount ?? await MobileAccounts.list();
+      if (!current(version)) return;
+      accounts.set(list);
+      if (next.source === "ranking") {
+        const [modes, maximum, preferred] = await Promise.all([Discovery.rankModes(next.kind), Discovery.maxDate(), Discovery.defaultRank(next.kind)]);
+        if (!current(version)) return;
+        rankModes.set(modes); maxDate.set(maximum); defaultRank.set(preferred);
+        if (useDefault || !modes.includes(next.rank)) { next = { ...next, rank: preferred }; options.set(next); }
+      }
+      if (!list.activeUid) return;
+      const opened = await Discovery.open(list.activeUid, next);
+      if (!current(version)) { Discovery.close(opened); return; }
+      handle = opened;
+      await page(version, opened, list.activeUid);
+    } catch (failure) { failed(version, failure); }
+    finally { if (current(version)) busy.set(false); }
+  }
+  async function more() {
+    if (busy()) return;
+    const id = handle, uid = accounts()?.activeUid, version = generation;
+    if (id === undefined || !uid) { void restart(); return; }
+    busy.set(true); error.set("");
+    try { await page(version, id, uid); }
+    catch (failure) { failed(version, failure); }
+    finally { if (current(version)) busy.set(false); }
+  }
+  async function saveDefaultRank() {
+    const version = generation, { kind, rank } = options();
+    try {
+      await Discovery.saveDefaultRank(kind, rank);
+      if (current(version)) defaultRank.set(rank);
+    } catch (failure) { failed(version, failure); }
+  }
+  void restart();
+  return <NavPage title="发现作品">
+    <View class="flex-1 gap-2 p-3">
+      <View class="flex-row gap-2">
+        <MenuButton class="min-h-11 flex-1 justify-center" accessibilityLabel="作品来源"
+          items={sources.map(item => ({ ...item, checked: item.id === options().source }))}
+          onSelect={({ id }) => restart({ ...options(), source: id })}>
+          <Text>{sources.find(item => item.id === options().source)!.label}</Text></MenuButton>
+        <MenuButton class="min-h-11 flex-1 justify-center" accessibilityLabel="作品类型"
+          items={choices().map(item => ({ ...item, checked: item.id === options().kind }))}
+          onSelect={({ id }) => restart({ ...options(), kind: id })}>
+          <Text>{choices().find(item => item.id === options().kind)?.label}</Text></MenuButton>
+      </View>
+      <If when={options().source === "ranking"}>
+        <MenuButton class="min-h-11 justify-center" accessibilityLabel={`榜单模式 · ${rankNames[options().rank] ?? options().rank}`}
+          items={rankModes().map(id => ({ id, label: rankNames[id] ?? id, checked: id === options().rank }))}
+          onSelect={({ id }) => restart({ ...options(), rank: id })}><Text>{rankNames[options().rank]}</Text></MenuButton>
+        <If when={defaultRank() && options().rank !== defaultRank()}>
+          <Button class="min-h-11 justify-center" onPress={saveDefaultRank}><Text>设为此类型默认榜单</Text></Button>
+        </If>
+        <View class="flex-row gap-2"><Input class="flex-1 min-h-11" testID="discovery-date" accessibilityLabel="榜单日期"
+          placeholder={maxDate()} value={date()} onChange={({ value }) => date.set(value)} />
+          <Button class="min-h-11 justify-center" onPress={() => restart({ ...options(), date: date().trim() })}><Text>应用日期</Text></Button></View>
+      </If>
+      <If when={options().source === "following"}>
+        <MenuButton class="min-h-11 justify-center" accessibilityLabel="关注可见性"
+          items={[{ id: "public", label: "公开关注", checked: !options().private }, { id: "private", label: "私密关注", checked: options().private }]}
+          onSelect={({ id }) => restart({ ...options(), private: id === "private" })}>
+          <Text>{options().private ? "私密关注" : "公开关注"}</Text></MenuButton>
+      </If>
+      <If when={accounts() && !accounts()!.activeUid}>
+        <Button class="min-h-11 justify-center" onPress={() => props.login(next => { void restart(options(), next); })}>
+          <Text>登录以浏览作品</Text></Button>
+      </If>
+      <If when={error()}><Text>{error()}</Text></If>
+      <If when={busy()}><Text>正在读取作品…</Text></If>
+      <If when={!busy() && !error() && end() && !cards().length}><Text>{options().source === "ranking" ? "该日期的榜单为空" : "暂无作品"}</Text></If>
+      <List each={cards()} keyExtractor={cardKey} estimatedItemSize={88} style={{ flex: 1 }}>
+        {(item) => <Button class="min-h-20 flex-row items-center gap-3" onPress={() => props.open({ kind: item().kind, id: item().id })}>
+          <If when={item().cover}><View class="w-16 h-16"><DiscoveryCover url={item().cover!} /></View></If>
+          <View class="flex-1"><Text class="font-semibold">{item().title}</Text><Text>{item().author}</Text></View>
+        </Button>}
+      </List>
+      <If when={accounts()?.activeUid || error()}><View class="flex-row gap-2">
+        <Button class="min-h-11 flex-1 justify-center" onPress={() => restart()}><Text>刷新</Text></Button>
+        <If when={!end()}><Button class="min-h-11 flex-1 justify-center" disabled={busy()} onPress={more}>
+          <Text>{error() ? "重试" : "下一页"}</Text></Button></If>
+      </View></If>
+    </View>
+  </NavPage>;
+}

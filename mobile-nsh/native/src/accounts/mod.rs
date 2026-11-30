@@ -242,6 +242,7 @@ async fn change(action: Action) -> Result<AccountList, String> {
     }
     global::<Active>().set(Active::default());
     crate::novel::reset_account();
+    crate::discovery::reset_account();
     let base = root.clone();
     let switched = blocking(move || next.activate(&base, Arc::new(PlatformVault)))
         .await

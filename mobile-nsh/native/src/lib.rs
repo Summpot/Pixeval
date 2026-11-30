@@ -1,6 +1,7 @@
 mod accounts;
 mod archive;
 mod artwork;
+mod discovery;
 mod epub;
 mod image_cache;
 mod novel;
@@ -320,6 +321,8 @@ fn reader(registry: &mut Registry) {
         .module::<MobileSession>()
         .module::<accounts::MobileAccounts>()
         .module::<accounts::profile::PixivAccount>()
+        .module::<discovery::Discovery>()
+        .register::<discovery::DiscoveryCover>()
         .module::<image_cache::ReaderImageCache>()
         .module::<queue::DownloadQueue>()
         .module::<request_settings::RequestSettings>()
