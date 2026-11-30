@@ -54,8 +54,10 @@ def check(device, export_tree=None):
         device.shell("am", "force-stop", PACKAGE)
         prefs = "/data/user/0/" + PACKAGE + "/shared_prefs/"
         grants = ET.fromstring(as_app(["cat", prefs + "pixeval-export-trees.xml"]))
-        tree = next(item.text for item in grants if item.text and item.text.startswith("content://")
-                    and unquote(item.text).endswith("Documents/" + display))
+        values = {item.get("name"): item.text for item in grants}
+        profile = next(key[:-5] for key, name in values.items() if key.endswith("-name") and name == display)
+        tree = values[profile]
+        assert tree.startswith("content://com.android.externalstorage.documents/tree/")
         subdir = root + "/" + title + "/"
         stage, backup = "pixeval-stage-" + token + ".png", "pixeval-previous-" + token + ".png"
         device.shell("mv", subdir + "fixture.png", subdir + backup)
