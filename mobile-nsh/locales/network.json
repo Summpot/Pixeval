@@ -1,0 +1,57 @@
+{
+  "_version": 2,
+  "network.Pixiv": {
+    "zh": "Pixiv 域名前置",
+    "en": "Pixiv domain fronting",
+    "fr": "Frontal de domaine Pixiv",
+    "ru": "Доменное фронтирование Pixiv"
+  },
+  "network.GitHub": {
+    "zh": "GitHub 域名前置",
+    "en": "GitHub domain fronting",
+    "fr": "Frontal de domaine GitHub",
+    "ru": "Доменное фронтирование GitHub"
+  },
+  "network.Custom": {
+    "zh": "自定义主机 IP",
+    "en": "Custom host IP addresses",
+    "fr": "Adresses IP personnalisées",
+    "ru": "Свои IP-адреса узлов"
+  },
+  "network.Addresses": {
+    "zh": "%{host} 的 IP 地址",
+    "en": "IP addresses for %{host}",
+    "fr": "Adresses IP pour %{host}",
+    "ru": "IP-адреса для %{host}"
+  },
+  "network.Hint": {
+    "zh": "多个 IP 用逗号分隔，留空使用默认值",
+    "en": "Separate IP addresses with commas. Leave empty for defaults.",
+    "fr": "Séparez les adresses IP par des virgules. Laissez vide pour utiliser les valeurs par défaut.",
+    "ru": "Разделяйте IP-адреса запятыми. Оставьте поле пустым для значений по умолчанию."
+  },
+  "network.Save": {
+    "zh": "保存主机设置",
+    "en": "Save host settings",
+    "fr": "Enregistrer les réglages des hôtes",
+    "ru": "Сохранить настройки узлов"
+  },
+  "network.Saved": {
+    "zh": "已保存主机设置",
+    "en": "Host settings saved",
+    "fr": "Réglages des hôtes enregistrés",
+    "ru": "Настройки узлов сохранены"
+  },
+  "network.OnlineNotes": {
+    "zh": "读取 GitHub 最新版本说明",
+    "en": "Load latest release notes from GitHub",
+    "fr": "Charger les dernières notes de version depuis GitHub",
+    "ru": "Загрузить примечания к последнему выпуску с GitHub"
+  },
+  "network.NoRelease": {
+    "zh": "没有公开的稳定版本",
+    "en": "No public stable release",
+    "fr": "Aucune version stable publique",
+    "ru": "Нет опубликованных стабильных выпусков"
+  }
+}

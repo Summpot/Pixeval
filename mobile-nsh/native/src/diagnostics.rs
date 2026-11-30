@@ -91,6 +91,26 @@ pub struct Report {
 pub struct Diagnostics;
 #[module]
 impl Diagnostics {
+    /// Reads the project's latest stable release when the user opens the online notes.
+    pub async fn latest_release() -> Result<Option<String>, String> {
+        let owner = epoch();
+        let options = crate::runtime().await?.preferences().github_network();
+        let github = pixeval_update::GithubClient::new(Some(options));
+        let releases = async_compat::Compat::new(async {
+            tokio::time::timeout(std::time::Duration::from_secs(25), github.published_notes())
+                .await
+                .map_err(|_| "GitHub 请求超时")?
+                .map_err(|e| e.to_string())
+        })
+        .await?;
+        if epoch() != owner {
+            return Err("资料已切换".into());
+        }
+        Ok(releases.into_iter().next().map(|release| {
+            format!("{} · {}\n\n{}", release.tag_name, release.title, release.release_notes)
+        }))
+    }
+
     /// Version of the Pixeval Native Shell crate used by the installed package.
     pub fn native_version() -> String {
         env!("CARGO_PKG_VERSION").into()

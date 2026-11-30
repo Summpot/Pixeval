@@ -8,6 +8,7 @@ import {ShareFile} from "./share-file";
 export function About(){
   const info=appInfo(),section=signal(""),error=signal(""),busy=signal(false);
   const report=signal<Awaited<ReturnType<typeof Diagnostics.preview>>|null>(null);
+  const notes = signal<string | null>(null);
   let active=true;cleanup(()=>{active=false;});
   async function link(url:string){
     try{const result=await openUrl(url);if(active && !result.opened)error.set(t("reader.NoBrowser"));}
@@ -18,6 +19,15 @@ export function About(){
     section.set("report");busy.set(true);error.set("");report.set(null);
     try{const text=await Diagnostics.preview();if(active)report.set(text);}
     catch(failure){if(active)error.set(String(failure));}finally{if(active)busy.set(false);}
+  }
+  async function readRelease() {
+    if (busy()) return;
+    busy.set(true); error.set("");
+    try {
+      const text = await Diagnostics.latestRelease();
+      if (active) notes.set(text ?? t("network.NoRelease"));
+    } catch (failure) { if (active) error.set(String(failure)); }
+    finally { if (active) busy.set(false); }
   }
   return <NavPage title={t("about.Title")}><Scroll class="flex-1" contentClass="p-4 gap-2">
     <Text>{info.version?"Pixeval "+info.version+(info.build?" · "+info.build:""):"Pixeval Native Shell"}</Text>
@@ -30,6 +40,8 @@ export function About(){
     <Button class="min-h-11" disabled={busy()} onPress={diagnostics}><Text>{t("about.ViewLog")}</Text></Button>
     <If when={section()==="release"}><View class="gap-2">
       <Text>{t("about.Changes")}</Text>
+      <Button class="min-h-11" disabled={busy()} onPress={readRelease}><Text>{t("network.OnlineNotes")}</Text></Button>
+      <If when={notes()}><Text>{notes()}</Text></If>
       <Button class="min-h-11" onPress={()=>link("https://github.com/Pixeval/Pixeval/releases")}><Text>{t("about.Releases")}</Text></Button>
     </View></If>
     <If when={section()==="support"}><Each of={catalog.supporters} key={p=>p.login}>{p=>

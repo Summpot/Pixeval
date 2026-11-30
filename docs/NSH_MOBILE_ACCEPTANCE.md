@@ -125,6 +125,12 @@ API 37 x86_64，1344×2992、480 dpi，使用同一份 75 章 EPUB 和 `chapter_
 
 API 26、37 x86_64 均在 `45459894` 签名包上运行 `python mobile-nsh/tests/manga_archive.py SERIAL --handover`。模拟器同时提供 Wi-Fi 和 LTE。回环 HTTP 源先发送首张原图的 8 个字节；Android 切换默认网络后，原连接在图像尚未完整时关闭。ZIP 执行 Wi-Fi → LTE，CBZ 执行 LTE → Wi-Fi。每次均从 Android 的网络服务确认新默认网络，服务端分别收到首张图片的新请求。每个成品包含顺序正确的三页 PNG，字节与夹具相同，MuPDF 解码后三页的中心像素也吻合。测试结束时 Wi-Fi 已恢复。
 
+## 资料网络设置与阅读器语言
+
+API 26、37 x86_64 均运行了 `host_routes.py SERIAL`。从实际设置页面关闭 Pixiv 域名前置、为一个主机填写测试 IP，保存并重新打开，核对该项与 GitHub 的独立开关。测试随后配置本地 HTTP 代理，手动读取 GitHub 版本说明。代理收到 `api.github.com:443` 的 CONNECT 后返回 502，未转发到公网。原资料的设置在测试后恢复。桌面 YAML 的两类开关和 12 个主机 IP 列表支持预览、导入和导出。Rust 回归涵盖地址校验、重复 IPv6 地址归一、主机覆盖清除和两类配置隔离。内部签名包 SHA-256 为 `4a3aa543a109fbbb3538752f91aa097e87aa590d97f8aaa0381a5c5528adf757`。
+
+两台模拟器在 `c03e40c7` 的内部签名 APK（SHA-256 `2e64b91a6b856b46946309c68e151abbaab744d07ffe55c23a5e05e34e1f0f8c`）运行 `navigation_language.py SERIAL --reader`，每次切换后重启。分别从 Android 原始无障碍树读取中、英、法、俄四种语言的导航、API 设置、目录、小说导出、正文字体及增加字号的按钮。另在 API 37 核对换主题、关闭目录、重选、旋转和重启后的第 2 章段落位置。两台模拟器也按唯一来源 ID 验证订阅新增、取消移除、确认移除，已有文件夹继续保留。
+
 ## 网络设置与订阅下载
 
 在 API 26、37 的 x86_64 模拟器上运行 `python mobile-nsh/tests/folder_downloads.py SERIAL --proxy`。在正常页面选择自定义代理，重启后通过回环测试服务下载。服务只接受包含指定目标主机的绝对请求地址。恢复后请求第一个文件一次；取消重置没有新增请求；确认重置后两个文件各请求一次。读取成品的 SHA-256 验证字节与夹具相同。另一个订阅保持暂停，测试结束后恢复原代理模式。此次测试 APK 的 SHA-256 为 `ddb50bc92ef10df1373db6a1db033e7e014adb123e56a88c05764961e0b05b33`。

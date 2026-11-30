@@ -3,6 +3,7 @@ import { cleanup, Scroll, signal, Text } from "nsh";
 import { Button, Input, MenuButton, NavPage, Slider } from "nsh/base";
 import { RequestSettings } from "pixeval/reader";
 import { ProxyPanel } from "./proxy-settings";
+import { NetworkRouteSettings } from "./network-routes";
 
 const targets = [{ id: "for_android", label: "Android" }, { id: "for_ios", label: "iOS" }];
 
@@ -82,6 +83,7 @@ export function ApiSettings() {
           </If>
         </If>
         <ProxyPanel />
+        <NetworkRouteSettings />
         <If when={busy()}><Text>{t("request.Working")}</Text></If>
         <If when={message()}><Text>{message()}</Text></If>
         <If when={!busy() && !value()}><Button class="min-h-11" onPress={load}><Text>{t("shell.Retry")}</Text></Button></If>

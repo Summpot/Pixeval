@@ -24,12 +24,12 @@ def proxy_mode(d):
     return next(label for label in d.screen() if label in labels)
 
 
-def select_proxy(d, previous, mode, port=None):
+def select_proxy(d, previous, mode, port=None, host="127.0.0.1"):
     d.tap(reveal(d, previous))
     d.choose(mode)
     if port:
         d.tap(reveal(d, "HTTP 代理地址"))
-        d.shell("input", "text", "127.0.0.1:" + port)
+        d.shell("input", "text", host + ":" + port)
         d.shell("input", "keyevent", "4")
     d.tap(reveal(d, "保存代理设置"))
     reveal(d, "已保存代理设置")

@@ -17,10 +17,12 @@ pub struct MobilePreferences {
     pub work_filter_expression: String,
     pub blocked_tags: Vec<String>,
     pub domain_fronting_enabled: bool,
+    pub github_domain_fronting_enabled: bool,
     pub split_delay_ms: u64,
     pub proxy_url: Option<String>,
     pub mirror_host: Option<String>,
     pub host_ips: HashMap<String, Vec<String>>,
+    pub github_host_ips: HashMap<String, Vec<String>>,
     pub download_path_macro: String,
     pub download_concurrency: u32,
     pub overwrite: bool,
@@ -49,10 +51,12 @@ impl Default for MobilePreferences {
             work_filter_expression: String::new(),
             blocked_tags: Vec::new(),
             domain_fronting_enabled: config.domain_fronting_enabled,
+            github_domain_fronting_enabled: true,
             split_delay_ms: config.split_delay_ms,
             proxy_url: config.proxy_url,
             mirror_host: config.mirror_host,
             host_ips: config.host_ips,
+            github_host_ips: HashMap::new(),
             download_path_macro: "@{id}@{is_pic_set?p@{pic_set_index}:}.@{ext}".into(),
             download_concurrency: 3,
             overwrite: false,
@@ -91,6 +95,16 @@ impl MobilePreferences {
             pixeval_maho::system_proxy::has_system_proxy_selector()
                 .then(|| pixeval_maho::system_proxy::SYSTEM_PROXY.to_owned())
         })
+    }
+
+    /// Release metadata uses a separate, unauthenticated client and the profile's proxy.
+    pub fn github_network(&self) -> pixeval_update::UpdateNetworkOptions {
+        pixeval_update::UpdateNetworkOptions {
+            enable_domain_fronting: self.github_domain_fronting_enabled
+                && self.proxy_url.as_deref().unwrap_or("").is_empty(),
+            proxy_url: self.request_proxy().filter(|url| !url.is_empty()),
+            custom_dns_mappings: self.github_host_ips.clone(),
+        }
     }
 
     pub(super) fn configuration(&self) -> MakoConfigurationDto {

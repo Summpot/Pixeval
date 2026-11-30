@@ -15,6 +15,8 @@ const PROXY_ADDRESS: &str = "NetworkSettings.ProxySettings.Proxy";
 const FIELDS: &[(&str, &str)] = &[
     (PROXY_MODE, "proxy_url"),
     (PROXY_ADDRESS, "proxy_url"),
+    ("NetworkSettings.PixivDomainFronting.EnablePixivDomainFronting", "domain_fronting_enabled"),
+    ("NetworkSettings.GitHubDomainFronting.EnableGitHubDomainFronting", "github_domain_fronting_enabled"),
     ("ApplicationSettings.CultureName", "language"),
     ("NetworkSettings.ApiRequestCooldown", "cooldown_ms"),
     ("NetworkSettings.MirrorHost", "mirror_host"),
@@ -117,6 +119,11 @@ fn export(p: &MobilePreferences) -> Result<Value, String> {
         }
         put(&mut result, path, value);
     }
+    for resolver in crate::network_routes::RESOLVERS {
+        if let Ok(ips) = crate::network_routes::parse_addresses(resolver.addresses(p).iter().map(String::as_str)) {
+            put(&mut result, resolver.field, json!(ips));
+        }
+    }
     Ok(result)
 }
 fn revision(p: &MobilePreferences) -> Result<String, String> {
@@ -126,6 +133,26 @@ fn revision(p: &MobilePreferences) -> Result<String, String> {
 #[cfg(test)]
 mod mirror_tests {
     use super::*;
+
+    #[test]
+    fn desktop_host_maps_round_trip_without_erasing_the_other_provider() {
+        let mut source = json!({});
+        let pixiv = "NetworkSettings.PixivDomainFronting.PixivImageNameResolver";
+        let github = "NetworkSettings.GitHubDomainFronting.GitHubApiNameResolver";
+        put(&mut source, pixiv, json!(["192.0.2.3"]));
+        put(&mut source, github, json!(["::1"]));
+        let (configured, names) = import(&source, &MobilePreferences::default()).unwrap();
+        assert_eq!(names, [pixiv, github]);
+        assert_eq!(configured.host_ips["i.pximg.net"], ["192.0.2.3"]);
+        assert_eq!(configured.github_host_ips["api.github.com"], ["::1"]);
+        let mut patch = json!({});
+        put(&mut patch, github, json!([]));
+        let restored = export(&import(&patch, &configured).unwrap().0).unwrap();
+        assert_eq!(get(&restored, pixiv), Some(&json!(["192.0.2.3"])));
+        assert_eq!(get(&restored, github), Some(&json!([])));
+        put(&mut patch, github, json!(["example.invalid:80"]));
+        assert!(import(&patch, &configured).is_err());
+    }
 
     #[test]
     fn transfers_proxy_modes_and_rejects_sensitive_addresses_before_preview() {
@@ -230,11 +257,21 @@ fn import(
         output[field] = val;
         applied.push(path.into());
     }
+    let mut next: MobilePreferences =
+        serde_json::from_value(output).map_err(|_| "设置值与字段类型不匹配")?;
+    for resolver in crate::network_routes::RESOLVERS {
+        if let Some(source) = get(value, resolver.field) {
+            let entries: Vec<String> = serde_json::from_value(source.clone())
+                .map_err(|_| "主机地址须为 IP 列表")?;
+            let entries =
+                crate::network_routes::parse_addresses(entries.iter().map(|ip| ip.trim()))?;
+            resolver.set(&mut next, entries);
+            applied.push(resolver.field.into());
+        }
+    }
     if applied.is_empty() {
         return Err("文件没有可导入的移动端设置".into());
     }
-    let next: MobilePreferences =
-        serde_json::from_value(output).map_err(|_| "设置值与字段类型不匹配")?;
     if get(value, "NetworkSettings.MirrorHost").is_some() {
         next.image_mirror()?;
     }
@@ -242,13 +279,13 @@ fn import(
     Ok((next, applied))
 }
 fn skipped(value: &Value, prefix: &str, out: &mut Vec<String>) {
-    if FIELDS.iter().any(|(k, _)| *k == prefix) {
+    let mut paths = FIELDS.iter().map(|(key, _)| *key)
+        .chain(crate::network_routes::RESOLVERS.iter().map(|r| r.field));
+    if paths.clone().any(|key| key == prefix) {
         return;
     }
     if !prefix.is_empty()
-        && !FIELDS
-            .iter()
-            .any(|(k, _)| k.starts_with(&format!("{prefix}.")))
+        && !paths.any(|key| key.starts_with(&format!("{prefix}.")))
     {
         out.push(prefix.into());
         return;

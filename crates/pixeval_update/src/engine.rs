@@ -58,6 +58,12 @@ pub struct GithubClient {
 }
 
 impl GithubClient {
+    /// Lists public release notes without requesting assets or their checksums.
+    pub async fn published_notes(&self) -> Result<Vec<AppRelease>, UpdateError> {
+        let releases = fetch_github_releases(&self.client, &self.repo_owner, &self.repo_name, false).await?;
+        Ok(convert_and_sort_releases(releases, None))
+    }
+
     fn build_client(options: Option<&UpdateNetworkOptions>) -> MahoHttpClient {
         let enable_domain_fronting = options.map(|o| o.enable_domain_fronting).unwrap_or(true);
         let proxy_url = options.and_then(|o| o.proxy_url.clone());

@@ -5083,6 +5083,7 @@ dependencies = [
  "pixeval_native",
  "pixeval_novel",
  "pixeval_saucenao",
+ "pixeval_update",
  "roxmltree 0.21.2",
  "rusqlite",
  "rustix",

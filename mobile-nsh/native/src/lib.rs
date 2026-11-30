@@ -27,6 +27,7 @@ mod queue;
 mod subscriptions;
 mod relations;
 mod request_settings;
+mod network_routes;
 mod proxy_settings;
 mod routes;
 mod search;
@@ -442,6 +443,7 @@ fn reader(registry: &mut Registry) {
         .module::<image_cache::ReaderImageCache>()
         .module::<queue::DownloadQueue>()
         .module::<request_settings::RequestSettings>()
+        .module::<network_routes::NetworkRoutes>()
         .module::<proxy_settings::ProxySettings>()
         .module::<routes::PixivLinks>()
         .module::<relations::PixivRelations>()
