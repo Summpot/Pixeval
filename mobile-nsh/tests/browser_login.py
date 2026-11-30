@@ -24,7 +24,7 @@ def check(device):
         device.choose("使用浏览器登录 Pixiv")
         deadline = time.monotonic() + 20
         while time.monotonic() < deadline:
-            focus = device.shell("dumpsys", "window", "windows")
+            focus = device.shell("dumpsys", "window")
             focused = next((line for line in focus.splitlines() if "mCurrentFocus=" in line), "")
             if "/" in focused and PACKAGE not in focused:
                 device.shell("input", "keyevent", "4")

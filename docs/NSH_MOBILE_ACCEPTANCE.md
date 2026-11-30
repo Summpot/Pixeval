@@ -5,7 +5,7 @@
 | 阶段 | 已可运行的路径 | 尚需实施或取得的证据 |
 |---|---|---|
 | M0 | 锁定 NSH 修订，启动单个 Rust runtime。本地混合流可进入长图、帧目录 Ugoira、CBZ 和带图 EPUB。Android API 26、37 x86_64 各完成 1,000 件样本的冷、热缓存 20 轮往返。另有重启后下载恢复测试。 | 两款实机的帧耗时、峰值及回收内存，稳定负载是否持续增长，账号隔离及故障验证，iOS 可安装样包。 |
-| M1 · F01、F02、F17 | 已接入 Refresh Token 登录、按 UID 保存资料、已保存账号切换和退出。本地资料、导航栈、系统返回、图片缓存管理、API 冷却和目标平台设置已有入口。Android 模拟器已验证系统凭据存储的重启与轮换。 | 实际账号登录和轮换、授权会话与回调、iOS Keychain 实测、账号菜单剩余功能、应用路由与分享输入、平板分栏、代理/镜像/Cookie 等网络配置和四语资源接入。 |
+| M1 · F01、F02、F17 | 系统浏览器 PKCE 和 Refresh Token 登录、按 UID 保存资料、快速切换和退出。账号页可复制 UID、进入个人主页、读写 Pixiv 账号的 AI 显示偏好。作品、小说、用户、系列可以从粘贴或 Pixeval 应用链接进入。另有图片缓存管理、API 冷却和目标平台设置。 | 真实账号的授权成功回调、令牌轮换和 AI 设置，iOS 系统会话与 Keychain 实测，分享输入与平板分栏，代理/镜像/Cookie 等网络配置，以及四语资源。 |
 | M2 · F03–F08 | 已下载插画和漫画缩略图使用网格、瀑布流及滚动锚点。 | 接入在线发现、排行榜、搜索、收藏、关注关系、系列、评论、作品筛选和批量操作；按固定请求与桌面比对。 |
 | M3 · F09–F11 | 本地图集逐页/连续阅读、选页、原图分享；Ugoira 按帧定位和前后台暂停；EPUB 目录、段落续读、注音、内嵌插图及本机排版偏好。无界面回归覆盖取消编辑、应用主题与字号、重启后恢复。 | 在线阅读入口、剩余手势与自动播放、跨作品/系列阅读、内置字体资源、云端书签、阅读器内导出；真机核对画质和时序。 |
 | M4 · F12–F14、F18 | 普通队列搜索、筛选、单项及批量控制，移除记录可保留成品；已下载插画及漫画当前页可调用系统分享。批量测试覆盖筛选后全选、反选、混合状态、确认取消和保留成品。 | 新建下载、订阅文件夹与增量同步、格式样件和独立应用验证、授权文件夹与相册、平台后台生命周期、接收系统分享。 |
@@ -31,6 +31,12 @@ NSH 每次打开一份资料。已保存账号和本地访客可以切换，验�
 账号切换协调器先验证登录身份，再打开 `accounts/<UID>` 下的资料、缓存和下载目录。访客沿用原目录。共享 Rust 测试验证了限流和临时服务器故障会保留刷新凭据。使用合成凭据的测试覆盖了两份资料中的同名文件、相同作品 ID、不同队列与设置，以及旧会话迟到的刷新和失效通知。
 
 `python mobile-nsh/tests/system_vault.py emulator-5584 emulator-5582` 用独立测试包编译应用使用的 Android 凭据存储代码。API 26 和 37 x86_64 均已验证两个合成 UID 的写入、进程重启、读回、轮换和分别删除。测试包与 Pixeval 拥有不同的应用 ID，验证过程中无需连接 Pixiv。真实账号的端到端登录、Android ARM64 与 iOS Keychain 仍待验收。
+
+### 系统授权与应用链接
+
+账号和链接的 Android 检查可分别用 `python mobile-nsh/tests/browser_login.py SERIAL` 和 `python mobile-nsh/tests/pixeval_links.py SERIAL` 复跑。API 26 和 37 x86_64 均通过连续两次打开系统授权入口并返回访客资料。API 37 还观察到 Chrome 的 CustomTabActivity。测试未提交真实凭据。系统回传的授权地址只交给发起本次授权的会话；合成用例拒绝重复授权码、意外主机、端口和片段。两个模拟器均从冷启动链接进入小说系列，在登录页和系列页重复送达后仍能逐级返回。无界面测试另覆盖粘贴含系列 ID 的链接与无法解析的地址。
+
+Android 的 `ACTION_SEND text/plain` 由独立 Activity 接收。测试向已停止的应用分享含作品链接的文字，重复分享同一作品，再分享未知地址。API 26 和 37 均通过 `python mobile-nsh/tests/pixeval_links.py SERIAL --share-text`，一次返回即可离开作品页。双端 App 内粘贴、Android 系统文本分享和 iOS Share Extension 分别验收；iOS 分享与 Android 图片分享仍待交付。
 
 ## 小说目录切章采样
 
@@ -64,6 +70,8 @@ python mobile-nsh/tests/chapter_turns.py SERIAL
 新实现让正文保有自己的滚动容器，在当前文档内更新排版，并按段落和段内或段前间距的比例重新定位。文档编号校验仍用于排除上一章发来的消息。`node --test mobile-nsh/tests/chapter_anchor.test.mjs` 覆盖间距、视口高度变化和主题重排；无界面测试另检查改主题后原文档还能响应内部跳页。
 
 调试 APK SHA-256 为 `8932304de4e9efca9d877c63fd8969b1fdee35a3c7c688e16f5813293d3cbc5f`。API 37 x86_64 的三次完整回归均通过，容差仍为 4 px。API 26 x86_64 的四次尝试中三次通过。另一次在目录按系统返回时，Android 主线程在 `ViewRootImpl$AccessibilityInteractionConnectionManager.onAccessibilityStateChanged` 调用空视图的 `sendAccessibilityEvent`，应用进程退出。后两次重跑通过。API 26 的这次崩溃仍计入缺陷，需用持续连接的无障碍服务复验。
+
+另在上述 API 26 包上使用 `python mobile-nsh/tests/persistent_chapter_check.py SERIAL --repeat 20`。脚本保持系统无障碍事件监听器在线，实际收到每次打开目录的事件，再用系统返回关闭。20 次均回到同一正文画面，未出现进程退出。这项检查覆盖持续连接场景；短连接测试暴露的 Android 8 崩溃和真机读屏仍列为待复核。
 
 ## 混合作品流冷、热缓存采样
 
