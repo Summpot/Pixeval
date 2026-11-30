@@ -1,6 +1,5 @@
 """Switch among Pixeval's four languages and verify the real navigation labels after restart."""
 import argparse
-import xml.etree.ElementTree as ET
 from chapter_turns import BOOK, Device, PACKAGE, open_epub, reveal
 
 
@@ -71,7 +70,15 @@ SEARCH = {
 }
 
 
-def check(d, reader=False, cards=False, image_search=False, account=False, search=False):
+DISCOVERY = {
+    "English": ("Work source", "Rankings", "Monthly", "Private bookmarks", "Untagged", "Bookmark visibility · Private", "Bookmark tag · Untagged"),
+    "Français": ("Source des œuvres", "Classements", "Mensuel", "Favoris privés", "Sans tag", "Visibilité des favoris · Privé", "Tag de favori · Sans tag"),
+    "Русский": ("Источник работ", "Рейтинги", "За месяц", "Скрытые закладки", "Без тегов", "Видимость закладок · Скрыто", "Тег закладки · Без тегов"),
+    "简体中文": ("作品来源", "排行榜", "月榜", "私密收藏", "未分类", "收藏可见性 · 私密", "收藏标签 · 未分类"),
+}
+
+
+def check(d, reader=False, cards=False, image_search=False, account=False, search=False, discovery=False):
     if not d.serial.startswith("emulator-") or d.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Use an isolated emulator")
     activity = PACKAGE + "/com.longbridge.nsh.AppActivity"
@@ -99,11 +106,7 @@ def check(d, reader=False, cards=False, image_search=False, account=False, searc
         d.tap(reveal(d, "使用帮助"))
         return reveal(d, *LANGUAGES, *(labels[0] for labels in LANGUAGES.values()))
 
-    def raw_labels():
-        d.screen()
-        root = ET.fromstring(d.adb("exec-out", "cat", "/data/local/tmp/pixeval-chapter-window.xml"))
-        return {label for n in root.iter("node") if n.get("package") == PACKAGE
-                for label in (n.get("text"), n.get("content-desc")) if label}
+    raw_labels = d.raw_labels
 
     button = help_page()
     original = next((name for name in LANGUAGES if name in raw_labels()), None)
@@ -151,6 +154,28 @@ def check(d, reader=False, cards=False, image_search=False, account=False, searc
                 d.choose(submit)
                 d.wait(error)
                 assert error in raw_labels()
+            if discovery:
+                d.shell("am", "start", "-S", "-W", "-n", activity)
+                d.tap(reveal(d, "发现作品"))
+                source, rankings, monthly, private, untagged, visibility, tag = DISCOVERY[name]
+                d.choose(source)
+                d.wait(rankings)
+                assert rankings in raw_labels()
+                d.choose(rankings)
+                menu = next(k for k in d.wait("榜单日期") if k.startswith("榜单模式 · "))
+                d.choose(menu)
+                d.wait(monthly)
+                assert monthly in raw_labels()
+                d.choose(monthly)
+                assert any(label == monthly or label.endswith(" · " + monthly) for label in raw_labels())
+                d.choose(source)
+                d.choose("我的收藏")
+                d.choose("收藏可见性 · 公开")
+                d.choose(private)
+                d.choose("收藏标签 · 全部标签")
+                d.choose(untagged)
+                d.wait(visibility, tag)
+                assert {visibility, tag}.issubset(raw_labels())
             if account:
                 d.shell("am", "start", "-S", "-W", "-n", activity)
                 d.tap(reveal(d, "账号 · 本地访客"))
@@ -197,5 +222,6 @@ if __name__ == "__main__":
     parser.add_argument("--image-search", action="store_true", help="also check pasting, submission and the missing-key message")
     parser.add_argument("--account", action="store_true", help="check the guest profile's sign-in controls")
     parser.add_argument("--search", action="store_true", help="check guest search filters and the Premium validation message")
+    parser.add_argument("--discovery", action="store_true", help="check ranking and private bookmark controls in all four languages")
     args = parser.parse_args()
-    check(Device(args.serial), args.reader, args.home_cards, args.image_search, args.account, args.search)
+    check(Device(args.serial), args.reader, args.home_cards, args.image_search, args.account, args.search, args.discovery)

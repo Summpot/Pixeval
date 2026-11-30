@@ -1,0 +1,327 @@
+{
+  "_version": 2,
+  "discovery.MissingArticle": {
+    "zh": "此特辑没有可打开的文章地址",
+    "en": "This feature has no article link",
+    "fr": "Ce dossier ne contient aucun lien vers un article",
+    "ru": "У этой подборки нет ссылки на статью"
+  },
+  "discovery.Spotlight": {
+    "zh": "Pixiv 特辑",
+    "en": "Pixiv features",
+    "fr": "Dossiers Pixiv",
+    "ru": "Подборки Pixiv"
+  },
+  "discovery.Results": {
+    "zh": "搜索结果",
+    "en": "Search results",
+    "fr": "Résultats de recherche",
+    "ru": "Результаты поиска"
+  },
+  "discovery.Category": {
+    "zh": "特辑分类",
+    "en": "Feature category",
+    "fr": "Catégorie du dossier",
+    "ru": "Категория подборки"
+  },
+  "discovery.Subscribe": {
+    "zh": "订阅此来源",
+    "en": "Subscribe to this source",
+    "fr": "S’abonner à cette source",
+    "ru": "Подписаться на этот источник"
+  },
+  "discovery.Source": {
+    "zh": "作品来源",
+    "en": "Work source",
+    "fr": "Source des œuvres",
+    "ru": "Источник работ"
+  },
+  "discovery.Popular": {
+    "zh": "热门预览",
+    "en": "Popular results",
+    "fr": "Aperçu des résultats populaires",
+    "ru": "Популярные результаты"
+  },
+  "discovery.RetryPopular": {
+    "zh": "重试热门预览",
+    "en": "Retry popular results",
+    "fr": "Recharger les résultats populaires",
+    "ru": "Повторить загрузку популярных результатов"
+  },
+  "discovery.RankMode": {
+    "zh": "榜单模式",
+    "en": "Ranking mode",
+    "fr": "Type de classement",
+    "ru": "Тип рейтинга"
+  },
+  "discovery.SaveRank": {
+    "zh": "设为此类型默认榜单",
+    "en": "Use as default ranking for this work type",
+    "fr": "Définir comme classement par défaut pour ce type d’œuvre",
+    "ru": "Использовать этот рейтинг по умолчанию для данного типа работ"
+  },
+  "discovery.RankDate": {
+    "zh": "榜单日期",
+    "en": "Ranking date",
+    "fr": "Date du classement",
+    "ru": "Дата рейтинга"
+  },
+  "discovery.ApplyDate": {
+    "zh": "应用日期",
+    "en": "Apply date",
+    "fr": "Appliquer la date",
+    "ru": "Применить дату"
+  },
+  "discovery.FollowingVisibility": {
+    "zh": "关注可见性",
+    "en": "Follow visibility",
+    "fr": "Visibilité des abonnements",
+    "ru": "Видимость подписок"
+  },
+  "discovery.PublicFollowing": {
+    "zh": "公开关注",
+    "en": "Public follows",
+    "fr": "Abonnements publics",
+    "ru": "Открытые подписки"
+  },
+  "discovery.PrivateFollowing": {
+    "zh": "私密关注",
+    "en": "Private follows",
+    "fr": "Abonnements privés",
+    "ru": "Скрытые подписки"
+  },
+  "discovery.BookmarkVisibility": {
+    "zh": "收藏可见性",
+    "en": "Bookmark visibility",
+    "fr": "Visibilité des favoris",
+    "ru": "Видимость закладок"
+  },
+  "discovery.PublicBookmarks": {
+    "zh": "公开收藏",
+    "en": "Public bookmarks",
+    "fr": "Favoris publics",
+    "ru": "Открытые закладки"
+  },
+  "discovery.PrivateBookmarks": {
+    "zh": "私密收藏",
+    "en": "Private bookmarks",
+    "fr": "Favoris privés",
+    "ru": "Скрытые закладки"
+  },
+  "discovery.Untagged": {
+    "zh": "未分类",
+    "en": "Untagged",
+    "fr": "Sans tag",
+    "ru": "Без тегов"
+  },
+  "discovery.AllTags": {
+    "zh": "全部标签",
+    "en": "All tags",
+    "fr": "Tous les tags",
+    "ru": "Все теги"
+  },
+  "discovery.RetryTags": {
+    "zh": "重试收藏标签",
+    "en": "Retry bookmark tags",
+    "fr": "Recharger les tags des favoris",
+    "ru": "Повторить загрузку тегов закладок"
+  },
+  "discovery.SignInList": {
+    "zh": "登录以浏览此列表",
+    "en": "Sign in to view this list",
+    "fr": "Connectez-vous pour voir cette liste",
+    "ru": "Войдите, чтобы посмотреть список"
+  },
+  "discovery.SignInWorks": {
+    "zh": "登录以浏览作品",
+    "en": "Sign in to browse works",
+    "fr": "Connectez-vous pour parcourir les œuvres",
+    "ru": "Войдите, чтобы просматривать работы"
+  },
+  "discovery.Loading": {
+    "zh": "正在读取作品…",
+    "en": "Loading works…",
+    "fr": "Chargement des œuvres…",
+    "ru": "Загрузка работ…"
+  },
+  "discovery.Filter": {
+    "zh": "作品筛选",
+    "en": "Filter works",
+    "fr": "Filtrer les œuvres",
+    "ru": "Фильтр работ"
+  },
+  "discovery.HiddenCount": {
+    "zh": "作品筛选 · 已隐藏 %{count}",
+    "en": "Filter works · %{count} hidden",
+    "fr": "Filtrer les œuvres · %{count} masquée(s)",
+    "ru": "Фильтр работ · скрыто: %{count}"
+  },
+  "discovery.AllHidden": {
+    "zh": "已加载的作品均被筛选隐藏",
+    "en": "All loaded works are hidden by your filters",
+    "fr": "Vos filtres masquent toutes les œuvres chargées",
+    "ru": "Фильтры скрыли все загруженные работы"
+  },
+  "discovery.EmptyList": {
+    "zh": "此列表暂无条目",
+    "en": "This list is empty",
+    "fr": "Cette liste est vide",
+    "ru": "Список пуст"
+  },
+  "discovery.EmptySearch": {
+    "zh": "没有搜索结果",
+    "en": "No search results",
+    "fr": "Aucun résultat de recherche",
+    "ru": "Ничего не найдено"
+  },
+  "discovery.EmptyRank": {
+    "zh": "该日期的榜单为空",
+    "en": "No ranking entries for this date",
+    "fr": "Aucun résultat au classement pour cette date",
+    "ru": "За эту дату рейтинг пуст"
+  },
+  "discovery.EmptyWorks": {
+    "zh": "暂无作品",
+    "en": "No works available",
+    "fr": "Aucune œuvre disponible",
+    "ru": "Работ пока нет"
+  },
+  "discovery.Select": {
+    "zh": "多选",
+    "en": "Select multiple",
+    "fr": "Sélection multiple",
+    "ru": "Выбрать несколько"
+  },
+  "discovery.Refresh": {
+    "zh": "刷新",
+    "en": "Refresh",
+    "fr": "Actualiser",
+    "ru": "Обновить"
+  },
+  "discovery.Next": {
+    "zh": "下一页",
+    "en": "Next page",
+    "fr": "Page suivante",
+    "ru": "Следующая страница"
+  },
+  "discovery.PostsIllust": {
+    "zh": "投稿插画",
+    "en": "Submitted illustrations",
+    "fr": "Illustrations publiées",
+    "ru": "Опубликованные иллюстрации"
+  },
+  "discovery.PostsManga": {
+    "zh": "投稿漫画",
+    "en": "Submitted manga",
+    "fr": "Mangas publiés",
+    "ru": "Опубликованная манга"
+  },
+  "discovery.PostsNovels": {
+    "zh": "投稿小说",
+    "en": "Submitted novels",
+    "fr": "Romans publiés",
+    "ru": "Опубликованные романы"
+  },
+  "discovery.BookmarkedArt": {
+    "zh": "公开收藏的插画与漫画",
+    "en": "Publicly bookmarked illustrations and manga",
+    "fr": "Illustrations et mangas en favoris publics",
+    "ru": "Иллюстрации и манга в открытых закладках"
+  },
+  "discovery.BookmarkedNovels": {
+    "zh": "公开收藏的小说",
+    "en": "Publicly bookmarked novels",
+    "fr": "Romans en favoris publics",
+    "ru": "Романы в открытых закладках"
+  },
+  "discovery.Followers": {
+    "zh": "粉丝",
+    "en": "Followers",
+    "fr": "Abonnés",
+    "ru": "Подписчики"
+  },
+  "discovery.RelatedUsers": {
+    "zh": "相关用户",
+    "en": "Related users",
+    "fr": "Utilisateurs similaires",
+    "ru": "Похожие пользователи"
+  },
+  "discovery.RelatedNovels": {
+    "zh": "相关小说",
+    "en": "Related novels",
+    "fr": "Romans similaires",
+    "ru": "Похожие романы"
+  },
+  "discovery.SeriesManga": {
+    "zh": "系列漫画",
+    "en": "Manga in this series",
+    "fr": "Mangas de la série",
+    "ru": "Манга из серии"
+  },
+  "discovery.SeriesNovels": {
+    "zh": "系列小说",
+    "en": "Novels in this series",
+    "fr": "Romans de la série",
+    "ru": "Романы из серии"
+  },
+  "discovery.WatchedManga": {
+    "zh": "我追更的漫画",
+    "en": "Manga I follow",
+    "fr": "Mangas que je suis",
+    "ru": "Манга, за которой я слежу"
+  },
+  "discovery.WatchedNovels": {
+    "zh": "我追更的小说",
+    "en": "Novels I follow",
+    "fr": "Romans que je suis",
+    "ru": "Романы, за которыми я слежу"
+  },
+  "discovery.AllFeatures": {
+    "zh": "全部特辑",
+    "en": "All features",
+    "fr": "Tous les dossiers",
+    "ru": "Все подборки"
+  },
+  "discovery.Featured": {
+    "zh": "特辑精选",
+    "en": "Featured articles",
+    "fr": "Articles à la une",
+    "ru": "Избранные статьи"
+  },
+  "discovery.Tutorials": {
+    "zh": "教程",
+    "en": "Tutorials",
+    "fr": "Tutoriels",
+    "ru": "Уроки"
+  },
+  "discovery.Inspiration": {
+    "zh": "灵感",
+    "en": "Inspiration",
+    "fr": "Inspiration",
+    "ru": "Вдохновение"
+  },
+  "discovery.CollapseBio": {
+    "zh": "收起简介",
+    "en": "Show less",
+    "fr": "Réduire la biographie",
+    "ru": "Свернуть описание"
+  },
+  "discovery.ExpandBio": {
+    "zh": "展开简介",
+    "en": "Show full bio",
+    "fr": "Afficher la biographie",
+    "ru": "Развернуть описание"
+  },
+  "discovery.Lists": {
+    "zh": "浏览关联列表",
+    "en": "Browse related lists",
+    "fr": "Parcourir les listes associées",
+    "ru": "Посмотреть связанные списки"
+  },
+  "discovery.PostsLinks": {
+    "zh": "投稿、收藏与用户关系",
+    "en": "Posts, bookmarks and connections",
+    "fr": "Publications, favoris et relations",
+    "ru": "Работы, закладки и связи"
+  }
+}

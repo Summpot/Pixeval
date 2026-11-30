@@ -1,3 +1,4 @@
+import { t } from "nsh/i18n";
 import { searchError } from "./search-filters";
 import { cleanup, computed, List, signal, Text, View } from "nsh";
 import { Button, Input, MenuButton, NavPage } from "nsh/base";
@@ -18,19 +19,20 @@ import {cardName,type HomeCard} from "./home-cards";
 
 type Options = Parameters<typeof Discovery.open>[1];
 type Card = Awaited<ReturnType<typeof Discovery.next>>["items"][number];
-const sources = [
-  { id: "recommend", label: "推荐" }, { id: "ranking", label: "排行榜" }, { id: "new", label: "发现新作" },
-  { id: "following", label: "关注新作" }, { id: "mypixiv", label: "好 P 友作品" },
-  { id: "bookmarks", label: "我的收藏" },
+const sources = () => [
+  { id: "recommend", label: t("navigation.WorkRecommended") }, { id: "ranking", label: t("navigation.WorkRanking") }, { id: "new", label: t("navigation.WorkNew") },
+  { id: "following", label: t("navigation.WorkFollowing") }, { id: "mypixiv", label: t("navigation.WorkMyPixiv") },
+  { id: "bookmarks", label: t("navigation.WorkBookmarks") },
 ];
-const kinds = [{ id: "illust", label: "插画" }, { id: "manga", label: "漫画" }, { id: "novel", label: "小说" }];
-const rankNames: Record<string, string> = {
-  day: "日榜", week: "周榜", month: "月榜", day_male: "男性喜爱", day_female: "女性喜爱",
-  day_manga: "漫画日榜", week_manga: "漫画周榜", month_manga: "漫画月榜", week_original: "原创周榜",
-  week_rookie: "新人周榜", day_r18: "R-18 日榜", day_male_r18: "R-18 男性喜爱", day_female_r18: "R-18 女性喜爱",
-  week_r18: "R-18 周榜", week_r18g: "R-18G 周榜", day_ai: "AI 日榜", day_r18_ai: "AI R-18 日榜",
-  week_ai: "AI 周榜", week_ai_r18: "AI R-18 周榜",
+const kinds = () => [{ id: "illust", label: t("search.Illustration") }, { id: "manga", label: t("search.Manga") }, { id: "novel", label: t("search.Novel") }];
+const rankKeys: Record<string, Parameters<typeof t>[0]> = {
+  day: "rank.Day", week: "rank.Week", month: "rank.Month", day_male: "rank.Men", day_female: "rank.Women",
+  day_manga: "rank.MangaDay", week_manga: "rank.MangaWeek", month_manga: "rank.MangaMonth", week_original: "rank.Original",
+  week_rookie: "rank.Rookie", day_r18: "rank.R18Day", day_male_r18: "rank.R18Men", day_female_r18: "rank.R18Women",
+  week_r18: "rank.R18Week", week_r18g: "rank.R18GWeek", day_ai: "rank.AiDay", day_r18_ai: "rank.AiR18Day",
+  week_ai: "rank.AiWeek", week_ai_r18: "rank.AiR18Week",
 };
+const rankName = (id: string) => rankKeys[id] ? t(rankKeys[id]) : id;
 const initial: Options = { source: "recommend", kind: "illust", rank: "day", date: "", private: false, bookmarkTag: "" };
 const cardKey = (item: Card) => item.kind + ":" + item.id;
 const grouped = (source: string) => ["ranking", "following", "mypixiv", "bookmarks"].includes(source);
@@ -79,7 +81,7 @@ export function DiscoverWorks(props: { source?:string; homeCard?:HomeCard; query
   function pressItem(item: Card, ordered: Card[]) {
     if (item.kind === "spotlight") {
       if (item.article) props.article(item.title, item.article);
-      else error.set("此特辑没有可打开的文章地址");
+      else error.set(t("discovery.MissingArticle"));
       return;
     }
     if (!multi()) {
@@ -94,7 +96,7 @@ export function DiscoverWorks(props: { source?:string; homeCard?:HomeCard; query
     multi.set(false); selected.set([]); selectionLocked.set(false);
     if (bookmarksDirty) { bookmarksDirty = false; void restart(); }
   }
-  const choices = () => grouped(options().source) ? [{ id: "illust", label: "插画与漫画" }, kinds[2]] : kinds;
+  const choices = () => grouped(options().source) ? [{ id: "illust", label: t("home.ArtManga") }, kinds()[2]] : kinds();
   function failed(version: number, failure: unknown) {
     if (current(version)) error.set(searchError(failure));
   }
@@ -181,27 +183,27 @@ export function DiscoverWorks(props: { source?:string; homeCard?:HomeCard; query
     } catch (failure) { failed(version, failure); }
   }
   void restart({...initial,source:props.source??initial.source});
-  return <NavPage title={props.homeCard?cardName(props.homeCard.kind):spotlight ? "Pixiv 特辑" : props.collection ? collectionTitle(props.collection.source) : props.query ? "搜索结果" : "发现作品"}>
+  return <NavPage title={props.homeCard?cardName(props.homeCard.kind):spotlight ? t("discovery.Spotlight") : props.collection ? collectionTitle(props.collection.source) : props.query ? t("discovery.Results") : t("shell.Discover")}>
     <View class="flex-1 gap-2 p-3">
       <If when={!multi()}>
-      <If when={spotlight}><MenuButton class="min-h-11 justify-center" accessibilityLabel={`特辑分类 · ${collectionTitle(category())}`}
+      <If when={spotlight}><MenuButton class="min-h-11 justify-center" accessibilityLabel={`${t("discovery.Category")} · ${collectionTitle(category())}`}
         items={categories.map(source => ({id:source,label:collectionTitle(source),checked:source === category()}))}
         onSelect={({id}) => { const next = categories.find(source => source === id); if (next) { category.set(next); void restart(); } }}>
         <Text>{collectionTitle(category())}</Text></MenuButton></If>
       <If when={props.query}><Text>{props.query?.word}</Text></If>
-      <If when={subscription && accounts()?.activeUid}><Button class="min-h-11" onPress={() => props.subscribe(subscription!)}><Text>订阅此来源</Text></Button></If>
+      <If when={subscription && accounts()?.activeUid}><Button class="min-h-11" onPress={() => props.subscribe(subscription!)}><Text>{t("discovery.Subscribe")}</Text></Button></If>
       <If when={!props.homeCard && !props.query && !props.collection}><View class="flex-row gap-2">
-        <MenuButton class="min-h-11 flex-1 justify-center" accessibilityLabel="作品来源"
-          items={sources.map(item => ({ ...item, checked: item.id === options().source }))}
+        <MenuButton class="min-h-11 flex-1 justify-center" accessibilityLabel={t("discovery.Source")}
+          items={sources().map(item => ({ ...item, checked: item.id === options().source }))}
           onSelect={({ id }) => restart({ ...options(), source: id })}>
-          <Text>{sources.find(item => item.id === options().source)!.label}</Text></MenuButton>
-        <MenuButton class="min-h-11 flex-1 justify-center" accessibilityLabel="作品类型"
+          <Text>{sources().find(item => item.id === options().source)!.label}</Text></MenuButton>
+        <MenuButton class="min-h-11 flex-1 justify-center" accessibilityLabel={t("home.WorkType")}
           items={choices().map(item => ({ ...item, checked: item.id === options().kind }))}
           onSelect={({ id }) => restart({ ...options(), kind: id })}>
           <Text>{choices().find(item => item.id === options().kind)?.label}</Text></MenuButton>
       </View></If>
       <If when={popular().length}>
-        <Text class="font-semibold">热门预览</Text>
+        <Text class="font-semibold">{t("discovery.Popular")}</Text>
         <List horizontal each={popular()} keyExtractor={cardKey} estimatedItemSize={100} style={{ height: 96 }}>
           {(item) => <Button class="w-24 items-center" onPress={() => props.open({ kind: item().kind, id: item().id })}>
             <If when={item().cover}><View class="w-14 h-14"><DiscoveryCover url={item().cover!} /></View></If>
@@ -209,60 +211,60 @@ export function DiscoverWorks(props: { source?:string; homeCard?:HomeCard; query
         </List>
       </If>
       <If when={previewError()}><Button class="min-h-11" onPress={() => loadPreview(generation, accounts()!.activeUid!)}>
-        <Text>{"重试热门预览 · " + previewError()}</Text></Button></If>
+        <Text>{t("discovery.RetryPopular") + " · " + previewError()}</Text></Button></If>
       <If when={options().source === "ranking"}>
-        <MenuButton class="min-h-11 justify-center" accessibilityLabel={`榜单模式 · ${rankNames[options().rank] ?? options().rank}`}
-          items={rankModes().map(id => ({ id, label: rankNames[id] ?? id, checked: id === options().rank }))}
-          onSelect={({ id }) => restart({ ...options(), rank: id })}><Text>{rankNames[options().rank]}</Text></MenuButton>
+        <MenuButton class="min-h-11 justify-center" accessibilityLabel={`${t("discovery.RankMode")} · ${rankName(options().rank)}`}
+          items={rankModes().map(id => ({ id, label: rankName(id), checked: id === options().rank }))}
+          onSelect={({ id }) => restart({ ...options(), rank: id })}><Text>{rankName(options().rank)}</Text></MenuButton>
         <If when={defaultRank() && options().rank !== defaultRank()}>
-          <Button class="min-h-11 justify-center" onPress={saveDefaultRank}><Text>设为此类型默认榜单</Text></Button>
+          <Button class="min-h-11 justify-center" onPress={saveDefaultRank}><Text>{t("discovery.SaveRank")}</Text></Button>
         </If>
-        <View class="flex-row gap-2"><Input class="flex-1 min-h-11" testID="discovery-date" accessibilityLabel="榜单日期"
+        <View class="flex-row gap-2"><Input class="flex-1 min-h-11" testID="discovery-date" accessibilityLabel={t("discovery.RankDate")}
           placeholder={maxDate()} value={date()} onChange={({ value }) => date.set(value)} />
-          <Button class="min-h-11 justify-center" onPress={() => restart({ ...options(), date: date().trim() })}><Text>应用日期</Text></Button></View>
+          <Button class="min-h-11 justify-center" onPress={() => restart({ ...options(), date: date().trim() })}><Text>{t("discovery.ApplyDate")}</Text></Button></View>
       </If>
       <If when={options().source === "following"}>
-        <MenuButton class="min-h-11 justify-center" accessibilityLabel="关注可见性"
-          items={[{ id: "public", label: "公开关注", checked: !options().private }, { id: "private", label: "私密关注", checked: options().private }]}
+        <MenuButton class="min-h-11 justify-center" accessibilityLabel={t("discovery.FollowingVisibility")}
+          items={[{ id: "public", label: t("discovery.PublicFollowing"), checked: !options().private }, { id: "private", label: t("discovery.PrivateFollowing"), checked: options().private }]}
           onSelect={({ id }) => restart({ ...options(), private: id === "private" })}>
-          <Text>{options().private ? "私密关注" : "公开关注"}</Text></MenuButton>
+          <Text>{options().private ? t("discovery.PrivateFollowing") : t("discovery.PublicFollowing")}</Text></MenuButton>
       </If>
       <If when={options().source === "bookmarks"}>
         <View class="flex-row gap-2">
-          <MenuButton class="min-h-11 flex-1 justify-center" accessibilityLabel={`收藏可见性 · ${options().private ? "私密" : "公开"}`}
-            items={[{id:"public",label:"公开收藏",checked:!options().private},{id:"private",label:"私密收藏",checked:options().private}]}
-            onSelect={({id}) => restart({...options(),private:id === "private"})}><Text>{options().private ? "私密收藏" : "公开收藏"}</Text></MenuButton>
-          <MenuButton class="min-h-11 flex-1 justify-center" accessibilityLabel={`收藏标签 · ${options().bookmarkTag === "未分類" ? "未分类" : options().bookmarkTag || "全部标签"}`}
-            items={[{id:"all",label:"全部标签",checked:!options().bookmarkTag},{id:"uncategorized",label:"未分类",checked:options().bookmarkTag === "未分類"},
+          <MenuButton class="min-h-11 flex-1 justify-center" accessibilityLabel={`${t("discovery.BookmarkVisibility")} · ${options().private ? t("home.Private") : t("home.Public")}`}
+            items={[{id:"public",label:t("discovery.PublicBookmarks"),checked:!options().private},{id:"private",label:t("discovery.PrivateBookmarks"),checked:options().private}]}
+            onSelect={({id}) => restart({...options(),private:id === "private"})}><Text>{options().private ? t("discovery.PrivateBookmarks") : t("discovery.PublicBookmarks")}</Text></MenuButton>
+          <MenuButton class="min-h-11 flex-1 justify-center" accessibilityLabel={`${t("home.BookmarkTag")} · ${options().bookmarkTag === "未分類" ? t("discovery.Untagged") : options().bookmarkTag || t("discovery.AllTags")}`}
+            items={[{id:"all",label:t("discovery.AllTags"),checked:!options().bookmarkTag},{id:"uncategorized",label:t("discovery.Untagged"),checked:options().bookmarkTag === "未分類"},
               ...bookmarkTags().map(tag => ({id:"tag:"+tag,label:tag,checked:options().bookmarkTag === tag}))]}
             onSelect={({id}) => restart({...options(),bookmarkTag:id === "all" ? "" : id === "uncategorized" ? "未分類" : id.slice(4)})}>
-            <Text>{options().bookmarkTag === "未分類" ? "未分类" : options().bookmarkTag || "全部标签"}</Text></MenuButton>
+            <Text>{options().bookmarkTag === "未分類" ? t("discovery.Untagged") : options().bookmarkTag || t("discovery.AllTags")}</Text></MenuButton>
         </View>
         <If when={tagError() && accounts()?.activeUid}><Button class="min-h-11" onPress={() => loadTags(generation, accounts()!.activeUid!, options())}>
-          <Text>{"重试收藏标签 · " + tagError()}</Text></Button></If>
+          <Text>{t("discovery.RetryTags") + " · " + tagError()}</Text></Button></If>
       </If>
       </If>
       <If when={accounts() && !accounts()!.activeUid}>
         <Button class="min-h-11 justify-center" onPress={() => props.login(next => { void restart(options(), next); })}>
-          <Text>{props.collection ? "登录以浏览此列表" : "登录以浏览作品"}</Text></Button>
+          <Text>{props.collection ? t("discovery.SignInList") : t("discovery.SignInWorks")}</Text></Button>
       </If>
       <If when={error()}><Text>{error()}</Text></If>
-      <If when={busy()}><Text>正在读取作品…</Text></If>
+      <If when={busy()}><Text>{t("discovery.Loading")}</Text></If>
       <If when={!multi() && handle !== undefined && rules() && loaded().some(selectable)}>
         <If when={!editingFilter()}><Button class="min-h-11" disabled={busy()} onPress={() => editingFilter.set(true)}>
-          <Text>{rules()!.hidden.length ? `作品筛选 · 已隐藏 ${rules()!.hidden.length}` : "作品筛选"}</Text></Button></If>
+          <Text>{rules()!.hidden.length ? t("discovery.HiddenCount", { count: rules()!.hidden.length }) : t("discovery.Filter")}</Text></Button></If>
         <If when={editingFilter()}><WorkFilter handle={handle!} saved={rules()!} close={() => editingFilter.set(false)}
           applied={value => { rules.set(value); editingFilter.set(false); popular.set([]); if (accounts()?.activeUid) void loadPreview(generation, accounts()!.activeUid!); }} /></If>
       </If>
-      <If when={!busy() && !error() && end() && !cards().length}><Text>{loaded().length ? "已加载的作品均被筛选隐藏" : props.collection ? "此列表暂无条目" : props.query ? "没有搜索结果" : options().source === "ranking" ? "该日期的榜单为空" : "暂无作品"}</Text></If>
+      <If when={!busy() && !error() && end() && !cards().length}><Text>{loaded().length ? t("discovery.AllHidden") : props.collection ? t("discovery.EmptyList") : props.query ? t("discovery.EmptySearch") : options().source === "ranking" ? t("discovery.EmptyRank") : t("discovery.EmptyWorks")}</Text></If>
       <If when={multi() && accounts()?.activeUid}><BulkWorks uid={accounts()!.activeUid!} items={cards()} selected={selected()}
         select={keys => selected.set(keys)} lock={value => selectionLocked.set(value)} exit={exitSelection} changed={bookmarksChanged} /></If>
       <If when={cards().length > 0}><WorkGrid items={cards()} press={pressItem} multi={multi()} selected={selected()} /></If>
       <If when={!multi() && !editingFilter() && (accounts()?.activeUid || error())}><View class="flex-row gap-2">
-        <If when={cards().some(selectable)}><Button class="min-h-11 flex-1 justify-center" onPress={() => multi.set(true)}><Text>多选</Text></Button></If>
-        <Button class="min-h-11 flex-1 justify-center" onPress={() => restart()}><Text>刷新</Text></Button>
+        <If when={cards().some(selectable)}><Button class="min-h-11 flex-1 justify-center" onPress={() => multi.set(true)}><Text>{t("discovery.Select")}</Text></Button></If>
+        <Button class="min-h-11 flex-1 justify-center" onPress={() => restart()}><Text>{t("discovery.Refresh")}</Text></Button>
         <If when={!end()}><Button class="min-h-11 flex-1 justify-center" disabled={busy()} onPress={more}>
-          <Text>{error() ? "重试" : "下一页"}</Text></Button></If>
+          <Text>{error() ? t("shell.Retry") : t("discovery.Next")}</Text></Button></If>
       </View></If>
     </View>
   </NavPage>;
