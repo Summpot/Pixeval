@@ -4,7 +4,7 @@ import argparse
 from chapter_turns import Device, PACKAGE
 
 
-def check(device):
+def check(device, filters=False):
     if not device.serial.startswith("emulator-") or device.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Use an Android test emulator with a guest profile")
     device.shell("am", "start", "-S", "-W", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
@@ -20,6 +20,18 @@ def check(device):
     else:
         raise RuntimeError("Search entry missing")
     screen = device.wait("登录以查看热门标签和联想")
+    if filters:
+        device.choose("关键词或 ID")
+        device.shell("input", "text", "fox")
+        device.shell("input", "keyevent", "4")
+        device.choose("搜索条件")
+        device.choose("排序 · 最新")
+        device.choose("人气 · Premium")
+        device.choose("收起搜索条件")
+        device.choose("搜索关键词")
+        device.wait("按人气排序需要 Pixiv Premium")
+        print(device.serial, "guest saw the membership requirement before navigating")
+        return
     kind = next(label for label in screen if label.startswith("搜索类型 · "))
     device.choose(kind)
     device.choose("用户")
@@ -50,4 +62,6 @@ def check(device):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("serial")
-    check(Device(parser.parse_args().serial))
+    parser.add_argument("--filters", action="store_true")
+    args = parser.parse_args()
+    check(Device(args.serial), args.filters)
