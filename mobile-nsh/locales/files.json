@@ -198,6 +198,12 @@
     "fr": "Fichier existant conservé · %{name}",
     "ru": "Существующий файл сохранён · %{name}"
   },
+  "files.PhotosSaved": {
+    "zh": "已存入系统相册",
+    "en": "Saved to Photos",
+    "fr": "Enregistré dans Photos",
+    "ru": "Сохранено в Фото"
+  },
   "files.AlbumSaved": {
     "zh": "已保存到 Pictures/Pixeval",
     "en": "Saved to Pictures/Pixeval",

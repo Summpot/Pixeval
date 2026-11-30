@@ -5055,6 +5055,7 @@ dependencies = [
  "async-compat",
  "async-trait",
  "base64 0.22.1",
+ "cc",
  "chrono",
  "core-foundation-sys",
  "hex",

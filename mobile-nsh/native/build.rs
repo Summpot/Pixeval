@@ -24,6 +24,10 @@ fn run(command: &mut Command) {
 
 fn main() {
     if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("ios") {
+        println!("cargo:rerun-if-changed=../ios/PixevalAlbum.m");
+        cc::Build::new().file("../ios/PixevalAlbum.m").flag("-fobjc-arc").compile("pixeval_album");
+        println!("cargo:rustc-link-lib=framework=Photos");
+        println!("cargo:rustc-link-lib=framework=Foundation");
         build_ios_share();
         return;
     }

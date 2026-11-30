@@ -55,6 +55,9 @@ nsh-base = { git = "https://github.com/longbridge/nsh", rev = "c02c43209181896d7
 nsh-engine = { git = "https://github.com/longbridge/nsh", rev = "c02c43209181896d7925e28ff43a4e43aba0d8eb" }
 nsh-testing = { git = "https://github.com/longbridge/nsh", rev = "c02c43209181896d7925e28ff43a4e43aba0d8eb", features = ["bundle"] }
 
+[build-dependencies]
+cc = "1"
+
 [patch.crates-io]
 nsh-core = { git = "https://github.com/longbridge/nsh", rev = "c02c43209181896d7925e28ff43a4e43aba0d8eb" }
 nsh-platform-ios = { git = "https://github.com/longbridge/nsh", rev = "c02c43209181896d7925e28ff43a4e43aba0d8eb" }

@@ -37,7 +37,7 @@ export function ShareFile(props: { title: string; file: () => string | Promise<s
         if(active)notice.set(t("files.SavedFile",{folder:folder.name,name}));
       } else if(action==="album"){
         await DocumentExport.album(file);
-        if(active)notice.set(t("files.AlbumSaved"));
+        if(active)notice.set(t(platform.os === "ios" ? "files.PhotosSaved" : "files.AlbumSaved"));
       } else if(action==="copy"){
         await DocumentExport.copyImage(file);
         if(active)notice.set(t("files.CopyRequested"));
@@ -71,7 +71,7 @@ export function ShareFile(props: { title: string; file: () => string | Promise<s
         <If when={props.image}><Button class="min-h-11" disabled={busy()} onPress={()=>share("copy")}>
           <Text>{t("files.Copy")}</Text>
         </Button></If>
-        <If when={props.image && platform.os==="android"}><Button class="min-h-11" disabled={busy()} onPress={()=>share("album")}>
+        <If when={props.image && (platform.os==="android" || platform.os==="ios")}><Button class="min-h-11" disabled={busy()} onPress={()=>share("album")}>
           <Text>{t("files.Album")}</Text>
         </Button></If>
       </View>

@@ -62,7 +62,11 @@ impl DocumentExport {
         {
             save_to_album(path).await
         }
-        #[cfg(not(target_os = "android"))]
+        #[cfg(target_os = "ios")]
+        {
+            ios_album::save(path).await
+        }
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
         {
             let _ = path;
             Err("此宿主未提供系统相册写入".into())
@@ -127,6 +131,9 @@ impl DocumentExport {
         save_document(owner, export).await
     }
 }
+
+#[cfg(any(test, target_os = "ios"))]
+mod ios_album;
 
 #[cfg(target_os = "android")]
 async fn save_to_album(path: String) -> Result<(), String> {
