@@ -1,7 +1,59 @@
 """Open a Pixeval series link cold, repeat it warm, and check the guest navigation stack."""
 import argparse
+import re
+import uuid
 
-from chapter_turns import Device, PACKAGE
+from chapter_turns import Device, PACKAGE, reveal
+
+
+def search_panes(d):
+    """Keep a 64-bit search target through guest login and both back-stack layouts."""
+    def override(key):
+        value = re.search(r"Override [^:]+:\s*(\S+)", d.shell("wm", key))
+        return value[1] if value else "reset"
+
+    if not d.serial.startswith("emulator-") or d.shell("getprop", "ro.kernel.qemu") != "1":
+        raise RuntimeError("Use a disposable emulator")
+    size, density = override("size"), override("density")
+    activity = PACKAGE + "/com.longbridge.nsh.AppActivity"
+    try:
+        d.shell("wm", "density", "160")
+        for geometry, wide in [("390x844", False), ("1180x820", True)]:
+            d.shell("wm", "size", geometry)
+            d.shell("am", "start", "-S", "-W", "-n", activity)
+            d.tap(reveal(d, "导航 · 搜索"))
+            d.wait("关键词或 ID", "登录以查看热门标签和联想")
+            target = str((1 << 53) + 1 + 2 * int(uuid.uuid4().hex[:8], 16))
+            id_label = "ID · " + target
+            d.choose("关键词或 ID")
+            d.shell("input", "text", target)
+            d.shell("input", "keyevent", "4")
+            type_label = next(k for k in d.wait("搜索关键词") if k.startswith("搜索类型 · "))
+            d.choose(type_label)
+            d.choose("用户")
+            d.tap(reveal(d, "用户 ID 直达"))
+            opened = d.wait(id_label, "登录以查看此条目")
+            if wide:
+                assert opened["用户 ID 直达"][2] <= opened[id_label][0]
+            else:
+                assert "用户 ID 直达" not in opened
+            d.choose("登录以查看此条目")
+            d.wait("当前资料 · 本地访客")
+            d.shell("input", "keyevent", "4")
+            d.wait(id_label, "登录以查看此条目")
+            d.shell("input", "keyevent", "4")
+            screen = d.wait("用户 ID 直达", "搜索关键词", target)
+            assert id_label not in screen
+            if wide:
+                d.wait("选择作品查看详情")
+            d.tap(reveal(d, "管理 · " + target))
+            d.choose("删除历史")
+            d.shell("input", "keyevent", "4")
+            d.wait("普通下载")
+            print(d.serial, geometry, "returned to the same search after opening an author ID above 2^53 and guest sign-in", flush=True)
+    finally:
+        d.shell("wm", "size", size)
+        d.shell("wm", "density", density)
 
 
 def check(device, share_text=False):
@@ -44,5 +96,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("serial")
     parser.add_argument("--share-text", action="store_true")
+    parser.add_argument("--search-panes", action="store_true")
     args = parser.parse_args()
-    check(Device(args.serial), args.share_text)
+    device = Device(args.serial)
+    check(device, args.share_text)
+    if args.search_panes:
+        search_panes(device)

@@ -213,7 +213,7 @@ Android MP4 验证包 SHA-256 为 `24756a9706a633859e0c58678d79d12bc3fffd8302a86
 | 项 | 桌面与移动实现 | 移动入口与操作 | 已取得的证据 | 下一项验收 |
 |---|---|---|---|---|
 | F01 | [登录](../src/Pixeval/ViewModels/Login/LoginPageViewModel.cs) · [移动端](../mobile-nsh/accounts.tsx) | 账号 → 系统浏览器登录、换号 | 两台模拟器均验证取消后重试，以及两份测试 UID 的系统凭据隔离 | 真实回调、凭据轮换、账号 AI 偏好回读 |
-| F02 | [链接解析](../crates/pixeval_native/src/app/api/deeplink.rs) · [移动端](../mobile-nsh/pixiv-links.tsx) | 分享或粘贴链接 → 作品、作者、系列 | Android 冷／热启动文本分享；主机检查路由类型及重复输入 | 登录后续跳、搜索返回锚点与平板双栏 |
+| F02 | [链接解析](../crates/pixeval_native/src/app/api/deeplink.rs) · [移动端](../mobile-nsh/pixiv-links.tsx) | 分享或粘贴链接 → 作品、作者、系列 | Android 冷／热启动文本分享。API 26、37 在 390×844 单栏与 1180×820 双栏中，用超过 JS 安全整数的作者 ID 打开详情。从登录页返回仍是同一 ID，再返回保留原搜索词；宽屏右栏清空。可运行 [搜索回归](../mobile-nsh/tests/pixeval_links.py) 的 `--search-panes`。 | 真实登录后续跳及多页搜索结果的滚动锚点 |
 | F03 | [排行入口](../src/Pixeval/Views/Works/WorkRankingPage.axaml) · [移动端](../mobile-nsh/discovery.tsx) | 发现 → 推荐、关注、新作、排行、好 P 友 | 两台模拟器切换来源及榜单默认值；主机覆盖不同来源的参数 | 五个来源的真实第二页、空榜及受限提示 |
 | F04 | [搜索表单](../src/Pixeval/Views/Search/SearchPage.axaml) · [移动端](../mobile-nsh/search-filters.tsx) | 搜索 → 标签、数字 ID、高级条件 | 两台模拟器核对输入法首次提交、置顶和长整数 ID；主机覆盖查询构造 | 会员／普通账号按同条件对照桌面 |
 | F05 | [批量操作](../src/Pixeval/Views/Works/WorkContainerBatchOperations.cs) · [移动端](../mobile-nsh/bulk-works.tsx) | 详情与多选 → 收藏、关注、下载、稍后再看 | 主机和 JS 验证合并标签、批量中止、失败后选择及已完成文件字节 | 真实账号下的跨页面回读及失败恢复 |
@@ -221,7 +221,7 @@ Android MP4 验证包 SHA-256 为 `24756a9706a633859e0c58678d79d12bc3fffd8302a86
 | F07 | [评论回复](../src/Pixeval/Views/Comments/PixivReplyBar.axaml) · [移动端](../mobile-nsh/comments.tsx) | 作品 → 评论线程、回复、贴纸及草稿 | 主机及 JS 验证线程隔离、重复发送保护与内置表情对照 | 线上回复分页、发表、删除及权限拒绝回读 |
 | F08 | [列表筛选](../src/Pixeval/Views/Works/WorkContainerFilterCoordinator.cs) · [移动端](../mobile-nsh/work-grid.tsx) | 作品列表 → 网格／瀑布流、排序与筛选 | 两台模拟器验证屏蔽作者；1,000 件本地混合流共 80 次往返无错图和锚点偏移；Android 另用固定分页样本复验追加、屏蔽、排序与旋转 | 真实账号返回的在线页 |
 | F09 | [图集阅读器](../src/Pixeval/Views/Viewers/IllustrationViewerPage.axaml) · [移动端](../mobile-nsh/artwork-gallery.tsx) | 图集 → 逐页、连续、原图、方向、自动播放 | 两台模拟器用四个色块核对旋转、镜像，验证边缘翻页与点按工具栏；主机检查退后台停止自动播放 | 真实账号下相邻作品切换。模拟器已核对原尺寸像素，真机画质和 iOS 单页另存免验。 |
-| F10 | [动图编码](../src/Pixeval/Download/UgoiraDownloadFormatToken.cs) · [移动端](../mobile-nsh/native/src/ugoira.rs) | 详情／本地作品流 → Ugoira | 两台模拟器按像素比对乱序 ZIP 与不等长末帧；主机覆盖在线清单与损坏条目 | 240 帧样本已验证定位、画面和退后台暂停；API 26 的多轮内存升幅见下文 |
+| F10 | [动图编码](../src/Pixeval/Download/UgoiraDownloadFormatToken.cs) · [移动端](../mobile-nsh/native/src/ugoira.rs) | 详情／本地作品流 → Ugoira | 两台模拟器按像素比对乱序 ZIP 与不等长末帧；主机覆盖在线清单与损坏条目 | 240 帧样本已验证定位、画面和退后台暂停；静态 PNG 连续重开三次的返回内存对照见下文 |
 | F11 | [小说阅读器](../src/Pixeval/Views/Viewers/NovelViewerPage.axaml) · [移动端](../mobile-nsh/reader.tsx) | 详情／EPUB → 小说目录、主题、段落续读 | API 26、37 的段落恢复误差均在 4 px 内，四种格式已系统另存并回读；主机覆盖系列和作品流上下篇 | 真实账号的系列与作品流往返、跨客户端云书签回读。模拟器帧耗时见 M0，真机免验。 |
 | F12 | [下载任务](../src/Pixeval/ViewModels/Download/DownloadPageViewModel.cs) · [移动端](../mobile-nsh/download-queue.tsx) | 普通队列与订阅目录 → 选页、筛选和批量控制 | 主机回环 HTTP 核对选页、去重及恢复；两台模拟器从回环 HTTP 恢复整组、取消和确认重置，核对 PNG 字节、重启状态及相邻订阅；两台模拟器从队列取消／确认单文件删除，核对相邻文件、任务历史与原作品入口 | API 26、37 已在传输中切换网络并重取中断页，授权目录 ENOSPC 和恢复详见下文；应用私有卷写满采用主机故障注入 |
 | F13 | [下载选项](../src/Pixeval/ViewModels/Settings/SettingsPageViewModel.cs) · [移动端](../mobile-nsh/download-settings.tsx) | 下载设置 → 路径预览、覆盖策略和格式 | API 26、37 上的漫画 ZIP/CBZ 和四种小说导出已独立回读。移动 Rust 队列生成的 GIF、APNG、WebP 和原始 Ugoira ZIP 在两台模拟器上均经 Pillow 解码，系统编码的 MP4 经 FFmpeg 验证。授权目录故障恢复和同名策略见下文。 | 实网作品素材；ARM64 和 iOS 运行免验。 |
