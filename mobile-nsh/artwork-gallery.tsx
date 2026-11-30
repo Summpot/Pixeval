@@ -150,12 +150,14 @@ export function ArtworkReader(props: ArtworkSelection & {imageSearch:(file:strin
       <View class="flex-row items-center justify-between px-3">
         <Text class="flex-1 truncate">{current().author}</Text>
         <Button class="min-h-11" onPress={()=>props.imageSearch(current().file)}><Text>以图搜图</Text></Button>
-        <Each of={[current().file]}>
-          {(file) => <ShareFile image label="分享原图" title={current().title} file={() => DownloadedArt.shareFile(file())} />}
-        </Each>
         <Button class="min-h-11 min-w-16 items-center justify-center" onPress={() => fitWidth.set(!fitWidth())}>
           <Text>{fitWidth() ? "整图" : "适宽"}</Text>
         </Button>
+      </View>
+      <View class="px-3">
+        <Each of={[current().file]}>
+          {(file) => <ShareFile image label="分享原图" title={current().title} file={() => DownloadedArt.shareFile(file())} />}
+        </Each>
       </View>
       <If when={props.items.length > 1}>
         <ReaderPlayback position={index} count={props.items.length} move={to=>index.set(to)} scope="当前列表的插画" />
