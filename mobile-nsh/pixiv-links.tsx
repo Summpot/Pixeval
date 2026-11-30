@@ -1,6 +1,6 @@
-import { cleanup, Scroll, signal, Text } from "nsh";
+import { cleanup, Clipboard, Scroll, signal, Text } from "nsh";
 import { Button, Input, NavPage } from "nsh/base";
-import { MobileAccounts, PixivLinks } from "pixeval/reader";
+import { MobileAccounts, PixivLinks, WorkActivity } from "pixeval/reader";
 import { type Accounts } from "./accounts";
 
 export type LinkTarget = Awaited<ReturnType<typeof PixivLinks.parse>>;
@@ -37,30 +37,57 @@ export function LinkInput(props: { initial?: string; open: (target: LinkTarget) 
 
 export function LinkedItem(props: {
   target: LinkTarget; open: (target: LinkTarget) => void; login: (changed: (next: Accounts) => void) => void;
+  search: (kind: string, tag: string) => void;
 }) {
   const detail = signal<Detail | null>(null);
   const busy = signal(false);
   const guest = signal(false);
   const error = signal("");
+  const uid = signal(""), saved = signal<boolean | null>(null), changing = signal(false), feedback = signal("");
   let active = true, sequence = 0;
   cleanup(() => { active = false; });
   async function load(account?: Accounts) {
     const current = ++sequence;
     busy.set(true); error.set(""); detail.set(null); guest.set(false);
+    uid.set(""); saved.set(null); feedback.set(""); changing.set(false);
     const live = () => active && current === sequence;
     try {
       const accounts = account ?? await MobileAccounts.list();
       if (!live()) return;
       if (!accounts.activeUid) { guest.set(true); return; }
       const result = await PixivLinks.detail(accounts.activeUid, props.target);
-      if (live()) detail.set(result);
+      if (!live()) return;
+      uid.set(accounts.activeUid); detail.set(result);
+      if (result.storageError) feedback.set(result.storageError);
+      if (["artwork", "novel"].includes(props.target.kind)) {
+        const keep = await WorkActivity.isSaved(accounts.activeUid, props.target);
+        if (live()) saved.set(keep);
+      }
     } catch (failure) { if (live()) error.set(message(failure)); }
     finally { if (live()) busy.set(false); }
+  }
+  async function copyId() {
+    try {
+      const result = await Clipboard.writeText(props.target.id);
+      if (active) feedback.set(result === "written" ? "已复制 ID" : result === "requested" ? "已请求复制 ID" : "复制失败");
+    } catch (e) { if (active) feedback.set(message(e)); }
+  }
+  async function toggleLater() {
+    if (!uid() || saved() === null || changing()) return;
+    const keep = !saved(), revision = sequence;
+    changing.set(true); feedback.set("");
+    try {
+      await WorkActivity.setSaved(uid(), props.target, keep);
+      if (active && revision === sequence) saved.set(keep);
+    } catch (e) { if (active && revision === sequence) feedback.set(message(e)); }
+    finally { if (active && revision === sequence) changing.set(false); }
   }
   void load();
   return <NavPage title={kindNames[props.target.kind]}>
     <Scroll class="flex-1" contentClass="gap-3 p-4">
       <Text>{`ID · ${props.target.id}`}</Text>
+      <Button class="min-h-11 justify-center" onPress={copyId}><Text>复制 ID</Text></Button>
+      <If when={feedback()}><Text>{feedback()}</Text></If>
       <If when={busy()}><Text>正在读取…</Text></If>
       <If when={guest()}><Button class="min-h-11 justify-center" onPress={() => props.login((next) => { void load(next); })}>
         <Text>登录以查看此条目</Text></Button></If>
@@ -69,7 +96,10 @@ export function LinkedItem(props: {
       <If when={detail()}>
         <Text class="text-xl font-semibold">{detail()!.title}</Text>
         <Text>{detail()!.summary}</Text>
-        <If when={detail()!.tags.length > 0}><Text>{detail()!.tags.map(tag => `#${tag}`).join("  ")}</Text></If>
+        <If when={saved() !== null}><Button class="min-h-11 justify-center" disabled={changing()} onPress={toggleLater}>
+          <Text>{saved() ? "从稍后再看移除" : "加入稍后再看"}</Text></Button></If>
+        <Each of={detail()!.tags}>{tag => <Button class="min-h-11 justify-center" onPress={() => props.search(props.target.kind, tag())}>
+          <Text>{"#" + tag()}</Text></Button>}</Each>
         <Each of={detail()!.links}>{(link) =>
           <Button class="min-h-11 justify-center" onPress={() => props.open(link().target)}><Text>{link().title}</Text></Button>}</Each>
       </If>

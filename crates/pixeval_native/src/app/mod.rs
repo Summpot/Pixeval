@@ -5,4 +5,5 @@ pub mod events;
 pub mod feed;
 pub mod state;
 pub mod mobile;
+pub mod mobile_activity;
 mod mobile_preferences;

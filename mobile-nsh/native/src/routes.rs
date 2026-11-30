@@ -40,6 +40,15 @@ pub struct LinkDetail {
     pub summary: String,
     pub tags: Vec<String>,
     pub links: Vec<RelatedLink>,
+    pub storage_error: Option<String>,
+}
+
+async fn record(request: &AccountRequest, work: pixeval_mako::WorkEntry) -> Option<String> {
+    let session = request.session.clone();
+    match blocking(move || pixeval_native::app::mobile_activity::remember(&session, work)).await {
+        Ok(Ok(())) => None,
+        _ => Some("无法保存这次浏览记录".into()),
+    }
 }
 
 fn author_link(user: User) -> RelatedLink {
@@ -139,6 +148,13 @@ impl PixivLinks {
                     return Err(unexpected.into());
                 }
                 LinkDetail {
+                    storage_error: record(
+                        &request,
+                        pixeval_mako::WorkEntry::Illust {
+                            illustration: item.clone(),
+                        },
+                    )
+                    .await,
                     title: item.title,
                     summary: format!(
                         "{} 页 · {} × {} · {} 次浏览",
@@ -154,6 +170,13 @@ impl PixivLinks {
                     return Err(unexpected.into());
                 }
                 LinkDetail {
+                    storage_error: record(
+                        &request,
+                        pixeval_mako::WorkEntry::NovelWork {
+                            novel: item.clone(),
+                        },
+                    )
+                    .await,
                     title: item.title,
                     summary: format!("{} 字 · {} 次浏览", item.text_length, item.total_view),
                     tags: item.tags.into_iter().map(|t| t.name).collect(),
@@ -166,6 +189,7 @@ impl PixivLinks {
                     return Err(unexpected.into());
                 }
                 LinkDetail {
+                    storage_error: None,
                     title: item.user.name,
                     summary: format!(
                         "@{}\n{}",
@@ -197,6 +221,7 @@ impl PixivLinks {
                     });
                 }
                 LinkDetail {
+                    storage_error: None,
                     title: item.detail.title,
                     summary: format!("{} 部作品", item.total_works_count),
                     tags: Vec::new(),

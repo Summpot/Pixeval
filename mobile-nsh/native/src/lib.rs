@@ -11,6 +11,7 @@ mod request_settings;
 mod routes;
 mod search;
 mod search_filters;
+mod work_activity;
 mod shared_page;
 mod shelf;
 mod thumbnail;
@@ -330,6 +331,7 @@ fn reader(registry: &mut Registry) {
         .module::<request_settings::RequestSettings>()
         .module::<routes::PixivLinks>()
         .module::<search::PixivSearch>()
+        .module::<work_activity::WorkActivity>()
         .module::<artwork::DownloadedArt>()
         .register::<artwork::ArtworkImage>()
         .module::<shelf::Bookshelf>()

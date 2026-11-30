@@ -15,6 +15,8 @@ import { AccountSettings, profileName, type Accounts } from "./accounts";
 import { OwnProfile } from "./account-profile";
 import { DiscoverWorks } from "./discovery";
 import { SearchInput, type SearchQuery } from "./search";
+import { defaults } from "./search-filters";
+import { ActivityList } from "./work-activity";
 import { LinkInput, LinkedItem, type LinkTarget } from "./pixiv-links";
 import { ArtworkGallery, ArtworkReader, type ArtworkSelection } from "./artwork-gallery";
 
@@ -22,6 +24,7 @@ type Route =
   | { name: "library" }
   | { name: "discover"; query?: SearchQuery }
   | { name: "search" }
+  | { name: "activity"; later: boolean }
   | { name: "downloads" }
   | { name: "queue" }
   | { name: "cache" }
@@ -140,6 +143,8 @@ function Library() {
         <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "links" })}><Text>打开 Pixiv 链接</Text></Button>
         <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "discover" })}><Text>发现作品</Text></Button>
         <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "search" })}><Text>搜索 Pixiv</Text></Button>
+        <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "activity", later: true })}><Text>稍后再看</Text></Button>
+        <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "activity", later: false })}><Text>浏览历史</Text></Button>
       </Scroll>
     </NavPage>
   );
@@ -236,6 +241,7 @@ mount(() => {
       {(route) => {
         switch (route.name) {
           case "library": return <Library />;
+          case "activity": return <ActivityList later={route.later} visible={nav.routes()[nav.routes().length - 1].name === "activity"} open={openLinkedItem} />;
           case "search": return <SearchInput open={openLinkedItem} results={query => nav.push({ name: "discover", query })}
             login={(resume) => nav.push({ name: "accounts", changed: (next) => { homeProfile.set(profileName(next)); resume(next); } })} />;
           case "discover": return <DiscoverWorks open={openLinkedItem} query={route.query}
@@ -245,6 +251,7 @@ mount(() => {
           case "api-settings": return <ApiSettings />;
           case "links": return <LinkInput initial={route.input} open={openLinkedItem} />;
           case "linked-item": return <LinkedItem target={route.target}
+            search={(kind, word) => nav.push({ name: "discover", query: { kind: kind === "novel" ? "novel" : "illust", word, filters: { ...defaults, target: "exact" } } })}
             login={(resume) => nav.push({ name: "accounts", changed: (next) => { homeProfile.set(profileName(next)); resume(next); } })}
             open={openLinkedItem} />;
           case "accounts": return <AccountSettings changed={route.changed} close={() => nav.pop()}
