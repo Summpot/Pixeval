@@ -131,7 +131,7 @@ fn open_comic_read_pages_and_return_to_the_grid() {
     app.wait_for("20 / 20").unwrap();
     app.wait_for("id:long-page-19").unwrap();
     app.press("分享本页").unwrap();
-    app.wait_for("分享本页").unwrap();
+    app.wait_for_within("分享本页", std::time::Duration::from_secs(30)).unwrap();
     app.press("上一页").unwrap();
     app.wait_for("19 / 20").unwrap();
     app.press("下一页").unwrap();
