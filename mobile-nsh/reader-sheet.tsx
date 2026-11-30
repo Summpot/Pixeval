@@ -3,19 +3,19 @@ import { Button, Sheet } from "nsh/base";
 
 export function ReaderSheet(props: {
   open: boolean; inline: boolean; change: (value: boolean) => void; closed?: () => void;
-  name: string; padding: number; children?: JSX.Element;
+  name: string; padding: number; fullScreen?: boolean; children?: JSX.Element;
 }) {
   function close() { props.change(false); }
   return <>
     <If when={props.inline && props.open}>
       <Overlay class="inset-0 justify-end" onCancel={close}>
-        <Button class="absolute inset-0" style={{ backgroundColor: "rgba(0,0,0,0.42)" }}
-          accessibilityLabel={"关闭" + props.name} onPress={close} />
-        <View class="rounded-t-2xl bg-background" accessibilityLabel={props.name}
-          style={{ paddingHorizontal: props.padding, paddingBottom: safeArea().bottom + 4 }}>
-          <View class="h-6 items-center justify-center" onPanEnd={({ translation, cancelled }) => {
+        <If when={!props.fullScreen}><Button class="absolute inset-0" style={{ backgroundColor: "rgba(0,0,0,0.42)" }}
+          accessibilityLabel={"关闭" + props.name} onPress={close} /></If>
+        <View class={props.fullScreen ? "flex-1 bg-background" : "rounded-t-2xl bg-background"} accessibilityLabel={props.name}
+          style={{ paddingHorizontal: props.padding, paddingTop: props.fullScreen ? safeArea().top : 0, paddingBottom: safeArea().bottom + 4 }}>
+          <If when={!props.fullScreen}><View class="h-6 items-center justify-center" onPanEnd={({ translation, cancelled }) => {
             if (!cancelled && translation.y > 32 && translation.y > Math.abs(translation.x)) close();
-          }}><View class="h-1 w-10 rounded-full bg-muted" /></View>
+          }}><View class="h-1 w-10 rounded-full bg-muted" /></View></If>
           {props.children}
         </View>
       </Overlay>

@@ -20,7 +20,7 @@ export function NovelContents(props: { page: number; titles: string[]; choose: (
         accessibilityValue={{ text: label(props.page) }} onPress={() => { exporting.set(false); open.set(true); }}>
         <Text>{`目录 · ${props.page + 1} / ${pages.length}`}</Text>
       </Button>
-      <ReaderSheet inline={inline} open={open()} change={next => open.set(next)} name="小说目录" padding={12}
+      <ReaderSheet inline={inline} fullScreen={inline} open={open()} change={next => open.set(next)} name="小说目录" padding={12}
         closed={() => {
           if (pending === undefined) return;
           const next = pending;
@@ -45,7 +45,7 @@ export function NovelContents(props: { page: number; titles: string[]; choose: (
         </View></If>
         <If when={!exporting()}><List testID="novel-contents" each={pages} keyExtractor={(page) => String(page)}
           initialScrollIndex={props.page} estimatedItemSize={48}
-          style={{ height: Math.min(windowSize().height * 0.55, pages.length * 48) }}>
+          style={inline ? { flex: 1 } : { height: Math.min(windowSize().height * 0.55, pages.length * 48) }}>
           {(page) => (
             <Button class="h-12 justify-center px-2" accessibilityLabel={label(page())}
               accessibilityState={{ selected: page() === props.page }}
