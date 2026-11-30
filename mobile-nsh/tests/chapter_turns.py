@@ -40,6 +40,8 @@ def navigation_aliases():
                 formats.append((sum(len(s) for s in variables[::2]), re.compile(regex), translations["zh"]))
             else:
                 plain[value] = translations["zh"]
+                # Android's native alert buttons capitalize their visible labels.
+                plain[value.upper()] = translations["zh"]
     # Prefer "Folder · … (grant access again)" to the shorter "Folder · …".
     formats.sort(key=lambda item: item[0], reverse=True)
     return plain, [(expression, template) for _, expression, template in formats]
@@ -57,6 +59,8 @@ def navigation_alias(value):
             for name, argument in match.groupdict().items():
                 template = template.replace("%{" + name + "}", _NAV_LABELS.get(argument, argument))
             return template
+    if " · " in value:
+        return " · ".join(_NAV_LABELS.get(part, part) for part in value.split(" · "))
     return value
 
 
@@ -118,7 +122,7 @@ class Device:
         return image.crop((20, int(image.height * .17), image.width - 20, int(image.height * .6)))
 
 
-def frames(output):
+def frames(output, stages=None):
     header = None
     for row in csv.reader(output.splitlines()):
         if row and row[0] == "Flags":
@@ -129,6 +133,20 @@ def frames(output):
             end = int(values["FrameCompleted"])
             if 0 < end - start < 5_000_000_000:
                 deadline = int(values.get("FrameDeadline", 0))
+                if stages is not None:
+                    sample = {}
+                    for label, a, b in (
+                        ("vsync_delay", "IntendedVsync", "Vsync"),
+                        ("layout", "PerformTraversalsStart", "DrawStart"),
+                        ("draw_recording", "DrawStart", "SyncQueued"),
+                        ("render_queue", "SyncQueued", "SyncStart"),
+                        ("issue_commands", "IssueDrawCommandsStart", "SwapBuffers"),
+                        ("after_swap", "SwapBuffers", "FrameCompleted"),
+                    ):
+                        begin, finish = int(values.get(a, 0)), int(values.get(b, 0))
+                        if start <= begin <= finish <= end:
+                            sample[label] = (finish - begin) / 1e6
+                    stages[start, end] = sample
                 yield (start, end), ((end - start) / 1e6, end > deadline if deadline else None)
 
 
@@ -194,15 +212,19 @@ def measure(device):
     first_chapter(device)
     current = 1
     phases = {"open": [], "select": [], "dismiss": []}
+    stage_times = {phase: {} for phase in phases}
     memory = []
     previous = device.article().tobytes()
     device.shell("dumpsys", "gfxinfo", PACKAGE, "reset")
     seen = set(dict(frames(device.shell("dumpsys", "gfxinfo", PACKAGE, "framestats"))))
 
     def capture(phase):
-        for frame, timing in frames(device.shell("dumpsys", "gfxinfo", PACKAGE, "framestats")):
+        records = {}
+        for frame, timing in frames(device.shell("dumpsys", "gfxinfo", PACKAGE, "framestats"), records):
             if frame not in seen:
                 phases[phase].append(timing)
+                for label, value in records[frame].items():
+                    stage_times[phase].setdefault(label, []).append(value)
                 seen.add(frame)
 
     for cycle in range(20):
@@ -243,6 +265,8 @@ def measure(device):
         "size": device.shell("wm", "size"), "density": device.shell("wm", "density"),
         "cycles": 20, "chapter_changes": 10, "dismissals": 10,
         **summary, "phases": {name: frame_summary(group) for name, group in phases.items()},
+        "stage_p95_ms": {phase: {name: round(sorted(samples)[math.ceil(.95 * len(samples)) - 1], 2)
+                                for name, samples in stages.items()} for phase, stages in stage_times.items()},
         "app_pss_kib": memory,
     }
 
