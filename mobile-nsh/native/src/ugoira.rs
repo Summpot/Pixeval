@@ -198,6 +198,7 @@ pub struct Ugoira;
 impl Ugoira {
     /// Picks the metadata and ZIP, returning null if either picker is cancelled.
     pub async fn open() -> Result<Option<AnimationInfo>, String> {
+        let profile = crate::accounts::epoch();
         let request = FilePickRequest::default()
             .max_size(MAX_METADATA_BYTES)
             .filter(FileFilter::new("动图帧元数据", ["json"]));
@@ -220,7 +221,13 @@ impl Ugoira {
             return Err("动图文件超过 64 MiB".into());
         }
         let title = file.name;
+        if crate::accounts::epoch() != profile {
+            return Ok(None);
+        }
         let runtime = runtime().await?;
+        if crate::accounts::epoch() != profile {
+            return Ok(None);
+        }
         let animation = blocking(move || {
             Animation::open(
                 metadata,
@@ -230,13 +237,20 @@ impl Ugoira {
         })
         .await
         .map_err(|e| e.to_string())??;
+        if crate::accounts::epoch() != profile {
+            return Ok(None);
+        }
         Ok(Some(select(animation, title)))
     }
 
     /// Releases the open ZIP when the player leaves the navigation stack.
     pub fn close(_cx: &mut ModuleCx) {
-        global::<OpenAnimation>().set(None);
+        release();
     }
+}
+
+pub(super) fn release() {
+    global::<OpenAnimation>().set(None);
 }
 
 fn select(animation: Animation, title: String) -> AnimationInfo {

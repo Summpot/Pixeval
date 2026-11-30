@@ -10,6 +10,8 @@ import { NovelContents } from "./novel-contents";
 import { NovelAppearanceSettings } from "./novel-appearance";
 import { CacheSettings } from "./cache-settings";
 import { ApiSettings } from "./request-settings";
+import { MobileAccounts } from "pixeval/reader";
+import { AccountSettings, profileName, type Accounts } from "./accounts";
 import { ArtworkGallery, ArtworkReader, type ArtworkSelection } from "./artwork-gallery";
 
 type Route =
@@ -18,6 +20,7 @@ type Route =
   | { name: "queue" }
   | { name: "cache" }
   | { name: "api-settings" }
+  | { name: "accounts"; changed: (next: Accounts) => void }
   | { name: "artworks"; mixed: boolean }
   | { name: "artwork"; selection: ArtworkSelection }
   | { name: "pages"; title: string; pages: number }
@@ -35,12 +38,14 @@ function readBook(book: NonNullable<Awaited<ReturnType<typeof Bookshelf.open>>>,
 function Library() {
   const ready = signal(false);
   const startupError = signal("");
+  const profile = signal("本地访客");
   const opening = signal(false);
   const error = signal("");
   async function startSession() {
     startupError.set("");
     try {
       await MobileSession.start();
+      profile.set(profileName(await MobileAccounts.list()));
       ready.set(true);
     } catch (failure) {
       startupError.set(failure instanceof Error ? failure.message : String(failure));
@@ -110,6 +115,11 @@ function Library() {
           <If when={opening()}><Text>正在打开…</Text></If>
           <If when={error()}><Text>{error()}</Text></If>
         </If>
+        <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({
+          name: "accounts", changed: (next) => {
+            profile.set(profileName(next)); ready.set(true); startupError.set("");
+          },
+        })}><Text>{`账号 · ${profile()}`}</Text></Button>
       </Scroll>
     </NavPage>
   );
@@ -194,6 +204,7 @@ mount(() => (
           case "queue": return <OrdinaryDownloads />;
           case "cache": return <CacheSettings />;
           case "api-settings": return <ApiSettings />;
+          case "accounts": return <AccountSettings changed={route.changed} close={() => nav.popToRoot()} />;
           case "artworks": return <ArtworkGallery mixed={route.mixed} readBook={readBook}
             play={(animation) => nav.push({ name: "animation", ...animation })}
             read={(selection) => nav.push({ name: "artwork", selection })} />;

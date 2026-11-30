@@ -1,3 +1,4 @@
+mod accounts;
 mod archive;
 mod artwork;
 mod epub;
@@ -20,13 +21,17 @@ use nsh_core::element::ImageSrc;
 use nsh_core::file_dialog::FileFilter;
 use nsh_core::picker::{FilePickRequest, PickedStatus};
 use nsh_core::prelude::*;
-use pixeval_native::app::mobile::{MobileDirectories, MobileRuntime};
+#[cfg(test)]
+use pixeval_native::app::mobile::MobileDirectories;
+use pixeval_native::app::mobile::MobileRuntime;
 use std::path::Path;
 use std::sync::Arc;
 use tokio::sync::Semaphore;
 
 type OpenBook = Option<Arc<Comic>>;
 type Session = Option<Arc<MobileRuntime>>;
+#[cfg(test)]
+static RUNTIME_TEST: std::sync::Mutex<()> = std::sync::Mutex::new(());
 static DECODERS: Semaphore = Semaphore::const_new(2);
 
 /// Starts the local Pixeval session independently of opening a document.
@@ -55,6 +60,7 @@ pub struct Manga;
 impl Manga {
     /// Opens the selected archive and returns its page count, or null on cancellation.
     pub async fn open() -> Result<Option<ComicInfo>, String> {
+        let profile = crate::accounts::epoch();
         let request = FilePickRequest::default()
             .max_size(MAX_ARCHIVE_BYTES)
             .filter(FileFilter::new("漫画", ["cbz", "zip"]));
@@ -64,13 +70,22 @@ impl Manga {
         if file.status != PickedStatus::Read {
             return Err("漫画文件超过 64 MiB".into());
         }
+        if crate::accounts::epoch() != profile {
+            return Ok(None);
+        }
         let runtime = runtime().await?;
+        if crate::accounts::epoch() != profile {
+            return Ok(None);
+        }
         let title = file.name;
         let book = blocking(move || {
             Comic::open(file.data.bytes(), Path::new(&runtime.directories().cache))
         })
         .await
         .map_err(|e| e.to_string())??;
+        if crate::accounts::epoch() != profile {
+            return Ok(None);
+        }
         let pages = book.page_count();
         global::<OpenBook>().set(Some(Arc::new(book)));
         Ok(Some(ComicInfo { title, pages }))
@@ -87,8 +102,8 @@ impl Manga {
     /// Prepares the original archive entry for the native share sheet.
     pub async fn share_file(page: u32) -> Result<String, String> {
         let book = global::<OpenBook>().get_untracked().ok_or("漫画已关闭")?;
-        let root = runtime().await?.directories().cache;
-        blocking(move || shared_page::prepare(&book, page, Path::new(&root)))
+        let root = accounts::share_root()?;
+        blocking(move || shared_page::prepare(&book, page, &root))
             .await
             .map_err(|e| e.to_string())?
     }
@@ -100,18 +115,10 @@ impl Manga {
 }
 
 async fn runtime() -> Result<Arc<MobileRuntime>, String> {
-    let session = global::<Session>();
-    if let Some(runtime) = session.get_untracked() {
-        return Ok(runtime);
-    }
-    let root = data_dir().ok_or("宿主未提供应用私有目录")?;
-    let runtime = blocking(move || open_runtime(&root))
-        .await
-        .map_err(|e| e.to_string())??;
-    session.set(Some(runtime.clone()));
-    Ok(runtime)
+    accounts::runtime().await
 }
 
+#[cfg(test)]
 fn open_runtime(root: &Path) -> Result<Arc<MobileRuntime>, String> {
     let path = |child: &str| root.join(child).display().to_string();
     MobileRuntime::open(MobileDirectories {
@@ -310,6 +317,7 @@ fn display_page(
 fn reader(registry: &mut Registry) {
     registry
         .module::<MobileSession>()
+        .module::<accounts::MobileAccounts>()
         .module::<image_cache::ReaderImageCache>()
         .module::<queue::DownloadQueue>()
         .module::<request_settings::RequestSettings>()

@@ -1,6 +1,8 @@
 //! An explicitly owned mobile session. It never opens the legacy APP_STATE's
 //! temporary database or shares the Avalonia desktop profile.
 pub use super::mobile_preferences::MobilePreferences;
+mod credentials;
+pub use credentials::MobileCredentials;
 use parking_lot::Mutex;
 use pixeval_cache::ImageCache;
 use pixeval_download::{DownloadManager, DownloadNetworkOptions};
@@ -28,12 +30,12 @@ pub struct MobileCapabilities {
 }
 
 struct SessionCallback {
-    storage: Arc<StorageEngine>,
+    credentials: Arc<dyn MobileCredentials>,
     events: EventHub<SessionEvent>,
 }
 impl MakoSessionCallback for SessionCallback {
     fn on_auth_invalidated(&self, reason: String) {
-        let _ = self.storage.set_mobile_refresh_token(None);
+        let _ = self.credentials.invalidate();
         let _ = self.events.send(SessionEvent::AuthInvalidated { reason });
     }
     fn on_rate_limit_encountered(&self, retry_after_seconds: u64) {
@@ -47,6 +49,7 @@ static ACTIVE: LazyLock<Mutex<Weak<MobileRuntime>>> = LazyLock::new(Default::def
 
 #[derive(uniffi::Object)]
 pub struct MobileRuntime {
+    external_credentials: Option<Weak<dyn MobileCredentials>>,
     directories: MobileDirectories,
     client: Arc<MakoClient>,
     storage: Arc<StorageEngine>,
@@ -63,95 +66,7 @@ impl MobileRuntime {
     /// exactly the same profile; live native owners cannot be replaced.
     #[uniffi::constructor]
     pub fn open(directories: MobileDirectories) -> Result<Arc<Self>, String> {
-        let directories = normalize_directories(directories)?;
-        let mut active = ACTIVE.lock();
-        if let Some(runtime) = active.upgrade() {
-            return if runtime.directories == directories {
-                Ok(runtime)
-            } else {
-                Err("A mobile runtime is already open for another profile".into())
-            };
-        }
-        let storage = Arc::new(
-            StorageEngine::new(
-                PathBuf::from(&directories.data)
-                    .join("pixeval.db")
-                    .to_string_lossy()
-                    .into_owned(),
-            )
-            .map_err(|e| e.to_string())?,
-        );
-        let preferences_path = PathBuf::from(&directories.data).join("mobile.json");
-        let preferences: MobilePreferences = if preferences_path.exists() {
-            serde_json::from_slice(&std::fs::read(&preferences_path).map_err(|e| e.to_string())?)
-                .map_err(|e| format!("Invalid mobile preferences: {e}"))?
-        } else {
-            MobilePreferences::default()
-        };
-        preferences.validate()?;
-        let config = preferences.configuration();
-        let client = MakoClient::new(config.clone()).map_err(|e| e.to_string())?;
-        let events = EventHub::new(256);
-        client.set_session_callback(Some(Box::new(SessionCallback {
-            storage: storage.clone(),
-            events: events.clone(),
-        })));
-        let token_storage = storage.clone();
-        client.set_token_persistence(Some(Arc::new(move |response| {
-            token_storage
-                .set_mobile_refresh_token(Some(response.refresh_token.clone()))
-                .map_err(|e| e.to_string())
-        })));
-        let cache = ImageCache::new(directories.cache.clone(), Some(1024 * 1024 * 1024))
-            .map_err(|e| e.to_string())?;
-        cache.update_network_options(
-            config.domain_fronting_enabled,
-            config.split_delay_ms,
-            config.host_ips.clone(),
-            config.proxy_url.clone(),
-        );
-        let downloads = DownloadManager::new(
-            preferences.download_concurrency,
-            None,
-            Some(DownloadNetworkOptions {
-                proxy_url: config.proxy_url,
-                static_domain_ips: config.host_ips,
-            }),
-        );
-        downloads.bind_storage(storage.clone());
-        downloads.bind_mako(client.clone());
-        downloads.set_download_policy(pixeval_download::plan::DownloadPolicy {
-            overwrite: preferences.overwrite,
-            illustration_format: preferences.illustration_format.clone(),
-            ugoira_format: preferences.ugoira_format.clone(),
-            novel_format: preferences.novel_format.clone(),
-        });
-        downloads.restore_histories();
-        let subscriptions = Arc::new(SubscriptionSync::new_with_services(
-            storage.clone(),
-            client.clone(),
-            downloads.clone(),
-            SubscriptionSyncConfig {
-                download_path_macro: preferences.download_path_macro.clone(),
-                base_download_dir: directories.downloads.clone(),
-                overwrite: preferences.overwrite,
-                duplicate_stop_threshold: 5,
-                my_user_id: None,
-            },
-            None,
-        ));
-        let runtime = Arc::new(Self {
-            directories,
-            client,
-            storage,
-            cache,
-            downloads,
-            events,
-            preferences: Mutex::new(preferences),
-            subscriptions,
-        });
-        *active = Arc::downgrade(&runtime);
-        Ok(runtime)
+        Self::open_profile(directories, None)
     }
 
     pub fn directories(&self) -> MobileDirectories {
@@ -224,6 +139,120 @@ impl MobileRuntime {
 }
 
 impl MobileRuntime {
+    /// Opens a profile with a credential sink bound to that account. The
+    /// legacy constructor continues using its own database-backed sink.
+    pub fn open_profile(
+        directories: MobileDirectories,
+        credentials: Option<Arc<dyn MobileCredentials>>,
+    ) -> Result<Arc<Self>, String> {
+        let directories = normalize_directories(directories)?;
+        let external_credentials = credentials.as_ref().map(Arc::downgrade);
+        let mut active = ACTIVE.lock();
+        if let Some(runtime) = active.upgrade() {
+            let same_sink = match (&runtime.external_credentials, &external_credentials) {
+                (None, None) => true,
+                (Some(previous), Some(requested)) => previous.ptr_eq(requested),
+                _ => false,
+            };
+            return if runtime.directories == directories && same_sink {
+                Ok(runtime)
+            } else {
+                Err("A mobile runtime is already open for another profile".into())
+            };
+        }
+        let storage = Arc::new(
+            StorageEngine::new(
+                PathBuf::from(&directories.data)
+                    .join("pixeval.db")
+                    .to_string_lossy()
+                    .into_owned(),
+            )
+            .map_err(|e| e.to_string())?,
+        );
+        let preferences_path = PathBuf::from(&directories.data).join("mobile.json");
+        let preferences: MobilePreferences = if preferences_path.exists() {
+            serde_json::from_slice(&std::fs::read(&preferences_path).map_err(|e| e.to_string())?)
+                .map_err(|e| format!("Invalid mobile preferences: {e}"))?
+        } else {
+            MobilePreferences::default()
+        };
+        preferences.validate()?;
+        let config = preferences.configuration();
+        let client = MakoClient::new(config.clone()).map_err(|e| e.to_string())?;
+        let events = EventHub::new(256);
+        let credentials = credentials.unwrap_or_else(|| storage.clone());
+        client.set_session_callback(Some(Box::new(SessionCallback {
+            credentials: credentials.clone(),
+            events: events.clone(),
+        })));
+        client.set_token_persistence(Some(Arc::new(move |response| credentials.store(response))));
+        let cache = ImageCache::new(directories.cache.clone(), Some(1024 * 1024 * 1024))
+            .map_err(|e| e.to_string())?;
+        cache.update_network_options(
+            config.domain_fronting_enabled,
+            config.split_delay_ms,
+            config.host_ips.clone(),
+            config.proxy_url.clone(),
+        );
+        let downloads = DownloadManager::new(
+            preferences.download_concurrency,
+            None,
+            Some(DownloadNetworkOptions {
+                proxy_url: config.proxy_url,
+                static_domain_ips: config.host_ips,
+            }),
+        );
+        downloads.bind_storage(storage.clone());
+        downloads.bind_mako(client.clone());
+        downloads.set_download_policy(pixeval_download::plan::DownloadPolicy {
+            overwrite: preferences.overwrite,
+            illustration_format: preferences.illustration_format.clone(),
+            ugoira_format: preferences.ugoira_format.clone(),
+            novel_format: preferences.novel_format.clone(),
+        });
+        downloads.restore_histories();
+        let subscriptions = Arc::new(SubscriptionSync::new_with_services(
+            storage.clone(),
+            client.clone(),
+            downloads.clone(),
+            SubscriptionSyncConfig {
+                download_path_macro: preferences.download_path_macro.clone(),
+                base_download_dir: directories.downloads.clone(),
+                overwrite: preferences.overwrite,
+                duplicate_stop_threshold: 5,
+                my_user_id: None,
+            },
+            None,
+        ));
+        let runtime = Arc::new(Self {
+            external_credentials,
+            directories,
+            client,
+            storage,
+            cache,
+            downloads,
+            events,
+            preferences: Mutex::new(preferences),
+            subscriptions,
+        });
+        *active = Arc::downgrade(&runtime);
+        Ok(runtime)
+    }
+
+    /// Checks a new login without installing its token in the current session.
+    pub async fn verify_refresh_token(
+        &self,
+        token: String,
+    ) -> Result<pixeval_mako::TokenResponse, String> {
+        let config = self.preferences.lock().configuration();
+        let client = MakoClient::new(config).map_err(|_| "无法创建认证客户端")?;
+        client.set_refresh_token(token);
+        client.refresh_token().await.map_err(|error| match error {
+            pixeval_mako::MakoError::Network { .. } => "网络连接失败，请稍后重试".to_string(),
+            _ => "无法验证 Refresh Token，请重新登录".to_string(),
+        })
+    }
+
     /// Changes only the named fields under the same lock as full preference updates.
     pub fn edit_preferences(
         &self,

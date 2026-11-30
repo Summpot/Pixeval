@@ -1,0 +1,132 @@
+use super::*;
+
+#[test]
+fn two_accounts_restore_their_own_settings_files_and_credentials() {
+    use std::fs;
+    let _single_runtime = crate::RUNTIME_TEST.lock().unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let base = root.path();
+    let vault = Arc::new(binding::tests::Vault::default());
+    let switch = |action| {
+        Transition::prepare(base, action, vault.as_ref())
+            .unwrap()
+            .activate(base, vault.clone())
+            .unwrap()
+            .0
+    };
+    let a = NonZeroU64::new(31).unwrap();
+    let b = NonZeroU64::new(42).unwrap();
+    let file = |session: &MobileRuntime| {
+        PathBuf::from(session.directories().downloads).join("same-work.png")
+    };
+    for (uid, value, token) in [
+        (a, "first", "fixture-token-a"),
+        (b, "second", "fixture-token-b"),
+    ] {
+        let (session, active) = switch(Action::Login(
+            Account {
+                uid,
+                name: value.into(),
+            },
+            token.into(),
+            1,
+        ));
+        assert_eq!(active.uid, Some(uid));
+        fs::write(file(&session), value).unwrap();
+        let payload = serde_json::json!({"id":7,"title":value,"type":"illust",
+            "user":{"id":3,"name":"Fixture","account":"fixture"},"image_urls":{},
+            "create_date":"2024-01-01T00:00:00Z","page_count":1});
+        session
+            .storage()
+            .download()
+            .add_or_replace_download_history(
+                "7".into(),
+                Some("Mako.Model.Illustration".into()),
+                file(&session).display().to_string(),
+                7,
+                Some("Original".into()),
+                None,
+                payload.to_string(),
+            )
+            .unwrap();
+        let mut prefs = session.preferences();
+        prefs.download_concurrency = if uid == a { 2 } else { 7 };
+        session.update_preferences(prefs).unwrap();
+        assert!(
+            session
+                .storage()
+                .get_mobile_refresh_token()
+                .unwrap()
+                .is_none()
+        );
+        assert!(
+            !fs::read_to_string(base.join("mobile-accounts.json"))
+                .unwrap()
+                .contains("fixture-token")
+        );
+    }
+    {
+        let (restored, active) = restore(base, vault.clone()).unwrap();
+        assert_eq!(active.uid, Some(b));
+        assert_eq!(fs::read_to_string(file(&restored)).unwrap(), "second");
+        assert_eq!(restored.preferences().download_concurrency, 7);
+        assert_eq!(
+            restored.downloads().current_page_snapshot().ordinary_items[0].title,
+            "second"
+        );
+    }
+    let (first, active) = switch(Action::Switch(a));
+    assert_eq!(fs::read_to_string(file(&first)).unwrap(), "first");
+    assert_eq!(first.preferences().download_concurrency, 2);
+    assert_eq!(
+        first.downloads().current_page_snapshot().ordinary_items[0].title,
+        "first"
+    );
+    let stale = first.client();
+    active.binding.unwrap().retire().unwrap();
+    drop(first);
+    let (guest, active) = switch(Action::Logout);
+    assert_eq!(active.uid, None);
+    assert!(!file(&guest).exists());
+    assert!(
+        guest
+            .downloads()
+            .current_page_snapshot()
+            .ordinary_items
+            .is_empty()
+    );
+    assert!(vault.read(a).unwrap().is_none());
+    stale.notify_auth_invalidated("expired");
+    assert_eq!(vault.read(b).unwrap().as_deref(), Some("fixture-token-b"));
+    assert_eq!(
+        fs::read_to_string(catalog::profile_root(base, Some(a)).join("downloads/same-work.png"))
+            .unwrap(),
+        "first"
+    );
+    drop(guest);
+    let unknown = NonZeroU64::new(99).unwrap();
+    assert!(Transition::prepare(base, Action::Switch(unknown), vault.as_ref()).is_err());
+    drop(switch(Action::Switch(b)));
+    let invalid = catalog::profile_root(base, Some(unknown)).join("profile");
+    fs::create_dir_all(&invalid).unwrap();
+    fs::write(invalid.join("mobile.json"), "{").unwrap();
+    let broken = Transition::prepare(
+        base,
+        Action::Login(
+            Account {
+                uid: unknown,
+                name: "broken".into(),
+            },
+            "never-saved".into(),
+            2,
+        ),
+        vault.as_ref(),
+    )
+    .unwrap();
+    assert!(broken.activate(base, vault.clone()).is_err());
+    assert!(vault.read(unknown).unwrap().is_none());
+    assert_eq!(restore(base, vault.clone()).unwrap().1.uid, Some(b));
+    vault.remove(b).unwrap();
+    assert!(restore(base, vault).unwrap().1.uid.is_none());
+    assert!(Accounts::read(base).unwrap().active.is_none());
+}

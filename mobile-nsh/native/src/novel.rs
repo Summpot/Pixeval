@@ -14,6 +14,13 @@ use std::sync::Arc;
 
 type OpenNovel = Option<Arc<Epub>>;
 
+pub(super) fn reset_account() {
+    global::<OpenNovel>().set(None);
+    global::<Option<NovelAppearance>>().set(None);
+    global::<crate::OpenBook>().set(None);
+    crate::ugoira::release();
+}
+
 pub(super) fn select(mut book: Epub) -> NovelInfo {
     let info = NovelInfo {
         title: book.title.clone(),
@@ -41,15 +48,18 @@ struct ReadingPosition {
 
 impl ReadingPosition {
     fn load(book: &Epub) -> Self {
-        Storage::get_item(&format!("epub-position:{}", book.digest))
-            .and_then(|value| serde_json::from_str::<Self>(&value).ok())
-            .filter(|p| (p.page as usize) < book.pages.len() && p.anchor.valid())
-            .unwrap_or_default()
+        Storage::get_item(&crate::accounts::scoped_key(format!(
+            "epub-position:{}",
+            book.digest
+        )))
+        .and_then(|value| serde_json::from_str::<Self>(&value).ok())
+        .filter(|p| (p.page as usize) < book.pages.len() && p.anchor.valid())
+        .unwrap_or_default()
     }
 
     fn save(self, book: &Epub) -> bool {
         Storage::set_item(
-            format!("epub-position:{}", book.digest),
+            crate::accounts::scoped_key(format!("epub-position:{}", book.digest)),
             serde_json::json!(self).to_string(),
         )
         .is_ok()
@@ -76,6 +86,7 @@ impl Novel {
 
     /// Reads the package metadata and spine in the selected EPUB.
     pub async fn open() -> Result<Option<NovelInfo>, String> {
+        let profile = crate::accounts::epoch();
         let request = FilePickRequest::default()
             .max_size(MAX_ARCHIVE_BYTES)
             .filter(FileFilter::new("小说", ["epub"]));
@@ -85,7 +96,13 @@ impl Novel {
         if file.status != PickedStatus::Read {
             return Err("小说文件超过 64 MiB".into());
         }
+        if crate::accounts::epoch() != profile {
+            return Ok(None);
+        }
         let runtime = runtime().await?;
+        if crate::accounts::epoch() != profile {
+            return Ok(None);
+        }
         let book = blocking(move || {
             Epub::open(
                 file.data.bytes(),
@@ -95,6 +112,9 @@ impl Novel {
         })
         .await
         .map_err(|e| e.to_string())??;
+        if crate::accounts::epoch() != profile {
+            return Ok(None);
+        }
         Ok(Some(select(book)))
     }
 

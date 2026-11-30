@@ -9,6 +9,7 @@ publish = false
 [dependencies]
 nsh-core = { git = "https://github.com/longbridge/nsh", rev = "c02c43209181896d7925e28ff43a4e43aba0d8eb" }
 pixeval_native = { path = "../../crates/pixeval_native" }
+pixeval_mako = { path = "../../crates/pixeval_mako" }
 pixeval_cache = { path = "../../crates/pixeval_cache" }
 pixeval_download = { path = "../../crates/pixeval_download" }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
@@ -18,11 +19,20 @@ zip = { version = "2", default-features = false, features = ["deflate"] }
 sha2 = "0.11"
 hex = "0.4"
 tokio = { version = "1", features = ["macros", "sync"] }
+async-compat = "0.2"
 tempfile = "3"
 base64 = "0.22"
 roxmltree = "0.21"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+
+[target.'cfg(target_os = "android")'.dependencies]
+android-native-keyring-store = "1.0.0"
+keyring-core = "1"
+
+[target.'cfg(target_os = "ios")'.dependencies]
+security-framework = "3"
+security-framework-sys = "2"
 
 [dev-dependencies]
 nsh-extra = { git = "https://github.com/longbridge/nsh", rev = "c02c43209181896d7925e28ff43a4e43aba0d8eb", features = ["share"] }

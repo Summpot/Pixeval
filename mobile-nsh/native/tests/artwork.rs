@@ -124,6 +124,7 @@ fn read_private_art_and_return_to_the_same_card_after_scrolling() {
         .unwrap();
     app.wait_for("分享原图").unwrap();
     app.press("分享原图").unwrap();
+    app.wait_for("分享原图").unwrap();
     let shares = app.call_fake("nsh-extra/share", "shares", &[]).unwrap();
     assert_eq!(shares[0]["title"], format!("作品 {}", work - 1));
     assert_eq!(shares[0]["anchored"], true);
@@ -137,6 +138,7 @@ fn read_private_art_and_return_to_the_same_card_after_scrolling() {
     app.wait_for(&format!("id:long-art-{file}")).unwrap();
     app.wait_for("分享原图").unwrap();
     app.press("分享原图").unwrap();
+    app.wait_for("分享原图").unwrap();
     let shares = app.call_fake("nsh-extra/share", "shares", &[]).unwrap();
     assert_eq!(shares.as_array().unwrap().len(), 2);
     assert_eq!(shares[1]["title"], format!("作品 {work}"));

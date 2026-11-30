@@ -9,7 +9,7 @@ use std::time::Duration;
 // Reuse the same path for a page and retire inactive books on later exports.
 const RETENTION: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 
-pub fn prepare(book: &Comic, page: u32, cache: &Path) -> Result<String, String> {
+pub fn prepare(book: &Comic, page: u32, root: &Path) -> Result<String, String> {
     let bytes = book.read_page(page)?;
     let extension = match image::guess_format(&bytes) {
         Ok(ImageFormat::Jpeg) => "jpg",
@@ -17,23 +17,36 @@ pub fn prepare(book: &Comic, page: u32, cache: &Path) -> Result<String, String> 
         Ok(ImageFormat::WebP) => "webp",
         _ => return Err("无法识别此页的图像格式".into()),
     };
-    let root = cache.join("shared-pages");
-    let directory = root.join(&book.digest);
+    publish(
+        root,
+        &book.digest,
+        &format!("第{:04}页.{extension}", page + 1),
+        &bytes,
+    )
+}
+
+pub(super) fn publish(
+    root: &Path,
+    digest: &str,
+    filename: &str,
+    bytes: &[u8],
+) -> Result<String, String> {
+    let directory = root.join(digest);
     fs::create_dir_all(&directory).map_err(|e| e.to_string())?;
-    let path = directory.join(format!("第{:04}页.{extension}", page + 1));
+    let path = directory.join(filename);
     let mut temporary = tempfile::NamedTempFile::new_in(&directory).map_err(|e| e.to_string())?;
-    temporary.write_all(&bytes).map_err(|e| e.to_string())?;
+    temporary.write_all(bytes).map_err(|e| e.to_string())?;
     temporary.persist(&path).map_err(|e| e.to_string())?;
 
     if let Ok(entries) = fs::read_dir(root) {
         for entry in entries.flatten() {
             let name = entry.file_name();
-            let Some(digest) = name.to_str() else {
+            let Some(candidate) = name.to_str() else {
                 continue;
             };
-            if digest == book.digest
-                || digest.len() != 64
-                || !digest.bytes().all(|c| c.is_ascii_hexdigit())
+            if candidate == digest
+                || candidate.len() != 64
+                || !candidate.bytes().all(|c| c.is_ascii_hexdigit())
             {
                 continue;
             }

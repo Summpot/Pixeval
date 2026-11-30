@@ -192,9 +192,13 @@ impl Bookshelf {
 
     /// Discards an in-flight open when its bookshelf has left the stack.
     pub fn cancel(_cx: &mut ModuleCx) {
-        global::<Selection>()
-            .get_untracked()
-            .0
-            .fetch_add(1, Ordering::Relaxed);
+        cancel_selection();
     }
+}
+
+pub(super) fn cancel_selection() {
+    global::<Selection>()
+        .get_untracked()
+        .0
+        .fetch_add(1, Ordering::Relaxed);
 }

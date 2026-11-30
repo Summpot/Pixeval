@@ -55,7 +55,7 @@ impl NovelAppearance {
     }
 
     pub fn load() -> Self {
-        Storage::get_item(KEY)
+        Storage::get_item(&crate::accounts::scoped_key(KEY.into()))
             .and_then(|s| serde_json::from_str::<Self>(&s).ok())
             .filter(Self::valid)
             .unwrap_or_default()
@@ -65,8 +65,11 @@ impl NovelAppearance {
         if !self.valid() {
             return Err("排版数值超出范围，颜色请使用 #RRGGBB".into());
         }
-        Storage::set_item(KEY, serde_json::to_string(self).map_err(|e| e.to_string())?)
-            .map_err(|_| "无法保存小说排版设置".to_string())
+        Storage::set_item(
+            crate::accounts::scoped_key(KEY.into()),
+            serde_json::to_string(self).map_err(|e| e.to_string())?,
+        )
+        .map_err(|_| "无法保存小说排版设置".to_string())
     }
 
     // Values originate from the validated preference, never from the EPUB.

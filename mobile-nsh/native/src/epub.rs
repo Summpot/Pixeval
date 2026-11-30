@@ -439,6 +439,7 @@ mod tests {
         let book = Epub::open(&bytes, dir.path(), "本.epub".into()).unwrap();
         assert_eq!(book.title, "本.epub");
         assert_eq!(book.chapter_titles, ["", "章一"]);
+        let _single_runtime = crate::RUNTIME_TEST.lock().unwrap();
         let runtime = crate::open_runtime(dir.path()).unwrap();
         let html = book
             .render(

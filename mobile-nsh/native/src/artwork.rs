@@ -116,11 +116,69 @@ impl DownloadedArt {
 
     /// Stops a gallery scan when the page leaves the stack.
     pub fn cancel(_cx: &mut ModuleCx) {
-        global::<Scan>()
-            .get_untracked()
-            .0
-            .fetch_add(1, Ordering::Relaxed);
+        cancel_scan();
     }
+
+    /// Resolves the current profile's original, staging account files in shareable storage.
+    pub async fn share_file(file: String) -> Result<String, String> {
+        let session = runtime().await?;
+        let shared = crate::accounts::share_root()?;
+        let guest = crate::accounts::is_guest();
+        blocking(move || {
+            let downloads = session.directories().downloads;
+            let path = image_path(
+                Path::new(&downloads),
+                Path::new(&file),
+                "作品文件已移除或移动",
+            )?;
+            if guest {
+                return nsh_core::access::canonicalize(&path)
+                    .map(|p| p.to_string_lossy().into_owned())
+                    .map_err(|e| e.to_string());
+            }
+            let input = File::open(&path).map_err(|e| e.to_string())?;
+            let size = input.metadata().map_err(|e| e.to_string())?.len();
+            let bytes = read_image_bytes(input, size)?;
+            if !matches!(
+                image::guess_format(&bytes),
+                Ok(image::ImageFormat::Jpeg | image::ImageFormat::Png | image::ImageFormat::WebP)
+            ) {
+                return Err("无法识别作品的图像格式".into());
+            }
+            let name = path
+                .file_name()
+                .and_then(|n| n.to_str())
+                .ok_or("无效的作品文件名")?;
+            crate::shared_page::publish(&shared, &hex::encode(Sha256::digest(&bytes)), name, &bytes)
+        })
+        .await
+        .map_err(|e| e.to_string())?
+    }
+}
+
+pub(super) fn cancel_scan() {
+    global::<Scan>()
+        .get_untracked()
+        .0
+        .fetch_add(1, Ordering::Relaxed);
+}
+
+fn image_path(root: &Path, relative: &Path, missing: &str) -> Result<std::path::PathBuf, String> {
+    if !relative
+        .components()
+        .all(|part| matches!(part, Component::Normal(_)))
+        || !relative
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| EXTENSIONS.iter().any(|ext| ext.eq_ignore_ascii_case(e)))
+    {
+        return Err("无效的作品路径".into());
+    }
+    let path = root.join(relative).canonicalize().map_err(|_| missing)?;
+    if !path.starts_with(root) || !path.is_file() {
+        return Err(missing.into());
+    }
+    Ok(path)
 }
 
 #[derive(Clone, Debug, PartialEq, Props)]
@@ -154,17 +212,8 @@ pub fn ArtworkImage(props: ArtworkImageProps) -> impl IntoElement {
                 let root = session.directories().downloads;
                 let root = Path::new(&root);
                 let relative = Path::new(&relative);
-                if !relative
-                    .components()
-                    .all(|part| matches!(part, Component::Normal(_)))
-                {
-                    return Err("无效的作品路径".into());
-                }
                 let missing = "作品文件已移除或移动，请刷新作品流";
-                let path = root.join(relative).canonicalize().map_err(|_| missing)?;
-                if !path.starts_with(root) || !path.is_file() {
-                    return Err(missing.into());
-                }
+                let path = image_path(root, relative, missing)?;
                 let file = File::open(&path).map_err(|_| missing)?;
                 let meta = file.metadata().map_err(|e| e.to_string())?;
                 let original = || read_image_bytes(file, meta.len());

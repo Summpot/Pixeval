@@ -3,6 +3,7 @@ use nsh_core::prelude::*;
 use pixeval_download::plan::{DownloadItemSnapshot, DownloadPageCallback, DownloadPageSnapshot};
 use pixeval_download::{DownloadManager, DownloadState};
 use std::collections::HashSet;
+use std::sync::{Arc, Weak};
 use tokio::sync::{oneshot, watch};
 
 #[derive(Clone, Debug, PartialEq, JsObject)]
@@ -52,14 +53,36 @@ impl DownloadPageCallback for Changes {
     }
 }
 
-fn subscribe(manager: &DownloadManager) -> watch::Receiver<()> {
-    let shared = global::<Option<watch::Receiver<()>>>();
-    if let Some(receiver) = shared.get_untracked() {
+type Subscription = (Weak<DownloadManager>, watch::Receiver<()>);
+
+#[derive(Clone)]
+struct AccountChanges(watch::Sender<()>);
+
+impl Default for AccountChanges {
+    fn default() -> Self {
+        Self(watch::channel(()).0)
+    }
+}
+
+pub(super) fn stop_observers() {
+    global::<AccountChanges>()
+        .get_untracked()
+        .0
+        .send_replace(());
+    global::<Option<Subscription>>().set(None);
+}
+
+fn subscribe(manager: &Arc<DownloadManager>) -> watch::Receiver<()> {
+    let shared = global::<Option<Subscription>>();
+    let owner = Arc::downgrade(manager);
+    if let Some((previous, receiver)) = shared.get_untracked()
+        && previous.ptr_eq(&owner)
+    {
         return receiver;
     }
     let (sender, receiver) = watch::channel(());
     manager.set_page_callback(Some(Box::new(Changes(sender))));
-    shared.set(Some(receiver.clone()));
+    shared.set(Some((owner, receiver.clone())));
     receiver
 }
 
@@ -88,6 +111,8 @@ impl DownloadQueue {
                 return;
             };
             let manager = session.downloads();
+            drop(session);
+            let mut account = global::<AccountChanges>().get_untracked().0.subscribe();
             let mut changes = subscribe(&manager);
             loop {
                 changes.borrow_and_update();
@@ -96,6 +121,8 @@ impl DownloadQueue {
                 let items = manager.current_page_snapshot().ordinary_items;
                 listener.post(items.into_iter().map(QueueItem::from).collect());
                 tokio::select! {
+                    biased;
+                    _ = account.changed() => break,
                     _ = &mut stopped => break,
                     change = changes.changed() => if change.is_err() { break; },
                 }
