@@ -311,19 +311,19 @@ function AnimationReader(props: { title: string; frames: number; durationMs: num
         onFrame={({ value }) => current.set(value)} onFailure={({ value }) => error.set(value)} />
       <View class="gap-2 p-3">
         <If when={error()}><Text>{error()}</Text></If>
-        <Text>{`第 ${current() + 1} / ${props.frames} 帧 · 共 ${props.durationMs} 毫秒`}</Text>
+        <Text>{t("reader.FrameTime", {frame: current() + 1, total: props.frames, ms: props.durationMs})}</Text>
         <If when={props.frames > 1}>
           <Slider value={current()} min={0} max={props.frames - 1} step={1}
             onChange={({ value }) => playFrom(Number(value), false)}
-            accessibilityLabel="定位到帧" class="h-11 justify-center"
+            accessibilityLabel={t("reader.SeekFrame")} class="h-11 justify-center"
             trackClass="h-11 justify-center px-2" indicatorClass="h-2 rounded-full bg-muted" rangeClass="h-full rounded-full bg-primary"
             thumbClass="size-5 rounded-full bg-primary" />
         </If>
         <View class="flex-row justify-between">
           <Button class="min-h-11 min-w-20 items-center justify-center" disabled={props.frames === 1} onPress={() => playFrom(current(), !playing() || !!error())}>
-            <Text>{playing() && !error() ? "暂停" : "播放"}</Text>
+            <Text>{playing() && !error() ? t("reader.Pause") : t("reader.Play")}</Text>
           </Button>
-          <Button class="min-h-11 min-w-20 items-center justify-center" onPress={() => playFrom(0, true)}><Text>从头播放</Text></Button>
+          <Button class="min-h-11 min-w-20 items-center justify-center" onPress={() => playFrom(0, true)}><Text>{t("reader.Replay")}</Text></Button>
         </View>
       </View>
     </NavPage>
@@ -374,14 +374,13 @@ function NovelReader(props: NovelRoute) {
       }
       if(book().lookupMarker)void restoreMarker();
       const entries = (["previous", "next"] as const).flatMap(direction => {
-        const label = direction === "next" ? "下一篇" : "上一篇";
         const choices = [];
         const listItem = neighbours[direction];
-        if (props.flow && listItem) choices.push({id:"list-"+direction, label:"列表"+label+" · "+listItem.title,
+        if (props.flow && listItem) choices.push({id:"list-"+direction, label:t(direction === "next" ? "reader.NextList" : "reader.PrevList", {title: listItem.title}),
           disabled:false, uid:props.flow.uid, work:listItem.id, offline:!!props.offline});
         const seriesItem = series?.[direction];
         if (series && seriesItem) choices.push({id:"series-"+direction,
-          label:"系列"+label+" · "+seriesItem.title + (seriesItem.readable ? "" : " · "+(seriesItem.reason || "不可阅读")),
+          label:t(direction === "next" ? "reader.NextSeries" : "reader.PrevSeries", {title: seriesItem.title}) + (seriesItem.readable ? "" : " · "+(seriesItem.reason || t("reader.Unavailable"))),
           disabled:!seriesItem.readable, uid:series.uid, work:seriesItem.id, offline:series.offline});
         return choices;
       });
@@ -390,21 +389,21 @@ function NovelReader(props: NovelRoute) {
           onLink={async ({value}) => {
             try {
               const result = await openUrl(value);
-              if (live) message.set(result.opened ? "" : "系统没有可用的浏览器");
+              if (live) message.set(result.opened ? "" : t("reader.NoBrowser"));
             } catch (error) { if (live) message.set(String(error)); }
           }} />
         <View class="flex-row items-center justify-between p-3">
-          <Button disabled={page() === 0} onPress={() => go(page() - 1)}><Text>上一页</Text></Button>
+          <Button disabled={page() === 0} onPress={() => go(page() - 1)}><Text>{t("reader.PrevPage")}</Text></Button>
           <NovelContents page={page()} titles={book().chapterTitles} choose={go}
             identity={book().identity} title={book().title} />
           <If when={entries.length > 0}><NovelNeighbours entries={entries} busy={busy()}
             choose={item => void change(item.uid, item.work, item.offline)} /></If>
           <NovelAppearanceSettings />
-          <Button disabled={page() + 1 === book().pages} onPress={() => go(page() + 1)}><Text>下一页</Text></Button>
+          <Button disabled={page() + 1 === book().pages} onPress={() => go(page() + 1)}><Text>{t("reader.NextPage")}</Text></Button>
         </View>
-        <If when={markerError()}><View class="px-3"><Text>{`云端进度 · ${markerError()}`}</Text>
+        <If when={markerError()}><View class="px-3"><Text>{t("reader.Progress", {error: markerError()})}</Text>
           <Button class="min-h-11" onPress={()=>{markerError.set("");if(touched)writer.change(page());else void restoreMarker();}}>
-            <Text>重试云端进度</Text></Button></View></If>
+            <Text>{t("reader.RetryProgress")}</Text></Button></View></If>
       </View>;
     }}</Each>
     <If when={message()}><Text class="p-2">{message()}</Text></If>

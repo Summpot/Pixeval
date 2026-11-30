@@ -335,5 +335,11 @@
     "en": "Group actions",
     "fr": "Actions du groupe",
     "ru": "Действия с группой"
+  },
+  "subscriptions.RemoveSource": {
+    "zh": "取消订阅 · %{id}",
+    "en": "Unsubscribe · %{id}",
+    "fr": "Se désabonner · %{id}",
+    "ru": "Отменить подписку · %{id}"
   }
 }

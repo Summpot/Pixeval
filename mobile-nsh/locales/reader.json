@@ -1,0 +1,339 @@
+{
+  "_version": 2,
+  "reader.OpenAppearance": {
+    "zh": "打开小说排版",
+    "en": "Open reading settings",
+    "fr": "Ouvrir les réglages de lecture",
+    "ru": "Открыть настройки чтения"
+  },
+  "reader.AppearanceButton": {
+    "zh": "排版",
+    "en": "Layout",
+    "fr": "Mise en page",
+    "ru": "Вид"
+  },
+  "reader.Appearance": {
+    "zh": "小说排版",
+    "en": "Reading settings",
+    "fr": "Réglages de lecture",
+    "ru": "Настройки чтения"
+  },
+  "reader.Apply": {
+    "zh": "应用",
+    "en": "Apply",
+    "fr": "Appliquer",
+    "ru": "Применить"
+  },
+  "reader.ChooseTheme": {
+    "zh": "选择阅读主题",
+    "en": "Choose reading theme",
+    "fr": "Choisir le thème de lecture",
+    "ru": "Выбрать тему чтения"
+  },
+  "reader.Theme": {
+    "zh": "主题 · %{value}",
+    "en": "Theme · %{value}",
+    "fr": "Thème · %{value}",
+    "ru": "Тема · %{value}"
+  },
+  "reader.System": {
+    "zh": "跟随系统",
+    "en": "System",
+    "fr": "Système",
+    "ru": "Системная"
+  },
+  "reader.Light": {
+    "zh": "浅色",
+    "en": "Light",
+    "fr": "Clair",
+    "ru": "Светлая"
+  },
+  "reader.Sepia": {
+    "zh": "护眼",
+    "en": "Sepia",
+    "fr": "Sépia",
+    "ru": "Сепия"
+  },
+  "reader.Dark": {
+    "zh": "深色",
+    "en": "Dark",
+    "fr": "Sombre",
+    "ru": "Тёмная"
+  },
+  "reader.Black": {
+    "zh": "纯黑",
+    "en": "Black",
+    "fr": "Noir",
+    "ru": "Чёрная"
+  },
+  "reader.ChooseFont": {
+    "zh": "选择正文字体",
+    "en": "Choose text font",
+    "fr": "Choisir la police du texte",
+    "ru": "Выбрать шрифт текста"
+  },
+  "reader.Font": {
+    "zh": "字体 · %{value}",
+    "en": "Font · %{value}",
+    "fr": "Police · %{value}",
+    "ru": "Шрифт · %{value}"
+  },
+  "reader.Serif": {
+    "zh": "衬线",
+    "en": "Serif",
+    "fr": "Avec empattements",
+    "ru": "С засечками"
+  },
+  "reader.Sans": {
+    "zh": "无衬线",
+    "en": "Sans serif",
+    "fr": "Sans empattements",
+    "ru": "Без засечек"
+  },
+  "reader.SystemFont": {
+    "zh": "系统字体",
+    "en": "System font",
+    "fr": "Police du système",
+    "ru": "Системный шрифт"
+  },
+  "reader.BundledFont": {
+    "zh": "内置 Noto Sans SC",
+    "en": "Bundled Noto Sans SC",
+    "fr": "Noto Sans SC intégrée",
+    "ru": "Встроенный Noto Sans SC"
+  },
+  "reader.Size": {
+    "zh": "字号",
+    "en": "Font size",
+    "fr": "Taille du texte",
+    "ru": "Размер шрифта"
+  },
+  "reader.Weight": {
+    "zh": "字重",
+    "en": "Font weight",
+    "fr": "Graisse",
+    "ru": "Насыщенность шрифта"
+  },
+  "reader.Height": {
+    "zh": "行高",
+    "en": "Line height",
+    "fr": "Hauteur de ligne",
+    "ru": "Высота строки"
+  },
+  "reader.Margin": {
+    "zh": "页边距",
+    "en": "Page margins",
+    "fr": "Marges de page",
+    "ru": "Поля страницы"
+  },
+  "reader.Width": {
+    "zh": "宽屏最大行宽",
+    "en": "Maximum line width on wide screens",
+    "fr": "Largeur de ligne maximale sur grand écran",
+    "ru": "Максимальная ширина строки на широком экране"
+  },
+  "reader.Decrease": {
+    "zh": "减小%{name}",
+    "en": "Decrease · %{name}",
+    "fr": "Diminuer · %{name}",
+    "ru": "Уменьшить · %{name}"
+  },
+  "reader.Increase": {
+    "zh": "增大%{name}",
+    "en": "Increase · %{name}",
+    "fr": "Augmenter · %{name}",
+    "ru": "Увеличить · %{name}"
+  },
+  "reader.TextColor": {
+    "zh": "文字颜色",
+    "en": "Text color",
+    "fr": "Couleur du texte",
+    "ru": "Цвет текста"
+  },
+  "reader.Background": {
+    "zh": "背景颜色",
+    "en": "Background color",
+    "fr": "Couleur de fond",
+    "ru": "Цвет фона"
+  },
+  "reader.ColorHint": {
+    "zh": "主题默认或 #RRGGBB",
+    "en": "Theme default or #RRGGBB",
+    "fr": "Valeur du thème ou #RRGGBB",
+    "ru": "По теме или #RRGGBB"
+  },
+  "reader.OpenContents": {
+    "zh": "打开小说目录",
+    "en": "Open table of contents",
+    "fr": "Ouvrir le sommaire",
+    "ru": "Открыть оглавление"
+  },
+  "reader.Contents": {
+    "zh": "目录",
+    "en": "Contents",
+    "fr": "Sommaire",
+    "ru": "Оглавление"
+  },
+  "reader.BookContents": {
+    "zh": "小说目录",
+    "en": "Table of contents",
+    "fr": "Sommaire du roman",
+    "ru": "Оглавление романа"
+  },
+  "reader.ContentsPage": {
+    "zh": "目录 · %{page} / %{total}",
+    "en": "Contents · %{page} / %{total}",
+    "fr": "Sommaire · %{page} / %{total}",
+    "ru": "Главы · %{page} / %{total}"
+  },
+  "reader.Page": {
+    "zh": "第 %{page} 页",
+    "en": "Page %{page}",
+    "fr": "Page %{page}",
+    "ru": "Страница %{page}"
+  },
+  "reader.PageTitle": {
+    "zh": "第 %{page} 页 · %{title}",
+    "en": "Page %{page} · %{title}",
+    "fr": "Page %{page} · %{title}",
+    "ru": "Страница %{page} · %{title}"
+  },
+  "reader.Export": {
+    "zh": "导出小说",
+    "en": "Export novel",
+    "fr": "Exporter le roman",
+    "ru": "Экспортировать роман"
+  },
+  "reader.BackToContents": {
+    "zh": "返回目录",
+    "en": "Back to contents",
+    "fr": "Revenir au sommaire",
+    "ru": "Вернуться к оглавлению"
+  },
+  "reader.Share": {
+    "zh": "分享小说",
+    "en": "Share novel",
+    "fr": "Partager le roman",
+    "ru": "Поделиться романом"
+  },
+  "reader.ClosePanel": {
+    "zh": "关闭%{name}",
+    "en": "Close %{name}",
+    "fr": "Fermer · %{name}",
+    "ru": "Закрыть · %{name}"
+  },
+  "reader.PrevPage": {
+    "zh": "上一页",
+    "en": "Previous",
+    "fr": "Précédente",
+    "ru": "Назад"
+  },
+  "reader.NextPage": {
+    "zh": "下一页",
+    "en": "Next",
+    "fr": "Suivante",
+    "ru": "Далее"
+  },
+  "reader.Switch": {
+    "zh": "切换前后篇",
+    "en": "Choose another novel",
+    "fr": "Choisir un autre roman",
+    "ru": "Выбрать другой роман"
+  },
+  "reader.Changing": {
+    "zh": "载入中",
+    "en": "Loading",
+    "fr": "Chargement",
+    "ru": "Загрузка"
+  },
+  "reader.SwitchButton": {
+    "zh": "换篇",
+    "en": "Novels",
+    "fr": "Romans",
+    "ru": "Романы"
+  },
+  "reader.Neighbours": {
+    "zh": "小说前后篇",
+    "en": "Adjacent novels",
+    "fr": "Romans voisins",
+    "ru": "Соседние романы"
+  },
+  "reader.PrevList": {
+    "zh": "列表上一篇 · %{title}",
+    "en": "Previous in list · %{title}",
+    "fr": "Précédent dans la liste · %{title}",
+    "ru": "Предыдущий в списке · %{title}"
+  },
+  "reader.NextList": {
+    "zh": "列表下一篇 · %{title}",
+    "en": "Next in list · %{title}",
+    "fr": "Suivant dans la liste · %{title}",
+    "ru": "Следующий в списке · %{title}"
+  },
+  "reader.PrevSeries": {
+    "zh": "系列上一篇 · %{title}",
+    "en": "Previous in series · %{title}",
+    "fr": "Précédent dans la série · %{title}",
+    "ru": "Предыдущий в серии · %{title}"
+  },
+  "reader.NextSeries": {
+    "zh": "系列下一篇 · %{title}",
+    "en": "Next in series · %{title}",
+    "fr": "Suivant dans la série · %{title}",
+    "ru": "Следующий в серии · %{title}"
+  },
+  "reader.Unavailable": {
+    "zh": "不可阅读",
+    "en": "Unavailable",
+    "fr": "Lecture indisponible",
+    "ru": "Недоступно"
+  },
+  "reader.Progress": {
+    "zh": "云端进度 · %{error}",
+    "en": "Synced progress · %{error}",
+    "fr": "Progression synchronisée · %{error}",
+    "ru": "Синхронизация позиции · %{error}"
+  },
+  "reader.RetryProgress": {
+    "zh": "重试云端进度",
+    "en": "Retry progress sync",
+    "fr": "Relancer la synchronisation",
+    "ru": "Повторить синхронизацию"
+  },
+  "reader.NoBrowser": {
+    "zh": "系统没有可用的浏览器",
+    "en": "No browser is available",
+    "fr": "Aucun navigateur disponible",
+    "ru": "Браузер недоступен"
+  },
+  "reader.FrameTime": {
+    "zh": "第 %{frame} / %{total} 帧 · 共 %{ms} 毫秒",
+    "en": "Frame %{frame} / %{total} · %{ms} ms total",
+    "fr": "Image %{frame} / %{total} · %{ms} ms au total",
+    "ru": "Кадр %{frame} / %{total} · всего %{ms} мс"
+  },
+  "reader.SeekFrame": {
+    "zh": "定位到帧",
+    "en": "Seek to frame",
+    "fr": "Aller à l’image",
+    "ru": "Перейти к кадру"
+  },
+  "reader.Pause": {
+    "zh": "暂停",
+    "en": "Pause",
+    "fr": "Mettre en pause",
+    "ru": "Пауза"
+  },
+  "reader.Play": {
+    "zh": "播放",
+    "en": "Play",
+    "fr": "Lire",
+    "ru": "Воспроизвести"
+  },
+  "reader.Replay": {
+    "zh": "从头播放",
+    "en": "Play from start",
+    "fr": "Lire depuis le début",
+    "ru": "Воспроизвести с начала"
+  }
+}

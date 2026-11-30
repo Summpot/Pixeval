@@ -4,7 +4,7 @@ import json
 import time
 import xml.etree.ElementTree as ET
 from PIL import ImageChops, ImageStat
-from chapter_turns import BOOK, Device, first_chapter, measure, open_epub, reveal
+from chapter_turns import BOOK, Device, first_chapter, measure, navigation_alias, open_epub, reveal
 
 
 def check(d, sample_turns=False):
@@ -17,9 +17,10 @@ def check(d, sample_turns=False):
     d.wait("衬线")
     root = ET.fromstring(d.adb("exec-out", "cat", "/data/local/tmp/pixeval-chapter-window.xml"))
     fonts = {"衬线", "无衬线", "系统字体", "内置 Noto Sans SC"}
-    previous = next(label for node in root.iter("node")
+    previous = next(navigation_alias(label) for node in root.iter("node")
                     if node.get("checked") == "true" or node.get("selected") == "true"
-                    for child in node.iter("node") for label in [child.get("content-desc"), child.get("text")] if label in fonts)
+                    for child in node.iter("node") for label in [child.get("content-desc"), child.get("text")]
+                    if label and navigation_alias(label) in fonts)
     d.choose(previous)
     d.choose("取消")
 

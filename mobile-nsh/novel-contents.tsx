@@ -1,3 +1,4 @@
+import { t } from "nsh/i18n";
 import { List, platform, signal, Text, View, windowSize } from "nsh";
 import { Button } from "nsh/base";
 import { Novel } from "pixeval/reader";
@@ -12,15 +13,15 @@ export function NovelContents(props: { page: number; titles: string[]; choose: (
   let pending: number | undefined;
   const pages = Array.from({ length: props.titles.length }, (_, page) => page);
   function label(page: number) {
-    return props.titles[page] ? `第 ${page + 1} 页 · ${props.titles[page]}` : `第 ${page + 1} 页`;
+    return props.titles[page] ? t("reader.PageTitle", {page: page + 1, title: props.titles[page]}) : t("reader.Page", {page: page + 1});
   }
   return (
     <>
-      <Button class="min-h-11 min-w-20 items-center justify-center" accessibilityLabel="打开小说目录"
+      <Button class="min-h-11 min-w-20 items-center justify-center" accessibilityLabel={t("reader.OpenContents")}
         accessibilityValue={{ text: label(props.page) }} onPress={() => { exporting.set(false); open.set(true); }}>
-        <Text>{`目录 · ${props.page + 1} / ${pages.length}`}</Text>
+        <Text>{t("reader.ContentsPage", {page: props.page + 1, total: pages.length})}</Text>
       </Button>
-      <ReaderSheet inline={inline} fullScreen={inline} open={open()} change={next => open.set(next)} name="小说目录" padding={12}
+      <ReaderSheet inline={inline} fullScreen={inline} open={open()} change={next => open.set(next)} name={t("reader.BookContents")} padding={12}
         closed={() => {
           if (pending === undefined) return;
           const next = pending;
@@ -28,11 +29,11 @@ export function NovelContents(props: { page: number; titles: string[]; choose: (
           props.choose(next);
         }}>
         <View class="flex-row items-center justify-between">
-          <Text class="text-lg font-semibold">{exporting() ? "导出小说" : "目录"}</Text>
+          <Text class="text-lg font-semibold">{exporting() ? t("reader.Export") : t("reader.Contents")}</Text>
           <Button class="min-h-11" onPress={() => exporting.set(!exporting())}>
-            <Text>{exporting() ? "返回目录" : "导出小说"}</Text>
+            <Text>{exporting() ? t("reader.BackToContents") : t("reader.Export")}</Text>
           </Button>
-          <Button class="min-h-11 min-w-14 justify-center" onPress={() => open.set(false)}><Text>关闭</Text></Button>
+          <Button class="min-h-11 min-w-14 justify-center" onPress={() => open.set(false)}><Text>{t("files.Close")}</Text></Button>
         </View>
         <If when={exporting()}><View class="gap-2 pb-3">
           <View class="flex-row flex-wrap gap-1">
@@ -41,7 +42,7 @@ export function NovelContents(props: { page: number; titles: string[]; choose: (
                 <Text>{item() === "md" ? "Markdown" : item().toUpperCase()}</Text></Button>
             }</Each>
           </View>
-          <ShareFile title={props.title} label="分享小说" file={() => Novel.export(props.identity, format())} />
+          <ShareFile title={props.title} label={t("reader.Share")} file={() => Novel.export(props.identity, format())} />
         </View></If>
         <If when={!exporting()}><List testID="novel-contents" each={pages} keyExtractor={(page) => String(page)}
           initialScrollIndex={props.page} estimatedItemSize={48}

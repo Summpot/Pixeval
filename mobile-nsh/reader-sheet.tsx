@@ -1,3 +1,4 @@
+import { t } from "nsh/i18n";
 import { type JSX, Overlay, safeArea, View } from "nsh";
 import { Button, Sheet } from "nsh/base";
 
@@ -10,7 +11,7 @@ export function ReaderSheet(props: {
     <If when={props.inline && props.open}>
       <Overlay class="inset-0 justify-end" onCancel={close}>
         <If when={!props.fullScreen}><Button class="absolute inset-0" style={{ backgroundColor: "rgba(0,0,0,0.42)" }}
-          accessibilityLabel={"关闭" + props.name} onPress={close} /></If>
+          accessibilityLabel={t("reader.ClosePanel", {name: props.name})} onPress={close} /></If>
         <View class={props.fullScreen ? "flex-1 bg-background" : "rounded-t-2xl bg-background"} accessibilityLabel={props.name}
           style={{ paddingHorizontal: props.padding, paddingTop: props.fullScreen ? safeArea().top : 0, paddingBottom: safeArea().bottom + 4 }}>
           <If when={!props.fullScreen}><View class="h-6 items-center justify-center" onPanEnd={({ translation, cancelled }) => {

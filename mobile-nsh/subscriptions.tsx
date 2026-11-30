@@ -33,7 +33,7 @@ function SourceEditor(props:{initial:SubscriptionSpec; save:(value:SubscriptionS
       items={kinds().map((label,i)=>({id:String(i),label,checked:kind()===i})).filter(x=>source()!==2 || x.id!=="0")}
       onSelect={({id})=>kind.set(Number(id))}><Text>{kinds()[kind()]}</Text></MenuButton>
     <If when={props.initial.row}><Text>{t("subscriptions.MoveHint")}</Text></If>
-    <View class="flex-row gap-2"><Button class="min-h-11" disabled={props.busy} onPress={props.close}><Text>{t("subscriptions.Cancel")}</Text></Button>
+    <View class="flex-row flex-wrap gap-2"><Button class="min-h-11" disabled={props.busy} onPress={props.close}><Text>{t("subscriptions.Cancel")}</Text></Button>
       <Button class="min-h-11" disabled={props.busy || !target().trim()} onPress={()=>props.save({row:props.initial.row,target:target().trim(),source:source(),kind:kind()})}><Text>{t("subscriptions.Save")}</Text></Button></View>
   </View>;
 }
@@ -103,7 +103,7 @@ export function Subscriptions(props:{initial?:SubscriptionSpec}) {
     <If when={!state()}><Button class="min-h-11" disabled={busy()} onPress={()=>update()}><Text>{busy()?t("subscriptions.Reading"):t("subscriptions.Reload")}</Text></Button></If>
     <If when={state() && editor()}><SourceEditor initial={editor()!} busy={busy()} save={save} close={()=>editor.set(null)}/></If>
     <If when={state() && !editor()}>
-      <View class="flex-row gap-2"><Button class="min-h-11" disabled={busy()} onPress={()=>editor.set({target:"",source:1,kind:0})}><Text>{t("subscriptions.Add")}</Text></Button>
+      <View class="flex-row flex-wrap gap-2"><Button class="min-h-11" disabled={busy()} onPress={()=>editor.set({target:"",source:1,kind:0})}><Text>{t("subscriptions.Add")}</Text></Button>
         <Button class="min-h-11" disabled={busy() || !state()!.signedIn} onPress={()=>sync(null)}><Text>{t("subscriptions.SyncAll")}</Text></Button>
         <Button class="min-h-11" disabled={busy()} onPress={()=>update()}><Text>{t("subscriptions.Refresh")}</Text></Button>
         <Button class="min-h-11" disabled={busy()} onPress={()=>{setting.set(!setting());interval.set(state()!.interval);}}><Text>{t("subscriptions.Settings")}</Text></Button></View>
@@ -111,7 +111,7 @@ export function Subscriptions(props:{initial?:SubscriptionSpec}) {
         <Text>{t("subscriptions.ForegroundHelp")}</Text>
         <If when={platform.os === "android"}><Text>{t("queue.BackgroundSchedule")}</Text></If>
         <Input accessibilityLabel={t("subscriptions.Interval")} keyboardType="number-pad" value={interval()} onChange={({value})=>interval.set(value)}/>
-        <View class="flex-row gap-2"><Each of={[true,false]}>{enabled=><Button class="min-h-11" disabled={busy()}
+        <View class="flex-row flex-wrap gap-2"><Each of={[true,false]}>{enabled=><Button class="min-h-11" disabled={busy()}
           onPress={()=>update(async()=>{await MobileSubscriptions.configure(state()!.profile,enabled(),state()!.backgroundEnabled,interval());if(active)setting.set(false);})}>
           <Text>{enabled()?t("subscriptions.Enable"):t("subscriptions.Disable")}</Text></Button>}</Each></View>
         <If when={platform.os === "android"}><Button class="min-h-11" disabled={busy()}
@@ -133,10 +133,10 @@ export function Subscriptions(props:{initial?:SubscriptionSpec}) {
             <If when={folder().title && !folder().retained}><Text>{folder().title}</Text></If>
           </Button>
           <Text>{t("subscriptions.Progress",{status:t(status[folder().status]??"subscriptions.Idle"),added:folder().fetched,done:folder().completed,total:folder().total,errors:folder().errors})}</Text>
-          <If when={!folder().retained}><View class="flex-row gap-2">
+          <If when={!folder().retained}><View class="flex-row flex-wrap gap-2">
             <Button class="min-h-11" disabled={busy() || !state()!.signedIn} onPress={()=>sync(folder().row)}><Text>{t("subscriptions.SyncOne")}</Text></Button>
             <Button class="min-h-11" disabled={busy()} onPress={()=>editor.set({row:folder().row,target:folder().target,source:folder().source,kind:folder().kind})}><Text>{t("subscriptions.Edit")}</Text></Button>
-            <Button class="min-h-11" disabled={busy()} onPress={()=>remove(folder())}><Text>{t("subscriptions.Remove")}</Text></Button></View></If>
+            <Button class="min-h-11" disabled={busy()} accessibilityLabel={t("subscriptions.RemoveSource", {id: folder().target})} onPress={()=>remove(folder())}><Text>{t("subscriptions.Remove")}</Text></Button></View></If>
           <If when={expanded()===folder().row && folder().items.length}><MenuButton class="min-h-11" disabled={busy()}
             accessibilityLabel={t("subscriptions.FolderActions")} items={groupCommands.filter(c=>folder().items.some(i=>c.states.includes(i.state))).map(({id,label})=>({id,label}))}
             onSelect={({id})=>changeFolder(folder(),id)}><Text>{t("subscriptions.GroupActions")}</Text></MenuButton></If>

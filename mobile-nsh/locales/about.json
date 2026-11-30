@@ -1,0 +1,81 @@
+{
+  "_version": 2,
+  "about.Title": {
+    "zh": "关于 Pixeval",
+    "en": "About Pixeval",
+    "fr": "À propos de Pixeval",
+    "ru": "О Pixeval"
+  },
+  "about.Core": {
+    "zh": "原生核心 %{version}",
+    "en": "Native core %{version}",
+    "fr": "Noyau natif %{version}",
+    "ru": "Нативное ядро %{version}"
+  },
+  "about.Release": {
+    "zh": "版本说明",
+    "en": "Release notes",
+    "fr": "Notes de version",
+    "ru": "Примечания к выпуску"
+  },
+  "about.Sponsors": {
+    "zh": "赞助者",
+    "en": "Sponsors",
+    "fr": "Mécènes",
+    "ru": "Спонсоры"
+  },
+  "about.Libraries": {
+    "zh": "开源依赖",
+    "en": "Open-source libraries",
+    "fr": "Bibliothèques libres",
+    "ru": "Библиотеки с открытым кодом"
+  },
+  "about.License": {
+    "zh": "GPL-3.0 许可证",
+    "en": "GPL-3.0 license",
+    "fr": "Licence GPL-3.0",
+    "ru": "Лицензия GPL-3.0"
+  },
+  "about.Issue": {
+    "zh": "反馈问题",
+    "en": "Report an issue",
+    "fr": "Signaler un problème",
+    "ru": "Сообщить о проблеме"
+  },
+  "about.ViewLog": {
+    "zh": "查看诊断日志",
+    "en": "View diagnostic log",
+    "fr": "Consulter le journal de diagnostic",
+    "ru": "Открыть журнал диагностики"
+  },
+  "about.Changes": {
+    "zh": "此移动版本支持 EPUB 目录与段落续读、漫画原图另存，以及按资料编辑首页、导航和导入桌面设置。",
+    "en": "This version adds EPUB contents and paragraph-level resume, saving original manga pages, and per-profile home, navigation and desktop settings import.",
+    "fr": "Cette version permet de consulter le sommaire des EPUB et de reprendre la lecture au paragraphe, d’enregistrer les pages originales des mangas et de personnaliser l’accueil, la navigation et l’import des réglages de bureau pour chaque profil.",
+    "ru": "В этой версии можно открыть оглавление EPUB, продолжить чтение с сохранённого абзаца, сохранить страницу манги в оригинале, настроить главный экран и навигацию профиля и импортировать настройки настольной версии."
+  },
+  "about.Releases": {
+    "zh": "查看项目发布记录",
+    "en": "View project releases",
+    "fr": "Consulter les versions du projet",
+    "ru": "Посмотреть выпуски проекта"
+  },
+  "about.Direct": {
+    "zh": "移动端直接使用的开源库",
+    "en": "Open-source libraries used by the mobile app",
+    "fr": "Bibliothèques libres utilisées par l’application mobile",
+    "ru": "Библиотеки с открытым кодом в мобильном приложении"
+  },
+  "about.ReportInfo": {
+    "zh": "日志包含本次进程的状态事件、平台、缓存统计和下载计数。可先检查内容，再选择分享或保存。",
+    "en": "The log includes app state changes for this session, the platform, cache statistics and download counts. Review it before sharing or saving.",
+    "fr": "Le journal contient les changements d’état de cette session, la plateforme, les statistiques du cache et le nombre de téléchargements. Vérifiez son contenu avant de le partager ou de l’enregistrer.",
+    "ru": "Журнал содержит изменения состояния приложения за этот сеанс, сведения о платформе, статистику кэша и число загрузок. Его можно проверить перед отправкой или сохранением."
+  },
+  "about.ExportLog": {
+    "zh": "导出诊断日志",
+    "en": "Export diagnostic log",
+    "fr": "Exporter le journal de diagnostic",
+    "ru": "Экспортировать журнал диагностики"
+  }
+}

@@ -1,13 +1,16 @@
 """Check local subscription creation, restart and cancellation on a guest emulator."""
 import argparse
-from chapter_turns import Device, PACKAGE
+import time
+import uuid
+from chapter_turns import Device, PACKAGE, reveal
 
 
 def check(device):
     if not device.serial.startswith("emulator-") or device.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Use an isolated Android emulator")
-    uid = "9007199254740993"
+    uid = str(2**53 + 2*int(uuid.uuid4().hex[:9], 16) + 1)
     label = "展开文件夹 " + uid
+    remove = "取消订阅 · " + uid
 
     def open_list():
         device.shell("am", "start", "-S", "-W", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
@@ -24,21 +27,25 @@ def check(device):
         raise RuntimeError("Cannot reach subscriptions")
 
     open_list()
-    device.wait("暂无订阅文件夹")
+    assert label not in device.screen()
     device.choose("添加订阅")
     device.choose("订阅来源 ID")
     device.shell("input", "text", uid)
     device.choose("保存订阅")
-    device.wait(label)
+    reveal(device, label)
     open_list()
-    device.wait(label)
-    device.choose("取消订阅")
+    device.tap(reveal(device, remove))
     device.choose("保留订阅")
-    device.wait(label)
-    device.choose("取消订阅")
+    device.tap(reveal(device, remove))
     screen = device.wait("保留订阅", "取消订阅")
     device.tap(screen["取消订阅"])
-    device.wait("暂无订阅文件夹")
+    end = time.monotonic() + 20
+    while time.monotonic() < end:
+        screen = device.screen()
+        if "添加订阅" in screen and label not in screen and remove not in screen:
+            break
+    else:
+        raise AssertionError("The deleted subscription is still visible")
     print(device.serial, "guest subscription persisted, cancellation was confirmed, folder removed")
 
 

@@ -1,7 +1,7 @@
 """Switch among Pixeval's four languages and verify the real navigation labels after restart."""
 import argparse
 import xml.etree.ElementTree as ET
-from chapter_turns import Device, PACKAGE, reveal
+from chapter_turns import BOOK, Device, PACKAGE, open_epub, reveal
 
 
 LANGUAGES = {
@@ -30,14 +30,24 @@ REQUEST = {
     "English": ("API request settings", "Request interval", "Image mirror host"),
     "Français": ("Paramètres des requêtes API", "Intervalle entre requêtes", "Hôte du miroir d’images"),
     "Русский": ("Настройки запросов API", "Интервал между запросами", "Сервер зеркала изображений"),
-    "简体中文": ("API 请求设置", "请求冷却时间", "图片镜像主机"),
+    "简体中文": ("API 请求设置", "请求冷却", "图片镜像主机"),
 }
 
 
-def check(d):
+READER = {
+    "English": ("Open table of contents", "Export novel", "Choose text font", "Increase · Font size"),
+    "Français": ("Ouvrir le sommaire", "Exporter le roman", "Choisir la police du texte", "Augmenter · Taille du texte"),
+    "Русский": ("Открыть оглавление", "Экспортировать роман", "Выбрать шрифт текста", "Увеличить · Размер шрифта"),
+    "简体中文": ("打开小说目录", "导出小说", "选择正文字体", "增大字号"),
+}
+
+
+def check(d, reader=False):
     if not d.serial.startswith("emulator-") or d.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Use an isolated emulator")
     activity = PACKAGE + "/com.longbridge.nsh.AppActivity"
+    if reader:
+        d.adb("push", str(BOOK), "/sdcard/Download/" + BOOK.name)
 
     def help_page(language=None):
         d.shell("am", "start", "-S", "-W", "-n", activity)
@@ -54,7 +64,8 @@ def check(d):
             api, cooldown, mirror = REQUEST[language]
             d.tap(reveal(d, api))
             reveal(d, mirror)
-            assert {cooldown, mirror} <= raw_labels()
+            actual = raw_labels()
+            assert mirror in actual and any(label == cooldown or label.startswith(cooldown + " · ") for label in actual), (language, actual)
             d.shell("input", "keyevent", "4")
         d.tap(reveal(d, "使用帮助"))
         return reveal(d, *LANGUAGES, *(labels[0] for labels in LANGUAGES.values()))
@@ -79,6 +90,19 @@ def check(d):
             queue = SHELL[name][0]
             reveal(d, queue)
             assert queue in raw_labels()
+            if reader:
+                contents, export, font, size = READER[name]
+                open_epub(d)
+                assert contents in raw_labels()
+                d.choose(contents)
+                assert export in raw_labels()
+                d.choose("关闭")
+                d.choose("打开小说排版")
+                reveal(d, font)
+                assert font in raw_labels()
+                reveal(d, size)
+                assert size in raw_labels()
+                d.choose("取消")
             button = help_page(name)
             print(d.serial, name, nav, queue, SHELL[name][1], flush=True)
     finally:
@@ -94,4 +118,6 @@ def check(d):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("serial")
-    check(Device(parser.parse_args().serial))
+    parser.add_argument("--reader", action="store_true", help="also open the EPUB contents and typography controls")
+    args = parser.parse_args()
+    check(Device(args.serial), args.reader)
