@@ -1,0 +1,148 @@
+"""Resume and reset a real subscription folder on a disposable userdebug emulator."""
+import argparse
+import base64
+import hashlib
+import io
+import json
+import subprocess
+import threading
+import time
+import uuid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from PIL import Image
+
+from chapter_turns import Device, PACKAGE, reveal
+from mixed_flow import ROOT
+
+
+def check(d):
+    if not d.serial.startswith("emulator-") or d.shell("getprop", "ro.kernel.qemu") != "1" or d.shell("id", "-u") != "0":
+        raise RuntimeError("Use a rooted, isolated Android test emulator")
+    activity = PACKAGE + "/com.longbridge.nsh.AppActivity"
+    d.shell("am", "start", "-S", "-W", "-n", activity)
+    d.wait("普通下载")
+    d.shell("am", "force-stop", PACKAGE)
+    uid = d.shell("stat", "-c", "%u", ROOT)
+    assert uid.isdigit()
+
+    def as_app(args, data=b""):
+        return subprocess.run(["adb", "-s", d.serial, "shell", "-T", "su", uid, *args],
+                              input=data, stdout=subprocess.PIPE, timeout=30, check=True).stdout
+
+    def sql(query):
+        return as_app(["sqlite3", "-bail", ROOT + "/profile/pixeval.db"],
+                      (".timeout 3000\n" + query).encode()).decode().strip()
+
+    first = int(uuid.uuid4().hex[:11], 16)
+    other = first + 1
+    folder = ROOT + "/downloads/Group-" + str(first)
+    ids = [first * 10 + i for i in range(3)]
+    paths = [folder + "/" + str(work) + ".png" for work in ids]
+    keys = ",".join("'" + str(work) + "'" for work in ids)
+    assert sql(f"SELECT count(*) FROM WorkSubscriptionEntry WHERE Id IN ({first},{other});") == "0"
+    assert sql(f"SELECT count(*) FROM SubscriptionDownloadHistoryEntry WHERE ArtworkId IN ({keys});") == "0"
+    data = {}
+    requests = []
+
+    def png(color):
+        encoded = io.BytesIO()
+        Image.new("RGB", (17, 23), color).save(encoded, format="PNG")
+        return encoded.getvalue()
+
+    first_version = png("purple")
+
+    class Source(BaseHTTPRequestHandler):
+        def do_GET(self):
+            content = data.get(self.path)
+            if content is None:
+                self.send_error(404)
+                return
+            requests.append(self.path)
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(content)))
+            self.end_headers()
+            self.wfile.write(content)
+
+        def log_message(self, *args):
+            pass
+
+    def open_folder():
+        d.shell("am", "start", "-S", "-W", "-n", activity)
+        d.tap(reveal(d, "订阅下载"))
+        d.tap(reveal(d, "展开文件夹 " + str(first)))
+
+    def action(name, confirm=None):
+        d.tap(reveal(d, "文件夹下载操作"))
+        d.choose(name)
+        if confirm is not None:
+            screen = d.wait("返回", name)
+            d.tap(screen[name if confirm else "返回"])
+
+    def expect_bytes(path, expected):
+        end = time.monotonic() + 25
+        digest = hashlib.sha256(expected).hexdigest()
+        while time.monotonic() < end:
+            observed = as_app(["sh", "-c", "'test -f " + path + " && sha256sum " + path + " || true'"]).decode().split()
+            if observed and observed[0] == digest:
+                return
+            time.sleep(.25)
+        state = sql(f"SELECT State,ErrorMessage FROM SubscriptionDownloadHistoryEntry WHERE Destination='{path}';")
+        raise RuntimeError(f"Expected {digest}, saw {observed[:1]}, state {state}, requests {requests}")
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Source) as server:
+        port = d.adb("reverse", "tcp:0", "tcp:" + str(server.server_port)).strip()
+        assert port.isdigit()
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            as_app(["mkdir", folder])
+            as_app(["sh", "-c", "'base64 -d > " + paths[1] + "'"], base64.b64encode(first_version))
+            d.shell("restorecon", "-RF", folder)
+            statements = ["BEGIN IMMEDIATE;"]
+            for source in [first, other]:
+                statements.append(f"INSERT INTO WorkSubscriptionEntry(Id,SubscriptionType,WorkKind) VALUES({source},1,0);")
+            for i, (work, path, state) in enumerate(zip(ids, paths, [3, 7, 3])):
+                name = "/" + str(work) + ".png"
+                data[name] = png(["red", "green", "blue"][i])
+                art = dict(id=work, title="Group " + str(work), type="illust", page_count=1, image_urls={},
+                           user=dict(id=9, name="Fixture", account="fixture"), create_date="2024-01-01T00:00:00Z",
+                           meta_single_page=dict(original_image_url=f"http://127.0.0.1:{port}{name}"))
+                source = first if i < 2 else other
+                statements.append("INSERT INTO ArtworkPayloadEntry(SerializedArtwork) VALUES('" + json.dumps(art) + "');")
+                statements.append("INSERT INTO SubscriptionDownloadHistoryEntry(ArtworkPayloadEntryId,SerializeKey,Destination,"
+                    "State,FormatToken,WorkSubscriptionId,ArtworkId) VALUES(last_insert_rowid(),'Mako.Model.Illustration',"
+                    f"'{path}',{state},'Original',(SELECT HistoryEntryId FROM WorkSubscriptionEntry WHERE Id={source}),'{work}');")
+            sql("\n".join(statements) + "\nCOMMIT;")
+            open_folder()
+            action("恢复整组")
+            names = ["/" + str(work) + ".png" for work in ids]
+            expect_bytes(paths[0], data[names[0]])
+            expect_bytes(paths[1], first_version)
+            open_folder()
+            action("重置整组下载", False)
+            assert requests == [names[0]]
+            data[names[0]] = png("orange")
+            action("重置整组下载", True)
+            expect_bytes(paths[0], data[names[0]])
+            expect_bytes(paths[1], data[names[1]])
+            assert requests.count(names[0]) == 2 and requests.count(names[1]) == 1 and names[2] not in requests
+            open_folder()
+            rows = sql(f"SELECT State FROM SubscriptionDownloadHistoryEntry WHERE ArtworkId IN ('{ids[0]}','{ids[1]}','{ids[2]}') ORDER BY ArtworkId;")
+            assert rows.splitlines() == ["7", "7", "3"], rows
+            print(d.serial, "folder resume, cancelled and confirmed reset, exact bytes, restart and untouched sibling folder passed")
+        finally:
+            d.shell("am", "force-stop", PACKAGE)
+            # Only these random, test-owned IDs and paths are removed.
+            sql(f"BEGIN IMMEDIATE; DELETE FROM ArtworkPayloadEntry WHERE ArtworkPayloadEntryId IN "
+                f"(SELECT ArtworkPayloadEntryId FROM SubscriptionDownloadHistoryEntry WHERE ArtworkId IN ({keys})); "
+                f"DELETE FROM SubscriptionDownloadHistoryEntry WHERE ArtworkId IN ({keys}); "
+                f"DELETE FROM WorkSubscriptionEntry WHERE Id IN ({first},{other}); COMMIT;")
+            as_app(["rm", "-f", *paths])
+            as_app(["rmdir", folder])
+            d.adb("reverse", "--remove", "tcp:" + port)
+            server.shutdown()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("serial")
+    check(Device(parser.parse_args().serial))
