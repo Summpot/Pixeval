@@ -119,6 +119,7 @@ impl MobileRuntime {
     pub fn help_document(&self, topic: Option<String>) -> String {
         help::document(&self.preferences.lock().language, topic.as_deref()).into()
     }
+
     pub fn session_events(&self) -> SessionEventReceiver {
         SessionEventReceiver::from_hub(&self.events)
     }
@@ -147,6 +148,10 @@ impl MobileRuntime {
 }
 
 impl MobileRuntime {
+    pub fn localized_help(&self, language: &str, topic: &str) -> &'static str {
+        help::document(language, Some(topic))
+    }
+
     /// Opens a profile with a credential sink bound to that account. The
     /// legacy constructor continues using its own database-backed sink.
     pub fn open_profile(

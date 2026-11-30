@@ -13,6 +13,7 @@ import { CacheSettings } from "./cache-settings";
 import { BlockedArtists } from "./blocked-users";
 import { ReverseImageSearch } from "./image-search";
 import {NavigationBar,NavigationMenu} from "./navigation";
+import {Help} from "./help";
 import { Subscriptions, type SubscriptionSpec } from "./subscriptions";
 import { ImageSearch, MobileSubscriptions } from "pixeval/reader";
 import { ApiSettings } from "./request-settings";
@@ -40,6 +41,7 @@ type Route =
   | { name: "article"; title: string; url: string }
   | { name: "comments"; comment: CommentRoute }
   | { name: "activity"; later: boolean }
+  | { name:"help" }
   | { name: "image-search"; file?: string; shared?:string }
   | { name: "downloads" }
   | { name: "queue" }
@@ -202,6 +204,7 @@ function Library() {
         <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "image-search" })}><Text>以图搜图</Text></Button>
         <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "activity", later: true })}><Text>稍后再看</Text></Button>
         <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "activity", later: false })}><Text>浏览历史</Text></Button>
+        <Button class="min-h-11 justify-center" onPress={()=>nav.push({name:"help"})}><Text>使用帮助</Text></Button>
       </Scroll>
       <If when={ready()}><NavigationBar profile={homeProfile()} go={openMenuPage} more={()=>nav.push({name:"navigation",edit:false})}/></If>
     </NavPage>
@@ -321,6 +324,7 @@ mount(() => {
             <Button class="min-h-11" onPress={()=>nav.push({name:"blocked-users"})}><Text>屏蔽作者</Text></Button>
             <Button class="min-h-11" onPress={()=>nav.push({name:"download-settings"})}><Text>下载设置</Text></Button>
             <Button class="min-h-11" onPress={()=>nav.push({name:"navigation",edit:true})}><Text>自定义导航</Text></Button>
+            <Button class="min-h-11" onPress={()=>nav.push({name:"help"})}><Text>使用帮助</Text></Button>
           </Scroll></NavPage>;
           case "series-menu": return <NavPage title="追更系列"><View class="gap-2 p-4">
             <Button class="min-h-11" onPress={()=>nav.push({name:"own-collection",source:"watching-manga"})}><Text>我追更的漫画</Text></Button>
@@ -358,6 +362,7 @@ mount(() => {
             read={(selection) => nav.push({ name: "artwork", selection })} />;
           case "artwork": return <ArtworkReader {...route.selection} imageSearch={file=>nav.push({name:"image-search",file})} />;
           case "image-search": return <ReverseImageSearch file={route.file} shared={route.shared} open={openLinkedItem}/>;
+          case "help": return <Help/>;
           case "downloads": return <DownloadedBooks read={readBook} />;
           case "pages": return <Pages {...route} />;
           case "novel": return <NovelReader {...route} />;

@@ -24,6 +24,7 @@ mod shared_page;
 mod shelf;
 mod thumbnail;
 mod navigation;
+mod help;
 mod image_search;
 mod ugoira;
 mod ugoira_folder;
@@ -412,6 +413,7 @@ fn reader(registry: &mut Registry) {
         .module::<blocked_users::BlockedUsers>()
         .module::<subscriptions::MobileSubscriptions>()
         .module::<navigation::MobileNavigation>()
+        .module::<help::MobileHelp>()
         .module::<image_search::ImageSearch>()
         .module::<download_settings::DownloadSettings>()
         .module::<collections::PixivCollections>()
