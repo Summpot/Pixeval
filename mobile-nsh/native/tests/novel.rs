@@ -92,12 +92,16 @@ fn open_exported_novel_follow_spine_and_cache_local_illustration() {
     app.press("增大字号").unwrap();
     app.wait_for("20").unwrap();
     app.press("取消").unwrap();
+    app.wait_for_gone("主题 · 纯黑", std::time::Duration::from_secs(3))
+        .unwrap();
     app.press("打开小说排版").unwrap();
     app.wait_for("主题 · 跟随系统").unwrap();
     app.press("选择阅读主题").unwrap();
     app.choose_menu_item("护眼").unwrap();
     app.press("增大字号").unwrap();
     app.press("应用").unwrap();
+    app.wait_for_gone("主题 · 护眼", std::time::Duration::from_secs(3))
+        .unwrap();
     app.wait_for("第 2 页正文").unwrap();
     assert_eq!(app.screen().id("id:novel-page").unwrap(), web_view);
     app.back().unwrap();
