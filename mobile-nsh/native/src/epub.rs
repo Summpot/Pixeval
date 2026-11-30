@@ -1,4 +1,4 @@
-use crate::archive::open_archive;
+use crate::archive::backing_file;
 use crate::novel_style::NovelAppearance;
 use base64::{Engine, engine::general_purpose::STANDARD};
 use pixeval_native::app::mobile::MobileRuntime;
@@ -11,6 +11,9 @@ use std::io::{Cursor, Read};
 use std::path::Path;
 use std::sync::Mutex;
 use zip::ZipArchive;
+
+#[path = "novel_export.rs"]
+mod export;
 
 const MAX_TEXT: u64 = 2 * 1024 * 1024;
 pub(super) const MAX_IMAGE_BYTES_PER_PAGE: usize = 6 * 1024 * 1024;
@@ -31,6 +34,7 @@ impl ParagraphAnchor {
 
 pub struct Epub {
     archive: Mutex<ZipArchive<File>>,
+    original: File,
     pub title: String,
     pub pages: Vec<String>,
     pub chapter_titles: Vec<String>,
@@ -139,15 +143,17 @@ fn toc_labels(archive: &mut ZipArchive<File>, path: &str) -> Option<HashMap<Stri
 
 impl Epub {
     pub fn open(bytes: &[u8], directory: &Path, filename: String) -> Result<Self, String> {
-        let archive = open_archive(bytes, directory).map_err(|_| "无法读取 EPUB 文件")?;
-        Self::from_archive(archive, hex::encode(Sha256::digest(bytes)), filename)
+        let file = backing_file(bytes, directory).map_err(|_| "无法读取 EPUB 文件")?;
+        Self::from_file(file, hex::encode(Sha256::digest(bytes)), filename)
     }
 
-    pub fn from_archive(
-        mut archive: ZipArchive<File>,
+    pub(super) fn from_file(
+        original: File,
         digest: String,
         filename: String,
     ) -> Result<Self, String> {
+        let reader = original.try_clone().map_err(|e| e.to_string())?;
+        let mut archive = ZipArchive::new(reader).map_err(|_| "无法读取 EPUB 文件")?;
         let container = read_entry(&mut archive, "META-INF/container.xml", MAX_TEXT)?;
         let container = xml(&container)?;
         let package = container
@@ -217,6 +223,7 @@ impl Epub {
             .collect();
         Ok(Self {
             archive: Mutex::new(archive),
+            original,
             pages,
             chapter_titles,
             title,
@@ -274,6 +281,7 @@ impl Epub {
             bytes_left: MAX_IMAGE_BYTES_PER_PAGE,
             pixels_left: MAX_IMAGE_PIXELS_PER_PAGE,
             html: include_str!("novel-head.html").to_owned(),
+            portable: false,
         };
         page.html.push_str(&format!(
             "<style id=\"reader-appearance\">{}</style></head><body data-document=\"{document}\" data-block=\"{}\" data-offset=\"{}\">",
@@ -292,6 +300,7 @@ struct Page<'a> {
     bytes_left: usize,
     pixels_left: u64,
     html: String,
+    portable: bool,
 }
 
 impl Page<'_> {
@@ -314,7 +323,7 @@ impl Page<'_> {
                 return Ok(());
             }
             "img" => {
-                self.image(node);
+                self.image(node)?;
                 return Ok(());
             }
             "a" => {
@@ -322,12 +331,15 @@ impl Page<'_> {
                 if let Some(index) =
                     target.and_then(|p| self.book.pages.iter().position(|v| v == &p))
                 {
-                    self.html
-                        .push_str(&format!("<button data-page=\"{index}\">"));
+                    if self.portable {
+                        self.html.push_str(&format!("<a href=\"#chapter-{}\">", index + 1));
+                    } else {
+                        self.html.push_str(&format!("<button data-page=\"{index}\">"));
+                    }
                     for child in node.children() {
                         self.write(child, depth + 1)?;
                     }
-                    self.html.push_str("</button>");
+                    self.html.push_str(if self.portable { "</a>" } else { "</button>" });
                     return Ok(());
                 }
                 None
@@ -353,7 +365,7 @@ impl Page<'_> {
         Ok(())
     }
 
-    fn image(&mut self, node: Node<'_, '_>) {
+    fn image(&mut self, node: Node<'_, '_>) -> Result<(), String> {
         let alt = node.attribute("alt").unwrap_or("插图");
         let image = node
             .attribute("src")
@@ -368,6 +380,8 @@ impl Page<'_> {
             self.html.push_str("\" alt=\"");
             escape(&mut self.html, alt);
             self.html.push_str("\">");
+        } else if self.portable {
+            return Err(format!("无法导出插图：{alt}"));
         } else {
             self.html.push_str(if self.book.online_images.is_empty() {
                 "<p>无法显示本地插图（"
@@ -377,6 +391,7 @@ impl Page<'_> {
             escape(&mut self.html, alt);
             self.html.push_str("）</p>");
         }
+        Ok(())
     }
 
     fn load_image(&mut self, path: &str) -> Option<(&'static str, Vec<u8>)> {

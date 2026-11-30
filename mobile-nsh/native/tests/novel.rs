@@ -19,6 +19,56 @@ fn select_novel(app: &mut Headless, bytes: ImageData) {
 }
 
 #[test]
+fn reader_exports_the_selected_book_in_each_format() {
+    use pixeval_novel::{build_epub_from_text, NovelEpubMetadataDto};
+    use serde_json::json;
+    let mut png = Cursor::new(Vec::new());
+    image::RgbImage::from_pixel(8, 8, image::Rgb([42, 100, 145]))
+        .write_to(&mut png, image::ImageFormat::Png).unwrap();
+    let original = build_epub_from_text(
+        NovelEpubMetadataDto { title: "夏/星".into(), ..Default::default() },
+        "[chapter:夜空][[rb:星 > ほし]][uploadimage:42][jump:2][newpage][chapter:薄明][b:朝]".into(),
+        [("42.png".into(), png.into_inner())].into_iter().collect(),
+    ).unwrap();
+    let profile = tempfile::tempdir().unwrap();
+    let mut app = start(profile.path());
+    app.call_fake("nsh-extra/share", "answer", &[json!({"action":"dismissed"})]).unwrap();
+    select_novel(&mut app, ImageData::new(original.clone()));
+    app.wait_for("第 1 页正文").unwrap();
+    app.press("打开小说目录").unwrap();
+    app.press("导出小说").unwrap();
+    for (index, (label, ext)) in [("EPUB", "epub"), ("HTML", "html"), ("Markdown", "md"), ("TXT", "txt")].into_iter().enumerate() {
+        app.press(label).unwrap();
+        app.press("分享小说").unwrap();
+        let start = std::time::Instant::now();
+        let shared = loop {
+            let files = app.call_fake("nsh-extra/share", "shares", &[]).unwrap();
+            if let Some(path) = files[index]["files"][0].as_str() { break std::path::PathBuf::from(path); }
+            assert!(start.elapsed().as_secs() < 12, "{label}: {:?}", app.screen().texts());
+            app.idle(std::time::Duration::from_millis(30)).unwrap();
+        };
+        assert_eq!(shared.file_name().unwrap().to_str().unwrap(), format!("Pixeval-夏_星.{ext}"));
+        if ext == "epub" {
+            assert_eq!(std::fs::read(&shared).unwrap(), original);
+            continue;
+        }
+        let body = std::fs::read_to_string(&shared).unwrap();
+        assert!(body.contains("夜空") && body.contains("薄明") && body.contains("ほし"));
+        assert!(!body.contains("data-document") && !body.contains("<script"));
+        match ext {
+            "html" | "md" => {
+                assert!(body.contains("data:image/png;base64,") && body.contains("href=\"#chapter-2\""));
+                if ext == "md" { assert!(body.contains("**朝**")); }
+            }
+            _ => assert!(body.contains("星（ほし）") && !body.contains("<")),
+        }
+    }
+    app.press("返回目录").unwrap();
+    app.press("第 2 页 · 薄明").unwrap();
+    app.wait_for("第 2 页正文").unwrap();
+}
+
+#[test]
 fn open_exported_novel_follow_spine_and_cache_local_illustration() {
     use pixeval_novel::{NovelEpubMetadataDto, build_epub_from_text};
     let mut png = Cursor::new(Vec::new());

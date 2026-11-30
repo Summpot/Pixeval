@@ -92,6 +92,28 @@ pub struct Novel;
 
 #[module]
 impl Novel {
+    /// Stages a portable copy of the currently open novel for the system share or save picker.
+    pub async fn export(identity: String, format: String) -> Result<String, String> {
+        let owner = crate::accounts::epoch();
+        let book = opened(&identity)?;
+        if !matches!(format.as_str(), "txt" | "md" | "html" | "epub") {
+            return Err("未知小说格式".into());
+        }
+        let shared = crate::accounts::share_root()?;
+        if format != "txt" && !book.offline && !book.online_images.is_empty() {
+            let cache = runtime().await?.cache();
+            for url in book.online_images.values() {
+                if owner != crate::accounts::epoch() || !Arc::ptr_eq(&opened(&identity)?, &book) {
+                    return Err("小说已切换".into());
+                }
+                cache.get_or_fetch(url.clone(), Some("https://www.pixiv.net/".into()), None)
+                    .await.map_err(|_| "无法获取插图，请联网重试")?;
+            }
+        }
+        if !Arc::ptr_eq(&opened(&identity)?, &book) { return Err("小说已切换".into()); }
+        crate::accounts::edit_profile(owner, move |rt| book.export_file(&format, &shared, rt)).await
+    }
+
     /// Android 8.0 can dispatch accessibility changes to a detached dialog root.
     /// Keep the reader's temporary panels in the activity window on that release.
     pub fn use_activity_panels(_cx: &mut ModuleCx) -> bool {

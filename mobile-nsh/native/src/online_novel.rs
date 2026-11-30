@@ -294,7 +294,8 @@ fn reading_an_online_novel_resolves_only_the_selected_chapters_images_and_reuses
     image::RgbImage::from_pixel(2, 2, image::Rgb([40, 120, 160]))
         .write_to(&mut png, image::ImageFormat::Png)
         .unwrap();
-    runtime.cache().put(source(42), png.into_inner()).unwrap();
+    let png = png.into_inner();
+    runtime.cache().put(source(42), png.clone()).unwrap();
     let offline = book(content, dir.path(), true).unwrap();
     assert_eq!(offline.digest, reader.digest);
     let render = |page| {
@@ -311,6 +312,18 @@ fn reading_an_online_novel_resolves_only_the_selected_chapters_images_and_reuses
     assert!(render(0).contains("data:image/png;base64,"));
     assert!(render(0).contains("<ruby>"));
     assert!(render(1).contains("无法显示插图"));
+    let shared = dir.path().join("shared");
+    assert!(offline.export_file("epub", &shared, &runtime).is_err());
+    assert!(offline.export_file("html", &shared, &runtime).is_err());
+    assert!(offline.export_file("txt", &shared, &runtime).is_ok());
+    runtime.cache().put(source(43), png.clone()).unwrap();
+    let path = offline.export_file("epub", &shared, &runtime).unwrap();
+    let mut archive = zip::ZipArchive::new(std::fs::File::open(path).unwrap()).unwrap();
+    for name in offline.online_images.keys() {
+        let mut extracted = Vec::new();
+        std::io::Read::read_to_end(&mut archive.by_name(name).unwrap(), &mut extracted).unwrap();
+        assert_eq!(extracted, png);
+    }
     assert!(
         runtime
             .downloads()

@@ -52,10 +52,14 @@ pub(super) fn publish(
 // Completed downloads may include large video files. Hash and stage the file
 // in a single bounded copy, preserving the bytes seen by a later share target.
 pub(super) fn stage_file(root: &Path, source: &Path) -> Result<String, String> {
-    use sha2::{Digest, Sha256};
     let filename = source.file_name().ok_or("文件名无效")?;
+    let input = fs::File::open(source).map_err(|e| e.to_string())?;
+    stage_reader(root, filename, input)
+}
+
+pub(super) fn stage_reader(root: &Path, filename: &std::ffi::OsStr, mut input: impl Read) -> Result<String, String> {
+    use sha2::{Digest, Sha256};
     fs::create_dir_all(root).map_err(|e| e.to_string())?;
-    let mut input = fs::File::open(source).map_err(|e| e.to_string())?;
     let mut temp = tempfile::NamedTempFile::new_in(root).map_err(|e| e.to_string())?;
     let mut hash = Sha256::new();
     let mut buffer = vec![0; 64 * 1024];

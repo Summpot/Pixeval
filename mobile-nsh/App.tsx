@@ -325,7 +325,8 @@ function NovelReader(props: ReaderBook) {
         <NovelPage identity={book().identity} page={page()} onJump={({value}) => go(value)} />
         <View class="flex-row items-center justify-between p-3">
           <Button disabled={page() === 0} onPress={() => go(page() - 1)}><Text>上一页</Text></Button>
-          <NovelContents page={page()} titles={book().chapterTitles} choose={go} />
+          <NovelContents page={page()} titles={book().chapterTitles} choose={go}
+            identity={book().identity} title={book().title} />
           <If when={series}><MenuButton class="min-h-11" accessibilityLabel="系列前后篇" disabled={busy()}
             items={entries} onSelect={({id}) => change(id)}><Text>{busy() ? "正在打开…" : "系列"}</Text></MenuButton></If>
           <NovelAppearanceSettings />

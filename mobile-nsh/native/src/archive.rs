@@ -133,6 +133,10 @@ pub(super) fn read_image_bytes(entry: impl Read, size: u64) -> Result<Vec<u8>, S
 }
 
 pub fn open_archive(bytes: &[u8], directory: &Path) -> Result<ZipArchive<File>, String> {
+    ZipArchive::new(backing_file(bytes, directory)?).map_err(|_| "无法读取 ZIP / CBZ 文件".to_string())
+}
+
+pub(super) fn backing_file(bytes: &[u8], directory: &Path) -> Result<File, String> {
     if bytes.len() as u64 > MAX_ARCHIVE_BYTES {
         return Err("文件超过 64 MiB".into());
     }
@@ -140,7 +144,7 @@ pub fn open_archive(bytes: &[u8], directory: &Path) -> Result<ZipArchive<File>, 
     // backing file so reading one page does not retain the ZIP in RAM.
     let mut backing = tempfile::tempfile_in(directory).map_err(|e| e.to_string())?;
     backing.write_all(bytes).map_err(|e| e.to_string())?;
-    ZipArchive::new(backing).map_err(|_| "无法读取 ZIP / CBZ 文件".to_string())
+    Ok(backing)
 }
 
 pub fn decode_page(bytes: &[u8]) -> Result<DynamicImage, String> {

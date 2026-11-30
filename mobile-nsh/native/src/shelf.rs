@@ -121,10 +121,11 @@ fn read_book(
     path: PathBuf,
     cancelled: impl Fn() -> bool,
 ) -> Result<Opened, String> {
-    let (archive, digest) = read_archive(&path, cancelled)?;
     if item.novel {
-        Epub::from_archive(archive, digest, item.title).map(Opened::Novel)
+        let (file, digest) = read_file(&path, cancelled)?;
+        Epub::from_file(file, digest, item.title).map(Opened::Novel)
     } else {
+        let (archive, digest) = read_archive(&path, cancelled)?;
         Ok(Opened::Comic(
             Comic::from_archive(archive, digest)?,
             item.title,
@@ -136,6 +137,12 @@ pub(super) fn read_archive(
     path: &std::path::Path,
     cancelled: impl Fn() -> bool,
 ) -> Result<(ZipArchive<File>, String), String> {
+    let (file, digest) = read_file(path, cancelled)?;
+    let archive = ZipArchive::new(file).map_err(|_| "无法读取书籍归档")?;
+    Ok((archive, digest))
+}
+
+fn read_file(path: &std::path::Path, cancelled: impl Fn() -> bool) -> Result<(File, String), String> {
     let mut file = File::open(path).map_err(|e| format!("无法打开成品：{e}"))?;
     // Private downloads already have a file handle. Stream the content key
     // without imposing the system picker's in-memory import limit.
@@ -152,9 +159,8 @@ pub(super) fn read_archive(
         hash.update(&buffer[..n]);
     }
     file.rewind().map_err(|e| e.to_string())?;
-    let archive = ZipArchive::new(file).map_err(|_| "无法读取书籍归档")?;
     let digest = hex::encode(hash.finalize());
-    Ok((archive, digest))
+    Ok((file, digest))
 }
 
 #[derive(Clone, Default)]
