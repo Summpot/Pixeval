@@ -49,11 +49,25 @@ impl ReplayFrames {
     }
 }
 
-// Short replayable loops reuse the host's decoded bitmap across visits.
-// Larger frames stay on the streaming path without a PNG/base64 allocation.
-fn frame_source(rgba: image::RgbaImage, budget: usize) -> Result<(ImageSrc, usize), String> {
+// Key reusable frames by content while keeping large, uncompressed frames on the streaming path.
+fn frame_source(
+    rgba: image::RgbaImage,
+    encoded: &[u8],
+    budget: usize,
+) -> Result<(ImageSrc, usize), String> {
     let size = rgba.as_raw().len();
     let (width, height) = rgba.dimensions();
+    // Preserve a validated static PNG when its inline source is smaller than the RGBA buffer.
+    // An APNG must still display only its selected frame on Pixiv's metadata clock.
+    let encoded_size = "data:image/png;base64,".len() + encoded.len().div_ceil(3) * 4;
+    if encoded_size <= size
+        && encoded.starts_with(b"\x89PNG\r\n\x1a\n")
+        && image::codecs::png::PngDecoder::new(std::io::Cursor::new(encoded))
+            .and_then(|decoder| decoder.is_apng())
+            .is_ok_and(|animated| !animated)
+    {
+        return Ok((crate::png_source(encoded), size));
+    }
     if size <= budget {
         let png = crate::raster_png(width, height, &rgba)?;
         let uri_bytes = "data:image/png;base64,".len() + png.len().div_ceil(3) * 4;
@@ -153,26 +167,31 @@ impl Animation {
         })
     }
 
-    fn pixels(&self, index: usize, cache: &ImageCache) -> Result<image::RgbaImage, String> {
+    fn read_frame<T>(
+        &self,
+        index: usize,
+        cache: &ImageCache,
+        render: impl FnOnce(&[u8]) -> Result<T, String>,
+    ) -> Result<T, String> {
         let name = &self.frames[index].file;
         let (zip, key) = match &self.source {
             FrameSource::Directory(folder) => {
                 let bytes = folder.read(name, cache)?;
-                return Ok(decode_image(&bytes, MAX_FRAME_PIXELS)?.into_rgba8());
+                return render(&bytes);
             }
             FrameSource::Archive { zip, digest } => (zip, format!("ugoira:{digest}:{name}")),
         };
         if let Some(bytes) = cache.get(key.clone()) {
-            return Ok(decode_image(&bytes, MAX_FRAME_PIXELS)?.into_rgba8());
+            return render(&bytes);
         }
         let bytes = {
             let mut archive = zip.lock().map_err(|_| "动图读取已中断")?;
             let entry = archive.by_name(name).map_err(|e| e.to_string())?;
             read_image(entry)?
         };
-        let pixels = decode_image(&bytes, MAX_FRAME_PIXELS)?.into_rgba8();
+        let frame = render(&bytes)?;
         let _ = cache.put(key, bytes);
-        Ok(pixels)
+        Ok(frame)
     }
 
     async fn decode(
@@ -186,13 +205,22 @@ impl Animation {
         }
         let permit = DECODERS.acquire().await.map_err(|e| e.to_string())?;
         let animation = self.clone();
-        let budget = if replay.frames.is_empty() { 0 } else { replay.remaining };
+        let budget = if replay.frames.is_empty() {
+            0
+        } else {
+            replay.remaining
+        };
         let (image, size) = blocking(move || {
             let _permit = permit;
-            let rgba = animation
-                .pixels(index, &cache)
-                .map_err(|error| format!("第 {} 帧：{error}", index + 1))?;
-            frame_source(rgba, budget)
+            animation
+                .read_frame(index, &cache, |bytes| {
+                    frame_source(
+                        decode_image(bytes, MAX_FRAME_PIXELS)?.into_rgba8(),
+                        bytes,
+                        budget,
+                    )
+                })
+                .map_err(|error| format!("第 {} 帧：{error}", index + 1))
         })
         .await
         .map_err(|e| e.to_string())??;
@@ -521,13 +549,54 @@ mod tests {
     #[test]
     fn reopening_a_small_loop_reuses_bitmap_keys_without_reusing_edited_pixels() {
         let frame = image::RgbaImage::from_pixel(144, 144, image::Rgba([20, 45, 120, 255]));
-        let (source, cost) = frame_source(frame.clone(), REPLAY_BYTES).unwrap();
+        let (source, cost) = frame_source(frame.clone(), &[], REPLAY_BYTES).unwrap();
         assert!(cost >= 144 * 144 * 4 && cost <= REPLAY_BYTES);
-        assert_eq!(frame_source(frame.clone(), REPLAY_BYTES).unwrap().0, source);
+        assert_eq!(
+            frame_source(frame.clone(), &[], REPLAY_BYTES).unwrap().0,
+            source
+        );
         let mut edited = frame.clone();
         edited.get_pixel_mut(0, 0).0[0] = 255;
-        assert_ne!(frame_source(edited, REPLAY_BYTES).unwrap().0, source);
-        assert_ne!(frame_source(frame, 0).unwrap().0, source);
+        assert_ne!(frame_source(edited, &[], REPLAY_BYTES).unwrap().0, source);
+        let png = crate::raster_png(frame.width(), frame.height(), &frame).unwrap();
+        assert_eq!(
+            frame_source(frame.clone(), &png, 0).unwrap().0,
+            crate::png_source(&png)
+        );
+        assert_ne!(frame_source(frame, &[], 0).unwrap().0, source);
+    }
+
+    #[test]
+    fn animated_png_entry_uses_only_the_selected_raster() {
+        let dir = tempfile::tempdir().unwrap();
+        let archive = dir.path().join("frames.zip");
+        let animated = dir.path().join("animated.png");
+        let mut zip = zip::ZipWriter::new(File::create(&archive).unwrap());
+        for (name, red) in [("a.png", 40), ("b.png", 160)] {
+            let frame = image::RgbaImage::from_pixel(64, 64, image::Rgba([red, 20, 30, 255]));
+            zip.start_file(name, SimpleFileOptions::default()).unwrap();
+            zip.write_all(&crate::raster_png(64, 64, &frame).unwrap())
+                .unwrap();
+        }
+        drop(zip.finish().unwrap());
+        pixeval_native::app::api::ugoira::export_ugoira(
+            archive.to_str().unwrap().into(),
+            animated.to_str().unwrap().into(),
+            "apng".into(),
+            vec![100, 250],
+        )
+        .unwrap();
+        let encoded = std::fs::read(animated).unwrap();
+        let rgba = decode_image(&encoded, MAX_FRAME_PIXELS)
+            .unwrap()
+            .into_rgba8();
+        assert_eq!(rgba.get_pixel(0, 0).0, [40, 20, 30, 255]);
+        let flattened = frame_source(rgba.clone(), &[], REPLAY_BYTES).unwrap().0;
+        assert_ne!(flattened, crate::png_source(&encoded));
+        assert_eq!(
+            frame_source(rgba, &encoded, REPLAY_BYTES).unwrap().0,
+            flattened
+        );
     }
 
     #[test]
@@ -562,7 +631,11 @@ mod tests {
         let animation = Animation::open(Metadata { frames }, &bytes, directory.path()).unwrap();
         assert_eq!(animation.total_ms, 200_120);
         for (index, color) in [(0, [240, 3, 0, 255]), (5000, [2, 8, 250, 255])] {
-            let pixels = animation.pixels(index, &cache).unwrap();
+            let pixels = animation
+                .read_frame(index, &cache, |bytes| {
+                    Ok(decode_image(bytes, MAX_FRAME_PIXELS)?.into_rgba8())
+                })
+                .unwrap();
             assert_eq!(pixels.get_pixel(0, 0).0, color);
         }
         assert!(
