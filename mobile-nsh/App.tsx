@@ -13,7 +13,7 @@ import { CacheSettings } from "./cache-settings";
 import { BlockedArtists } from "./blocked-users";
 import { ReverseImageSearch } from "./image-search";
 import { Subscriptions, type SubscriptionSpec } from "./subscriptions";
-import { MobileSubscriptions } from "pixeval/reader";
+import { ImageSearch, MobileSubscriptions } from "pixeval/reader";
 import { ApiSettings } from "./request-settings";
 import { MobileAccounts, PixivLinks } from "pixeval/reader";
 import { AccountSettings, profileName, type Accounts } from "./accounts";
@@ -35,7 +35,7 @@ type Route =
   | { name: "article"; title: string; url: string }
   | { name: "comments"; comment: CommentRoute }
   | { name: "activity"; later: boolean }
-  | { name: "image-search"; file?: string }
+  | { name: "image-search"; file?: string; shared?:string }
   | { name: "downloads" }
   | { name: "queue" }
   | { name: "subscriptions"; initial?: SubscriptionSpec }
@@ -252,6 +252,13 @@ mount(() => {
   let pending = Promise.resolve();
   UrlScheme.on("open", ({ url }) => {
     pending = pending.then(async () => {
+      const prefix="pixeval://shared-image/";
+      if(url.startsWith(prefix)){
+        const key=url.slice(prefix.length);
+        try {if(await ImageSearch.receive(key))nav.push({name:"image-search",shared:key});}
+        catch {nav.push({name:"image-search",shared:"unsupported"});}
+        return;
+      }
       try {
         const target = await PixivLinks.fromSystem(url);
         if (target) openLinkedItem(target);
@@ -302,7 +309,7 @@ mount(() => {
             play={(animation) => nav.push({ name: "animation", ...animation })}
             read={(selection) => nav.push({ name: "artwork", selection })} />;
           case "artwork": return <ArtworkReader {...route.selection} imageSearch={file=>nav.push({name:"image-search",file})} />;
-          case "image-search": return <ReverseImageSearch file={route.file} open={openLinkedItem}/>;
+          case "image-search": return <ReverseImageSearch file={route.file} shared={route.shared} open={openLinkedItem}/>;
           case "downloads": return <DownloadedBooks read={readBook} />;
           case "pages": return <Pages {...route} />;
           case "novel": return <NovelReader {...route} />;

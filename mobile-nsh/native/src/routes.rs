@@ -81,16 +81,18 @@ fn work_links(user: User, series: Option<Series>, novel: bool) -> Vec<RelatedLin
 #[module]
 pub struct PixivLinks;
 
-fn take_shared_text(root: &Path, key: &str) -> Result<Option<LinkTarget>, String> {
-    if key.len() != 36
-        || !key.bytes().enumerate().all(|(i, b)| {
+pub(super) fn share_key(key: &str) -> bool {
+    key.len() == 36 && key.bytes().enumerate().all(|(i, b)| {
             if matches!(i, 8 | 13 | 18 | 23) {
                 b == b'-'
             } else {
                 b.is_ascii_hexdigit()
             }
         })
-    {
+}
+
+fn take_shared_text(root: &Path, key: &str) -> Result<Option<LinkTarget>, String> {
+    if !share_key(key) {
         return Err("分享的文本中没有可打开的 Pixiv 链接".into());
     }
     let file = root.join("pending-text-shares").join(key);

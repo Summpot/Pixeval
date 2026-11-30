@@ -24,7 +24,9 @@ fn run(command: &mut Command) {
 
 fn main() {
     let source = "../android/src/PixevalTextShare.java";
+    let image = "../android/src/PixevalImageShare.java";
     println!("cargo:rerun-if-changed={source}");
+    println!("cargo:rerun-if-changed={image}");
     if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("android") {
         return;
     }
@@ -66,7 +68,7 @@ fn main() {
         .arg(platform)
         .arg("-d")
         .arg(&class_dir)
-        .arg(source));
+        .args([source, image]));
     let output = Path::new("../.nsh/android/pixeval-share-receiver.jar");
     fs::create_dir_all(output.parent().unwrap()).unwrap();
     let pending = output.with_extension(format!("{}.jar", std::process::id()));
@@ -79,12 +81,16 @@ fn main() {
         ])
         .arg(&pending)
         .arg("-C")
-        .arg(class_dir)
-        .arg("io/github/pixeval/mobile/PixevalTextShare.class"));
+        .arg(&class_dir)
+        .arg("io/github/pixeval/mobile/PixevalTextShare.class")
+        .arg("-C")
+        .arg(&class_dir)
+        .arg("io/github/pixeval/mobile/PixevalImageShare.class"));
     if fs::read(output).ok().as_deref() == Some(fs::read(&pending).unwrap().as_slice()) {
         fs::remove_file(pending).unwrap();
     } else {
-        fs::rename(&pending, output).expect("could not publish the generated Android share receiver");
+        fs::rename(&pending, output)
+            .expect("could not publish the generated Android share receiver");
     }
     println!("cargo:rerun-if-changed={}", output.display());
 }

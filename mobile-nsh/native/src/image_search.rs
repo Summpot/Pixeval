@@ -11,6 +11,55 @@ use pixeval_saucenao::{SauceNaoClient, SauceNaoError, SauceNaoItem};
 use std::{path::Path, sync::Arc};
 
 const MAX_IMAGE: usize = 16 << 20;
+fn take_shared(root: &Path, key: &str) -> Result<Option<Vec<u8>>, String> {
+    use std::io::Read;
+    if !crate::routes::share_key(key) {
+        return Err("无法读取这次图片分享，请重新选择图片".into());
+    }
+    let file = root.join("pending-image-shares").join(key);
+    let claimed = file.with_extension("reading");
+    match std::fs::rename(&file, &claimed) {
+        Ok(()) => (),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(_) => return Err("无法接收分享的图片".into()),
+    }
+    let result = (|| {
+        let input = std::fs::File::open(&claimed).map_err(|_| "无法读取分享的图片")?;
+        let mut bytes = Vec::new();
+        input
+            .take(MAX_IMAGE as u64 + 1)
+            .read_to_end(&mut bytes)
+            .map_err(|_| "无法读取分享的图片")?;
+        if bytes.len() > MAX_IMAGE {
+            return Err("分享的图片超过 16 MiB".into());
+        }
+        Ok(Some(bytes))
+    })();
+    std::fs::remove_file(claimed).map_err(|_| "无法完成图片交接")?;
+    result
+}
+#[derive(Default, Clone)]
+struct Incoming(Option<(u64, String, Arc<Vec<u8>>)>);
+
+#[test]
+fn a_shared_image_is_claimed_once_and_only_from_the_inbox() {
+    let dir = tempfile::tempdir().unwrap();
+    let pending = dir.path().join("pending-image-shares");
+    std::fs::create_dir(&pending).unwrap();
+    let key = "2b313315-1ee4-4f48-ae9e-8d032ede816d";
+    std::fs::write(pending.join(key), b"selected image bytes").unwrap();
+    assert!(take_shared(dir.path(), "../elsewhere").is_err());
+    assert_eq!(
+        take_shared(dir.path(), key).unwrap().unwrap(),
+        b"selected image bytes"
+    );
+    assert!(take_shared(dir.path(), key).unwrap().is_none());
+    let big = std::fs::File::create(pending.join(key)).unwrap();
+    big.set_len(MAX_IMAGE as u64 + 1).unwrap();
+    drop(big);
+    assert!(take_shared(dir.path(), key).is_err());
+    assert_eq!(std::fs::read_dir(pending).unwrap().count(), 0);
+}
 #[derive(Default, Clone)]
 struct Selection(Option<(u64, Arc<Vec<u8>>)>);
 #[derive(Default, Clone)]
@@ -94,6 +143,32 @@ pub struct SourcePost {
 pub struct ImageSearch;
 #[module]
 impl ImageSearch {
+    /// Claims the opaque handoff once before the router opens a page.
+    pub async fn receive(key: String) -> Result<bool, String> {
+        crate::runtime().await?;
+        let owner = epoch();
+        let root = data_dir().ok_or("无法访问分享目录")?;
+        let name = key.clone();
+        let bytes = blocking(move || take_shared(&root, &name))
+            .await
+            .map_err(|e| e.to_string())??;
+        let Some(bytes) = bytes else { return Ok(false) };
+        if owner != epoch() {
+            return Ok(false);
+        }
+        global::<Incoming>().set(Incoming(Some((owner, key, Arc::new(bytes)))));
+        Ok(true)
+    }
+    /// Selects the pending image. Upload still requires a separate search action.
+    pub async fn shared(key: String) -> Result<String, String> {
+        let incoming = global::<Incoming>();
+        let (owner, received, bytes) = incoming.get_untracked().0.ok_or("分享的图片已使用")?;
+        if received != key {
+            return Err("分享的图片已更换".into());
+        }
+        incoming.set(Incoming(None));
+        select(owner, Arc::unwrap_or_clone(bytes), "系统分享的图片".into())
+    }
     /// Select an image with the system picker without uploading it.
     pub async fn pick() -> Result<Option<String>, String> {
         let owner = epoch();

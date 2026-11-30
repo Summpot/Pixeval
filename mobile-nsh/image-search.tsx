@@ -5,7 +5,7 @@ import type {LinkTarget} from "./pixiv-links";
 
 type Match = Awaited<ReturnType<typeof ImageSearch.search>>[number];
 type Post = Awaited<ReturnType<typeof ImageSearch.source>>;
-export function ReverseImageSearch(props:{file?:string; open:(target:LinkTarget)=>void}) {
+export function ReverseImageSearch(props:{file?:string; shared?:string; open:(target:LinkTarget)=>void}) {
   const key=signal(""), file=signal(""), busy=signal(false), error=signal(""), finished=signal(false);
   const matches=signal<Match[]>([]), source=signal<Post|null>(null), sourceSite=signal(""), showOriginal=signal(false), notice=signal("");
   let active=true, version=0;
@@ -30,6 +30,8 @@ export function ReverseImageSearch(props:{file?:string; open:(target:LinkTarget)
     });
   }
   if(props.file) void select(()=>ImageSearch.artwork(props.file!));
+  if(props.shared==="unsupported") error.set("无法读取这次图片分享，请重新选择图片");
+  else if(props.shared) void select(()=>ImageSearch.shared(props.shared!));
   async function search(){
     if(!key().trim()){error.set("请填写 SauceNAO API 密钥");return;}
     if(!file()){error.set("请先选择图片");return;}
