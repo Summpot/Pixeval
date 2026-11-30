@@ -5078,6 +5078,7 @@ dependencies = [
  "pixeval_novel",
  "pixeval_saucenao",
  "roxmltree 0.21.2",
+ "rusqlite",
  "security-framework",
  "security-framework-sys",
  "serde",

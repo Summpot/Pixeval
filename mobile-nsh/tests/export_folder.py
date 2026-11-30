@@ -4,11 +4,12 @@ import hashlib
 import time
 import uuid
 import queue_files
+import folder_downloads
 from chapter_turns import Device, PACKAGE
 from navigation import reveal
 
 
-def check(d, queue=False):
+def check(d, queue=False, automatic=False):
     if not d.serial.startswith("emulator-") or d.shell("getprop","ro.kernel.qemu") != "1":
         raise RuntimeError("Use an isolated emulator")
     name = "pixeval-tree-" + uuid.uuid4().hex[:8]
@@ -27,23 +28,39 @@ def check(d, queue=False):
     def choose_entry(screen, text):
         return next((v for k,v in screen.items() if k==text or k.startswith(text+",")),None)
 
+    def picker_page():
+        deadline = time.monotonic() + 35
+        while time.monotonic() < deadline:
+            screen = d.screen()
+            if "Show roots" in screen or "New folder" in screen or "Sort by..." in screen:
+                return screen
+        raise RuntimeError("DocumentsUI did not appear: " + str(list(screen)))
+
     def select_folder(target):
-        d.wait("Show roots")
+        screen = picker_page()
         if int(d.shell("getprop","ro.build.version.sdk"))<=28:
             d.choose("More options")
             options=d.screen()
             if "Show internal storage" in options:d.tap(options["Show internal storage"])
             else:d.shell("input","keyevent","4")
-        d.choose("Show roots")
-        screen=d.screen()
-        model=d.shell("getprop","ro.product.model")
-        storage=next((v for k,v in screen.items() if k==model or "internal storage" in k.lower()
-                      or "sdk" in k.lower() or k.startswith("Pixel ")),None)
-        if not storage:
-            # Android 8 exposes the emulator volume under its marketing name.
-            storage=next((v for k,v in screen.items() if k in {"Internal shared storage","Android SDK built for x86_64"}),None)
-        if not storage:raise RuntimeError("Internal storage missing: "+str(list(screen)))
-        d.tap(storage)
+            screen = picker_page()
+        if "Show roots" in screen:
+            d.choose("Show roots")
+            screen=d.screen()
+            model=d.shell("getprop","ro.product.model")
+            storage=next((v for k,v in screen.items() if k==model or "internal storage" in k.lower()
+                          or "sdk" in k.lower() or k.startswith("Pixel ")),None)
+            if not storage:
+                storage=next((v for k,v in screen.items() if k in {"Internal shared storage","Android SDK built for x86_64"}),None)
+            if not storage:raise RuntimeError("Internal storage missing: "+str(list(screen)))
+            d.tap(storage)
+        else:
+            # Some API 37 images start at the volume root and omit the drawer.
+            # Back ascends if DocumentsUI reopened the last selected directory.
+            for _ in range(6):
+                if "Documents" in d.screen():break
+                d.shell("input","keyevent","4")
+                screen = picker_page()
         d.tap(reveal(d,"Documents"))
         screen=d.screen()
         entry=choose_entry(screen,target)
@@ -64,7 +81,7 @@ def check(d, queue=False):
         for _ in range(8):
             screen=d.screen()
             if "存到授权目录" in screen:return
-            if "Show roots" in screen:d.shell("input","keyevent","4")
+            if "Show roots" in screen or "New folder" in screen or "Sort by..." in screen:d.shell("input","keyevent","4")
             else:time.sleep(.3)
         d.wait("存到授权目录")
 
@@ -76,7 +93,7 @@ def check(d, queue=False):
     reveal(d,"尚未选择导出目录")
     open_settings("设置迁移")
     d.choose("存到授权目录")
-    d.wait("Show roots")
+    picker_page()
     cancel_picker()
     assert d.shell("ls","-1",root)=="settings.yaml"
     d.choose("存到授权目录")
@@ -91,6 +108,36 @@ def check(d, queue=False):
     assert digest(first)==digest(second)!=digest("settings.yaml")
     if queue:
         queue_files.check(d, (root, name))
+    if automatic:
+        open_settings("下载设置")
+        from mixed_flow import ROOT
+        def query(table):
+            return d.shell("sqlite3", ROOT+"/profile/pixeval.db", "'SELECT count(*) FROM "+table+";'")
+        if query("DownloadHistoryEntry") != "0" or query("SubscriptionDownloadHistoryEntry") != "0":
+            raise RuntimeError("Automatic saving requires a fresh test profile without existing downloads")
+        preferred = reveal(d, "同名文件 · 保留", "同名文件 · 覆盖")
+        previous_keep = "同名文件 · 保留" in d.screen()
+        if previous_keep:
+            d.tap(preferred)
+            d.choose("覆盖已有文件")
+            d.tap(reveal(d,"保存下载设置"))
+            reveal(d,"已保存下载设置")
+        try:
+            d.tap(reveal(d,"自动保存队列成品"))
+            d.choose("取消")
+            d.tap(reveal(d,"自动保存队列成品"))
+            d.choose("启用自动保存")
+            reveal(d,"关闭队列自动保存")
+            folder_downloads.check(d, export_root=root)
+        finally:
+            open_settings("下载设置")
+            d.tap(reveal(d,"关闭队列自动保存"))
+            reveal(d,"自动保存队列成品")
+            if previous_keep:
+                d.tap(reveal(d,"同名文件 · 覆盖"))
+                d.choose("保留已有文件")
+                d.tap(reveal(d,"保存下载设置"))
+                reveal(d,"已保存下载设置")
     # Moving the test-owned directory outside Pixeval invalidates its provider
     # document ID. Confirm recovery without deleting or recreating the source.
     moved=name+"-moved"
@@ -114,7 +161,7 @@ def check(d, queue=False):
     reveal(d,"尚未选择导出目录")
     open_settings("设置迁移")
     d.choose("存到授权目录")
-    d.wait("Show roots")
+    picker_page()
     cancel_picker()
     for file in ("settings.yaml",first,second,third):
         d.shell("rm","-f","'"+root+"/"+file+"'")
@@ -126,5 +173,6 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("serial")
     parser.add_argument("--queue", action="store_true", help="also export a completed task twice under its relative download path")
+    parser.add_argument("--automatic", action="store_true", help="test automatic publication on a fresh empty guest profile")
     args = parser.parse_args()
-    check(Device(args.serial), args.queue)
+    check(Device(args.serial), args.queue, args.automatic)

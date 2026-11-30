@@ -36,7 +36,7 @@ def select_proxy(d, previous, mode, port=None):
     assert proxy_mode(d) == "代理模式 · " + mode
 
 
-def check(d, use_proxy=False):
+def check(d, use_proxy=False, export_root=None):
     if not d.serial.startswith("emulator-") or d.shell("getprop", "ro.kernel.qemu") != "1" or d.shell("id", "-u") != "0":
         raise RuntimeError("Use a rooted, isolated Android test emulator")
     activity = PACKAGE + "/com.longbridge.nsh.AppActivity"
@@ -62,6 +62,8 @@ def check(d, use_proxy=False):
     keys = ",".join("'" + str(work) + "'" for work in ids)
     assert sql(f"SELECT count(*) FROM WorkSubscriptionEntry WHERE Id IN ({first},{other});") == "0"
     assert sql(f"SELECT count(*) FROM SubscriptionDownloadHistoryEntry WHERE ArtworkId IN ({keys});") == "0"
+    public_dir = export_root + "/Group-" + str(first) if export_root else None
+    public = [public_dir + "/" + str(work) + ".png" for work in ids] if public_dir else []
     data = {}
     requests = []
     origin = "http://group-" + str(first) + ".invalid" if use_proxy else ""
@@ -113,6 +115,15 @@ def check(d, use_proxy=False):
         state = sql(f"SELECT State,ErrorMessage FROM SubscriptionDownloadHistoryEntry WHERE Destination='{path}';")
         raise RuntimeError(f"Expected {digest}, saw {observed[:1]}, state {state}, requests {requests}")
 
+    def exported(path, expected):
+        end = time.monotonic() + 40
+        while time.monotonic() < end:
+            digest = d.shell("sh", "-c", "'if test -f " + path + "; then sha256sum " + path + "; fi'").split()
+            if digest and digest[0] == hashlib.sha256(expected).hexdigest():
+                return
+            time.sleep(.25)
+        raise AssertionError("Automatic copy did not match: " + path)
+
     with ThreadingHTTPServer(("127.0.0.1", 0), Source) as server, ExitStack() as cleanup:
         port = d.adb("reverse", "tcp:0", "tcp:" + str(server.server_port)).strip()
         assert port.isdigit()
@@ -150,17 +161,31 @@ def check(d, use_proxy=False):
                     f"'{path}',{state},'Original',(SELECT HistoryEntryId FROM WorkSubscriptionEntry WHERE Id={source}),'{work}');")
             sql("\n".join(statements) + "\nCOMMIT;")
             open_folder()
+            if public:
+                exported(public[1], first_version)
+                assert d.shell("ls", "-1", public_dir) == str(ids[1]) + ".png"
             action("恢复整组")
             names = ["/" + str(work) + ".png" for work in ids]
             expect_bytes(paths[0], data[names[0]])
             expect_bytes(paths[1], first_version)
+            if public:
+                exported(public[0], data[names[0]])
+                # A restart must respect user edits to an already published file.
+                d.shell("sh","-c", "'echo external-edit > " + public[1] + "'")
             open_folder()
             action("重置整组下载", False)
             assert requests == [names[0]]
+            if public:
+                assert d.shell("cat", public[1]) == "external-edit"
             data[names[0]] = png("orange")
             action("重置整组下载", True)
             expect_bytes(paths[0], data[names[0]])
             expect_bytes(paths[1], data[names[1]])
+            if public:
+                exported(public[0], data[names[0]])
+                exported(public[1], data[names[1]])
+                assert set(d.shell("ls", "-1", public_dir).splitlines()) == {str(ids[0])+".png", str(ids[1])+".png"}
+                print(d.serial, "automatic export recovered history, published live downloads, retained an external edit on restart, and replaced regenerated pages", flush=True)
             assert requests.count(names[0]) == 2 and requests.count(names[1]) == 1 and names[2] not in requests
             open_folder()
             rows = sql(f"SELECT State FROM SubscriptionDownloadHistoryEntry WHERE ArtworkId IN ('{ids[0]}','{ids[1]}','{ids[2]}') ORDER BY ArtworkId;")
@@ -175,6 +200,9 @@ def check(d, use_proxy=False):
                 f"DELETE FROM WorkSubscriptionEntry WHERE Id IN ({first},{other}); COMMIT;")
             as_app(["rm", "-f", *paths])
             as_app(["rmdir", folder])
+            if public:
+                d.shell("rm", "-f", *public[:2])
+                d.shell("sh", "-c", "'if test -d " + public_dir + "; then rmdir " + public_dir + "; fi'")
 
 
 if __name__ == "__main__":

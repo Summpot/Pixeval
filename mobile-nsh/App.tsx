@@ -1,3 +1,4 @@
+import {watchFolderDownloads} from "./export-folder";
 import {t} from "nsh/i18n";
 import { cleanup, effect, horizontalSizeClass, type JSX, lifecycle, mount, openUrl, platform, safeArea, Scroll, signal, Text, untracked, UrlScheme, View } from "nsh";
 import { Button, createNavStack, MenuButton, NavPage, NavStack, Slider, SplitView } from "nsh/base";
@@ -424,6 +425,7 @@ function Pages(props: { title: string; pages: number; online?: boolean; work?: s
 }
 
 mount(() => {
+  watchFolderDownloads(homeProfile);
   effect(()=>{void Diagnostics.event(lifecycle());});
   let scheduler = Promise.resolve();
   effect(() => {

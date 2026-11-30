@@ -59,7 +59,7 @@ impl DownloadPageCallback for Changes {
 
 type Subscription = (Weak<DownloadManager>, watch::Receiver<()>);
 
-fn subscribe(manager: &Arc<DownloadManager>) -> watch::Receiver<()> {
+pub(super) fn subscribe(manager: &Arc<DownloadManager>) -> watch::Receiver<()> {
     let shared = global::<Option<Subscription>>();
     let owner = Arc::downgrade(manager);
     if let Some((previous, receiver)) = shared.get_untracked()

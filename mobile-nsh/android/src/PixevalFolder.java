@@ -57,7 +57,9 @@ public final class PixevalFolder {
             String title = name(resolver, root(tree));
             SharedPreferences prefs = settings(context);
             String old = prefs.getString(profile, null);
-            if (!prefs.edit().putString(profile, tree.toString()).putString(profile + "-name", title).commit())
+            SharedPreferences.Editor update = prefs.edit().putString(profile, tree.toString()).putString(profile + "-name", title);
+            if (!tree.toString().equals(old)) update.remove(profile + "-auto");
+            if (!update.commit())
                 throw new IOException("Cannot save folder");
             releaseUnused(context, old);
         } finally { releaseUnused(context, tree.toString()); }
@@ -65,9 +67,20 @@ public final class PixevalFolder {
     public static synchronized void forget(Context context, String profile) throws IOException {
         SharedPreferences prefs = settings(context);
         String old = prefs.getString(profile, null);
-        if (!prefs.edit().remove(profile).remove(profile + "-name").commit()) throw new IOException("Cannot forget folder");
+        if (!prefs.edit().remove(profile).remove(profile + "-name").remove(profile + "-auto").commit()) throw new IOException("Cannot forget folder");
         releaseUnused(context, old);
     }
+    public static synchronized String automaticTree(Context context, String profile) {
+        SharedPreferences prefs = settings(context);
+        return prefs.getBoolean(profile + "-auto", false) ? prefs.getString(profile, "") : "";
+    }
+
+    public static synchronized void setAutomatic(Context context, String profile, boolean enabled) throws IOException {
+        if (enabled && !status(context, profile).startsWith("+")) throw new IOException("Directory is unavailable");
+        if (!settings(context).edit().putBoolean(profile + "-auto", enabled).commit())
+            throw new IOException("Cannot update automatic saving");
+    }
+
     public static synchronized String status(Context context, String profile) {
         SharedPreferences prefs = settings(context);
         String value = prefs.getString(profile, null);

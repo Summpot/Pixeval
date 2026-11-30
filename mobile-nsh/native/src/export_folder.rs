@@ -1,3 +1,4 @@
+mod automatic;
 use crate::accounts::{edit_profile, epoch, share_root};
 use nsh_core::prelude::*;
 use pixeval_native::app::mobile::MobileRuntime;
@@ -9,6 +10,7 @@ pub struct FolderStatus {
     pub profile: String,
     pub name: String,
     pub writable: bool,
+    pub automatic: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, JsObject)]
@@ -30,6 +32,7 @@ fn status(rt: &MobileRuntime, owner: u64) -> Result<FolderStatus, String> {
         profile: owner.to_string(),
         name: result.get(1..).unwrap_or("").to_string(),
         writable,
+        automatic: !platform::automatic_tree(&scope(rt))?.is_empty(),
     })
 }
 
@@ -44,6 +47,19 @@ impl ExportFolder {
         let owner = epoch();
         crate::runtime().await?;
         edit_profile(owner, move |rt| status(rt, owner)).await
+    }
+    /// Opts this profile in or out of saving completed files at its current tree.
+    pub async fn set_automatic(profile: String, enabled: bool) -> Result<FolderStatus, String> {
+        let owner = owner(profile)?;
+        edit_profile(owner, move |rt| {
+            platform::set_automatic(&scope(rt), enabled)?;
+            status(rt, owner)
+        })
+        .await
+    }
+    /// Watches completed queue entries while Pixeval is in the foreground.
+    pub fn observe_completed(listener: Callback<String>, cx: CallCx<'_>) -> Stop {
+        automatic::observe(listener, cx)
     }
     /// Presents the directory picker. Cancellation preserves the previous selection.
     pub async fn choose(profile: String) -> Result<FolderStatus, String> {
@@ -122,6 +138,12 @@ mod platform {
         unavailable()
     }
     pub fn forget(_: &str) -> Result<(), String> {
+        unavailable()
+    }
+    pub fn automatic_tree(_: &str) -> Result<String, String> {
+        Ok(String::new())
+    }
+    pub fn set_automatic(_: &str, _: bool) -> Result<(), String> {
         unavailable()
     }
     pub fn publish(_: &str, _: Export, _: bool) -> Result<bool, String> {
@@ -235,6 +257,40 @@ mod platform {
             Ok(env.get_string(&JString::from(value))?.into())
         })
         .map_err(|_| "无法读取资料的目录授权".into())
+    }
+    pub fn automatic_tree(profile: &str) -> Result<String, String> {
+        nsh::with_env(|env| {
+            let (ctx, class) = bridge(env)?;
+            let id = env.new_string(profile)?;
+            let value = env
+                .call_static_method(
+                    class,
+                    "automaticTree",
+                    "(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;",
+                    &[JValue::Object(&ctx), JValue::Object(&id)],
+                )?
+                .l()?;
+            Ok(env.get_string(&JString::from(value))?.into())
+        })
+        .map_err(|_| "无法读取自动保存设置".into())
+    }
+    pub fn set_automatic(profile: &str, enabled: bool) -> Result<(), String> {
+        nsh::with_env(|env| {
+            let (ctx, class) = bridge(env)?;
+            let id = env.new_string(profile)?;
+            env.call_static_method(
+                class,
+                "setAutomatic",
+                "(Landroid/content/Context;Ljava/lang/String;Z)V",
+                &[
+                    JValue::Object(&ctx),
+                    JValue::Object(&id),
+                    JValue::Bool(enabled.into()),
+                ],
+            )?
+            .v()
+        })
+        .map_err(|_| "无法更改自动保存设置，请检查目录授权".into())
     }
     pub fn publish(profile: &str, source: Export, overwrite: bool) -> Result<bool, String> {
         nsh::with_env(|env| {

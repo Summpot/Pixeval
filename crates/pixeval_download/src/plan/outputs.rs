@@ -107,6 +107,16 @@ pub(super) fn reset_allowed(
         })
 }
 impl DownloadManager {
+    /// Completed runs in queue order, including subscriptions outside the current UI folder list.
+    /// The generation distinguishes a reset that finished between two observer notifications.
+    pub fn completed_generations(&self) -> Vec<(DownloadTaskKey, u64)> {
+        let book = self.book.read();
+        book.order.iter().filter_map(|key| {
+            let work = book.works.get(key)?;
+            (work.presentation().0 == DownloadState::Completed).then(|| (key.clone(), work.generation))
+        }).collect()
+    }
+
     /// Returns existing finished files owned by this task inside this library.
     pub fn completed_output_files(
         &self,
