@@ -39,8 +39,8 @@ impl Binding {
         let state = self.state.lock().map_err(|_| "账号状态不可用")?;
         if state.retired || state.token.is_none() { return Err("账号需要重新登录".into()); }
         let kind = super::vault::Secret::Cookie;
-        if let Some(value) = value { self.vault.set(self.uid, kind, value) }
-        else { self.vault.delete(self.uid, kind) }
+        if let Some(value) = value { self.vault.set(Some(self.uid), kind, value) }
+        else { self.vault.delete(Some(self.uid), kind) }
     }
 }
 
@@ -90,22 +90,22 @@ pub(super) mod tests {
 
     #[derive(Default)]
     pub(in crate::accounts) struct Vault {
-        entries: Mutex<BTreeMap<(NonZeroU64, Secret), String>>,
+        entries: Mutex<BTreeMap<(Option<NonZeroU64>, Secret), String>>,
         reject: AtomicBool,
     }
 
     impl TokenVault for Vault {
-        fn get(&self, uid: NonZeroU64, secret: Secret) -> Result<Option<String>, String> {
+        fn get(&self, uid: Option<NonZeroU64>, secret: Secret) -> Result<Option<String>, String> {
             Ok(self.entries.lock().unwrap().get(&(uid, secret)).cloned())
         }
-        fn set(&self, uid: NonZeroU64, secret: Secret, token: &str) -> Result<(), String> {
+        fn set(&self, uid: Option<NonZeroU64>, secret: Secret, token: &str) -> Result<(), String> {
             if self.reject.load(Ordering::SeqCst) {
                 return Err("storage unavailable".into());
             }
             self.entries.lock().unwrap().insert((uid, secret), token.to_owned());
             Ok(())
         }
-        fn delete(&self, uid: NonZeroU64, secret: Secret) -> Result<(), String> {
+        fn delete(&self, uid: Option<NonZeroU64>, secret: Secret) -> Result<(), String> {
             self.entries.lock().unwrap().remove(&(uid, secret));
             Ok(())
         }

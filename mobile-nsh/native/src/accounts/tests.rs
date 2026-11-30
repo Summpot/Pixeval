@@ -34,6 +34,7 @@ fn two_accounts_restore_their_own_settings_files_and_credentials() {
         assert_eq!(active.uid, Some(uid));
         assert_eq!(session.subscription_owner_id(), Some(uid.get() as i64));
         assert!(session.client().get_user().is_none());
+        vault.set(Some(uid), vault::Secret::SauceNao, value).unwrap();
         let cookie = format!("fixture={value}");
         active.binding.as_ref().unwrap().set_cookie(Some(&cookie)).unwrap();
         session.client().set_profile_cookie(Some(cookie));
@@ -96,8 +97,10 @@ fn two_accounts_restore_their_own_settings_files_and_credentials() {
     let (guest, active) = switch(Action::Logout);
     assert_eq!(active.uid, None);
     assert!(!guest.client().has_profile_cookie());
-    assert!(vault.get(a, vault::Secret::Cookie).unwrap().is_none());
-    assert_eq!(vault.get(b, vault::Secret::Cookie).unwrap().as_deref(), Some("fixture=second"));
+    assert!(vault.get(Some(a), vault::Secret::SauceNao).unwrap().is_none());
+    assert_eq!(vault.get(Some(b), vault::Secret::SauceNao).unwrap().as_deref(), Some("second"));
+    assert!(vault.get(Some(a), vault::Secret::Cookie).unwrap().is_none());
+    assert_eq!(vault.get(Some(b), vault::Secret::Cookie).unwrap().as_deref(), Some("fixture=second"));
     assert!(!file(&guest).exists());
     assert!(
         guest

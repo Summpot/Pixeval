@@ -1,6 +1,7 @@
 """Verify that Android's document picker selects a picture before SauceNAO submission."""
 import argparse
 import re
+import subprocess
 import tempfile
 import time
 import uuid
@@ -112,11 +113,53 @@ def check(device, share=False, clipboard=False):
         device.shell("am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", "file://" + remote)
 
 
+def check_saved_key(serial, apk):
+    from export_folder import fresh_profile
+    with fresh_profile(serial, apk, "io.github.pixeval.tests.saucekey") as device:
+        def open_page():
+            device.shell("am", "start", "-S", "-W", "-n", device.package + "/com.longbridge.nsh.AppActivity")
+            device.tap(reveal(device, "以图搜图"))
+            device.wait("发送图片并检索")
+
+        open_page()
+        token = "fixture" + uuid.uuid4().hex
+        device.choose("SauceNAO API 密钥")
+        device.shell("input", "text", token)
+        device.shell("input", "keyevent", "4")
+        device.tap(reveal(device, "将密钥存入系统凭据库"))
+        device.wait("此资料已保存密钥")
+        open_page()
+        device.wait("此资料已保存密钥")
+        device.choose("发送图片并检索")
+        device.wait("请先选择图片")
+        # Only inspect this new test application's own storage. Never read real credentials.
+        root = "/data/user/0/" + device.package
+        cmd = ["adb", "-s", serial, "shell", "grep", "-rlF", token, root + "/shared_prefs", device.data_root + "/profile"]
+        found = subprocess.run(cmd, capture_output=True, timeout=30)
+        assert found.returncode == 1 and not found.stdout and not found.stderr, "plaintext secret or storage check failure"
+        device.tap(reveal(device, "移除此资料的密钥"))
+        deadline = time.monotonic() + 20
+        while time.monotonic() < deadline:
+            screen = device.screen()
+            if "发送图片并检索" in screen and "此资料已保存密钥" not in screen:
+                break
+        else:
+            raise AssertionError("The saved key remained visible after removal")
+        open_page()
+        device.choose("发送图片并检索")
+        device.wait("请填写 SauceNAO API 密钥")
+        print(serial, "saved, restarted and removed a synthetic guest key; no plaintext in preferences or profile")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("serial")
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--share", action="store_true")
     source.add_argument("--clipboard", action="store_true")
+    source.add_argument("--vault-apk", help="test key persistence in a fresh isolated package")
     args = parser.parse_args()
-    check(Device(args.serial), args.share, args.clipboard)
+    if args.vault_apk:
+        check_saved_key(args.serial, args.vault_apk)
+    else:
+        check(Device(args.serial), args.share, args.clipboard)

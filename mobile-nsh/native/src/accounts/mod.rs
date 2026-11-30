@@ -75,7 +75,7 @@ fn load(
         None => (MobileRuntime::prepare_profile(dirs, None)?, Active::default()),
         Some(uid) => {
             let token = token.ok_or("此账号需要重新登录")?;
-            let cookie = vault.get(uid, vault::Secret::Cookie)?;
+            let cookie = vault.get(Some(uid), vault::Secret::Cookie)?;
             let binding = Arc::new(Binding::new(uid, vault, token.clone()));
             let session = MobileRuntime::prepare_profile(dirs, Some(binding.clone()))?;
             session.client().set_profile_cookie(cookie);
@@ -177,6 +177,19 @@ pub(super) fn scoped_key(key: String) -> String {
         Some(uid) => format!("account:{uid}:{key}"),
         None => key,
     }
+}
+
+pub(super) async fn sauce_key(owner: u64) -> Result<Option<String>, String> {
+    let uid = global::<Active>().get_untracked().uid;
+    edit_profile(owner, move |_| PlatformVault.get(uid, vault::Secret::SauceNao)).await
+}
+
+pub(super) async fn set_sauce_key(owner: u64, value: Option<String>) -> Result<(), String> {
+    let uid = global::<Active>().get_untracked().uid;
+    edit_profile(owner, move |_| match value {
+        Some(key) => PlatformVault.set(uid, vault::Secret::SauceNao, &key),
+        None => PlatformVault.delete(uid, vault::Secret::SauceNao),
+    }).await
 }
 
 pub(super) fn share_root() -> Result<PathBuf, String> {

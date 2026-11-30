@@ -50,6 +50,8 @@ API 37 的 Google APIs 模拟器上，启用 TalkBack 17.0.0.889642762 和触摸
 
 ### 从其他应用粘贴图片
 
+搜图页允许单次输入，也可明确选择将密钥存入本资料的系统凭据库。Android API 26、37 在独立空资料经真实界面存入随机测试密钥：重启后显示已保存，没有图片时提交提示先选图；移除后再次重启提示缺少密钥。两份测试资料的 SharedPreferences 和 profile 文件均未包含明文测试值。Android 8 最初输入后第一次轻点保存会被滚动区消耗，修复后单次轻点通过。另用同一凭据实现验证访客、两个 UID、令牌和 Cookie 之间的隔离及删除。测试包 SHA-256 为 `58c545cc0ca959b0b1783ccb7eb8df3176f52282ef011031c7360380fce5a0c4`，正式包名的内部签名候选为 `bc4594c7f79a040e3fc3064741f98957eb555cd0a4bccd73238f2fe3b9861b72`，两者原生库字节相同。这组测试未向 SauceNAO 发出检索。[应用界面回归](../mobile-nsh/tests/image_search.py) · [系统凭据库回归](../mobile-nsh/tests/system_vault.py)
+
 在 API 26 上，冷启动后首次粘贴其他应用的图片曾触发 `nsh-clipboard` 线程的 `Can't create handler inside thread that has not called Looper.prepare()`。修复后先在界面线程取得 ClipboardManager，再在工作线程读取图片。网络权限关闭的独立发送方把其私有 ContentProvider 的 PNG URI 放进系统剪贴板。在 API 37，Pixeval 通过系统转交的授权选中 PNG。在 API 26，这个系统镜像拒绝代转私有 URI 授权，应用显示不可读取；发送方明确授予读取后，粘贴成功。两台随后都粘贴纯文本，显示无图且保留上次选中的图片，显式提交时提示缺少密钥。此次未向 SauceNAO 发送图片。签名包 SHA-256 为 `66a9e5f92ee4bdae91dc6fc8e7205afba34f6ead463ed573bc377f751c9a818a`。[跨应用回归](../mobile-nsh/tests/image_search.py)
 
 ### 在线作品网格的 Android 回归

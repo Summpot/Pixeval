@@ -35,26 +35,37 @@ impl Probe {
             let b = NonZeroU64::new(42).unwrap();
             let vault = PlatformVault;
             if step == "seed" {
+                vault.set(None, Secret::SauceNao, "fixture-guest-key")?;
+                vault.set(Some(a), Secret::SauceNao, "fixture-a-key")?;
+                vault.set(Some(b), Secret::SauceNao, "fixture-b-key")?;
                 vault.write(a, "synthetic-one")?;
                 vault.write(b, "synthetic-two")?;
-                vault.set(a, Secret::Cookie, "fixture=one")?;
-                vault.set(b, Secret::Cookie, "fixture=two")?;
+                vault.set(Some(a), Secret::Cookie, "fixture=one")?;
+                vault.set(Some(b), Secret::Cookie, "fixture=two")?;
             } else if step == "rotate" {
                 if vault.read(a)?.as_deref() != Some("synthetic-one") ||
                     vault.read(b)?.as_deref() != Some("synthetic-two") { return Err("restore failed".into()); }
                 vault.write(b, "synthetic-rotated")?;
-                if vault.get(a, Secret::Cookie)?.as_deref() != Some("fixture=one") ||
-                    vault.get(b, Secret::Cookie)?.as_deref() != Some("fixture=two") { return Err("cookie isolation failed".into()); }
-                vault.delete(a, Secret::Cookie)?;
+                if vault.get(Some(a), Secret::Cookie)?.as_deref() != Some("fixture=one") ||
+                    vault.get(Some(b), Secret::Cookie)?.as_deref() != Some("fixture=two") { return Err("cookie isolation failed".into()); }
+                vault.delete(Some(a), Secret::Cookie)?;
+                vault.delete(Some(a), Secret::SauceNao)?;
                 vault.remove(a)?;
             } else {
                 if vault.read(a)?.is_some() || vault.read(b)?.as_deref() != Some("synthetic-rotated") {
                     return Err("isolation failed".into());
                 }
+                if vault.get(Some(a), Secret::SauceNao)?.is_some() ||
+                    vault.get(Some(b), Secret::SauceNao)?.as_deref() != Some("fixture-b-key") ||
+                    vault.get(None, Secret::SauceNao)?.as_deref() != Some("fixture-guest-key") {
+                    return Err("search key isolation failed".into());
+                }
+                vault.delete(Some(b), Secret::SauceNao)?;
+                vault.delete(None, Secret::SauceNao)?;
                 vault.remove(b)?;
-                if vault.get(a, Secret::Cookie)?.is_some() ||
-                    vault.get(b, Secret::Cookie)?.as_deref() != Some("fixture=two") { return Err("cookie restore failed".into()); }
-                vault.delete(b, Secret::Cookie)?;
+                if vault.get(Some(a), Secret::Cookie)?.is_some() ||
+                    vault.get(Some(b), Secret::Cookie)?.as_deref() != Some("fixture=two") { return Err("cookie restore failed".into()); }
+                vault.delete(Some(b), Secret::Cookie)?;
                 if vault.read(b)?.is_some() { return Err("delete failed".into()); }
             }
             Ok(format!("{step} passed"))

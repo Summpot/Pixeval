@@ -1,5 +1,23 @@
 {
   "_version": 2,
+  "imageSearch.KeySaved": {
+    "zh": "此资料已保存密钥",
+    "en": "A key is saved for this profile",
+    "fr": "Une clé est enregistrée pour ce profil",
+    "ru": "Для этого профиля сохранён ключ"
+  },
+  "imageSearch.SaveKey": {
+    "zh": "将密钥存入系统凭据库",
+    "en": "Save key in secure storage",
+    "fr": "Enregistrer la clé dans le stockage sécurisé",
+    "ru": "Сохранить ключ в защищённом хранилище"
+  },
+  "imageSearch.RemoveKey": {
+    "zh": "移除此资料的密钥",
+    "en": "Remove this profile’s key",
+    "fr": "Supprimer la clé de ce profil",
+    "ru": "Удалить ключ этого профиля"
+  },
   "imageSearch.Key": {
     "zh": "SauceNAO API 密钥",
     "en": "SauceNAO API key",
@@ -7,10 +25,10 @@
     "ru": "Ключ API SauceNAO"
   },
   "imageSearch.Consent": {
-    "zh": "密钥仅在本页使用。开始检索时，所选图片将发送到 SauceNAO。",
-    "en": "The key is used only on this page. Starting a search sends the selected image to SauceNAO.",
-    "fr": "La clé sert uniquement sur cette page. Lancer la recherche envoie l’image sélectionnée à SauceNAO.",
-    "ru": "Ключ используется только на этой странице. При поиске выбранное изображение отправляется в SauceNAO."
+    "zh": "开始检索时，所选图片将发送到 SauceNAO。只有选择保存时才会记住密钥。",
+    "en": "Starting a search sends the selected image to SauceNAO. Your key is remembered only if you choose to save it.",
+    "fr": "Lancer la recherche envoie l’image sélectionnée à SauceNAO. La clé est mémorisée uniquement si vous choisissez de l’enregistrer.",
+    "ru": "При поиске выбранное изображение отправляется в SauceNAO. Ключ запоминается только при явном сохранении."
   },
   "imageSearch.Pick": {
     "zh": "选择图片",

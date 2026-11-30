@@ -157,8 +157,35 @@ pub struct SourcePost {
 /// Selects a local image and submits it only when a user requests a SauceNAO search.
 #[module]
 pub struct ImageSearch;
+
+#[derive(Clone, Debug, PartialEq, JsObject)]
+pub struct SearchKeyStatus {
+    pub profile: String,
+    pub supported: bool,
+    pub saved: bool,
+}
+
 #[module]
 impl ImageSearch {
+    /// Reports whether this profile has a key without returning the key to the UI.
+    pub async fn key_status() -> Result<SearchKeyStatus, String> {
+        let owner = epoch();
+        crate::runtime().await?;
+        let supported = cfg!(any(target_os = "android", target_os = "ios"));
+        let saved = supported && crate::accounts::sauce_key(owner).await?.is_some();
+        Ok(SearchKeyStatus { profile: owner.to_string(), supported, saved })
+    }
+
+    /// Stores or removes a SauceNAO key only after the user chooses that action.
+    pub async fn set_key(profile: String, value: Option<String>) -> Result<(), String> {
+        let owner = profile.parse().map_err(|_| "资料无效")?;
+        if value.as_ref().is_some_and(|key|
+            key.is_empty() || key.len() > 4096 || key.chars().any(char::is_control)
+        ) {
+            return Err("imageSearch.InvalidKey".into());
+        }
+        crate::accounts::set_sauce_key(owner, value).await
+    }
     /// Claims the opaque handoff once before the router opens a page.
     pub async fn receive(key: String) -> Result<bool, String> {
         crate::runtime().await?;
@@ -257,9 +284,6 @@ impl ImageSearch {
     }
     /// Sends one request. A retry must originate from the search button.
     pub async fn search(key: String) -> Result<Vec<MatchCard>, String> {
-        if key.trim().is_empty() {
-            return Err("请填写 SauceNAO API 密钥".into());
-        }
         let (owner, image) = global::<Selection>()
             .get_untracked()
             .0
@@ -272,6 +296,11 @@ impl ImageSearch {
         if owner != epoch() {
             return Err("资料已切换".into());
         }
+        let key = if key.trim().is_empty() {
+            crate::accounts::sauce_key(owner).await?.ok_or("imageSearch.MissingKey")?
+        } else {
+            key
+        };
         let client = SauceNaoClient::new(key, prefs.request_proxy());
         tokio::select! {biased;_=cancel.changed()=>Err("已取消检索".into()),_=profile.changed()=>Err("资料已切换".into()),
         result=Compat::new(client.search_once(image.as_ref().clone()))=>result.map(|items|items.into_iter().map(card).collect()).map_err(search_error)}
