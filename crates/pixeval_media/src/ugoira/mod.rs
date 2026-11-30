@@ -159,65 +159,35 @@ fn synthesize_from_frame_bytes(
     output_path: &str,
     format: UgoiraFormat,
 ) -> Result<(), MediaError> {
+    let output = Path::new(output_path);
+    let parent = output.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
+    std::fs::create_dir_all(parent)?;
+    // A native encoder opens its own file and may infer the container from the suffix.
+    // Keep this name private to each export, even when two callers target the same file.
+    let directory = tempfile::tempdir_in(parent)?;
+    let staged = directory.path().join(if format == UgoiraFormat::Mp4 { "video.mp4" } else { "animation" });
     if format == UgoiraFormat::Mp4 {
-        let temp_path = format!("{output_path}.tmp.mp4");
-        if Path::new(&temp_path).exists() {
-            let _ = std::fs::remove_file(&temp_path);
-        }
-        let result = mp4::encode_mp4(&temp_path, frames_data);
-        if let Err(e) = result {
-            let _ = std::fs::remove_file(&temp_path);
-            return Err(e);
-        }
-
-        // Atomic replacement
-        if Path::new(output_path).exists() {
-            let _ = std::fs::remove_file(output_path);
-        }
-        if let Some(parent) = Path::new(output_path).parent() {
-            let _ = std::fs::create_dir_all(parent);
-        }
-        std::fs::rename(&temp_path, output_path).map_err(|e| MediaError::Io {
-            message: format!("Failed to move temp file to output: {e}"),
+        let path = staged.to_str().ok_or_else(|| MediaError::InvalidInput {
+            message: "MP4 output path is not valid UTF-8".into(),
         })?;
-
-        return Ok(());
+        mp4::encode_mp4(path, frames_data)?;
+    } else {
+        let mut writer = BufWriter::new(File::create(&staged)?);
+        match format {
+            UgoiraFormat::Gif => encode_gif(&mut writer, frames_data)?,
+            UgoiraFormat::Apng => encode_apng(&mut writer, frames_data)?,
+            UgoiraFormat::Webp => encode_webp(&mut writer, frames_data)?,
+            UgoiraFormat::Original => return Err(MediaError::InvalidInput {
+                message: "Original format must be extracted to folder".into(),
+            }),
+            UgoiraFormat::Mp4 => unreachable!(),
+        }
+        writer.flush()?;
     }
-
-    let temp_path = format!("{output_path}.pixevaltmp");
-    let temp_file = File::create(&temp_path).map_err(|e| MediaError::Io {
-        message: format!("Failed to create temp file: {e}"),
-    })?;
-    let mut writer = BufWriter::new(temp_file);
-
-    let result = match format {
-        UgoiraFormat::Gif => encode_gif(&mut writer, frames_data),
-        UgoiraFormat::Apng => encode_apng(&mut writer, frames_data),
-        UgoiraFormat::Webp => encode_webp(&mut writer, frames_data),
-        UgoiraFormat::Mp4 => unreachable!(),
-        UgoiraFormat::Original => Err(MediaError::InvalidInput {
-            message: "Original format must be extracted to folder".into(),
-        }),
-    };
-
-    drop(writer);
-
-    if let Err(e) = result {
-        let _ = std::fs::remove_file(&temp_path);
-        return Err(e);
+    if std::fs::metadata(&staged)?.len() == 0 {
+        return Err(MediaError::Synthesis { message: "Encoder produced an empty animation".into() });
     }
-
-    // Atomic replacement
-    if Path::new(output_path).exists() {
-        let _ = std::fs::remove_file(output_path);
-    }
-    if let Some(parent) = Path::new(output_path).parent() {
-        let _ = std::fs::create_dir_all(parent);
-    }
-    std::fs::rename(&temp_path, output_path).map_err(|e| MediaError::Io {
-        message: format!("Failed to move temp file to output: {e}"),
-    })?;
-
+    std::fs::rename(staged, output)?;
     Ok(())
 }
 
