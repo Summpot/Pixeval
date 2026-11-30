@@ -1,7 +1,7 @@
 import { cleanup, platform, signal, Text, View, type ViewRef } from "nsh";
 import { AlertDialog, Button } from "nsh/base";
 import { Share } from "nsh-extra";
-import { DocumentExport } from "pixeval/reader";
+import { Diagnostics, DocumentExport } from "pixeval/reader";
 
 export function ShareFile(props: { title: string; file: () => string | Promise<string>; label: string; image?:boolean }) {
   const available = signal(false);
@@ -28,9 +28,11 @@ export function ShareFile(props: { title: string; file: () => string | Promise<s
         if(active)notice.set("已请求复制图片");
       } else if (action==="save") {
         const written = await DocumentExport.save(file);
+        Diagnostics.event(written?"file-saved":"file-save-cancelled");
         if (active && written) notice.set("已保存到所选位置");
       } else await Share.show({ title, files: [file], anchor });
     } catch (failure) {
+      Diagnostics.event("file-action-failed");
       if (active) await AlertDialog.show({
         title: action==="copy" ? "无法复制图片" : action==="album" ? "无法存入相册" : action==="save" ? "无法保存文件" : "无法分享文件",
         description: (failure as { code?: string })?.code === "ENOENT"

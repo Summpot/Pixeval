@@ -15,6 +15,8 @@ import { ReverseImageSearch } from "./image-search";
 import {EditHome,HomeFeed,type HomeCard} from "./home-cards";
 import {NavigationBar,NavigationMenu} from "./navigation";
 import {Help} from "./help";
+import {About} from "./about";
+import {Diagnostics} from "pixeval/reader";
 import { Subscriptions, type SubscriptionSpec } from "./subscriptions";
 import { ImageSearch, MobileSubscriptions } from "pixeval/reader";
 import { ApiSettings } from "./request-settings";
@@ -45,6 +47,7 @@ type Route =
   | { name: "comments"; comment: CommentRoute }
   | { name: "activity"; later: boolean }
   | { name:"help" }
+  | { name:"about" }
   | { name: "image-search"; file?: string; shared?:string }
   | { name: "downloads" }
   | { name: "queue" }
@@ -293,6 +296,7 @@ function Pages(props: { title: string; pages: number; online?: boolean }) {
 }
 
 mount(() => {
+  effect(()=>{void Diagnostics.event(lifecycle());});
   let scheduler = Promise.resolve();
   effect(() => {
     const active = lifecycle() === "active", owner = homeProfile();
@@ -337,6 +341,7 @@ mount(() => {
             <Button class="min-h-11" onPress={()=>nav.push({name:"download-settings"})}><Text>下载设置</Text></Button>
             <Button class="min-h-11" onPress={()=>nav.push({name:"navigation",edit:true})}><Text>自定义导航</Text></Button>
             <Button class="min-h-11" onPress={()=>nav.push({name:"help"})}><Text>使用帮助</Text></Button>
+            <Button class="min-h-11" onPress={()=>nav.push({name:"about"})}><Text>关于与反馈</Text></Button>
             <Button class="min-h-11" onPress={()=>nav.push({name:"home-cards",edit:true})}><Text>编辑首页卡片</Text></Button>
           </Scroll></NavPage>;
           case "series-menu": return <NavPage title="追更系列"><View class="gap-2 p-4">
@@ -378,6 +383,7 @@ mount(() => {
           case "artwork": return <ArtworkReader {...route.selection} imageSearch={file=>nav.push({name:"image-search",file})} />;
           case "image-search": return <ReverseImageSearch file={route.file} shared={route.shared} open={openLinkedItem}/>;
           case "help": return <Help/>;
+          case "about": return <About/>;
           case "downloads": return <DownloadedBooks read={readBook} />;
           case "pages": return <Pages {...route} />;
           case "novel": return <NovelReader {...route} />;

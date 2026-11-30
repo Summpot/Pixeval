@@ -26,6 +26,7 @@ mod shelf;
 mod thumbnail;
 mod navigation;
 mod help;
+mod diagnostics;
 mod layout_file;
 mod settings_transfer;
 mod home_cards;
@@ -64,7 +65,9 @@ pub struct MobileSession;
 impl MobileSession {
     /// Reopens the profile and lets the download manager recover interrupted work.
     pub async fn start() -> Result<(), String> {
-        runtime().await.map(|_| ())
+        runtime().await?;
+        diagnostics::record("runtime-open");
+        Ok(())
     }
 }
 
@@ -418,6 +421,7 @@ fn reader(registry: &mut Registry) {
         .module::<subscriptions::MobileSubscriptions>()
         .module::<navigation::MobileNavigation>()
         .module::<help::MobileHelp>()
+        .module::<diagnostics::Diagnostics>()
         .module::<home_cards::HomeCards>()
         .module::<settings_transfer::SettingsTransfer>()
         .module::<image_search::ImageSearch>()
