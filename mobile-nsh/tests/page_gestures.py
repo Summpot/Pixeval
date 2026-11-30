@@ -1,0 +1,97 @@
+"""Verify rendered rotation, mirroring and tap navigation on a disposable test emulator."""
+import argparse
+import io
+import subprocess
+import tempfile
+import time
+import uuid
+import zipfile
+from pathlib import Path
+from PIL import Image, ImageDraw
+from chapter_turns import Device, PACKAGE
+
+COLORS = [(244, 20, 62), (25, 191, 42), (18, 63, 224), (241, 188, 9)]
+
+
+def layout(device, expected):
+    end = time.monotonic() + 15
+    while time.monotonic() < end:
+        data = subprocess.check_output(["adb", "-s", device.serial, "exec-out", "screencap", "-p"], timeout=20)
+        image = Image.open(io.BytesIO(data)).convert("RGB")
+        image.thumbnail((180, 240), Image.Resampling.NEAREST)
+        points = {color: [] for color in COLORS}
+        for y in range(image.height):
+            for x in range(image.width):
+                color = image.getpixel((x, y))
+                if color in points:
+                    points[color].append((x, y))
+        if min(map(len, points.values())) < 16:
+            continue
+        centers = [tuple(sum(coords) / len(coords) for coords in zip(*points[c])) for c in COLORS]
+        rows = sorted(range(4), key=lambda i: centers[i][1])
+        actual = [i for row in [rows[:2], rows[2:]] for i in sorted(row, key=lambda i: centers[i][0])]
+        if actual == expected:
+            return
+    raise RuntimeError(f"Rendered image does not match expected quadrants {expected}")
+
+
+def check(device):
+    if not device.serial.startswith("emulator-") or device.shell("getprop", "ro.kernel.qemu") != "1":
+        raise RuntimeError("Use an isolated Android emulator")
+    name = "nsh-taps-" + uuid.uuid4().hex[:8] + ".cbz"
+    remote = "/sdcard/Download/" + name
+    with tempfile.TemporaryDirectory() as tmp:
+        file = Path(tmp) / name
+        image = Image.new("RGB", (180, 100))
+        draw = ImageDraw.Draw(image)
+        for i, color in enumerate(COLORS):
+            x, y = i % 2 * 90, i // 2 * 50
+            draw.rectangle((x, y, x + 89, y + 49), fill=color)
+        output = io.BytesIO()
+        image.save(output, "PNG")
+        with zipfile.ZipFile(file, "w") as archive:
+            archive.writestr("1.png", output.getvalue())
+            archive.writestr("2.png", output.getvalue())
+        device.adb("push", str(file), remote)
+    try:
+        device.shell("am", "start", "-S", "-W", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
+        device.choose("选择漫画文件")
+        picker = device.wait("Show roots")
+        def entry(screen):
+            return next((b for label, b in screen.items() if label == name or label.startswith(name + ",")), None)
+        if not entry(picker) and not any("in Downloads" in label for label in picker):
+            device.choose("Show roots")
+            drawer = device.wait("Downloads", "Open from")
+            device.tap(drawer["Downloads"])
+        end = time.monotonic() + 35
+        while time.monotonic() < end:
+            target = entry(device.screen())
+            if target:
+                device.tap(target)
+                break
+        device.choose("阅读第 1 页")
+        layout(device, [0, 1, 2, 3])
+        device.choose("画面方向")
+        device.choose("顺时针旋转 90°")
+        layout(device, [2, 0, 3, 1])
+        device.choose("画面方向")
+        device.choose("水平镜像")
+        layout(device, [0, 2, 1, 3])
+        device.choose("阅读画面")
+        screen = device.wait("阅读画面")
+        if "画面方向" in screen:
+            raise RuntimeError("Toolbar remained visible")
+        device.tap(screen["阅读画面"])
+        screen = device.wait("阅读画面", "画面方向")
+        x, y, r, b = screen["阅读画面"]
+        device.shell("input", "tap", str(x + (r-x)*9//10), str((y+b)//2))
+        device.wait("2 / 2")
+        print(device.serial, "quarter turn and mirror matched pixels; immersive toggle and edge turn passed")
+    finally:
+        device.shell("rm", "-f", remote)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("serial")
+    check(Device(parser.parse_args().serial))
