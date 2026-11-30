@@ -13,6 +13,7 @@ mod novel;
 mod online_novel;
 mod novel_style;
 mod queue;
+mod subscriptions;
 mod request_settings;
 mod routes;
 mod relations;
@@ -333,6 +334,7 @@ fn reader(registry: &mut Registry) {
         .module::<accounts::profile::PixivAccount>()
         .module::<discovery::Discovery>()
         .module::<blocked_users::BlockedUsers>()
+        .module::<subscriptions::MobileSubscriptions>()
         .module::<download_settings::DownloadSettings>()
         .module::<collections::PixivCollections>()
         .module::<comments::PixivComments>()

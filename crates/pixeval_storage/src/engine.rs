@@ -591,6 +591,35 @@ impl StorageEngine {
             params![row, uid, name, avatar, account],
         )? > 0)
     }
+
+    /// Network metadata belongs to the specific subscription row that requested it.
+    pub fn refresh_subscription_details(&self, sub: &WorkSubscriptionRecord, name: &str, account: &str, avatar: &str) -> Result<WorkSubscriptionRecord, StorageError> {
+        let changed = self.conn.lock().execute(
+            "UPDATE WorkSubscriptionEntry SET Name=?5, Account=?6, AvatarUrl=?7 WHERE HistoryEntryId=?1 AND Id=?2 AND SubscriptionType=?3 AND WorkKind=?4",
+            params![sub.history_entry_id, sub.id, sub.subscription_type, sub.work_kind, name, account, avatar],
+        )?;
+        if changed == 0 { return Err(StorageError::NotFound {message:"Subscription changed or removed".into()}); }
+        Ok(WorkSubscriptionRecord {title:name.into(), author:account.into(), avatar:avatar.into(), ..sub.clone()})
+    }
+
+    /// Retargeting a subscription retires its old identity and keeps existing downloads in the original folder.
+    pub fn save_subscription_source(&self, row: Option<i64>, target: i64, source: u32, kind: u32) -> Result<i64, StorageError> {
+        let mut conn = self.conn.lock();
+        let tx = conn.transaction()?;
+        let existing: Option<i64> = tx.query_row("SELECT HistoryEntryId FROM WorkSubscriptionEntry WHERE Id=?1 AND SubscriptionType=?2 AND WorkKind=?3",
+            params![target,source,kind], |r|r.get(0)).optional()?;
+        if let Some(old) = row {
+            if existing == Some(old) { return Ok(old); }
+            if existing.is_some() {return Err(StorageError::ConstraintViolation {message:"此订阅来源已存在".into()});}
+            if tx.execute("DELETE FROM WorkSubscriptionEntry WHERE HistoryEntryId=?1",params![old])? == 0 {
+                return Err(StorageError::NotFound {message:"订阅已移除".into()});
+            }
+        } else if let Some(exists) = existing { return Ok(exists); }
+        tx.execute("INSERT INTO WorkSubscriptionEntry (Id,SubscriptionType,WorkKind) VALUES (?1,?2,?3)",params![target,source,kind])?;
+        let saved = tx.last_insert_rowid();
+        tx.commit()?;
+        Ok(saved)
+    }
 }
 
 #[test]

@@ -26,6 +26,25 @@ mod tests {
     use super::*;
 
     #[test]
+    fn retarget_preserves_source_identity_on_failure_and_ignores_stale_metadata() {
+        let db = StorageEngine::new(":memory:".to_string()).unwrap();
+        let row = db.save_subscription_source(None, 42, 1, 0).unwrap();
+        let other = db.save_subscription_source(None, 73, 0, 2).unwrap();
+        assert_eq!(db.save_subscription_source(None, 42, 1, 0).unwrap(), row);
+        assert_eq!(db.save_subscription_source(Some(row), 42, 1, 0).unwrap(), row);
+        assert!(db.save_subscription_source(Some(row), 73, 0, 2).is_err());
+        let before = db.get_subscription_by_history_id(row).unwrap().unwrap();
+        assert_eq!(before.id, 42);
+        db.refresh_subscription_details(&before, "author", "handle", "image").unwrap();
+        let replacement = db.save_subscription_source(Some(row), 42, 1, 1).unwrap();
+        assert!(replacement != row && replacement != other);
+        assert!(db.refresh_subscription_details(&before, "late", "", "").is_err());
+        assert!(db.get_subscription_by_history_id(row).unwrap().is_none());
+        assert_eq!(db.get_subscription_by_history_id(replacement).unwrap().unwrap().title, "");
+        assert_eq!(db.count_subscriptions().unwrap(), 2);
+    }
+
+    #[test]
     fn test_search_history_crud() {
         let storage = StorageEngine::new(":memory:".to_string()).unwrap();
         let history = storage.history();

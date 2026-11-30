@@ -27,6 +27,7 @@ pub struct MobilePreferences {
     pub ugoira_format: String,
     pub novel_format: String,
     pub subscription_interval_seconds: u64,
+    pub subscription_sync_on_foreground: bool,
     pub mcp_port: u16,
     pub mcp_write_tools: bool,
 }
@@ -56,6 +57,7 @@ impl Default for MobilePreferences {
             ugoira_format: "Original".into(),
             novel_format: "OriginalTxt".into(),
             subscription_interval_seconds: 1800,
+            subscription_sync_on_foreground: false,
             mcp_port: 17821,
             mcp_write_tools: false,
         }

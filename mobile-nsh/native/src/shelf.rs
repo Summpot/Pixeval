@@ -35,7 +35,7 @@ pub(super) fn private_outputs(
     let root = PathBuf::from(runtime.directories().downloads)
         .canonicalize()
         .map_err(|e| e.to_string())?;
-    let snapshot = runtime.downloads().current_page_snapshot();
+    let snapshot = runtime.download_snapshot_with_subscriptions()?;
     let mut seen = HashSet::new();
     let mut entries = Vec::new();
     for item in snapshot

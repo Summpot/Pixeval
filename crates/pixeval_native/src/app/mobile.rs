@@ -87,6 +87,14 @@ impl MobileRuntime {
     pub fn subscriptions(&self) -> Arc<SubscriptionSync> {
         self.subscriptions.clone()
     }
+    pub fn download_snapshot_with_subscriptions(&self) -> Result<pixeval_download::plan::DownloadPageSnapshot, String> {
+        let records = self.storage.get_all_subscriptions().map_err(|e|e.to_string())?;
+        let folders: Vec<_> = records.into_iter().map(|sub|pixeval_download::plan::DownloadFolderMeta {
+            subscription_id:sub.history_entry_id, display_name:sub.title, avatar_url:sub.avatar,
+            subscription_type:sub.subscription_type, work_kind:sub.work_kind,
+        }).collect();
+        Ok(self.downloads.snapshot_with_retained_folders(&folders))
+    }
     pub fn preferences(&self) -> MobilePreferences {
         self.preferences.lock().clone()
     }

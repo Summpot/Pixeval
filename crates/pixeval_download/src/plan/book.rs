@@ -202,6 +202,10 @@ impl WorkBook {
     }
 
     pub fn snapshot(&self) -> DownloadPageSnapshot {
+        self.snapshot_for(&self.folders, false)
+    }
+
+    pub(super) fn snapshot_for(&self, subscriptions: &[DownloadFolderMeta], retain_unlisted: bool) -> DownloadPageSnapshot {
         let mut ordinary = Vec::new();
         let mut by_subscription: HashMap<i64, Vec<DownloadItemSnapshot>> = HashMap::new();
         for key in &self.order {
@@ -216,14 +220,20 @@ impl WorkBook {
             }
         }
 
-        let folders = self
-            .folders
-            .iter()
+        let mut folders: Vec<_> = subscriptions.iter()
             .map(|meta| {
                 let items = by_subscription.remove(&meta.subscription_id).unwrap_or_default();
                 folder_snapshot(meta, items, self.fetches.get(&meta.subscription_id))
             })
             .collect();
+        if retain_unlisted {
+            let mut removed: Vec<_> = by_subscription.into_iter().collect();
+            removed.sort_by_key(|(id,_)| *id);
+            for (id, items) in removed {
+                let meta = DownloadFolderMeta {subscription_id:id, display_name:format!("#{id}"), avatar_url:String::new(), subscription_type:0, work_kind:0};
+                folders.push(folder_snapshot(&meta, items, None));
+            }
+        }
 
         DownloadPageSnapshot {
             ordinary_items: ordinary,

@@ -69,6 +69,11 @@ impl DownloadManager {
         self.publish(true);
     }
 
+    /// Keeps queued and completed files visible after the user stops their source subscription.
+    pub fn snapshot_with_retained_folders(&self, subscriptions: &[DownloadFolderMeta]) -> DownloadPageSnapshot {
+        self.book.read().snapshot_for(subscriptions, true)
+    }
+
     pub fn set_folder_fetch(
         &self,
         subscription_id: i64,

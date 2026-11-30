@@ -352,8 +352,7 @@ impl SubscriptionSync {
         storage: &StorageEngine, sub: &WorkSubscriptionRecord, name: String, account: String,
         avatar: String, callback: Option<&dyn SubscriptionProgressCallback>,
     ) -> Result<WorkSubscriptionRecord, pixeval_storage::StorageError> {
-        let record = storage.upsert_subscription(sub.id, sub.subscription_type, sub.work_kind,
-            name, account, avatar)?;
+        let record = storage.refresh_subscription_details(sub, &name, &account, &avatar)?;
         if let Some(cb) = callback { cb.on_subscription_updated(record.clone()); }
         Ok(record)
     }
@@ -610,6 +609,7 @@ impl SubscriptionSync {
         }
 
         let mut total_fetched = 0u32;
+        let mut failed = false;
 
         // 3. Fetch stream execution
         if sub.work_kind == 2 {
@@ -651,10 +651,8 @@ impl SubscriptionSync {
                         history_id,
                         subscription_type.clone(),
                     );
-                    let is_real_file_present = probe
-                        .probe_paths
-                        .iter()
-                        .any(|path| std::path::Path::new(path).is_file());
+                    let is_real_file_present = !probe.probe_paths.is_empty()
+                        && probe.probe_paths.iter().all(|path| std::path::Path::new(path).is_file());
 
                     let is_dup = storage
                         .download()
@@ -693,6 +691,7 @@ impl SubscriptionSync {
                         subscription_type.clone(),
                     );
                     if destination.is_empty() {
+                        failed = true;
                         continue;
                     }
 
@@ -723,6 +722,7 @@ impl SubscriptionSync {
                         }
                     }
                 }
+                if engine.last_error().is_some() { failed = true; }
             }
         } else {
             // Illustration / Manga
@@ -755,6 +755,11 @@ impl SubscriptionSync {
                     if cancel_token.is_cancelled() {
                         break 'outer_illust;
                     }
+                    if sub.subscription_type != 2
+                        && (sub.work_kind == 1) != (illust.illust_type == pixeval_mako::IllustContentType::Manga)
+                    {
+                        continue;
+                    }
 
                     let Ok((_, payload_json)) = pixeval_storage::serialize(&pixeval_storage::ArtworkPayload::Work {
                         entry: WorkEntry::Illust {
@@ -770,10 +775,8 @@ impl SubscriptionSync {
                         history_id,
                         subscription_type.clone(),
                     );
-                    let is_real_file_present = probe
-                        .probe_paths
-                        .iter()
-                        .any(|path| std::path::Path::new(path).is_file());
+                    let is_real_file_present = !probe.probe_paths.is_empty()
+                        && probe.probe_paths.iter().all(|path| std::path::Path::new(path).is_file());
 
                     let is_dup = storage
                         .download()
@@ -812,6 +815,7 @@ impl SubscriptionSync {
                         subscription_type.clone(),
                     );
                     if destination.is_empty() {
+                        failed = true;
                         continue;
                     }
 
@@ -842,6 +846,7 @@ impl SubscriptionSync {
                         }
                     }
                 }
+                if engine.last_error().is_some() { failed = true; }
             }
         }
 
@@ -851,6 +856,8 @@ impl SubscriptionSync {
             let page = (total_fetched / 30) + 1;
             let final_status = if cancel_token.is_cancelled() {
                 SubscriptionStatus::Cancelled
+            } else if failed {
+                SubscriptionStatus::Failed
             } else {
                 SubscriptionStatus::Completed
             };
@@ -913,5 +920,9 @@ mod metadata_tests {
         let callback = Callback { storage: storage.clone(), observed: Default::default() };
         let record = SubscriptionSync::commit_metadata(&storage, &sub, "name".into(), "account".into(), "avatar".into(), Some(&callback)).unwrap();
         assert_eq!(callback.observed.lock().unwrap().as_slice(), &[record]);
+        storage.delete_subscription(sub.history_entry_id).unwrap();
+        let replacement = storage.upsert_subscription(42, 0, 0, "replacement".into(), "".into(), "".into()).unwrap();
+        assert!(SubscriptionSync::commit_metadata(&storage, &sub, "stale".into(), "".into(), "".into(), Some(&callback)).is_err());
+        assert_eq!(storage.get_all_subscriptions().unwrap(), [replacement]);
     }
 }

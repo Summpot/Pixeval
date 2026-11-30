@@ -17,7 +17,7 @@ pub struct QueueItem {
     pub error: Option<String>,
 }
 
-fn item_id(item: &DownloadItemSnapshot) -> String {
+pub(super) fn item_id(item: &DownloadItemSnapshot) -> String {
     // The full task key distinguishes two formats or destinations for one work.
     serde_json::to_string(&item.key).expect("download task keys serialize to JSON")
 }
@@ -73,7 +73,7 @@ fn subscribe(manager: &Arc<DownloadManager>) -> watch::Receiver<()> {
 #[module]
 pub struct DownloadQueue;
 
-fn apply(manager: &DownloadManager, item: DownloadItemSnapshot, command: &str) -> bool {
+pub(super) fn apply(manager: &DownloadManager, item: DownloadItemSnapshot, command: &str) -> bool {
     match command {
         "pause" => manager.pause_work(item.key),
         "resume" => manager.resume_work(item.key),

@@ -11,6 +11,8 @@ import { NovelContents } from "./novel-contents";
 import { NovelAppearanceSettings } from "./novel-appearance";
 import { CacheSettings } from "./cache-settings";
 import { BlockedArtists } from "./blocked-users";
+import { Subscriptions, type SubscriptionSpec } from "./subscriptions";
+import { MobileSubscriptions } from "pixeval/reader";
 import { ApiSettings } from "./request-settings";
 import { MobileAccounts, PixivLinks } from "pixeval/reader";
 import { AccountSettings, profileName, type Accounts } from "./accounts";
@@ -34,6 +36,7 @@ type Route =
   | { name: "activity"; later: boolean }
   | { name: "downloads" }
   | { name: "queue" }
+  | { name: "subscriptions"; initial?: SubscriptionSpec }
   | { name: "download-settings" }
   | { name: "cache" }
   | { name: "blocked-users" }
@@ -120,6 +123,9 @@ function Library() {
           </Button>
           <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "queue" })}>
             <Text>普通下载</Text>
+          </Button>
+          <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "subscriptions" })}>
+            <Text>订阅下载</Text>
           </Button>
           <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "downloads" })}>
             <Text>已下载的书籍</Text>
@@ -235,6 +241,11 @@ function Pages(props: { title: string; pages: number }) {
 }
 
 mount(() => {
+  let scheduler = Promise.resolve();
+  effect(() => {
+    const active = lifecycle() === "active", owner = homeProfile();
+    if (owner !== "本地访客") scheduler = scheduler.then(() => MobileSubscriptions.foreground(active)).catch(() => {});
+  });
   let pending = Promise.resolve();
   UrlScheme.on("open", ({ url }) => {
     pending = pending.then(async () => {
@@ -259,8 +270,10 @@ mount(() => {
           case "search": return <SearchInput open={openLinkedItem} results={query => nav.push({ name: "discover", query })}
             login={(resume) => nav.push({ name: "accounts", changed: (next) => { homeProfile.set(profileName(next)); resume(next); } })} />;
           case "discover": return <DiscoverWorks open={openLinkedItem} query={route.query} collection={route.collection}
+            subscribe={initial => nav.push({name:"subscriptions",initial})}
             article={(title, url) => nav.push({name:"article",title,url})}
             login={(resume) => nav.push({ name: "accounts", changed: (next) => { homeProfile.set(profileName(next)); resume(next); } })} />;
+          case "subscriptions": return <Subscriptions initial={route.initial} />;
           case "queue": return <OrdinaryDownloads settings={() => nav.push({name:"download-settings"})} />;
           case "download-settings": return <QueueSettings />;
           case "article": return <Spotlight title={route.title} url={route.url} open={openLinkedItem} />;
