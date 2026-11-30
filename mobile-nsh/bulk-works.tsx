@@ -1,12 +1,13 @@
+import { t } from "nsh/i18n";
 import { cleanup, signal, Text, View } from "nsh";
 import { Button, Input, MenuButton } from "nsh/base";
 import { PixivRelations, WorkActivity } from "pixeval/reader";
 import { type LinkTarget } from "./pixiv-links";
 
 import { applySelection, selectable, workKey } from "./bulk-operation";
-const actions = [
-  { id: "public", label: "公开收藏" }, { id: "private", label: "私密收藏" },
-  { id: "download", label: "加入普通下载" },
+const actions = () => [
+  { id: "public", label: t("relations.BulkPublic") }, { id: "private", label: t("relations.BulkPrivate") },
+  { id: "download", label: t("relations.BulkDownload") },
 ];
 
 export function BulkWorks(props: {
@@ -17,8 +18,9 @@ export function BulkWorks(props: {
   const running = signal(false), status = signal(""), stop = signal(false);
   let active = true;
   cleanup(() => { active = false; });
-  const label = () => actions.find(item => item.id === action())!.label;
+  const label = () => actions().find(item => item.id === action())!.label;
   const available = () => props.items.filter(selectable);
+  const progress = (done: number, total: number, errors: number) => t("relations.Progress", { done, total, errors });
   function confirm() {
     const keys = new Set(props.selected);
     pending.set(available().filter(item => keys.has(workKey(item))));
@@ -34,32 +36,33 @@ export function BulkWorks(props: {
       update: (account, target, value) => PixivRelations.update(account, target, value),
       download: (account, target) => WorkActivity.download(account, target),
     }, () => !active || stop(), (count, failures) => {
-      if (active) status.set(`已确认 ${count} / ${items.length}，未能确认 ${failures}`);
+      if (active) status.set(progress(count, items.length, failures));
     });
     if (choice !== "download" && (done || bookmarkWriteAttempted)) changed();
     if (!active) return;
     props.select(remaining); running.set(false); props.lock(false);
-    status.set(`已确认 ${done} / ${items.length}，未能确认 ${errors}` + (stop() ? "，已停止后续操作" : "") + (firstError ? " · " + firstError : ""));
+    status.set([progress(done, items.length, errors), stop() && t("relations.Stopped"),
+      firstError === "relations.BookmarkUnconfirmed" ? t("relations.BookmarkUnconfirmed") : firstError].filter(Boolean).join(" · "));
   }
   return <View class="gap-1">
-    <Text>{`已选 ${props.selected.length} / 已载入 ${available().length}`}</Text>
+    <Text>{t("relations.Selected", { selected: props.selected.length, loaded: available().length })}</Text>
     <If when={!running() && !pending().length}>
       <View class="flex-row gap-1">
-        <Button class="min-h-11 flex-1 justify-center" onPress={() => props.select(available().map(workKey))}><Text>全选已载入</Text></Button>
-        <Button class="min-h-11 flex-1 justify-center" onPress={() => props.select(available().map(workKey).filter(key => !props.selected.includes(key)))}><Text>反选</Text></Button>
-        <Button class="min-h-11 flex-1 justify-center" onPress={props.exit}><Text>取消多选</Text></Button>
+        <Button class="min-h-11 flex-1 justify-center" onPress={() => props.select(available().map(workKey))}><Text>{t("relations.SelectAll")}</Text></Button>
+        <Button class="min-h-11 flex-1 justify-center" onPress={() => props.select(available().map(workKey).filter(key => !props.selected.includes(key)))}><Text>{t("relations.Invert")}</Text></Button>
+        <Button class="min-h-11 flex-1 justify-center" onPress={props.exit}><Text>{t("relations.Exit")}</Text></Button>
       </View>
-      <MenuButton class="min-h-11 justify-center" accessibilityLabel="批量操作" items={actions.map(item => ({...item,checked:item.id===action()}))}
+      <MenuButton class="min-h-11 justify-center" accessibilityLabel={t("relations.Action")} items={actions().map(item => ({...item,checked:item.id===action()}))}
         onSelect={({id}) => action.set(id)}><Text>{label()}</Text></MenuButton>
-      <If when={action() !== "download"}><Input multiline value={tags()} placeholder="追加收藏标签，每行一个" accessibilityLabel="追加收藏标签"
+      <If when={action() !== "download"}><Input multiline value={tags()} placeholder={t("relations.ExtraTagLines")} accessibilityLabel={t("relations.ExtraTags")}
         onChange={({value}) => tags.set(value)} /></If>
-      <Button class="min-h-11 justify-center" disabled={!props.selected.length} onPress={confirm}><Text>检查所选操作</Text></Button>
+      <Button class="min-h-11 justify-center" disabled={!props.selected.length} onPress={confirm}><Text>{t("relations.Review")}</Text></Button>
     </If>
-    <If when={pending().length}><Text>{`对 ${pending().length} 件作品执行「${label()}」？`}</Text>
-      <View class="flex-row"><Button class="min-h-11 flex-1" onPress={() => { pending.set([]); props.lock(false); }}><Text>返回选择</Text></Button>
-        <Button class="min-h-11 flex-1" onPress={apply}><Text>确认执行</Text></Button></View>
+    <If when={pending().length}><Text>{t("relations.ConfirmPrompt", { count: pending().length, action: label() })}</Text>
+      <View class="flex-row"><Button class="min-h-11 flex-1" onPress={() => { pending.set([]); props.lock(false); }}><Text>{t("relations.Back")}</Text></Button>
+        <Button class="min-h-11 flex-1" onPress={apply}><Text>{t("relations.Confirm")}</Text></Button></View>
     </If>
-    <If when={running()}><Button class="min-h-11" disabled={stop()} onPress={() => stop.set(true)}><Text>停止后续操作</Text></Button></If>
+    <If when={running()}><Button class="min-h-11" disabled={stop()} onPress={() => stop.set(true)}><Text>{t("relations.Stop")}</Text></Button></If>
     <If when={status()}><Text>{status()}</Text></If>
   </View>;
 }

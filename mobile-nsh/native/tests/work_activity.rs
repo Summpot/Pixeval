@@ -113,3 +113,76 @@ fn bookmark_visibility_and_list_reconcile_once_even_when_an_acknowledgement_is_l
     app.press("管理收藏").unwrap();
     app.wait_for("尚未收藏").unwrap();
 }
+
+#[test]
+fn relation_and_batch_controls_use_the_current_language_without_changing_targets() {
+    let profile = tempfile::tempdir().unwrap();
+    let mut app = common::start_entry_on(
+        profile.path(),
+        "../tests/fixtures/Relations.tsx",
+        Some(nsh_core::platform::Os::Windows),
+    );
+    for (lang, bookmark, follow, inactive, all, review, prompt, back, exit) in [
+        (
+            "en",
+            "Manage bookmark",
+            "Manage follow",
+            "Not following",
+            "Select all loaded works",
+            "Review selected action",
+            "Apply “Bookmark publicly” to 2 works?",
+            "Back to selection",
+            "Exit selection",
+        ),
+        (
+            "fr",
+            "Gérer le favori",
+            "Gérer le suivi",
+            "Aucun suivi",
+            "Sélectionner toutes les œuvres chargées",
+            "Vérifier l’action sélectionnée",
+            "Appliquer « Ajouter aux favoris publics » à 2 œuvres ?",
+            "Revenir à la sélection",
+            "Quitter la sélection",
+        ),
+        (
+            "ru",
+            "Управление закладкой",
+            "Управление подпиской",
+            "Подписки нет",
+            "Выбрать все загруженные работы",
+            "Проверить выбранное действие",
+            "Применить «Добавить в публичные закладки» к работам (2)?",
+            "Вернуться к выбору",
+            "Выйти из режима выбора",
+        ),
+        (
+            "zh",
+            "管理收藏",
+            "管理关注",
+            "尚未关注",
+            "全选已载入",
+            "检查所选操作",
+            "对 2 件作品执行「公开收藏」？",
+            "返回选择",
+            "取消多选",
+        ),
+    ] {
+        app.wait_for("Fixture language").unwrap();
+        app.press("Fixture language").unwrap();
+        app.choose_menu_item(lang).unwrap();
+        app.press("打开详情").unwrap();
+        app.wait_for(bookmark).unwrap();
+        app.press("返回列表").unwrap();
+        app.press("Author fixture").unwrap();
+        app.press(follow).unwrap();
+        app.wait_for(inactive).unwrap();
+        app.press("返回列表").unwrap();
+        app.press("Batch fixture").unwrap();
+        app.press(all).unwrap();
+        app.press(review).unwrap();
+        app.wait_for(prompt).unwrap();
+        app.press(back).unwrap();
+        app.press(exit).unwrap();
+    }
+}

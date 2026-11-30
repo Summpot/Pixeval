@@ -1,0 +1,219 @@
+{
+  "_version": 2,
+  "relations.ManageBookmark": {
+    "zh": "管理收藏",
+    "en": "Manage bookmark",
+    "fr": "Gérer le favori",
+    "ru": "Управление закладкой"
+  },
+  "relations.ManageFollow": {
+    "zh": "管理关注",
+    "en": "Manage follow",
+    "fr": "Gérer le suivi",
+    "ru": "Управление подпиской"
+  },
+  "relations.ReloadBookmark": {
+    "zh": "重新读取收藏状态",
+    "en": "Reload bookmark status",
+    "fr": "Actualiser l’état du favori",
+    "ru": "Обновить статус закладки"
+  },
+  "relations.ReloadFollow": {
+    "zh": "重新读取关注状态",
+    "en": "Reload follow status",
+    "fr": "Actualiser l’état du suivi",
+    "ru": "Обновить статус подписки"
+  },
+  "relations.PrivateBookmark": {
+    "zh": "已私密收藏",
+    "en": "Bookmarked privately",
+    "fr": "Favori privé",
+    "ru": "В приватных закладках"
+  },
+  "relations.PublicBookmark": {
+    "zh": "已公开收藏",
+    "en": "Bookmarked publicly",
+    "fr": "Favori public",
+    "ru": "В публичных закладках"
+  },
+  "relations.NoBookmark": {
+    "zh": "尚未收藏",
+    "en": "Not bookmarked",
+    "fr": "Absent des favoris",
+    "ru": "Вне закладок"
+  },
+  "relations.PrivateFollow": {
+    "zh": "已私密关注",
+    "en": "Following privately",
+    "fr": "Suivi privé",
+    "ru": "Приватная подписка"
+  },
+  "relations.PublicFollow": {
+    "zh": "已公开关注",
+    "en": "Following publicly",
+    "fr": "Suivi public",
+    "ru": "Публичная подписка"
+  },
+  "relations.NoFollow": {
+    "zh": "尚未关注",
+    "en": "Not following",
+    "fr": "Aucun suivi",
+    "ru": "Подписки нет"
+  },
+  "relations.SaveBookmark": {
+    "zh": "保存收藏",
+    "en": "Save bookmark",
+    "fr": "Enregistrer le favori",
+    "ru": "Сохранить закладку"
+  },
+  "relations.SaveFollow": {
+    "zh": "保存关注",
+    "en": "Save follow settings",
+    "fr": "Enregistrer le suivi",
+    "ru": "Сохранить подписку"
+  },
+  "relations.RemoveBookmark": {
+    "zh": "取消收藏",
+    "en": "Remove bookmark",
+    "fr": "Retirer des favoris",
+    "ru": "Удалить закладку"
+  },
+  "relations.RemoveFollow": {
+    "zh": "取消关注",
+    "en": "Unfollow",
+    "fr": "Ne plus suivre",
+    "ru": "Отписаться"
+  },
+  "relations.Syncing": {
+    "zh": "正在与 Pixiv 同步…",
+    "en": "Syncing with Pixiv…",
+    "fr": "Synchronisation avec Pixiv…",
+    "ru": "Синхронизация с Pixiv…"
+  },
+  "relations.Reconciled": {
+    "zh": "已重新读取当前状态 · %{error}",
+    "en": "Status reloaded · %{error}",
+    "fr": "État actualisé · %{error}",
+    "ru": "Статус обновлён · %{error}"
+  },
+  "relations.Unconfirmed": {
+    "zh": "尚未确认更改，请重新读取状态",
+    "en": "Change unconfirmed. Reload the status.",
+    "fr": "Modification non confirmée. Actualisez l’état.",
+    "ru": "Изменение не подтверждено. Обновите статус."
+  },
+  "relations.TagLines": {
+    "zh": "收藏标签，每行一个",
+    "en": "Bookmark tags, one per line",
+    "fr": "Tags du favori, un par ligne",
+    "ru": "Теги закладки, по одному в строке"
+  },
+  "relations.BulkPublic": {
+    "zh": "公开收藏",
+    "en": "Bookmark publicly",
+    "fr": "Ajouter aux favoris publics",
+    "ru": "Добавить в публичные закладки"
+  },
+  "relations.BulkPrivate": {
+    "zh": "私密收藏",
+    "en": "Bookmark privately",
+    "fr": "Ajouter aux favoris privés",
+    "ru": "Добавить в приватные закладки"
+  },
+  "relations.BulkDownload": {
+    "zh": "加入普通下载",
+    "en": "Add to download queue",
+    "fr": "Ajouter à la file de téléchargement",
+    "ru": "Добавить в очередь загрузки"
+  },
+  "relations.Progress": {
+    "zh": "已确认 %{done} / %{total}，未能确认 %{errors}",
+    "en": "Confirmed %{done} of %{total} · Unconfirmed %{errors}",
+    "fr": "%{done} sur %{total} confirmés · %{errors} non confirmés",
+    "ru": "Подтверждено %{done} из %{total} · Не подтверждено %{errors}"
+  },
+  "relations.Stopped": {
+    "zh": "已停止后续操作",
+    "en": "Remaining operations stopped",
+    "fr": "Opérations restantes arrêtées",
+    "ru": "Оставшиеся операции остановлены"
+  },
+  "relations.Selected": {
+    "zh": "已选 %{selected} / 已载入 %{loaded}",
+    "en": "%{selected} selected of %{loaded} loaded",
+    "fr": "%{selected} sélectionnés sur %{loaded} chargés",
+    "ru": "Выбрано %{selected} из %{loaded} загруженных"
+  },
+  "relations.SelectAll": {
+    "zh": "全选已载入",
+    "en": "Select all loaded works",
+    "fr": "Sélectionner toutes les œuvres chargées",
+    "ru": "Выбрать все загруженные работы"
+  },
+  "relations.Invert": {
+    "zh": "反选",
+    "en": "Invert selection",
+    "fr": "Inverser la sélection",
+    "ru": "Инвертировать выбор"
+  },
+  "relations.Exit": {
+    "zh": "取消多选",
+    "en": "Exit selection",
+    "fr": "Quitter la sélection",
+    "ru": "Выйти из режима выбора"
+  },
+  "relations.Action": {
+    "zh": "批量操作",
+    "en": "Bulk action",
+    "fr": "Action groupée",
+    "ru": "Групповое действие"
+  },
+  "relations.ExtraTags": {
+    "zh": "追加收藏标签",
+    "en": "Additional bookmark tags",
+    "fr": "Tags supplémentaires des favoris",
+    "ru": "Дополнительные теги закладок"
+  },
+  "relations.ExtraTagLines": {
+    "zh": "追加收藏标签，每行一个",
+    "en": "Additional bookmark tags, one per line",
+    "fr": "Tags supplémentaires des favoris, un par ligne",
+    "ru": "Дополнительные теги закладок, по одному в строке"
+  },
+  "relations.Review": {
+    "zh": "检查所选操作",
+    "en": "Review selected action",
+    "fr": "Vérifier l’action sélectionnée",
+    "ru": "Проверить выбранное действие"
+  },
+  "relations.ConfirmPrompt": {
+    "zh": "对 %{count} 件作品执行「%{action}」？",
+    "en": "Apply “%{action}” to %{count} works?",
+    "fr": "Appliquer « %{action} » à %{count} œuvres ?",
+    "ru": "Применить «%{action}» к работам (%{count})?"
+  },
+  "relations.Back": {
+    "zh": "返回选择",
+    "en": "Back to selection",
+    "fr": "Revenir à la sélection",
+    "ru": "Вернуться к выбору"
+  },
+  "relations.Confirm": {
+    "zh": "确认执行",
+    "en": "Confirm action",
+    "fr": "Confirmer l’action",
+    "ru": "Подтвердить действие"
+  },
+  "relations.Stop": {
+    "zh": "停止后续操作",
+    "en": "Stop remaining operations",
+    "fr": "Arrêter les opérations restantes",
+    "ru": "Остановить оставшиеся операции"
+  },
+  "relations.BookmarkUnconfirmed": {
+    "zh": "Pixiv 尚未确认收藏状态",
+    "en": "Pixiv has not confirmed the bookmark status",
+    "fr": "Pixiv n’a pas confirmé l’état du favori",
+    "ru": "Pixiv ещё не подтвердил статус закладки"
+  }
+}

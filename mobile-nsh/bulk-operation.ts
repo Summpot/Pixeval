@@ -30,7 +30,7 @@ export async function applySelection(uid: string, items: LinkTarget[], choice: s
           bookmarkWriteAttempted = true;
           try { await api.update(uid, item, desired); } catch (e) { writeError = e; }
           // A timeout can arrive after the server committed the change.
-          if (!matches(await api.read(uid, item))) throw writeError ?? Error("Pixiv 尚未确认收藏状态");
+          if (!matches(await api.read(uid, item))) throw writeError ?? Error("relations.BookmarkUnconfirmed");
         }
       }
       ++done; remaining.delete(workKey(item));
