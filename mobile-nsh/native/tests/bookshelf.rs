@@ -89,19 +89,19 @@ fn completed_private_books_open_in_the_readers_and_share_imported_progress() {
         )]
     });
     app.press("选择小说文件").unwrap();
-    app.wait_for("id:novel-page-0").unwrap();
+    app.wait_for("第 1 页正文").unwrap();
     app.press("下一页").unwrap();
-    app.wait_for("id:novel-page-1").unwrap();
+    app.wait_for("第 2 页正文").unwrap();
     app.back().unwrap();
     app.press("已下载的书籍").unwrap();
     app.wait_for("漫画成品").unwrap();
     assert!(!app.screen().matches("目录外作品").unwrap());
     assert!(!app.screen().matches("已暂停").unwrap());
     app.press("小说成品").unwrap();
-    app.wait_for("id:novel-page-1").unwrap();
+    app.wait_for("第 2 页正文").unwrap();
     app.press("打开小说目录").unwrap();
     app.press("第 1 页 · Page 1").unwrap();
-    app.wait_for("id:novel-page-0").unwrap();
+    app.wait_for("第 1 页正文").unwrap();
     app.back().unwrap();
     app.press("漫画成品").unwrap();
     app.wait_for("第 2 页").unwrap();

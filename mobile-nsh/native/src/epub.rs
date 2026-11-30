@@ -225,6 +225,7 @@ impl Epub {
         index: u32,
         runtime: &MobileRuntime,
         anchor: ParagraphAnchor,
+        document: u32,
     ) -> Result<String, String> {
         let path = self.pages.get(index as usize).ok_or("章节超出范围")?;
         let bytes = self.read(path, MAX_TEXT)?;
@@ -242,7 +243,7 @@ impl Epub {
             html: include_str!("novel-head.html").to_owned(),
         };
         page.html.push_str(&format!(
-            "<body data-block=\"{}\" data-offset=\"{}\">",
+            "<body data-document=\"{document}\" data-block=\"{}\" data-offset=\"{}\">",
             anchor.block, anchor.offset
         ));
         page.write(body, 0)?;
@@ -432,9 +433,10 @@ mod tests {
         assert_eq!(book.chapter_titles, ["", "章一"]);
         let runtime = crate::open_runtime(dir.path()).unwrap();
         let html = book
-            .render(1, &runtime, ParagraphAnchor::default())
+            .render(1, &runtime, ParagraphAnchor::default(), 17)
             .unwrap();
         for part in [
+            r#"<body data-document="17""#,
             "<h2>章</h2>",
             "<ruby>星<rt>ほし</rt>",
             r#"<ruby class="emphasis">遠"#,
@@ -448,7 +450,7 @@ mod tests {
         assert!(!html.contains("example.org"));
         assert!(!html.contains("unwanted()"));
         assert!(
-            book.render(0, &runtime, ParagraphAnchor::default())
+            book.render(0, &runtime, ParagraphAnchor::default(), 18)
                 .unwrap_err()
                 .contains("two.xhtml")
         );

@@ -1,6 +1,6 @@
 mod common;
 use common::start;
-use nsh_core::{ImageData, picker::PickedFile};
+use nsh_core::{EventKind, EventPayload, ImageData, PayloadValue, picker::PickedFile};
 use nsh_testing::Headless;
 use pixeval_native::app::mobile::{MobileDirectories, MobileRuntime};
 use sha2::{Digest, Sha256};
@@ -49,15 +49,38 @@ fn open_exported_novel_follow_spine_and_cache_local_illustration() {
     app.wait_for("无法读取 EPUB 文件").unwrap();
     let data = ImageData::new(epub);
     select_novel(&mut app, data.clone());
-    app.wait_for("id:novel-page-0").unwrap();
+    app.wait_for("第 1 页正文").unwrap();
+    let web_view = app.screen().id("id:novel-page").unwrap();
     app.press("打开小说目录").unwrap();
     app.wait_for("第 2 页 · 第二章").unwrap();
     app.press("关闭").unwrap();
-    app.wait_for("id:novel-page-0").unwrap();
+    app.wait_for("第 1 页正文").unwrap();
     app.press("打开小说目录").unwrap();
     app.press("第 2 页 · 第二章").unwrap();
-    app.wait_for("id:novel-page-1").unwrap();
+    app.wait_for("第 2 页正文").unwrap();
+    assert_eq!(app.screen().id("id:novel-page").unwrap(), web_view);
     app.wait_for("目录 · 2 / 2").unwrap();
+    let control = app.engine().control();
+    let jump = |document, page| {
+        control.dispatch_event(
+            web_view,
+            EventKind::Message,
+            EventPayload::Map(vec![(
+                "data",
+                PayloadValue::Str(
+                    serde_json::json!({"document": document, "jump": page}).to_string(),
+                ),
+            )]),
+        );
+    };
+    // The native view now handles messages from successive HTML documents.
+    jump(1, 0);
+    app.idle(std::time::Duration::from_millis(60)).unwrap();
+    assert!(app.screen().matches("第 2 页正文").unwrap());
+    jump(2, 0);
+    app.wait_for("第 1 页正文").unwrap();
+    jump(3, 1);
+    app.wait_for("第 2 页正文").unwrap();
     app.back().unwrap();
     app.wait_for("选择小说文件").unwrap();
     drop(app);
@@ -69,13 +92,13 @@ fn open_exported_novel_follow_spine_and_cache_local_illustration() {
     )
     .unwrap();
     select_novel(&mut reopened, ImageData::new(other));
-    reopened.wait_for("id:novel-page-0").unwrap();
+    reopened.wait_for("第 1 页正文").unwrap();
     reopened.back().unwrap();
     select_novel(&mut reopened, data);
-    reopened.wait_for("id:novel-page-1").unwrap();
+    reopened.wait_for("第 2 页正文").unwrap();
     reopened.wait_for("目录 · 2 / 2").unwrap();
     reopened.press("上一页").unwrap();
-    reopened.wait_for("id:novel-page-0").unwrap();
+    reopened.wait_for("第 1 页正文").unwrap();
     reopened.back().unwrap();
     drop(reopened);
     let path = |child| profile.path().join(child).display().to_string();

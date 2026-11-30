@@ -28,6 +28,8 @@ Android 和 iOS 共用 TSX 页面，通过随 NSH 宿主静态链接的 Rust 模
 
 ## 构建与验证
 
+各阶段已接入的入口、待验收项和 Android 小说切章采样步骤见[移动端验收记录](../docs/NSH_MOBILE_ACCEPTANCE.md)。
+
 使用 Native Shell 修订 `c02c43209181896d7925e28ff43a4e43aba0d8eb` 构建的 `nsh` 和平台运行库。从本目录执行：
 
 ```sh

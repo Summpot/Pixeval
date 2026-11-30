@@ -1,0 +1,251 @@
+"""Measure 20 contents interactions on an unlocked, portrait Android test emulator.
+
+Install the build under test first. Run with Python 3, Pillow and adb on PATH:
+    python mobile-nsh/tests/chapter_turns.py emulator-5582
+The fixture is a 75-chapter Pixeval export with 32 numbered paragraphs per chapter.
+"""
+
+import argparse
+import csv
+import io
+import json
+import math
+from pathlib import Path
+import re
+import subprocess
+import time
+import xml.etree.ElementTree as ET
+from PIL import Image, ImageChops, ImageStat
+
+
+PACKAGE = "io.github.pixeval.nativeshell"
+BOOK = Path(__file__).parent / "fixtures" / "Pixeval-Chapters-75.epub"
+
+
+class Device:
+    def __init__(self, serial):
+        self.serial = serial
+
+    def adb(self, *args):
+        return subprocess.check_output(
+            ["adb", "-s", self.serial, *args], encoding="utf-8", timeout=45
+        ).strip()
+
+    def shell(self, *args):
+        return self.adb("shell", *args)
+
+    def screen(self):
+        path = "/data/local/tmp/pixeval-chapter-window.xml"
+        if "dumped to" not in self.shell("uiautomator", "dump", path):
+            return {}
+        root = ET.fromstring(self.adb("exec-out", "cat", path))
+        labels = {}
+        for node in root.iter("node"):
+            bounds = tuple(map(int, re.findall(r"-?\d+", node.get("bounds", ""))))
+            if len(bounds) == 4 and bounds[2] > bounds[0] and bounds[3] > bounds[1]:
+                for label in (node.get("content-desc"), node.get("text")):
+                    if label:
+                        labels.setdefault(label, bounds)
+        return labels
+
+    def wait(self, *labels):
+        deadline = time.monotonic() + 35
+        while time.monotonic() < deadline:
+            screen = self.screen()
+            if all(label in screen for label in labels):
+                return screen
+        raise RuntimeError(f"Missing {labels}; visible labels: {list(screen)[:35]}")
+
+    def tap(self, bounds):
+        x, y, right, bottom = bounds
+        self.shell("input", "tap", str((x + right) // 2), str((y + bottom) // 2))
+
+    def choose(self, label):
+        self.tap(self.wait(label)[label])
+
+    def screenshot(self):
+        data = subprocess.check_output(["adb", "-s", self.serial, "exec-out", "screencap", "-p"], timeout=30)
+        return Image.open(io.BytesIO(data)).convert("L")
+
+    def article(self):
+        image = self.screenshot()
+        # Omit native chrome, including the footer's changing page number.
+        return image.crop((20, int(image.height * .17), image.width - 20, int(image.height * .6)))
+
+
+def frames(output):
+    header = None
+    for row in csv.reader(output.splitlines()):
+        if row and row[0] == "Flags":
+            header = row
+        elif header and row and row[0] == "0":
+            values = dict(zip(header, row))
+            start = int(values["IntendedVsync"])
+            end = int(values["FrameCompleted"])
+            if 0 < end - start < 5_000_000_000:
+                deadline = int(values.get("FrameDeadline", 0))
+                yield (start, end), ((end - start) / 1e6, end > deadline if deadline else None)
+
+
+def open_epub(device):
+    device.shell("am", "start", "-S", "-W", "-f", "0x10008000", "-n",
+                 PACKAGE + "/com.longbridge.nsh.AppActivity")
+    device.choose("选择小说文件")
+    if BOOK.name not in device.wait("Show roots"):
+        device.choose("Show roots")
+        device.choose("Downloads")
+    device.choose(BOOK.name)
+    device.wait("打开小说目录")
+
+
+def first_chapter(device):
+    open_epub(device)
+    screen = device.wait("打开小说目录")
+    current = next(int(m[1]) for label in screen if (m := re.fullmatch(r"目录 · (\d+) / 75", label)))
+    # Unmeasured setup. Explicit turns also reset a previously scrolled first
+    # chapter without clearing application data or fighting the sheet's swipe gesture.
+    if current == 1:
+        device.tap(screen["下一页"])
+        current = 2
+        screen = device.wait("目录 · 2 / 75")
+    while current > 1:
+        device.tap(screen["上一页"])
+        current -= 1
+        screen = device.wait(f"目录 · {current} / 75")
+
+
+def measure(device):
+    first_chapter(device)
+    current = 1
+    timings = {}
+    memory = []
+    previous = device.article().tobytes()
+    device.shell("dumpsys", "gfxinfo", PACKAGE, "reset")
+    initial = dict(frames(device.shell("dumpsys", "gfxinfo", PACKAGE, "framestats")))
+    for cycle in range(20):
+        device.choose("打开小说目录")
+        other = current + 1
+        target = f"第 {other} 页 · Chapter {other:02}"
+        menu = device.wait("目录", target)
+        timings.update(frames(device.shell("dumpsys", "gfxinfo", PACKAGE, "framestats")))
+        if cycle % 2 == 0:
+            device.tap(menu[target])
+            current = other
+        else:
+            device.shell("input", "keyevent", "4")
+        screen = device.wait(f"目录 · {current} / 75")
+        headings = {label for label in screen if re.fullmatch(r"Chapter \d+", label)}
+        if headings and headings != {f"Chapter {current:02}"}:
+            raise RuntimeError(f"Unexpected chapter heading: {headings}")
+        # Chromium sometimes omits its virtual accessibility children after closing
+        # a modal. Verify the rendered paragraphs even when only the WebView is exposed.
+        article = device.article()
+        if min(sum(article.histogram()[:100]), sum(article.histogram()[155:])) < 500:
+            raise RuntimeError(f"Missing chapter text at cycle {cycle + 1}")
+        pixels = article.tobytes()
+        if (pixels == previous) != (cycle % 2 == 1):
+            raise RuntimeError(f"Chapter pixels did not match the action at cycle {cycle + 1}")
+        previous = pixels
+        timings.update(frames(device.shell("dumpsys", "gfxinfo", PACKAGE, "framestats")))
+        info = device.shell("dumpsys", "meminfo", PACKAGE)
+        pss = re.search(r"TOTAL PSS:\s*(\d+)|^\s*TOTAL\s+(\d+)", info, re.M)
+        if pss:
+            memory.append(int(pss[1] or pss[2]))
+    for key in initial:
+        timings.pop(key, None)
+    values = sorted(t[0] for t in timings.values())
+    if not values:
+        raise RuntimeError("No valid frames")
+    deadlines = [miss for _, miss in timings.values() if miss is not None]
+    return {
+        "sdk": device.shell("getprop", "ro.build.version.sdk"),
+        "abi": device.shell("getprop", "ro.product.cpu.abi"),
+        "size": device.shell("wm", "size"), "density": device.shell("wm", "density"),
+        "cycles": 20, "chapter_changes": 10, "dismissals": 10,
+        "frames": len(values), "p95_ms": round(values[math.ceil(.95 * len(values)) - 1], 2),
+        "missed_deadlines": sum(deadlines) if deadlines else None,
+        "frames_with_deadline": len(deadlines), "app_pss_kib": memory,
+    }
+
+
+def verify_position(device):
+    first_chapter(device)
+    device.choose("下一页")
+    screen = device.wait("目录 · 2 / 75")
+    before = device.article()
+    footer = screen["打开小说目录"]
+    x = str((footer[0] + footer[2]) // 2)
+    device.shell("input", "swipe", x, str(int(footer[1] * .8)), x, str(int(footer[1] * .3)), "450")
+    time.sleep(.8)
+    screen = device.wait("目录 · 2 / 75")
+    paragraphs = [(label, bounds[1]) for label, bounds in screen.items()
+                  if label.startswith("Body 2 paragraph ") and footer[1] * .25 < bounds[1] < footer[1] * .75]
+    reference = min(paragraphs, key=lambda item: abs(item[1] - footer[1] / 2)) if paragraphs else None
+    anchored = device.article()
+    if before.tobytes() == anchored.tobytes():
+        raise RuntimeError("The paragraph did not scroll")
+
+    def same_paragraph():
+        inner = anchored.crop((0, 4, anchored.width, anchored.height - 4))
+        deadline = time.monotonic() + 20
+        while time.monotonic() < deadline:
+            screen = device.wait("目录 · 2 / 75")
+            if reference and reference[0] in screen:
+                if abs(screen[reference[0]][1] - reference[1]) <= 4:
+                    return
+                continue
+            # Chromium can omit virtual children after a modal. Compare pixels
+            # when necessary, allowing the same four-pixel rounding tolerance.
+            current = device.article()
+            for dy in range(-4, 5):
+                sample = current.crop((0, 4 + dy, current.width, current.height - 4 + dy))
+                if ImageStat.Stat(ImageChops.difference(inner, sample)).mean[0] <= 1:
+                    return
+        raise RuntimeError(f"Expected paragraph and position {reference}, visible bounds {screen.get(reference[0]) if reference else None}")
+
+    device.choose("打开小说目录")
+    device.wait("第 2 页 · Chapter 02")
+    device.shell("input", "keyevent", "4")
+    same_paragraph()
+    device.choose("打开小说目录")
+    device.choose("第 2 页 · Chapter 02")
+    same_paragraph()
+    rotation = {key: device.shell("settings", "get", "system", key)
+                for key in ("accelerometer_rotation", "user_rotation")}
+    try:
+        device.shell("settings", "put", "system", "accelerometer_rotation", "0")
+        device.choose("打开小说目录")
+        for orientation in ("1", "0"):
+            device.shell("settings", "put", "system", "user_rotation", orientation)
+            deadline = time.monotonic() + 20
+            while time.monotonic() < deadline:
+                image = device.screenshot()
+                if (image.width > image.height) == (orientation == "1"):
+                    device.wait("目录", "第 2 页 · Chapter 02")
+                    break
+            else:
+                raise RuntimeError("Contents did not follow device rotation")
+        device.shell("input", "keyevent", "4")
+        same_paragraph()
+    finally:
+        for key, value in rotation.items():
+            if value == "null":
+                device.shell("settings", "delete", "system", key)
+            else:
+                device.shell("settings", "put", "system", key, value)
+    open_epub(device)
+    same_paragraph()
+    return {"sdk": device.shell("getprop", "ro.build.version.sdk"), "restored_chapter": 2,
+            "paragraph_after_dismiss_reselect_rotate_restart": "passed"}
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("serial")
+    parser.add_argument("--check-position", action="store_true",
+                        help="verify paragraph retention across dismissal, reselection and process restart")
+    args = parser.parse_args()
+    device = Device(args.serial)
+    device.adb("push", str(BOOK), "/sdcard/Download/" + BOOK.name)
+    result = verify_position(device) if args.check_position else measure(device)
+    print(json.dumps(result, ensure_ascii=False))

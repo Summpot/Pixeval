@@ -145,9 +145,7 @@ function NovelReader(props: { title: string; pages: number; chapterTitles: strin
   cleanup(() => Novel.close());
   return (
     <NavPage title={props.title}>
-      <Each of={[page()]}>
-        {(current) => <NovelPage page={current()} onJump={({ value }) => page.set(value)} />}
-      </Each>
+      <NovelPage page={page()} onJump={({ value }) => page.set(value)} />
       <View class="flex-row items-center justify-between p-3">
         <Button disabled={page() === 0} onPress={() => page.set(page() - 1)}><Text>上一页</Text></Button>
         <NovelContents page={page()} titles={props.chapterTitles} choose={(next) => page.set(next)} />

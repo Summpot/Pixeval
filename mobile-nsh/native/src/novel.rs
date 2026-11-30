@@ -103,14 +103,34 @@ pub enum NovelPageEvent {
     Jump(u32),
 }
 
+#[derive(Deserialize)]
+struct PageMessage {
+    document: u32,
+    #[serde(flatten)]
+    action: PageAction,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum PageAction {
+    Jump(u32),
+    Anchor(ParagraphAnchor),
+}
+
 /// Displays one chapter, including ruby annotations and book-local images.
 #[component]
 pub fn NovelPage(props: NovelPageProps, cx: Scope<NovelPageEvent>) -> impl IntoElement {
     let save_failed = signal(false);
+    let web_error = signal(None::<String>);
+    let document = stored(0_u32);
+    let page = props.page;
     let result = resource(
         move || {
             let book = global::<OpenNovel>().get()?;
-            let page = props.page.get();
+            let page = page.get();
+            let next = document.get().wrapping_add(1);
+            document.replace(next);
+            web_error.set(None);
             let saved = ReadingPosition::load(&book);
             let anchor = if saved.page == page {
                 saved.anchor
@@ -122,55 +142,78 @@ pub fn NovelPage(props: NovelPageProps, cx: Scope<NovelPageEvent>) -> impl IntoE
                 save_failed.set(!position.save(&book));
                 position.anchor
             };
-            Some((book, global::<crate::Session>().get()?, page, anchor))
+            Some((book, global::<crate::Session>().get()?, page, anchor, next))
         },
-        |(book, runtime, page, anchor), _| async move {
+        |(book, runtime, page, anchor, next), _| async move {
             blocking(move || {
-                let html = book.render(page, &runtime, anchor)?;
+                let html = book.render(page, &runtime, anchor, next)?;
                 Ok::<_, String>((html, book, page))
             })
             .await
             .map_err(|e| e.to_string())?
         },
     );
-    let error = signal(String::new());
+    // Keep the platform WebView mounted while the next chapter is rendered.
+    // Only its HTML source changes on a successful chapter turn.
+    let status = computed(move || {
+        if let Some(error) = web_error.get() {
+            return Some(error);
+        }
+        if !result.loading()
+            && let Some(error) = result.error()
+        {
+            return Some(error);
+        }
+        result.with(|value| value.is_none().then(|| "载入中…".to_owned()))
+    });
     view()
         .flex_1()
         .child(dynamic(move || {
-            if result.loading() {
-                return text("载入中…").into_element();
+            if let Some(message) = status.get() {
+                return text(message).into_element();
             }
-            if let Some(error) = result.error() {
-                return text(error).into_element();
-            }
-            if !error.get().is_empty() {
-                return text(error.get()).into_element();
-            }
-            let Some((html, book, page)) = result.get() else {
-                return view().into_element();
-            };
-            web_view_html(html, None)
+            web_view_html(move || result.with(|r| r.unwrap().0.clone()), None)
                 .flex_1()
                 .zoomable(true)
-                .test_id(&format!("novel-page-{}", props.page.get()))
-                .on_error(move |message: &str| error.set(format!("无法显示章节：{message}")))
+                .test_id("novel-page")
+                .label(move || -> SharedString {
+                    result.with(|r| format!("第 {} 页正文", r.unwrap().2 + 1).into())
+                })
+                .on_error(move |message: &str| {
+                    web_error.set(Some(format!("无法显示章节：{message}")))
+                })
                 .on_message(move |message: &str| {
-                    if !global::<OpenNovel>()
-                        .get_untracked()
-                        .is_some_and(|active| Arc::ptr_eq(&active, &book))
-                    {
+                    let Ok(message) = serde_json::from_str::<PageMessage>(message) else {
+                        return;
+                    };
+                    if message.document != document.get() {
                         return;
                     }
-                    if let Ok(target) = message.parse::<u32>() {
-                        if (target as usize) < book.pages.len() {
-                            cx.emit(NovelPageEvent::Jump(target));
+                    result.with(|r| {
+                        let Some((_, book, shown)) = r else { return };
+                        if *shown != page.get_untracked()
+                            || !global::<OpenNovel>()
+                                .get_untracked()
+                                .is_some_and(|active| Arc::ptr_eq(&active, book))
+                        {
+                            return;
                         }
-                    } else if let Ok(anchor) = serde_json::from_str::<ParagraphAnchor>(message)
-                        && anchor.offset <= 1000
-                        && ReadingPosition::load(&book).page == page
-                    {
-                        save_failed.set(!ReadingPosition { page, anchor }.save(&book));
-                    }
+                        match message.action {
+                            PageAction::Jump(target) if (target as usize) < book.pages.len() => {
+                                cx.emit(NovelPageEvent::Jump(target));
+                            }
+                            PageAction::Anchor(anchor) if anchor.offset <= 1000 => {
+                                save_failed.set(
+                                    !ReadingPosition {
+                                        page: *shown,
+                                        anchor,
+                                    }
+                                    .save(book),
+                                );
+                            }
+                            _ => {}
+                        }
+                    });
                 })
                 .into_element()
         }))
