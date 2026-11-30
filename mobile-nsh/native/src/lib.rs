@@ -9,6 +9,7 @@ mod shared_page;
 mod shelf;
 mod thumbnail;
 mod ugoira;
+mod ugoira_folder;
 
 use archive::{Comic, MAX_ARCHIVE_BYTES, decode_page};
 use base64::{Engine, engine::general_purpose::STANDARD};

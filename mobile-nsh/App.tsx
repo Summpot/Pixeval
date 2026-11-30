@@ -1,7 +1,7 @@
 import { cleanup, effect, lifecycle, mount, Scroll, signal, Text, View } from "nsh";
 import { Button, createNavStack, NavPage, NavStack, Slider } from "nsh/base";
 import { Window } from "nsh/desktop";
-import { Manga, MobileSession, Novel, NovelPage, Ugoira, UgoiraPlayer } from "pixeval/reader";
+import { Bookshelf, Manga, MobileSession, Novel, NovelPage, Ugoira, UgoiraPlayer } from "pixeval/reader";
 import { ComicGallery } from "./gallery";
 import { Reader } from "./reader";
 import { DownloadedBooks } from "./bookshelf";
@@ -16,7 +16,7 @@ type Route =
   | { name: "downloads" }
   | { name: "queue" }
   | { name: "cache" }
-  | { name: "artworks" }
+  | { name: "artworks"; mixed: boolean }
   | { name: "artwork"; selection: ArtworkSelection }
   | { name: "pages"; title: string; pages: number }
   | { name: "novel"; title: string; chapterTitles: string[]; pages: number; start: number }
@@ -24,6 +24,11 @@ type Route =
   | { name: "reader"; title: string; pages: number; start: number };
 
 const nav = createNavStack<Route>([{ name: "library" }]);
+
+function readBook(book: NonNullable<Awaited<ReturnType<typeof Bookshelf.open>>>, novel: boolean) {
+  if (novel) nav.push({ name: "novel", ...book });
+  else nav.push({ name: "pages", title: book.title, pages: book.pages });
+}
 
 function Library() {
   const ready = signal(false);
@@ -71,7 +76,10 @@ function Library() {
         </If>
         <If when={ready()}>
           <Text class="text-xl font-semibold">阅读已下载的作品</Text>
-          <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "artworks" })}>
+          <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "artworks", mixed: true })}>
+            <Text>本地作品流</Text>
+          </Button>
+          <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "artworks", mixed: false })}>
             <Text>已下载的插画</Text>
           </Button>
           <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "queue" })}>
@@ -180,12 +188,11 @@ mount(() => (
           case "library": return <Library />;
           case "queue": return <OrdinaryDownloads />;
           case "cache": return <CacheSettings />;
-          case "artworks": return <ArtworkGallery read={(selection) => nav.push({ name: "artwork", selection })} />;
+          case "artworks": return <ArtworkGallery mixed={route.mixed} readBook={readBook}
+            play={(animation) => nav.push({ name: "animation", ...animation })}
+            read={(selection) => nav.push({ name: "artwork", selection })} />;
           case "artwork": return <ArtworkReader {...route.selection} />;
-          case "downloads": return <DownloadedBooks read={(book, novel) => {
-            if (novel) nav.push({ name: "novel", ...book });
-            else nav.push({ name: "pages", title: book.title, pages: book.pages });
-          }} />;
+          case "downloads": return <DownloadedBooks read={readBook} />;
           case "pages": return <Pages title={route.title} pages={route.pages} />;
           case "novel": return <NovelReader {...route} />;
           case "animation": return <AnimationReader title={route.title} frames={route.frames} durationMs={route.durationMs} />;

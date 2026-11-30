@@ -14,9 +14,12 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::UNIX_EPOCH;
 
 const EXTENSIONS: &[&str] = &["jpg", "jpeg", "png", "webp"];
+const MIXED_EXTENSIONS: &[&str] = &["jpg", "jpeg", "png", "webp", "cbz", "epub"];
 
 #[derive(Clone, Debug, PartialEq, JsObject)]
 pub struct ArtCard {
+    pub kind: String,
+    pub id: String,
     pub file: String,
     pub title: String,
     pub author: String,
@@ -33,14 +36,16 @@ pub struct DownloadedArt;
 #[module]
 impl DownloadedArt {
     /// Reads image headers for the waterfall without decoding its full-size works.
-    pub async fn list() -> Result<Vec<ArtCard>, String> {
+    pub async fn list(mixed: Option<bool>) -> Result<Vec<ArtCard>, String> {
         let scan = global::<Scan>().get_untracked().0;
         let generation = scan.fetch_add(1, Ordering::Relaxed).wrapping_add(1);
         let session = runtime().await?;
         blocking(move || {
             let root = session.directories().downloads;
             let cancelled = || scan.load(Ordering::Relaxed) != generation;
-            let files = private_outputs(&session, EXTENSIONS, cancelled)?;
+            let mixed = mixed.unwrap_or(false);
+            let extensions = if mixed { MIXED_EXTENSIONS } else { EXTENSIONS };
+            let files = private_outputs(&session, extensions, mixed, cancelled)?;
             let mut cards = Vec::with_capacity(files.len());
             let mut header = Vec::new();
             for (item, path) in files {
@@ -50,11 +55,28 @@ impl DownloadedArt {
                 let Some(file) = path.strip_prefix(&root).ok().and_then(Path::to_str) else {
                     continue;
                 };
-                let Ok(input) = File::open(&path) else {
-                    continue;
+                let ext = path
+                    .extension()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or_default();
+                let (kind, ratio) = if path.is_dir() {
+                    ("animation", 1.0)
+                } else if ext.eq_ignore_ascii_case("epub") {
+                    ("novel", 1.25)
+                } else if ext.eq_ignore_ascii_case("cbz") {
+                    ("comic", 1.25)
+                } else {
+                    let Ok(input) = File::open(&path) else {
+                        continue;
+                    };
+                    (
+                        "image",
+                        image_ratio(BufReader::new(input), &mut header).unwrap_or(1.0),
+                    )
                 };
-                let ratio = image_ratio(BufReader::new(input), &mut header).unwrap_or(1.0);
                 cards.push(ArtCard {
+                    kind: kind.into(),
+                    id: hex::encode(Sha256::digest(path.as_os_str().as_encoded_bytes())),
                     file: file.into(),
                     title: item.title,
                     author: item.author,
@@ -65,6 +87,31 @@ impl DownloadedArt {
         })
         .await
         .map_err(|e| e.to_string())?
+    }
+
+    /// Opens a completed, private Original-format animation from the mixed gallery.
+    pub async fn open_animation(
+        id: String,
+    ) -> Result<Option<crate::ugoira::AnimationInfo>, String> {
+        let scan = global::<Scan>().get_untracked().0;
+        let generation = scan.load(Ordering::Relaxed);
+        let session = runtime().await?;
+        let downloads = std::path::PathBuf::from(session.directories().downloads);
+        let (title, path) = blocking(move || {
+            private_outputs(&session, &[], true, || false)?
+                .into_iter()
+                .find(|(_, path)| {
+                    hex::encode(Sha256::digest(path.as_os_str().as_encoded_bytes())) == id
+                })
+                .map(|(item, path)| (item.title, path))
+                .ok_or_else(|| "动图目录已移除或移动，请刷新作品流".to_string())
+        })
+        .await
+        .map_err(|e| e.to_string())??;
+        crate::ugoira::open_directory(path, downloads, title, || {
+            scan.load(Ordering::Relaxed) == generation
+        })
+        .await
     }
 
     /// Stops a gallery scan when the page leaves the stack.

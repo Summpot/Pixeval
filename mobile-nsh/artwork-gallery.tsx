@@ -1,7 +1,7 @@
 import { cleanup, Scroll, signal, Text, View } from "nsh";
 import process from "process";
 import { Button, NavPage } from "nsh/base";
-import { ArtworkImage, DownloadedArt } from "pixeval/reader";
+import { ArtworkImage, Bookshelf, DownloadedArt } from "pixeval/reader";
 import { type GalleryAnchor, waterfallLayout } from "./gallery-layout";
 import { VirtualPages } from "./virtual-pages";
 import { ShareFile } from "./share-file";
@@ -14,14 +14,20 @@ export interface ArtworkSelection {
   reveal: (file: string) => void;
 }
 
-export function ArtworkGallery(props: { read: (selection: ArtworkSelection) => void }) {
+export function ArtworkGallery(props: {
+  mixed: boolean;
+  read: (selection: ArtworkSelection) => void;
+  readBook: (book: NonNullable<Awaited<ReturnType<typeof Bookshelf.open>>>, novel: boolean) => void;
+  play: (animation: NonNullable<Awaited<ReturnType<typeof DownloadedArt.openAnimation>>>) => void;
+}) {
   const galleries = signal<{ items: ArtCard[]; ratios: number[]; start: GalleryAnchor }[]>([]);
   const loading = signal(false);
+  const opening = signal(false);
   const error = signal("");
   let anchor: GalleryAnchor = { page: 0, fraction: 0 };
   let jump: ((page: number) => void) | undefined;
   let active = true;
-  cleanup(() => { active = false; DownloadedArt.cancel(); });
+  cleanup(() => { active = false; DownloadedArt.cancel(); if (props.mixed) Bookshelf.cancel(); });
 
   function reveal(file: string) {
     const page = galleries()[0]?.items.findIndex((item) => item.file === file) ?? -1;
@@ -33,7 +39,7 @@ export function ArtworkGallery(props: { read: (selection: ArtworkSelection) => v
     loading.set(true);
     error.set("");
     try {
-      const items = await DownloadedArt.list();
+      const items = await DownloadedArt.list(props.mixed);
       if (!active) return;
       const old = galleries()[0]?.items[anchor.page];
       const page = old ? items.findIndex((item) => item.file === old.file) : -1;
@@ -46,15 +52,39 @@ export function ArtworkGallery(props: { read: (selection: ArtworkSelection) => v
       if (active) loading.set(false);
     }
   }
+  async function open(item: ArtCard, items: ArtCard[], page: number) {
+    if (opening() || loading()) return;
+    if (item.kind === "image") {
+      const images = props.mixed ? items.filter(card => card.kind === "image") : items;
+      props.read({ items: images, start: props.mixed ? images.indexOf(item) : page, reveal });
+      return;
+    }
+    opening.set(true);
+    error.set("");
+    try {
+      if (item.kind === "animation") {
+        const animation = await DownloadedArt.openAnimation(item.id);
+        if (active && animation) props.play(animation);
+      } else {
+        const book = await Bookshelf.open(item.id);
+        if (active && book) props.readBook(book, item.kind === "novel");
+      }
+    } catch (failure) {
+      if (active) error.set(failure instanceof Error ? failure.message : String(failure));
+    } finally {
+      if (active) opening.set(false);
+    }
+  }
   void refresh();
   return (
-    <NavPage title="已下载的插画">
+    <NavPage title={props.mixed ? "本地作品流" : "已下载的插画"}>
       <View class="flex-row items-center justify-between px-3">
         <Text>{loading() ? "正在读取作品…" : `共 ${galleries()[0]?.items.length ?? 0} 件作品`}</Text>
-        <Button class="min-h-11 min-w-14 items-center justify-center" disabled={loading()} onPress={refresh}><Text>刷新</Text></Button>
+        <Button class="min-h-11 min-w-14 items-center justify-center" disabled={loading() || opening()} onPress={refresh}><Text>刷新</Text></Button>
       </View>
       <If when={error()}><Text class="px-3">{error()}</Text></If>
-      <If when={!loading() && !error() && !galleries().length}><Text class="p-3">暂无已下载的 JPEG、PNG 或 WebP 插画</Text></If>
+      <If when={opening()}><Text class="px-3">正在打开作品…</Text></If>
+      <If when={!loading() && !error() && !galleries().length}><Text class="p-3">{props.mixed ? "暂无可阅读的本地成品" : "暂无已下载的 JPEG、PNG 或 WebP 插画"}</Text></If>
       <Each of={galleries()}>
         {(gallery) => {
           const { items, ratios, start } = gallery();
@@ -64,8 +94,14 @@ export function ArtworkGallery(props: { read: (selection: ArtworkSelection) => v
               const item = items[card.page];
               return (
                 <View class="flex-1 gap-1 p-1" role="button" accessibilityLabel={`阅读《${item.title}》`}
-                  onPress={() => props.read({ items, start: card.page, reveal })}>
-                  <ArtworkImage file={item.file} thumbnail />
+                  onPress={() => open(item, items, card.page)}>
+                  <If when={item.kind === "image"}><ArtworkImage file={item.file} thumbnail /></If>
+                  <If when={item.kind !== "image"}>
+                    <View class="flex-1 justify-center px-2">
+                      <Text>{item.kind === "animation" ? "Ugoira 动图" : item.kind === "novel" ? "EPUB 小说" : "CBZ 漫画"}</Text>
+                      <Text>{item.author}</Text>
+                    </View>
+                  </If>
                   <Text class="truncate">{item.title}</Text>
                 </View>
               );

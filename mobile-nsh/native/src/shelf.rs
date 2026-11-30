@@ -29,6 +29,7 @@ pub struct ShelfItem {
 pub(super) fn private_outputs(
     runtime: &MobileRuntime,
     extensions: &[&str],
+    include_frame_folders: bool,
     cancelled: impl Fn() -> bool,
 ) -> Result<Vec<(DownloadItemSnapshot, PathBuf)>, String> {
     let root = PathBuf::from(runtime.directories().downloads)
@@ -49,21 +50,28 @@ pub(super) fn private_outputs(
             continue;
         }
         let path = PathBuf::from(&item.open_destination);
-        if !path
+        let accepted_file = path
             .extension()
             .and_then(|ext| ext.to_str())
             .is_some_and(|ext| {
                 extensions
                     .iter()
                     .any(|allowed| ext.eq_ignore_ascii_case(allowed))
-            })
-        {
+            });
+        if !accepted_file && !(include_frame_folders && path.is_dir()) {
             continue;
         }
         let Ok(path) = path.canonicalize() else {
             continue;
         };
-        if !path.starts_with(&root) || !path.is_file() || !seen.insert(path.clone()) {
+        if !path.starts_with(&root) || path == root {
+            continue;
+        }
+        let is_file = accepted_file && path.is_file();
+        let is_animation = include_frame_folders
+            && path.is_dir()
+            && path.join(crate::ugoira_folder::INTERVALS).is_file();
+        if !(is_file || is_animation) || !seen.insert(path.clone()) {
             continue;
         }
         entries.push((item, path));
@@ -72,7 +80,7 @@ pub(super) fn private_outputs(
 }
 
 fn completed(runtime: &MobileRuntime) -> Result<Vec<(ShelfItem, PathBuf)>, String> {
-    Ok(private_outputs(runtime, &["cbz", "epub"], || false)?
+    Ok(private_outputs(runtime, &["cbz", "epub"], false, || false)?
         .into_iter()
         .map(|(item, path)| {
             let novel = std::path::Path::new(&item.open_destination)

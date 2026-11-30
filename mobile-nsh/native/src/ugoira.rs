@@ -1,5 +1,5 @@
 use crate::archive::{MAX_ARCHIVE_BYTES, decode_image, open_archive, read_image};
-use crate::{DECODERS, runtime};
+use crate::{DECODERS, runtime, ugoira_folder::FrameDirectory};
 use nsh_core::element::ImageSrc;
 use nsh_core::file_dialog::FileFilter;
 use nsh_core::picker::{FilePickRequest, PickedStatus};
@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use zip::ZipArchive;
 
-const MAX_METADATA_BYTES: u64 = 1024 * 1024;
+pub(super) const MAX_METADATA_BYTES: u64 = 1024 * 1024;
 const MAX_FRAME_PIXELS: u64 = 4_000_000;
 const REPLAY_BYTES: usize = 8 * 1024 * 1024;
 
@@ -50,9 +50,9 @@ impl ReplayFrames {
 }
 
 #[derive(Deserialize)]
-struct Frame {
-    file: String,
-    delay: u32,
+pub(super) struct Frame {
+    pub file: String,
+    pub delay: u32,
 }
 
 #[derive(Deserialize)]
@@ -70,8 +70,15 @@ enum MetadataFile {
 struct Animation {
     frames: Vec<Frame>,
     total_ms: u32,
-    archive: Mutex<ZipArchive<File>>,
-    digest: String,
+    source: FrameSource,
+}
+
+enum FrameSource {
+    Archive {
+        zip: Mutex<ZipArchive<File>>,
+        digest: String,
+    },
+    Directory(FrameDirectory),
 }
 
 impl Metadata {
@@ -91,34 +98,52 @@ impl Metadata {
 impl Animation {
     fn open(metadata: Metadata, zip: &[u8], directory: &Path) -> Result<Self, String> {
         let archive = open_archive(zip, directory)?;
-        let mut total_ms = 0u32;
         for frame in &metadata.frames {
             if archive.index_for_name(&frame.file).is_none() {
                 return Err(format!("动图缺少帧：{}", frame.file));
             }
-            if frame.file.ends_with('/') || frame.delay == 0 {
+            if frame.file.ends_with('/') {
                 return Err(format!("无效的动图帧：{}", frame.file));
             }
-            total_ms = total_ms
-                .checked_add(frame.delay)
-                .ok_or("动图时长超出限制")?;
         }
+        Self::new(
+            metadata.frames,
+            FrameSource::Archive {
+                zip: Mutex::new(archive),
+                digest: hex::encode(Sha256::digest(zip)),
+            },
+        )
+    }
+
+    fn new(frames: Vec<Frame>, source: FrameSource) -> Result<Self, String> {
+        let total_ms = frames.iter().try_fold(0u32, |sum, frame| {
+            if frame.delay == 0 {
+                return Err(format!("无效的动图帧：{}", frame.file));
+            }
+            sum.checked_add(frame.delay)
+                .ok_or_else(|| "动图时长超出限制".to_string())
+        })?;
         Ok(Self {
-            frames: metadata.frames,
+            frames,
             total_ms,
-            archive: Mutex::new(archive),
-            digest: hex::encode(Sha256::digest(zip)),
+            source,
         })
     }
 
     fn pixels(&self, index: usize, cache: &ImageCache) -> Result<image::RgbaImage, String> {
         let name = &self.frames[index].file;
-        let key = format!("ugoira:{}:{name}", self.digest);
+        let (zip, key) = match &self.source {
+            FrameSource::Directory(folder) => {
+                let bytes = folder.read(name, cache)?;
+                return Ok(decode_image(&bytes, MAX_FRAME_PIXELS)?.into_rgba8());
+            }
+            FrameSource::Archive { zip, digest } => (zip, format!("ugoira:{digest}:{name}")),
+        };
         if let Some(bytes) = cache.get(key.clone()) {
             return Ok(decode_image(&bytes, MAX_FRAME_PIXELS)?.into_rgba8());
         }
         let bytes = {
-            let mut archive = self.archive.lock().map_err(|_| "动图读取已中断")?;
+            let mut archive = zip.lock().map_err(|_| "动图读取已中断")?;
             let entry = archive.by_name(name).map_err(|e| e.to_string())?;
             read_image(entry)?
         };
@@ -205,19 +230,41 @@ impl Ugoira {
         })
         .await
         .map_err(|e| e.to_string())??;
-        let info = AnimationInfo {
-            title,
-            frames: animation.frames.len() as u32,
-            duration_ms: animation.total_ms,
-        };
-        global::<OpenAnimation>().set(Some(Arc::new(animation)));
-        Ok(Some(info))
+        Ok(Some(select(animation, title)))
     }
 
     /// Releases the open ZIP when the player leaves the navigation stack.
     pub fn close(_cx: &mut ModuleCx) {
         global::<OpenAnimation>().set(None);
     }
+}
+
+fn select(animation: Animation, title: String) -> AnimationInfo {
+    let info = AnimationInfo {
+        title,
+        frames: animation.frames.len() as u32,
+        duration_ms: animation.total_ms,
+    };
+    global::<OpenAnimation>().set(Some(Arc::new(animation)));
+    info
+}
+
+pub(super) async fn open_directory(
+    path: std::path::PathBuf,
+    downloads: std::path::PathBuf,
+    title: String,
+    current: impl Fn() -> bool,
+) -> Result<Option<AnimationInfo>, String> {
+    let animation = blocking(move || {
+        let (folder, frames) = FrameDirectory::open(&path, &downloads)?;
+        Animation::new(frames, FrameSource::Directory(folder))
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    if !current() {
+        return Ok(None);
+    }
+    Ok(Some(select(animation?, title)))
 }
 
 #[derive(Debug, Clone, PartialEq, Props)]
@@ -366,7 +413,10 @@ mod tests {
         }
         assert!(
             cache
-                .get(format!("ugoira:{}:unlisted.png", animation.digest))
+                .get(format!(
+                    "ugoira:{}:unlisted.png",
+                    hex::encode(Sha256::digest(&bytes))
+                ))
                 .is_none()
         );
     }
