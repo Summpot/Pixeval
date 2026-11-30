@@ -1,0 +1,183 @@
+{
+  "_version": 2,
+  "imageSearch.Key": {
+    "zh": "SauceNAO API 密钥",
+    "en": "SauceNAO API key",
+    "fr": "Clé API SauceNAO",
+    "ru": "Ключ API SauceNAO"
+  },
+  "imageSearch.Consent": {
+    "zh": "密钥仅在本页使用。开始检索时，所选图片将发送到 SauceNAO。",
+    "en": "The key is used only on this page. Starting a search sends the selected image to SauceNAO.",
+    "fr": "La clé sert uniquement sur cette page. Lancer la recherche envoie l’image sélectionnée à SauceNAO.",
+    "ru": "Ключ используется только на этой странице. При поиске выбранное изображение отправляется в SauceNAO."
+  },
+  "imageSearch.Pick": {
+    "zh": "选择图片",
+    "en": "Choose image",
+    "fr": "Choisir une image",
+    "ru": "Выбрать изображение"
+  },
+  "imageSearch.Paste": {
+    "zh": "粘贴图片",
+    "en": "Paste image",
+    "fr": "Coller une image",
+    "ru": "Вставить изображение"
+  },
+  "imageSearch.Submit": {
+    "zh": "发送图片并检索",
+    "en": "Send image and search",
+    "fr": "Envoyer l’image et rechercher",
+    "ru": "Отправить изображение и найти"
+  },
+  "imageSearch.Cancel": {
+    "zh": "取消操作",
+    "en": "Cancel request",
+    "fr": "Annuler la requête",
+    "ru": "Отменить запрос"
+  },
+  "imageSearch.Cancelled": {
+    "zh": "操作已取消",
+    "en": "Request cancelled",
+    "fr": "Requête annulée",
+    "ru": "Запрос отменён"
+  },
+  "imageSearch.SelectionCancelled": {
+    "zh": "已取消选择",
+    "en": "Selection cancelled",
+    "fr": "Sélection annulée",
+    "ru": "Выбор отменён"
+  },
+  "imageSearch.MissingKey": {
+    "zh": "请填写 SauceNAO API 密钥",
+    "en": "Enter a SauceNAO API key",
+    "fr": "Saisissez une clé API SauceNAO",
+    "ru": "Введите ключ API SauceNAO"
+  },
+  "imageSearch.MissingFile": {
+    "zh": "请先选择图片",
+    "en": "Choose an image first",
+    "fr": "Choisissez d’abord une image",
+    "ru": "Сначала выберите изображение"
+  },
+  "imageSearch.ClipboardImage": {
+    "zh": "剪贴板图片",
+    "en": "Image from clipboard",
+    "fr": "Image du presse-papiers",
+    "ru": "Изображение из буфера обмена"
+  },
+  "imageSearch.SharedImage": {
+    "zh": "系统分享的图片",
+    "en": "Shared image",
+    "fr": "Image partagée",
+    "ru": "Полученное изображение"
+  },
+  "imageSearch.UnreadableClip": {
+    "zh": "剪贴板没有可读取的图片",
+    "en": "No readable image in the clipboard",
+    "fr": "Le presse-papiers ne contient aucune image lisible",
+    "ru": "В буфере обмена нет доступного изображения"
+  },
+  "imageSearch.UnreadableShare": {
+    "zh": "无法读取这次图片分享，请重新选择图片",
+    "en": "Could not read the shared image. Choose the image again.",
+    "fr": "Impossible de lire l’image partagée. Sélectionnez-la à nouveau.",
+    "ru": "Не удалось прочитать полученное изображение. Выберите его ещё раз."
+  },
+  "imageSearch.NoMatches": {
+    "zh": "没有找到匹配作品",
+    "en": "No matching works found",
+    "fr": "Aucune œuvre correspondante",
+    "ru": "Совпадений не найдено"
+  },
+  "imageSearch.Source": {
+    "zh": "来源作品 %{id} · %{author}",
+    "en": "Source %{id} · %{author}",
+    "fr": "Source %{id} · %{author}",
+    "ru": "Источник %{id} · %{author}"
+  },
+  "imageSearch.Restricted": {
+    "zh": "来源作品已移除或受限",
+    "en": "The source work was removed or restricted",
+    "fr": "L’œuvre source a été retirée ou son accès est restreint",
+    "ru": "Исходная работа удалена или доступ ограничен"
+  },
+  "imageSearch.HideOriginal": {
+    "zh": "收起原图",
+    "en": "Hide original",
+    "fr": "Masquer l’original",
+    "ru": "Скрыть оригинал"
+  },
+  "imageSearch.ViewOriginal": {
+    "zh": "查看原图",
+    "en": "View original",
+    "fr": "Afficher l’original",
+    "ru": "Посмотреть оригинал"
+  },
+  "imageSearch.DownloadOriginal": {
+    "zh": "下载来源原图",
+    "en": "Download original",
+    "fr": "Télécharger l’original",
+    "ru": "Скачать оригинал"
+  },
+  "imageSearch.Queued": {
+    "zh": "已加入普通下载",
+    "en": "Added to the download queue",
+    "fr": "Ajouté à la file de téléchargement",
+    "ru": "Добавлено в очередь загрузок"
+  },
+  "imageSearch.AlreadyQueued": {
+    "zh": "原图已在下载队列中",
+    "en": "Original already in the download queue",
+    "fr": "L’original est déjà dans la file de téléchargement",
+    "ru": "Оригинал уже в очереди загрузок"
+  },
+  "imageSearch.Untitled": {
+    "zh": "未命名作品",
+    "en": "Untitled work",
+    "fr": "Œuvre sans titre",
+    "ru": "Работа без названия"
+  },
+  "imageSearch.OpenSource": {
+    "zh": "打开来源作品",
+    "en": "Open source work",
+    "fr": "Ouvrir l’œuvre source",
+    "ru": "Открыть исходную работу"
+  },
+  "imageSearch.InvalidKey": {
+    "zh": "SauceNAO 密钥无效，请重新填写",
+    "en": "Invalid SauceNAO key. Enter it again.",
+    "fr": "Clé SauceNAO invalide. Saisissez-la à nouveau.",
+    "ru": "Неверный ключ SauceNAO. Введите его ещё раз."
+  },
+  "imageSearch.Quota": {
+    "zh": "SauceNAO 额度暂不可用，请在 %{seconds} 秒后重试",
+    "en": "SauceNAO quota reached. Retry in %{seconds} seconds.",
+    "fr": "Quota SauceNAO atteint. Réessayez dans %{seconds} secondes.",
+    "ru": "Лимит SauceNAO исчерпан. Повторите через %{seconds} с."
+  },
+  "imageSearch.BadResponse": {
+    "zh": "无法解析 SauceNAO 返回的数据",
+    "en": "Could not read the SauceNAO response",
+    "fr": "Impossible de lire la réponse de SauceNAO",
+    "ru": "Не удалось прочитать ответ SauceNAO"
+  },
+  "imageSearch.Network": {
+    "zh": "无法连接 SauceNAO，请检查网络",
+    "en": "Could not reach SauceNAO. Check your connection.",
+    "fr": "Impossible de joindre SauceNAO. Vérifiez la connexion.",
+    "ru": "Не удалось подключиться к SauceNAO. Проверьте соединение."
+  },
+  "imageSearch.Service": {
+    "zh": "SauceNAO 未能完成检索（%{status}）",
+    "en": "SauceNAO could not complete the search (%{status})",
+    "fr": "SauceNAO n’a pas pu terminer la recherche (%{status})",
+    "ru": "SauceNAO не удалось завершить поиск (%{status})"
+  },
+  "imageSearch.Unavailable": {
+    "zh": "来源站当前不可用或作品已移除",
+    "en": "Source site unavailable or work removed",
+    "fr": "Le site source est indisponible ou l’œuvre a été retirée",
+    "ru": "Сайт-источник недоступен или работа удалена"
+  }
+}

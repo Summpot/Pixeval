@@ -136,13 +136,13 @@ fn valid_id(platform: &str, id: &str) -> bool {
 }
 fn search_error(error: SauceNaoError) -> String {
     match error {
-        SauceNaoError::InvalidApiKey => "SauceNAO 密钥无效，请重新填写".into(),
+        SauceNaoError::InvalidApiKey => "imageSearch.InvalidKey".into(),
         SauceNaoError::RateLimited { wait_seconds } => {
-            format!("SauceNAO 额度暂不可用，请在 {wait_seconds} 秒后重试")
+            format!("imageSearch.Quota:{wait_seconds}")
         }
-        SauceNaoError::ParseError { .. } => "无法解析 SauceNAO 返回的数据".into(),
-        SauceNaoError::NetworkError { .. } => "无法连接 SauceNAO，请检查网络".into(),
-        SauceNaoError::ApiError { status, .. } => format!("SauceNAO 未能完成检索（{status}）"),
+        SauceNaoError::ParseError { .. } => "imageSearch.BadResponse".into(),
+        SauceNaoError::NetworkError { .. } => "imageSearch.Network".into(),
+        SauceNaoError::ApiError { status, .. } => format!("imageSearch.Service:{status}"),
     }
 }
 #[derive(Clone, Debug, PartialEq, JsObject)]
@@ -222,7 +222,7 @@ impl ImageSearch {
         if active.has_changed().unwrap_or(true) || owner != epoch() {
             return Err("操作已取消".into());
         }
-        let image = clipboard_image().await.ok_or("剪贴板没有可读取的图片")?;
+        let image = clipboard_image().await.ok_or("imageSearch.UnreadableClip")?;
         if active.has_changed().unwrap_or(true) {
             return Err("操作已取消".into());
         }
@@ -287,7 +287,7 @@ impl ImageSearch {
         let mut cancel = global::<SearchRun>().get_untracked().0.subscribe();
         let client = BooruClient::new(crate::runtime().await?.preferences().request_proxy());
         let post = tokio::select! {biased;_=cancel.changed()=>return Err("已取消".into()),_=changes.changed()=>return Err("资料已切换".into()),
-        result=Compat::new(client.get_post(site,id.clone()))=>result.map_err(|_|"来源站当前不可用或作品已移除")?};
+        result=Compat::new(client.get_post(site,id.clone()))=>result.map_err(|_|"imageSearch.Unavailable")?};
         if owner != epoch() || post.id != id || post.platform != site {
             return Err("来源站返回了不同的作品".into());
         }

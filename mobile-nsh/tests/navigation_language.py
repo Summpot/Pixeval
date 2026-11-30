@@ -48,8 +48,14 @@ CARDS = {
     "简体中文": ("推荐作品", "编辑参数"),
 }
 
+IMAGE_SEARCH = {
+    "English": ("Send image and search", "Enter a SauceNAO API key", "Paste image"),
+    "Français": ("Envoyer l’image et rechercher", "Saisissez une clé API SauceNAO", "Coller une image"),
+    "Русский": ("Отправить изображение и найти", "Введите ключ API SauceNAO", "Вставить изображение"),
+    "简体中文": ("发送图片并检索", "请填写 SauceNAO API 密钥", "粘贴图片"),
+}
 
-def check(d, reader=False, cards=False):
+def check(d, reader=False, cards=False, image_search=False):
     if not d.serial.startswith("emulator-") or d.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Use an isolated emulator")
     activity = PACKAGE + "/com.longbridge.nsh.AppActivity"
@@ -120,6 +126,15 @@ def check(d, reader=False, cards=False):
                 d.tap(reveal(d, "编排 · 特辑"))
                 reveal(d, edit)
                 assert edit in raw_labels()
+            if image_search:
+                d.shell("am", "start", "-S", "-W", "-n", activity)
+                d.tap(reveal(d, "以图搜图"))
+                submit, error, paste = IMAGE_SEARCH[name]
+                d.wait(submit, paste)
+                assert {submit, paste}.issubset(raw_labels())
+                d.choose(submit)
+                d.wait(error)
+                assert error in raw_labels()
             button = help_page(name)
             print(d.serial, name, nav, queue, SHELL[name][1], flush=True)
     finally:
@@ -137,5 +152,6 @@ if __name__ == "__main__":
     parser.add_argument("serial")
     parser.add_argument("--reader", action="store_true", help="also open the EPUB contents and typography controls")
     parser.add_argument("--home-cards", action="store_true", help="also check the default feed cards and their editor")
+    parser.add_argument("--image-search", action="store_true", help="also check pasting, submission and the missing-key message")
     args = parser.parse_args()
-    check(Device(args.serial), args.reader, args.home_cards)
+    check(Device(args.serial), args.reader, args.home_cards, args.image_search)

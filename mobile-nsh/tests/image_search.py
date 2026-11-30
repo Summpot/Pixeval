@@ -29,11 +29,11 @@ def check_external(device, clipboard):
                 if legacy:
                     # This Android 8 system refuses to forward a private provider's permission.
                     paste()
-                    device.wait("Error: 剪贴板没有可读取的图片")
+                    device.wait("剪贴板没有可读取的图片")
                 paste(grant=legacy)
                 device.wait("剪贴板图片", "发送图片并检索")
                 paste(text=True)
-                device.wait("Error: 剪贴板没有可读取的图片", "剪贴板图片")
+                device.wait("剪贴板没有可读取的图片", "剪贴板图片")
                 device.choose("发送图片并检索")
                 device.wait("请填写 SauceNAO API 密钥", "剪贴板图片")
                 print(device.serial, "pasted an external private PNG URI; a later text clip retained the selection;",
