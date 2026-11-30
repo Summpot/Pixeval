@@ -15,9 +15,6 @@ def check(d, queue=False, automatic=False):
     name = "pixeval-tree-" + uuid.uuid4().hex[:8]
     root = "/sdcard/Documents/" + name
     activity = PACKAGE + "/com.longbridge.nsh.AppActivity"
-    d.shell("mkdir","-p",root)
-    # Leave an existing file with exactly the producer's display name.
-    d.shell("touch",root+"/settings.yaml")
 
     def open_settings(label):
         d.shell("am","start","-S","-W","-n",activity)
@@ -91,6 +88,15 @@ def check(d, queue=False, automatic=False):
     open_settings("下载设置")
     # Refuse to replace a previous grant if the test device is being reused.
     reveal(d,"尚未选择导出目录")
+    if automatic:
+        from mixed_flow import ROOT
+        for table in ("DownloadHistoryEntry", "SubscriptionDownloadHistoryEntry"):
+            rows = d.shell("sqlite3", ROOT+"/profile/pixeval.db", "'SELECT count(*) FROM "+table+";'")
+            if rows != "0":
+                raise RuntimeError("Automatic saving requires a fresh test profile without existing downloads")
+    d.shell("mkdir",root)
+    # Leave an existing file with exactly the producer's display name.
+    d.shell("touch",root+"/settings.yaml")
     open_settings("设置迁移")
     d.choose("存到授权目录")
     picker_page()
@@ -110,11 +116,6 @@ def check(d, queue=False, automatic=False):
         queue_files.check(d, (root, name))
     if automatic:
         open_settings("下载设置")
-        from mixed_flow import ROOT
-        def query(table):
-            return d.shell("sqlite3", ROOT+"/profile/pixeval.db", "'SELECT count(*) FROM "+table+";'")
-        if query("DownloadHistoryEntry") != "0" or query("SubscriptionDownloadHistoryEntry") != "0":
-            raise RuntimeError("Automatic saving requires a fresh test profile without existing downloads")
         preferred = reveal(d, "同名文件 · 保留", "同名文件 · 覆盖")
         previous_keep = "同名文件 · 保留" in d.screen()
         if previous_keep:
@@ -128,6 +129,7 @@ def check(d, queue=False, automatic=False):
             d.tap(reveal(d,"自动保存队列成品"))
             d.choose("启用自动保存")
             reveal(d,"关闭队列自动保存")
+            queue_files.check(d, automatic_root=root)
             folder_downloads.check(d, export_root=root)
         finally:
             open_settings("下载设置")

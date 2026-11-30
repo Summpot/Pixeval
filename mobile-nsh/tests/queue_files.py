@@ -12,7 +12,7 @@ from chapter_turns import Device, PACKAGE, reveal
 from mixed_flow import ROOT
 
 
-def check(device, export_tree=None):
+def check(device, export_tree=None, automatic_root=None):
     if not device.serial.startswith("emulator-") or device.shell("getprop", "ro.kernel.qemu") != "1" or device.shell("id", "-u") != "0":
         raise RuntimeError("An isolated, rooted userdebug emulator is required")
     activity = PACKAGE + "/com.longbridge.nsh.AppActivity"
@@ -31,6 +31,7 @@ def check(device, export_tree=None):
     folder = ROOT + "/downloads/" + title
     file = folder + "/fixture.png"
     sibling = folder + "/keep.txt"
+    published = automatic_root + "/" + title + "/fixture.png" if automatic_root else None
     assert sql(f"SELECT count(*) FROM DownloadHistoryEntry WHERE Destination='{file}';") == "0"
     more = "《" + title + "》的更多操作"
     def set_policy(replace):
@@ -105,6 +106,13 @@ def check(device, export_tree=None):
             "INSERT INTO DownloadHistoryEntry(ArtworkPayloadEntryId,SerializeKey,Destination,State,FormatToken) "
             f"VALUES(last_insert_rowid(),'Mako.Model.Illustration','{file}',7,'Original'); COMMIT;")
         open_file()
+        if published:
+            deadline = time.monotonic() + 30
+            while time.monotonic() < deadline:
+                if device.shell("sh", "-c", "'test -f " + published + " && echo yes || echo no'") == "yes":
+                    break
+                time.sleep(.25)
+            assert device.shell("cat", published) == "selected fixture"
         if export_tree:
             root, display = export_tree
             relative = title + "/fixture.png"
@@ -140,6 +148,9 @@ def check(device, export_tree=None):
         device.choose("删除文件")
         device.wait("此任务没有可用的本地文件")
         assert as_app(["cat", sibling]) == b"unrelated fixture"
+        if published:
+            assert device.shell("cat", published) == "selected fixture"
+            print(device.serial, "ordinary completed output auto-saved and public copy survived private deletion", flush=True)
         assert as_app(["ls", "-1", folder]).decode().splitlines() == ["keep.txt"]
         assert sql(f"SELECT count(*) FROM DownloadHistoryEntry WHERE Destination='{file}';") == "1"
         device.choose(more)
@@ -153,6 +164,9 @@ def check(device, export_tree=None):
             f"DELETE FROM DownloadHistoryEntry WHERE Destination='{file}'; COMMIT;")
         as_app(["rm", "-f", file, sibling])
         as_app(["rmdir", folder])
+        if published:
+            device.shell("rm", "-f", published)
+            device.shell("sh", "-c", "'test ! -d " + automatic_root + "/" + title + " || rmdir " + automatic_root + "/" + title + "'")
         if previous_policy is not None:
             set_policy(previous_policy)
 
