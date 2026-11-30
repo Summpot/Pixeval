@@ -7,7 +7,7 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
 use pixeval_mako::{Illustration, Novel, NovelContent, WorkEntry};
-use pixeval_media::{ImageCodecFormat, UgoiraFormat};
+use pixeval_media::UgoiraFormat;
 use pixeval_novel::{
     build_epub_from_text, render_export_html_from_text, render_export_markdown_from_text,
     NovelEpubMetadataDto, NovelIllustRenderDto, NovelImageRenderDto,
@@ -1426,7 +1426,7 @@ fn execute_after(
     }
     match &job.after {
         AfterDownload::None => Ok(()),
-        AfterDownload::EncodeEach { extension } => encode_each(&job, extension, overwrite, encoder.as_deref()),
+        AfterDownload::EncodeEach { extension } => encode_each(&job, extension, encoder.as_deref()),
         AfterDownload::PackManga { format, archive_path, staging } => {
             let paths = job.children.iter().map(|(path, _)| path.clone()).collect();
             pixeval_media::manga::pack_manga_with_overwrite(paths, archive_path, *format, overwrite)
@@ -1455,10 +1455,8 @@ fn execute_after(
 fn encode_each(
     job: &AfterJob,
     extension: &str,
-    overwrite: bool,
     encoder: Option<&dyn DownloadFormatEncoder>,
 ) -> Result<(), String> {
-    let _ = overwrite;
     for (path, skipped) in &job.children {
         if job.token.is_cancelled() {
             return Ok(());
@@ -1466,36 +1464,43 @@ fn encode_each(
         if *skipped || !Path::new(path).is_file() {
             continue;
         }
-        if let Some(codec) = codec_of(extension) {
-            transcode_in_place(path, codec)?;
-            continue;
-        }
-        let Some(encoder) = encoder else {
-            return Err(format!("No encoder for .{extension}"));
-        };
-        let source = format!("{path}.source");
-        if Path::new(&source).exists() {
-            let _ = std::fs::remove_file(&source);
-        }
-        std::fs::rename(path, &source).map_err(|err| format!("Rename error: {err}"))?;
-        let message = encoder.encode_static_image(source.clone(), path.clone(), extension.to_string());
-        let _ = std::fs::remove_file(&source);
-        if !message.is_empty() {
-            return Err(message);
-        }
+        encode_output(job, path, true, |staged| {
+            if let Some(codec) = codec_of(extension) {
+                return pixeval_media::transcode::transcode_file(path, &staged, codec, None)
+                    .map_err(|err| err.to_string());
+            }
+            let encoder = encoder.ok_or_else(|| format!("No encoder for .{extension}"))?;
+            encoder_result(encoder.encode_static_image(path.clone(), staged, extension.to_owned()))
+        })?;
     }
     Ok(())
 }
 
-fn transcode_in_place(path: &str, codec: ImageCodecFormat) -> Result<(), String> {
-    let source = format!("{path}.source");
-    if Path::new(&source).exists() {
-        let _ = std::fs::remove_file(&source);
+fn encoder_result(message: String) -> Result<(), String> {
+    if message.is_empty() { Ok(()) } else { Err(message) }
+}
+
+// Host encoders take a path and can infer the container from its filename.
+// Give them an isolated sibling directory and publish only a complete file.
+fn encode_output(job: &AfterJob, destination: &str, overwrite: bool,
+    encode: impl FnOnce(String) -> Result<(), String>) -> Result<bool, String> {
+    let path = Path::new(destination);
+    let parent = path.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
+    std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    let dir = tempfile::tempdir_in(parent).map_err(|e| e.to_string())?;
+    let staged = dir.path().join(path.file_name().ok_or("Invalid encoder filename")?);
+    let name = staged.to_str().ok_or("Invalid encoder output path")?;
+    if job.token.is_cancelled() { return Ok(false); }
+    encode(name.to_owned())?;
+    if job.token.is_cancelled() { return Ok(false); }
+    if !std::fs::symlink_metadata(&staged).is_ok_and(|m| m.is_file() && m.len() > 0) {
+        return Err("Encoder did not create output or produced an empty file".into());
     }
-    std::fs::rename(path, &source).map_err(|err| format!("Rename error: {err}"))?;
-    let result = pixeval_media::transcode::transcode_file(&source, path, codec, None).map_err(|err| err.to_string());
-    let _ = std::fs::remove_file(&source);
-    result
+    std::fs::OpenOptions::new().write(true).open(&staged)
+        .and_then(|file| file.sync_all()).map_err(|e| e.to_string())?;
+    if job.token.is_cancelled() { return Ok(false); }
+    commit_file(name, destination, overwrite)?;
+    Ok(true)
 }
 
 fn synthesize(job: &AfterJob, format: UgoiraFormat, destination: &str, folder: &str, overwrite: bool) -> Result<(), String> {
@@ -1505,9 +1510,11 @@ fn synthesize(job: &AfterJob, format: UgoiraFormat, destination: &str, folder: &
     }
     let paths = job.children.iter().map(|(path, _)| path.clone()).collect();
     let delays = job.delays_ms.iter().copied().map(|delay| delay.max(1)).collect();
-    pixeval_media::ugoira::synthesize_ugoira_from_frames(paths, destination, format, delays)
-        .map_err(|err| err.to_string())?;
-    cleanup_frames(job, folder);
+    if encode_output(job, destination, overwrite, |staged|
+        pixeval_media::ugoira::synthesize_ugoira_from_frames(paths, &staged, format, delays)
+            .map_err(|err| err.to_string()))? {
+        cleanup_frames(job, folder);
+    }
     Ok(())
 }
 
@@ -1531,11 +1538,10 @@ fn encode_ugoira(
     }
     let paths = job.children.iter().map(|(path, _)| path.clone()).collect();
     let delays = job.delays_ms.iter().copied().map(|delay| delay.max(1)).collect();
-    let message = encoder.encode_animated(paths, delays, destination.to_string(), extension.to_string());
-    if !message.is_empty() {
-        return Err(message);
+    if encode_output(job, destination, overwrite, |staged|
+        encoder_result(encoder.encode_animated(paths, delays, staged, extension.to_owned())))? {
+        cleanup_frames(job, folder);
     }
-    cleanup_frames(job, folder);
     Ok(())
 }
 
@@ -1572,22 +1578,12 @@ fn write_novel(
             return Err(format!("No encoder for .{extension}"));
         };
         let paths = job.children.iter().map(|(path, _)| path.clone()).collect();
-        let temp = format!("{}.pixevaldownloading-file", output.novel_file);
-        remove_path(&temp);
-        let message = encoder.encode_novel(job.novel.text.clone(), paths, temp.clone(), extension.clone());
-        if output.delete_images_after {
+        let published = encode_output(job, &output.novel_file, overwrite, |staged|
+            encoder_result(encoder.encode_novel(job.novel.text.clone(), paths, staged, extension.clone())))?;
+        if published && output.delete_images_after {
             cleanup_frames(job, &output.image_folder);
         }
-        if !message.is_empty() {
-            remove_path(&temp);
-            return Err(message);
-        }
-        if !Path::new(&temp).is_file() {
-            return Err(format!("Novel encoder did not create output: {}", output.novel_file));
-        }
-        let result = commit_file(&temp, &output.novel_file, overwrite);
-        if result.is_err() { remove_path(&temp); }
-        return result;
+        return Ok(());
     }
 
     let built_in = output.built_in.unwrap_or(NovelBuiltIn::Txt);
@@ -1733,6 +1729,40 @@ mod tests {
             if self.write { std::fs::write(destination, text).unwrap(); }
             if self.fail { "fixture failure".into() } else { String::new() }
         }
+    }
+
+    #[test]
+    fn staged_animation_survives_encoder_errors_and_cancellation_before_publish() {
+        let dir = tempfile::tempdir().unwrap();
+        let dest = dir.path().join("动画.mp4");
+        let name = dest.to_str().unwrap();
+        let job = AfterJob {
+            after: AfterDownload::None, token: CancellationToken::new(), children: vec![],
+            delays_ms: vec![], novel: Default::default(), novel_id: 0,
+        };
+        std::fs::write(&dest, b"prior").unwrap();
+        let interrupted = encode_output(&job, name, true, |path| {
+            assert!(Path::new(&path).ends_with("动画.mp4"));
+            std::fs::write(path, b"partial").unwrap();
+            Err("encoding interrupted".into())
+        });
+        assert_eq!(interrupted.unwrap_err(), "encoding interrupted");
+        assert_eq!(std::fs::read(&dest).unwrap(), b"prior");
+        assert!(encode_output(&job, name, true, |path| {
+            std::fs::write(path, []).unwrap();
+            Ok(())
+        }).is_err());
+        assert!(encode_output(&job, name, true, |path| {
+            std::fs::write(path, b"complete").unwrap();
+            Ok(())
+        }).unwrap());
+        assert!(!encode_output(&job, name, true, |path| {
+            std::fs::write(path, b"late").unwrap();
+            job.token.cancel();
+            Ok(())
+        }).unwrap());
+        assert_eq!(std::fs::read(&dest).unwrap(), b"complete");
+        assert_eq!(dir.path().read_dir().unwrap().count(), 1);
     }
 
     #[test]
