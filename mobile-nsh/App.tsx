@@ -389,7 +389,7 @@ mount(() => {
           case "pages": return <Pages {...route} />;
           case "novel": return <NovelReader {...route} />;
           case "animation": return <AnimationReader title={route.title} frames={route.frames} durationMs={route.durationMs} />;
-          case "reader": return <Reader title={route.title} pages={route.pages} start={route.start} />;
+          case "reader": return <Reader {...route} />;
         }
       }}
     </NavStack>
