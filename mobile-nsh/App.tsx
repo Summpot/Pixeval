@@ -16,6 +16,7 @@ import { OwnProfile } from "./account-profile";
 import { DiscoverWorks } from "./discovery";
 import { type Collection } from "./collections";
 import { Spotlight } from "./spotlight";
+import { Comments, type CommentRoute } from "./comments";
 import { SearchInput, type SearchQuery } from "./search";
 import { defaults } from "./search-filters";
 import { ActivityList } from "./work-activity";
@@ -27,6 +28,7 @@ type Route =
   | { name: "discover"; query?: SearchQuery; collection?: Collection }
   | { name: "search" }
   | { name: "article"; title: string; url: string }
+  | { name: "comments"; comment: CommentRoute }
   | { name: "activity"; later: boolean }
   | { name: "downloads" }
   | { name: "queue" }
@@ -254,10 +256,12 @@ mount(() => {
             login={(resume) => nav.push({ name: "accounts", changed: (next) => { homeProfile.set(profileName(next)); resume(next); } })} />;
           case "queue": return <OrdinaryDownloads />;
           case "article": return <Spotlight title={route.title} url={route.url} open={openLinkedItem} />;
+          case "comments": return <Comments route={route.comment} open={openLinkedItem} thread={comment => nav.push({name:"comments",comment})} />;
           case "cache": return <CacheSettings />;
           case "api-settings": return <ApiSettings />;
           case "links": return <LinkInput initial={route.input} open={openLinkedItem} />;
           case "linked-item": return <LinkedItem target={route.target}
+            comments={(uid,work) => nav.push({name:"comments",comment:{uid,thread:{work,parent:null},title:"作品评论"}})}
             collection={collection => nav.push({name:"discover",collection})}
             search={(kind, word) => nav.push({ name: "discover", query: { kind: kind === "novel" ? "novel" : "illust", word, filters: { ...defaults, target: "exact" } } })}
             login={(resume) => nav.push({ name: "accounts", changed: (next) => { homeProfile.set(profileName(next)); resume(next); } })}

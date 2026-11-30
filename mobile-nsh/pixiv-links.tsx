@@ -41,6 +41,7 @@ export function LinkedItem(props: {
   target: LinkTarget; open: (target: LinkTarget) => void; login: (changed: (next: Accounts) => void) => void;
   search: (kind: string, tag: string) => void;
   collection: (list: Collection) => void;
+  comments: (uid: string, work: LinkTarget) => void;
 }) {
   const detail = signal<Detail | null>(null);
   const busy = signal(false);
@@ -130,6 +131,7 @@ export function LinkedItem(props: {
         <If when={detail()!.watched != null}><Button class="min-h-11 justify-center" disabled={updatingWatch()} onPress={setWatch}>
           <Text>{detail()!.watched ? "取消追更" : "追更此系列"}</Text></Button></If>
         <If when={props.target.kind === "artwork" || props.target.kind === "novel"}>
+          <Button class="min-h-11 justify-center" onPress={() => props.comments(uid(),props.target)}><Text>作品评论</Text></Button>
           <Button class="min-h-11 justify-center" disabled={queueing()} onPress={download}><Text>下载此作品</Text></Button>
         </If>
         <If when={uid() && (["artwork", "novel"].includes(props.target.kind) || (props.target.kind === "user" && props.target.id !== uid()))}>

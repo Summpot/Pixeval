@@ -2,6 +2,8 @@ mod accounts;
 mod archive;
 mod artwork;
 mod collections;
+mod comments;
+mod comment_drafts;
 mod discovery;
 mod epub;
 mod image_cache;
@@ -328,6 +330,7 @@ fn reader(registry: &mut Registry) {
         .module::<accounts::profile::PixivAccount>()
         .module::<discovery::Discovery>()
         .module::<collections::PixivCollections>()
+        .module::<comments::PixivComments>()
         .register::<discovery::DiscoveryCover>()
         .module::<image_cache::ReaderImageCache>()
         .module::<queue::DownloadQueue>()
