@@ -115,6 +115,17 @@ public final class CheckQueue extends Instrumentation {
                 back();
                 activate("navigation.Edit");
                 if (rowTop() != before) throw new AssertionError("Leaving the draft persisted its move");
+            } else if ("search".equals(scenario)) {
+                activate("search.Filters");
+                activate("sortNewest");
+                activate("search.Oldest");
+                activate("sortOldest");
+                activate("search.Newest");
+                action("sortNewest");
+                activate("search.HideFilters");
+                action("search.Filters");
+                back();
+                waitFor("shell.DownloadedWorks");
             } else {
                 activate("shell.Queue");
                 waitFor("shell.DownloadSettings");

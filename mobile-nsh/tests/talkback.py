@@ -11,7 +11,7 @@ from diagnostic_share import build
 from chapter_turns import Device, PACKAGE, reveal
 
 
-def check(d, editor=False):
+def check(d, scenario="queue"):
     service = "com.google.android.marvin.talkback/.TalkBackService"
     if not d.serial.startswith("emulator-") or d.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Use an isolated emulator")
@@ -31,11 +31,14 @@ def check(d, editor=False):
     activity = PACKAGE + "/com.longbridge.nsh.AppActivity"
     d.shell("am", "start", "-S", "-W", "-n", activity)
     d.wait("普通下载", "阅读已下载的作品")
-    if editor:
+    if scenario == "editor":
         d.choose("更多")
         d.tap(reveal(d, "导航 · 设置"))
         d.tap(reveal(d, "自定义导航"))
         d.wait("编排 · 推荐")
+    elif scenario == "search":
+        d.tap(reveal(d, "导航 · 搜索"))
+        d.wait("搜索条件", "登录以查看热门标签和联想")
     try:
         # Keep notifications denied during the test so Android’s first-use permission sheet cannot intercept the gesture.
         if flags:
@@ -67,14 +70,20 @@ def check(d, editor=False):
                 expected = {key: list(catalog.get(key, {"zh": fallback}).values()) for key, fallback in [
                     ("shell.Queue", "普通下载"), ("shell.DownloadedWorks", "阅读已下载的作品"),
                     ("shell.DownloadSettings", "下载设置")]}
-                if editor:
+                if scenario == "editor":
                     for key in ("navigation.Edit", "navigation.Down"):
                         expected[key] = list(catalog[key].values())
                     expected["recommendedRow"] = [
                         pattern.replace("%{name}", catalog["navigation.WorkRecommended"][lang])
                         for lang, pattern in catalog["navigation.EditItem"].items()]
+                elif scenario == "search":
+                    for key in ("search.Filters", "search.HideFilters", "search.Newest", "search.Oldest"):
+                        expected[key] = list(catalog[key].values())
+                    for option in ("Newest", "Oldest"):
+                        expected["sort" + option] = [
+                            name + " · " + catalog["search." + option][lang]
+                            for lang, name in catalog["search.Sort"].items()]
                 labels = base64.b64encode(json.dumps(expected, ensure_ascii=False).encode()).decode()
-                scenario = "editor" if editor else "queue"
                 result = d.shell("am","instrument","-w","-e","labels",labels,"-e","scenario",scenario,package + "/.CheckQueue")
                 assert "verification=" + scenario + " accessibility focus, activation and return passed" in result, result
                 assert "INSTRUMENTATION_CODE: -1" in result, result
@@ -100,7 +109,7 @@ def tablet_editor(d):
     try:
         d.shell("wm", "density", "160")
         d.shell("wm", "size", "1180x820")
-        check(d, editor=True)
+        check(d, "editor")
     finally:
         d.shell("wm", "size", size)
         d.shell("wm", "density", density)
@@ -109,6 +118,12 @@ def tablet_editor(d):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("serial")
-    parser.add_argument("--editor", action="store_true")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--editor", action="store_true")
+    modes.add_argument("--search", action="store_true")
     args = parser.parse_args()
-    (tablet_editor if args.editor else check)(Device(args.serial))
+    device = Device(args.serial)
+    if args.editor:
+        tablet_editor(device)
+    else:
+        check(device, "search" if args.search else "queue")
