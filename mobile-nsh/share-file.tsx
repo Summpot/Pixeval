@@ -65,9 +65,10 @@ export function ShareFile(props: { title: string; file: () => string | Promise<s
         <If when={available()}><Button class="min-h-11 min-w-20 items-center justify-center" disabled={busy()} onPress={()=>share()}>
           <Text>{busy() ? t("files.Sharing") : props.label}</Text>
         </Button></If>
-        <If when={platform.os==="android"}><Button class="min-h-11" disabled={busy()} onPress={()=>share("save")}>
+        <If when={platform.os==="android" || platform.os==="ios"}><Button class="min-h-11" disabled={busy()} onPress={()=>share("save")}>
           <Text>{t("files.SaveAs")}</Text>
-        </Button><Button class="min-h-11" disabled={busy()} onPress={()=>share("folder")}><Text>{t("files.SaveFolder")}</Text></Button></If>
+        </Button></If>
+        <If when={platform.os==="android"}><Button class="min-h-11" disabled={busy()} onPress={()=>share("folder")}><Text>{t("files.SaveFolder")}</Text></Button></If>
         <If when={props.image}><Button class="min-h-11" disabled={busy()} onPress={()=>share("copy")}>
           <Text>{t("files.Copy")}</Text>
         </Button></If>

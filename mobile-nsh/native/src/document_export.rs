@@ -134,6 +134,10 @@ impl DocumentExport {
 
 #[cfg(any(test, target_os = "ios"))]
 mod ios_album;
+#[cfg(any(test, target_os = "ios"))]
+mod ios_files;
+#[cfg(target_os = "ios")]
+use ios_files::save_document;
 
 #[cfg(target_os = "android")]
 async fn save_to_album(path: String) -> Result<(), String> {
@@ -211,7 +215,7 @@ async fn save_to_album(path: String) -> Result<(), String> {
     .await
 }
 
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 async fn save_document(_: u64, export: Export) -> Result<bool, String> {
     let Export {
         source: _file,
