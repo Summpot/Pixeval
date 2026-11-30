@@ -27,19 +27,19 @@ export function BulkWorks(props: {
   }
   async function apply() {
     if (running() || !pending().length) return;
-    const items = pending().slice(), choice = action(), uid = props.uid;
+    const items = pending().slice(), choice = action(), uid = props.uid, changed = props.changed;
     running.set(true); stop.set(false); pending.set([]);
-    const {done, errors, firstError, remaining} = await applySelection(uid, items, choice, tags(), {
+    const {done, errors, firstError, remaining, bookmarkWriteAttempted} = await applySelection(uid, items, choice, tags(), {
       read: (account, target) => PixivRelations.read(account, target),
       update: (account, target, value) => PixivRelations.update(account, target, value),
       download: (account, target) => WorkActivity.download(account, target),
     }, () => !active || stop(), (count, failures) => {
       if (active) status.set(`已确认 ${count} / ${items.length}，未能确认 ${failures}`);
     });
+    if (choice !== "download" && (done || bookmarkWriteAttempted)) changed();
     if (!active) return;
     props.select(remaining); running.set(false); props.lock(false);
     status.set(`已确认 ${done} / ${items.length}，未能确认 ${errors}` + (stop() ? "，已停止后续操作" : "") + (firstError ? " · " + firstError : ""));
-    if (choice !== "download" && done) props.changed();
   }
   return <View class="gap-1">
     <Text>{`已选 ${props.selected.length} / 已载入 ${available().length}`}</Text>

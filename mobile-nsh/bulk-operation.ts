@@ -14,7 +14,7 @@ export async function applySelection(uid: string, items: LinkTarget[], choice: s
   api: Operations, stopped: () => boolean, progress: (done: number, errors: number) => void) {
   const remaining = new Set(items.map(workKey));
   const extra = tags.split(/\r?\n/).map(tag => tag.trim()).filter(Boolean);
-  let done = 0, errors = 0, firstError = "";
+  let done = 0, errors = 0, firstError = "", bookmarkWriteAttempted = false;
   for (const {kind, id} of items) {
     if (stopped()) break;
     const item = {kind, id};
@@ -27,6 +27,7 @@ export async function applySelection(uid: string, items: LinkTarget[], choice: s
         const matches = (value: Relation) => value.active && value.private === desired.private && desired.tags.every(t => value.tags.includes(t));
         if (!matches(prior)) {
           let writeError: unknown;
+          bookmarkWriteAttempted = true;
           try { await api.update(uid, item, desired); } catch (e) { writeError = e; }
           // A timeout can arrive after the server committed the change.
           if (!matches(await api.read(uid, item))) throw writeError ?? Error("Pixiv 尚未确认收藏状态");
@@ -39,5 +40,5 @@ export async function applySelection(uid: string, items: LinkTarget[], choice: s
     }
     progress(done, errors);
   }
-  return { done, errors, firstError, remaining: [...remaining] };
+  return { done, errors, firstError, bookmarkWriteAttempted, remaining: [...remaining] };
 }

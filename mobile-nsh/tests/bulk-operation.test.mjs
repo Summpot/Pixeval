@@ -47,3 +47,18 @@ test("already queued downloads succeed and retry targets contain only failed wor
   assert.equal(result.done, 1); assert.equal(result.errors, 1);
   assert.equal(result.firstError, "unavailable"); assert.deepEqual(result.remaining, ["novel:"+art.id]);
 });
+
+test("leaving during a bulk write keeps uncertain work selected and signals a bookmark refresh", async () => {
+  let closed = false, reads = 0, writes = 0;
+  const result = await applySelection(uid, [art, novel], "private", "", {
+    read: async () => {
+      if (++reads === 1) return prior;
+      throw Error("offline");
+    },
+    update: async () => { ++writes; closed = true; throw Error("lost response"); },
+  }, () => closed, noop);
+  assert.equal(writes, 1);
+  assert.equal(result.bookmarkWriteAttempted, true);
+  assert.equal(result.done, 0);
+  assert.deepEqual(result.remaining, ["artwork:"+art.id, "novel:"+novel.id]);
+});
