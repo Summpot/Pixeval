@@ -1,4 +1,9 @@
 mod automatic;
+#[cfg(any(test, target_os = "ios"))]
+mod scoped_write;
+#[cfg(target_os = "ios")]
+#[path = "export_folder/ios.rs"]
+mod platform;
 use crate::accounts::{edit_profile, epoch, share_root};
 use nsh_core::prelude::*;
 use pixeval_native::app::mobile::MobileRuntime;
@@ -36,7 +41,7 @@ fn status(rt: &MobileRuntime, owner: u64) -> Result<FolderStatus, String> {
     })
 }
 
-/// Uses the Android directory grant saved for the active Pixeval profile.
+/// Uses the system directory grant saved for the active Pixeval profile.
 #[module]
 pub struct ExportFolder;
 
@@ -122,7 +127,7 @@ impl ExportFolder {
     }
 }
 
-#[cfg(not(target_os = "android"))]
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 mod platform {
     use crate::document_export::Export;
     fn unavailable<T>() -> Result<T, String> {

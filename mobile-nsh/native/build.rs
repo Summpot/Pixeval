@@ -27,9 +27,11 @@ fn main() {
         println!("cargo:rerun-if-changed=../ios/PixevalAlbum.m");
         println!("cargo:rerun-if-changed=../ios/PixevalDocument.m");
         println!("cargo:rerun-if-changed=../ios/PixevalProxy.m");
-        cc::Build::new().files(["../ios/PixevalAlbum.m", "../ios/PixevalDocument.m", "../ios/PixevalProxy.m"])
+        println!("cargo:rerun-if-changed=../ios/PixevalFolder.m");
+        cc::Build::new().files(["../ios/PixevalAlbum.m", "../ios/PixevalDocument.m", "../ios/PixevalProxy.m", "../ios/PixevalFolder.m"])
             .flag("-fobjc-arc").compile("pixeval_files");
         println!("cargo:rustc-link-lib=framework=CFNetwork");
+        println!("cargo:rustc-link-lib=framework=UniformTypeIdentifiers");
         println!("cargo:rustc-link-lib=framework=UIKit");
         println!("cargo:rustc-link-lib=framework=Photos");
         println!("cargo:rustc-link-lib=framework=Foundation");

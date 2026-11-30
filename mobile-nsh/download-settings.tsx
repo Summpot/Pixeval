@@ -53,7 +53,7 @@ export function QueueSettings() {
       <View class="flex-row gap-2"><Button class="min-h-11 flex-1" disabled={busy()} onPress={() => apply(false)}><Text>{t("files.Preview")}</Text></Button>
         <Button class="min-h-11 flex-1" disabled={busy()} onPress={() => apply(true)}><Text>{t("files.Save")}</Text></Button></View>
       <Each of={examples()}>{row => <Text>{row()}</Text>}</Each>
-      <If when={platform.os==="android"}><FolderSettings/></If>
+      <If when={platform.os==="android" || platform.os==="ios"}><FolderSettings/></If>
     </If>
     <If when={message()}><Text testID="download-settings-notice">{message()}</Text></If>
     <If when={!value() && !busy()}><Button class="min-h-11" onPress={load}><Text>{t("files.Reload")}</Text></Button></If>

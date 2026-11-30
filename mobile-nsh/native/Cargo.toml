@@ -41,6 +41,8 @@ android-native-keyring-store = "1.0.0"
 keyring-core = "1"
 
 [target.'cfg(target_os = "ios")'.dependencies]
+cap-std = "4"
+rustix = { version = "1", features = ["fs"] }
 core-foundation-sys = "0.8"
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSFileManager", "NSString", "NSURL"] }
 nsh-oauth2 = { git = "https://github.com/longbridge/nsh-oauth2", rev = "bbfa1fc8333c65de190bacea82ddf5742285b9ad" }
@@ -48,6 +50,7 @@ security-framework = "3"
 security-framework-sys = "2"
 
 [dev-dependencies]
+cap-std = "4"
 async-trait = "0.1"
 pixeval_maho = { path = "../../crates/pixeval_maho" }
 nsh-extra = { git = "https://github.com/longbridge/nsh", rev = "c02c43209181896d7925e28ff43a4e43aba0d8eb", features = ["share"] }

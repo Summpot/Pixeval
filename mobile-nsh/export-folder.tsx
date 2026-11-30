@@ -8,7 +8,7 @@ const publicationError = signal("");
 const changed = () => folderRevision.set(folderRevision() + 1);
 
 export function watchFolderDownloads(profile: () => string) {
-  if (platform.os !== "android") return;
+  if (platform.os !== "android" && platform.os !== "ios") return;
   let stop: (() => void) | undefined;
   let generation = 0;
   effect(() => {
