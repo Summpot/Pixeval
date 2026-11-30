@@ -114,6 +114,7 @@ impl Epub {
                 pixels_left: MAX_IMAGE_PIXELS_PER_PAGE,
                 html: String::new(),
                 portable: true,
+                links: Vec::new(),
             };
             match format {
                 "html" => {

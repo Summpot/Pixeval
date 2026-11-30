@@ -20,6 +20,8 @@
   document.addEventListener("click", function (event) {
     var link = event.target.closest("button[data-page]");
     if (link) send({ jump: Number(link.dataset.page) });
+    var external = event.target.closest("button[data-link]");
+    if (external) send({ link: Number(external.dataset.link) });
   });
   window.addEventListener("load", function () {
     // A chapter owns its scroller. History restoration in the outer WebView

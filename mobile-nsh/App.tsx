@@ -1,4 +1,4 @@
-import { cleanup, effect, lifecycle, mount, platform, safeArea, Scroll, signal, Text, UrlScheme, View } from "nsh";
+import { cleanup, effect, lifecycle, mount, openUrl, platform, safeArea, Scroll, signal, Text, UrlScheme, View } from "nsh";
 import { Button, createNavStack, MenuButton, NavPage, NavStack, Slider } from "nsh/base";
 import { Window } from "nsh/desktop";
 import { Bookshelf, Manga, MobileSession, Novel, NovelPage, OnlineNovel, Ugoira, UgoiraPlayer } from "pixeval/reader";
@@ -322,7 +322,13 @@ function NovelReader(props: ReaderBook) {
         return [{id, label: direction + " · " + target.title + access, disabled: !target.readable}];
       });
       return <View class="flex-1">
-        <NovelPage identity={book().identity} page={page()} onJump={({value}) => go(value)} />
+        <NovelPage identity={book().identity} page={page()} onJump={({value}) => go(value)}
+          onLink={async ({value}) => {
+            try {
+              const result = await openUrl(value);
+              if (live) message.set(result.opened ? "" : "系统没有可用的浏览器");
+            } catch (error) { if (live) message.set(String(error)); }
+          }} />
         <View class="flex-row items-center justify-between p-3">
           <Button disabled={page() === 0} onPress={() => go(page() - 1)}><Text>上一页</Text></Button>
           <NovelContents page={page()} titles={book().chapterTitles} choose={go}

@@ -259,14 +259,22 @@ impl Epub {
         Ok(urls)
     }
 
+    #[cfg(test)]
     pub fn render(
+        &self, index: u32, runtime: &MobileRuntime, anchor: ParagraphAnchor,
+        document: u32, style: &NovelAppearance,
+    ) -> Result<String, String> {
+        self.render_chapter(index, runtime, anchor, document, style).map(|page| page.html)
+    }
+
+    pub(super) fn render_chapter(
         &self,
         index: u32,
         runtime: &MobileRuntime,
         anchor: ParagraphAnchor,
         document: u32,
         style: &NovelAppearance,
-    ) -> Result<String, String> {
+    ) -> Result<RenderedChapter, String> {
         let path = self.pages.get(index as usize).ok_or("章节超出范围")?;
         let bytes = self.read(path, MAX_TEXT)?;
         let doc = xml(&bytes)?;
@@ -282,6 +290,7 @@ impl Epub {
             pixels_left: MAX_IMAGE_PIXELS_PER_PAGE,
             html: include_str!("novel-head.html").to_owned(),
             portable: false,
+            links: Vec::new(),
         };
         page.html.push_str(&format!(
             "<style id=\"reader-appearance\">{}</style></head><body data-document=\"{document}\" data-block=\"{}\" data-offset=\"{}\">",
@@ -289,8 +298,20 @@ impl Epub {
         ));
         page.write(body, 0)?;
         page.html.push_str("</body></html>");
-        Ok(page.html)
+        Ok(RenderedChapter { html: page.html, links: page.links })
     }
+}
+
+pub(super) struct RenderedChapter {
+    pub html: String,
+    pub links: Vec<String>,
+}
+
+fn web_link(href: &str) -> Option<url::Url> {
+    if href.len() > 8192 || href.contains(['\\', '\n', '\r', '\t']) { return None; }
+    let link = url::Url::parse(href).ok()?;
+    (matches!(link.scheme(), "https" | "http") && link.has_host() &&
+        link.username().is_empty() && link.password().is_none()).then_some(link)
 }
 
 struct Page<'a> {
@@ -301,6 +322,7 @@ struct Page<'a> {
     pixels_left: u64,
     html: String,
     portable: bool,
+    links: Vec<String>,
 }
 
 impl Page<'_> {
@@ -327,7 +349,8 @@ impl Page<'_> {
                 return Ok(());
             }
             "a" => {
-                let target = node.attribute("href").and_then(|h| member(self.path, h));
+                let href = node.attribute("href").unwrap_or_default();
+                let target = member(self.path, href);
                 if let Some(index) =
                     target.and_then(|p| self.book.pages.iter().position(|v| v == &p))
                 {
@@ -336,13 +359,22 @@ impl Page<'_> {
                     } else {
                         self.html.push_str(&format!("<button data-page=\"{index}\">"));
                     }
-                    for child in node.children() {
-                        self.write(child, depth + 1)?;
+                } else if let Some(link) = web_link(href) {
+                    if self.portable {
+                        self.html.push_str("<a href=\"");
+                        escape(&mut self.html, link.as_str());
+                        self.html.push_str("\">");
+                    } else {
+                        self.html.push_str(&format!("<button data-link=\"{}\">", self.links.len()));
+                        self.links.push(link.into());
                     }
-                    self.html.push_str(if self.portable { "</a>" } else { "</button>" });
+                } else {
+                    for child in node.children() { self.write(child, depth + 1)?; }
                     return Ok(());
                 }
-                None
+                for child in node.children() { self.write(child, depth + 1)?; }
+                self.html.push_str(if self.portable { "</a>" } else { "</button>" });
+                return Ok(());
             }
             _ => return Ok(()),
         };
@@ -475,6 +507,8 @@ mod tests {
                 <h2>章</h2><ruby>星<rt>ほし</rt></ruby><ruby style="ruby-position: under">遠<rt>・</rt></ruby>
                 <img src="../img.png" alt="42"/><strong>続き</strong><em>夜</em>
                 <a href="../two.xhtml">前へ</a><script>unwanted()</script>
+                <a href="https://www.pixiv.net/novel/show.php?id=42&amp;lang=ja">原作</a>
+                <a href="file:///book.txt">注記</a>
                 <img src="https://example.org/test.png" alt="外部"/>
                 <p>&lt;tag&gt; &amp; 文字</p></body></html>"#,
             ),
@@ -511,6 +545,13 @@ mod tests {
         }
         assert!(!html.contains("example.org"));
         assert!(!html.contains("unwanted()"));
+        let chapter = book.render_chapter(1, &runtime, ParagraphAnchor::default(), 18, &Default::default()).unwrap();
+        assert_eq!(chapter.links, ["https://www.pixiv.net/novel/show.php?id=42&lang=ja"]);
+        assert!(chapter.html.contains(r#"<button data-link="0">原作</button>"#));
+        assert!(!chapter.html.contains("file:///book.txt"));
+        for unsupported in ["mailto:user@example.com", "//example.org", "https://name:password@example.org"] {
+            assert!(web_link(unsupported).is_none());
+        }
         assert!(
             book.render(
                 0,

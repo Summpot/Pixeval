@@ -185,6 +185,8 @@ pub struct NovelPageProps {
 pub enum NovelPageEvent {
     /// An internal link points to this position in the spine.
     Jump(u32),
+    /// A web link chosen from the currently displayed chapter.
+    Link(String),
 }
 
 #[derive(Deserialize)]
@@ -198,6 +200,7 @@ struct PageMessage {
 #[serde(rename_all = "lowercase")]
 enum PageAction {
     Jump(u32),
+    Link(u32),
     Anchor(ParagraphAnchor),
     Ready(bool),
 }
@@ -273,8 +276,8 @@ pub fn NovelPage(props: NovelPageProps, cx: Scope<NovelPageEvent>) -> impl IntoE
                 }
             }
             blocking(move || {
-                let html = book.render(page, &runtime, anchor, next, &style)?;
-                Ok::<_, String>((html, book, page))
+                let chapter = book.render_chapter(page, &runtime, anchor, next, &style)?;
+                Ok::<_, String>((chapter.html, book, page, chapter.links))
             })
             .await
             .map_err(|e| e.to_string())?
@@ -318,7 +321,7 @@ pub fn NovelPage(props: NovelPageProps, cx: Scope<NovelPageEvent>) -> impl IntoE
                         return;
                     }
                     result.with(|r| {
-                        let Some((_, book, shown)) = r else { return };
+                        let Some((_, book, shown, links)) = r else { return };
                         if *shown != page.get_untracked()
                             || !global::<OpenNovel>()
                                 .get_untracked()
@@ -337,6 +340,11 @@ pub fn NovelPage(props: NovelPageProps, cx: Scope<NovelPageEvent>) -> impl IntoE
                             }
                             PageAction::Jump(target) if (target as usize) < book.pages.len() => {
                                 cx.emit(NovelPageEvent::Jump(target));
+                            }
+                            PageAction::Link(index) => {
+                                if let Some(url) = links.get(index as usize) {
+                                    cx.emit(NovelPageEvent::Link(url.clone()));
+                                }
                             }
                             PageAction::Anchor(anchor) if anchor.valid() => {
                                 save_failed.set(

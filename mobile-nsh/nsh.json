@@ -15,7 +15,7 @@
   },
   "capabilities": {
     "clipboard": true,
-    "openUrl": { "schemes": ["https"] },
+    "openUrl": { "schemes": ["https", "http"] },
     "picker": true,
     "webview": { "hosts": [], "runtimeOrigin": true },
     "share": true,
