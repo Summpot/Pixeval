@@ -29,8 +29,8 @@ export function NavigationBar(props:{profile:string;go:(page:string)=>void;more:
   cleanup(()=>{++generation;});
   return <View class="flex-row justify-center gap-1">
     <Each of={entries()} key={e=>e.page}>{entry=><Button class="min-h-11 flex-1" accessibilityLabel={t("navigation.Action", {name: label(entry())})}
-      onPress={()=>props.go(entry().page)}><Text class="truncate">{label(entry())}</Text></Button>}</Each>
-    <Button class="min-h-11" onPress={props.more}><Text>{t("navigation.More")}</Text></Button>
+      onPress={()=>props.go(entry().page)}><Text class="truncate text-primary">{label(entry())}</Text></Button>}</Each>
+    <Button class="min-h-11" onPress={props.more}><Text class="text-primary">{t("navigation.More")}</Text></Button>
   </View>;
 }
 

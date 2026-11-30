@@ -1,6 +1,8 @@
 #[cfg(target_os = "android")]
 mod android_host;
 #[cfg(target_os = "android")]
+mod android_appearance;
+#[cfg(target_os = "android")]
 mod android_mp4;
 #[cfg(target_os = "ios")]
 mod ios_mp4;
@@ -72,8 +74,27 @@ static DECODERS: Semaphore = Semaphore::const_new(2);
 #[module]
 pub struct MobileSession;
 
+#[derive(Clone, Debug, PartialEq, JsObject)]
+pub struct SystemAppearance {
+    pub dark: bool,
+    pub tones: Vec<String>,
+}
+
 #[module]
 impl MobileSession {
+    /// Android night mode and, on Android 12+, wallpaper accent tones.
+    pub fn observe_appearance(listener: Callback<SystemAppearance>, cx: CallCx<'_>) -> Stop {
+        #[cfg(target_os = "android")]
+        {
+            android_appearance::observe(listener, cx)
+        }
+        #[cfg(not(target_os = "android"))]
+        {
+            let _ = (listener, cx);
+            Stop::new(|| {})
+        }
+    }
+
     /// Reopens the profile and lets the download manager recover interrupted work.
     pub async fn start() -> Result<(), String> {
         runtime().await?;

@@ -55,6 +55,8 @@ fn main() {
     let mp4 = "../android/src/PixevalMp4.java";
     let timing = "../android/src/PixevalMp4Timing.java";
     let proxy = "../android/src/PixevalProxy.java";
+    let appearance = "../android/src/PixevalAppearance.java";
+    println!("cargo:rerun-if-changed={appearance}");
     println!("cargo:rerun-if-changed={proxy}");
     println!("cargo:rerun-if-changed={timing}");
     println!("cargo:rerun-if-changed={mp4}");
@@ -104,7 +106,7 @@ fn main() {
         .arg(platform)
         .arg("-d")
         .arg(&class_dir)
-        .args([source, image, album, folder, publication, mp4, timing, proxy, download_service, subscription_job]));
+        .args([source, image, album, folder, publication, mp4, timing, proxy, appearance, download_service, subscription_job]));
     let classes = class_dir.join("classes.jar");
     run(jdk("jar")
         .args([
