@@ -37,7 +37,7 @@ def downloads(d):
     raise RuntimeError("Downloads was missing from the system drawer")
 
 
-def check(d, link_only=False):
+def check(d, link_only=False, render=False):
     if not d.serial.startswith("emulator-") or d.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Use an isolated emulator")
     title = "nsh-book-" + uuid.uuid4().hex[:12]
@@ -120,6 +120,16 @@ def check(d, link_only=False):
                     assert "## Chapter 01" in text and '<a id="chapter-75"></a>' in text
                 if ext in ("html", "md"):
                     assert f"https://example.invalid/{title}" in text
+            if render and ext in ("epub", "html"):
+                import pymupdf
+                with pymupdf.open(stream=payload, filetype=ext) as external:
+                    external.layout(width=480, height=740, fontsize=14)
+                    body = " ".join(" ".join(page.get_text().split()) for page in external)
+                    assert body.index("Body 1 paragraph 1") < body.index("Body 75 paragraph 32")
+                    for page in (external[0], external[-1]):
+                        pixels = page.get_pixmap(colorspace=pymupdf.csGRAY).samples
+                        assert min(pixels) < max(pixels)
+                    print(d.serial, label, len(external), "MuPDF pages; first and last chapters rendered", flush=True)
             print(d.serial, label, len(payload), "bytes verified", flush=True)
         d.choose("返回目录")
         d.choose("关闭")
@@ -133,5 +143,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("serial")
     parser.add_argument("--link", action="store_true", help="follow one HTTPS link and return without signing in")
+    parser.add_argument("--render", action="store_true", help="also render exported EPUB and HTML with PyMuPDF")
     args = parser.parse_args()
-    check(Device(args.serial), args.link)
+    check(Device(args.serial), args.link, args.render)
