@@ -22,7 +22,7 @@ fn older_profile_settings_survive_request_option_edits_and_reopen() {
     app.press("API 请求设置").unwrap();
     app.wait_for("请求冷却 · 700 毫秒").unwrap();
     app.wait_for("目标平台 · Android").unwrap();
-    app.press("选择请求目标平台").unwrap();
+    app.press("目标平台 · Android").unwrap();
     app.choose_menu_item("iOS").unwrap();
     app.press("保存设置").unwrap();
     app.wait_for("已保存 API 请求设置").unwrap();

@@ -8,6 +8,7 @@ export function ApiSettings() {
   const value = signal<Awaited<ReturnType<typeof RequestSettings.read>> | null>(null);
   const busy = signal(false);
   const message = signal("");
+  const targetLabel = () => `目标平台 · ${targets.find(item => item.id === value()?.targetFilter)?.label ?? ""}`;
   let active = true;
   cleanup(() => { active = false; });
 
@@ -42,10 +43,10 @@ export function ApiSettings() {
           <Slider class="min-h-11" accessibilityLabel="请求冷却时间" disabled={busy()}
             min={0} max={5000} step={100} value={value()!.cooldownMs}
             onChange={({ value: next }) => { value.set({ ...value()!, cooldownMs: Number(next) }); message.set(""); }} />
-          <MenuButton class="min-h-11 justify-center" accessibilityLabel="选择请求目标平台" disabled={busy()}
+          <MenuButton class="min-h-11 justify-center" accessibilityLabel={targetLabel()} disabled={busy()}
             items={targets.map(item => ({ ...item, checked: item.id === value()!.targetFilter }))}
             onSelect={({ id }) => { value.set({ ...value()!, targetFilter: id }); message.set(""); }}>
-            <Text>{`目标平台 · ${targets.find(item => item.id === value()!.targetFilter)?.label}`}</Text>
+            <Text>{targetLabel()}</Text>
           </MenuButton>
           <Button class="min-h-11 justify-center" disabled={busy()} onPress={save}><Text>保存设置</Text></Button>
         </If>
