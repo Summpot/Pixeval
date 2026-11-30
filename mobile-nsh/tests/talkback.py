@@ -29,8 +29,9 @@ def check(d, scenario="queue"):
     flags = [arg for flag, arg in [("USER_SET", "user-set"), ("USER_FIXED", "user-fixed")]
              if "granted=false" in record and flag not in record]
     activity = PACKAGE + "/com.longbridge.nsh.AppActivity"
-    d.shell("am", "start", "-S", "-W", "-n", activity)
-    d.wait("普通下载", "阅读已下载的作品")
+    if scenario != "reader":
+        d.shell("am", "start", "-S", "-W", "-n", activity)
+        d.wait("普通下载", "阅读已下载的作品")
     if scenario == "editor":
         d.choose("更多")
         d.tap(reveal(d, "导航 · 设置"))
@@ -87,6 +88,14 @@ def check(d, scenario="queue"):
                         expected["sort" + option] = [
                             name + " · " + catalog["search." + option][lang]
                             for lang, name in catalog["search.Sort"].items()]
+                elif scenario == "reader":
+                    for key in ("reader.PrevPage", "reader.NextPage", "reader.OpenContents"):
+                        expected[key] = list(catalog[key].values())
+                    for page in (1, 2):
+                        expected["chapter" + str(page)] = [v.replace("%{page}", str(page)).replace("%{total}", "75")
+                                                           for v in catalog["reader.ContentsPage"].values()]
+                    expected["secondRow"] = [v.replace("%{page}", "2").replace("%{title}", "Chapter 02")
+                                             for v in catalog["reader.PageTitle"].values()]
                 elif scenario == "detail":
                     for key in ("links.CopyLink", "links.ShareLink", "links.SignIn", "account.Browser"):
                         expected[key] = list(catalog[key].values())
@@ -124,6 +133,30 @@ def tablet_editor(d):
         d.shell("wm", "density", density)
 
 
+def narrow_reader(d):
+    from text_scale import opened_test_book
+    if not d.serial.startswith("emulator-") or d.shell("getprop", "ro.kernel.qemu") != "1":
+        raise RuntimeError("Use an isolated emulator")
+    original = {}
+    scale = d.shell("settings", "get", "system", "font_scale")
+    for key in ("size", "density"):
+        value = re.search(r"Override [^:]+:\s*(\S+)", d.shell("wm", key))
+        original[key] = value[1] if value else "reset"
+    try:
+        d.shell("wm", "size", "390x844")
+        d.shell("wm", "density", "160")
+        d.shell("settings", "put", "system", "font_scale", "2.0")
+        with opened_test_book(d):
+            check(d, "reader")
+    finally:
+        for key, value in original.items():
+            d.shell("wm", key, value)
+        if scale in ("", "null"):
+            d.shell("settings", "delete", "system", "font_scale")
+        else:
+            d.shell("settings", "put", "system", "font_scale", scale)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("serial")
@@ -131,9 +164,12 @@ if __name__ == "__main__":
     modes.add_argument("--editor", action="store_true")
     modes.add_argument("--search", action="store_true")
     modes.add_argument("--detail", action="store_true")
+    modes.add_argument("--reader", action="store_true")
     args = parser.parse_args()
     device = Device(args.serial)
     if args.editor:
         tablet_editor(device)
+    elif args.reader:
+        narrow_reader(device)
     else:
         check(device, "detail" if args.detail else "search" if args.search else "queue")

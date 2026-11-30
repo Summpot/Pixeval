@@ -126,6 +126,21 @@ public final class CheckQueue extends Instrumentation {
                 action("search.Filters");
                 back();
                 waitFor("shell.DownloadedWorks");
+            } else if ("reader".equals(scenario)) {
+                waitFor("chapter1");
+                activate("reader.NextPage");
+                waitFor("chapter2");
+                activate("reader.PrevPage");
+                waitFor("chapter1");
+                activate("reader.OpenContents");
+                activate("secondRow");
+                waitFor("chapter2");
+                activate("reader.PrevPage");
+                waitFor("chapter1");
+                activate("reader.OpenContents");
+                action("secondRow");
+                back();
+                waitFor("chapter1");
             } else if ("detail".equals(scenario)) {
                 activate("links.CopyLink");
                 waitFor("copyFeedback");

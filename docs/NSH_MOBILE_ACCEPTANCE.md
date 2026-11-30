@@ -215,12 +215,33 @@ python -X utf8 -u mobile-nsh/tests/mixed_heap.py $s $short "$out/short-12-heap" 
 
 **图集自动播放。** API 26、37 在独立 CBZ 中启动循环，核对第二页的颜色，按 Home 后等待超过设定的 5 秒，再返回时仍停在第二页。回到前台再等一个间隔，页码和像素也保持一致。重新开始播放并离开阅读器，再打开第一页等待超过一个间隔，仍是原来四个色块。两端各自在同一 PID 中完成。[设备脚本](../mobile-nsh/tests/page_gestures.py)
 
-**窄屏 EPUB 工具栏。** 在 390×844、160 dpi、系统字号 2.0× 的窗口中，签名包在 API 26 法语和 API 37 英语都无法通过页底「下一页」直接翻页。API 37 第 11 章的无障碍树中，「上一页」占 x=12–120，目录占 x=120–342，排版只显示到屏幕右侧 x=390。树中没有「下一页」。两端仍可通过目录往返章节、打开排版面板、选择内置字体后取消。回归分别对直接翻页报错，两台 AVD 已恢复原分辨率、密度与 1.0× 字号。`10c80c14` 将小说工具栏改为宽度不足时换行，源码通过 TypeScript 7.0.2 检查和现有 20 项 Node 测试。该改动晚于此签名包。修复后安卓包的真界面回归尚待打包，用 `text_scale.py SERIAL --reader-controls` 单独复验。[窄屏设备回归](../mobile-nsh/tests/text_scale.py)
+### 窄屏 EPUB 工具栏的签名包对照
+
+在 390×844、160 dpi、系统字号 2.0× 时，上述 `7c057f8d` 包在 API 26 法语和 API 37 英语都无法通过页底「下一页」直接翻页。API 37 第 11 章的无障碍树中，「上一页」占 x=12–120，目录占 x=120–342，排版只显示到 x=390，「下一页」已被挤出。两端当时仍可通过目录往返章节、选择字体并取消。
+
+`10c80c14` 允许工具栏在宽度不足时换行。从包含该修复的 `c57d61c0` 增量构建并签名，APK SHA-256 为 `a0637ee52da103d3fc7db279855cf99ed7328f9282301f0a610b1d53785091f1`。两台 x86_64 模拟器覆盖安装后，设备上的 base.apk 均与存档哈希一致。与旧包逐项对照，应用内容仅 `assets/nsh/bundle.nshc` 发生变化，原生库和两个 DEX 均相同。TypeScript 7.0.2 检查和 20 项 Node 测试通过。180 次混合长测的数据归于上文的 `7c057f8d` 包。
+
+四组测试分别从系统文件选择器打开新的 75 章 EPUB，在目录选第 11 章，通过页底按钮翻到第 12 章，再从目录回到第 11 章。第二次直接翻到第 12 章后，在排版面板选内置 Noto Sans SC 并取消，最后通过页底按钮回到第 11 章。每次操作均核对实际章号。下表为第 12 章「下一页」文字在窗口内的坐标，单位为 px。[触屏回归](../mobile-nsh/tests/text_scale.py)
+
+| 模拟器与应用语言 | 默认字号 1.0× | 系统字号 2.0× |
+|---|---|---|
+| API 26 法语 · Suivante | (324, 740)–(378, 756)，全程通过 | (271, 740)–(378, 773)，三行工具栏，全程通过 |
+| API 37 英语 · Next | (349, 764)–(378, 780)，全程通过 | (320, 764)–(378, 797)，两行工具栏，全程通过 |
+
+API 37 在同一窄屏和两倍字号下另外启用 TalkBack 与触摸探索。通过真实无障碍焦点激活「下一页」「上一页」，从目录选第 2 章，再打开目录聚焦第 2 章并用系统返回，核对仍为第 1 章。API 26 镜像未内置 TalkBack，该端留存法语触屏和无障碍树证据。两端均未采样朗读音频。[TalkBack 回归](../mobile-nsh/tests/talkback.py)
+
+两台 AVD 分别使用上述应用语言。以下命令从仓库根目录运行。`%LOCALAPPDATA%\PixevalNshValidation\evidence\reader-toolbar-10c80c14` 保存构建与签名记录、两台设备的包哈希、四组截图与无障碍树、运行日志及逐文件 SHA-256。
+
+```powershell
+$screens = Join-Path $env:LOCALAPPDATA 'PixevalNshValidation/evidence/reader-toolbar-rerun/screens'
+python -X utf8 mobile-nsh/tests/text_scale.py emulator-5594 --reader-controls --evidence $screens
+python -X utf8 mobile-nsh/tests/text_scale.py emulator-5572 --reader-controls --evidence $screens
+python -X utf8 mobile-nsh/tests/talkback.py emulator-5572 --reader
+```
 
 | 本轮矩阵状态 | 范围 |
 |---|---|
-| 模拟器已通过 | M0 签名包的混合 180 次功能及预登记 PSS 门槛。F09 自动播放退后台／关闭后停止。F10 的双帧、240 帧静态 PNG、缺帧／坏帧提示和有效输入恢复。F11/F17 窄屏目录、字体选择与取消。各自的内存趋势和取样边界见上文。 |
-| 签名包未通过 | F11/F17 在 2 倍字号窄屏点击「下一页」。已提交源码修复，签名修复包的 API 26、37 结果待补。 |
+| 模拟器已通过 | `7c057f8d` 的混合 180 次功能及预登记 PSS 门槛、F09 自动播放生命周期、F10 双帧和 240 帧静态 PNG 动画及错误恢复。`a0637ee5` 的 F11/F17 窄屏前后翻页、目录选章、字体选择与取消，覆盖两个系统和两档字号。另已通过 API 37 的离线阅读器 TalkBack 焦点与激活。 |
 | 未测／免验 | 按本轮范围免验的 ARM64 真机、iOS／iPadOS，以及本次样本以外的动图格式、分辨率和更长时间的内存变化。 |
 | 尚待真实服务 | F01–F08 的授权、会员／普通账号差异、隐私及写操作回读；F09–F11 的在线相邻作品和跨客户端书签；F13–F14、F16 的实网素材、订阅增量和登录后首页来源；F15 的真实 SauceNAO 结果、额度和来源站异常；F17 的登录后读屏与多语写操作。F12、F18 之前取得的模拟器证据见逐项记录。 |
 
@@ -307,13 +328,13 @@ Android MP4 验证包 SHA-256 为 `24756a9706a633859e0c58678d79d12bc3fffd8302a86
 | F08 | [列表筛选](../src/Pixeval/Views/Works/WorkContainerFilterCoordinator.cs) · [移动端](../mobile-nsh/work-grid.tsx) | 作品列表 → 网格／瀑布流、排序与筛选 | 两台模拟器验证屏蔽作者；1,000 件本地混合流共 80 次往返无错图和锚点偏移；Android 另用固定分页样本复验追加、屏蔽、排序与旋转 | 真实账号返回的在线页 |
 | F09 | [图集阅读器](../src/Pixeval/Views/Viewers/IllustrationViewerPage.axaml) · [移动端](../mobile-nsh/artwork-gallery.tsx) | 图集 → 逐页、连续、原图、方向、自动播放 | 两台模拟器核对旋转、镜像、边缘翻页及点按工具栏。签名包循环自动翻到第二页后，退后台再返回仍停在同一页；播放中关闭，再打开第一页也保持静止 | 真实账号下相邻作品切换。模拟器已核对原尺寸像素，真机画质和 iOS 单页另存免验。 |
 | F10 | [动图编码](../src/Pixeval/Download/UgoiraDownloadFormatToken.cs) · [移动端](../mobile-nsh/native/src/ugoira.rs) | 详情／本地作品流 → Ugoira | 两台模拟器核对乱序 ZIP、帧时长、缺少成员、第二帧无法解码的提示，以及同进程重开正确动图后的两帧像素。主机另测在线清单 | 240 帧样本已验证定位、画面和退后台暂停；静态 PNG 连续重开三次的返回内存对照见下文 |
-| F11 | [小说阅读器](../src/Pixeval/Views/Viewers/NovelViewerPage.axaml) · [移动端](../mobile-nsh/reader.tsx) | 详情／EPUB → 小说目录、主题、段落续读 | API 26、37 的段落恢复误差均在 4 px 内，四种格式已系统另存并回读；主机覆盖系列和作品流上下篇 | 签名包在 2 倍字号窄屏缺少「下一页」，源码修复待新包复验。另待真实账号系列／作品流往返和跨客户端云书签回读。模拟器帧耗时见 M0，真机免验。 |
+| F11 | [小说阅读器](../src/Pixeval/Views/Viewers/NovelViewerPage.axaml) · [移动端](../mobile-nsh/reader.tsx) | 详情／EPUB → 小说目录、主题、段落续读 | API 26、37 的段落恢复误差均在 4 px 内，四种格式已系统另存并回读。窄屏签名包在两端的默认及两倍字号均通过前后翻页、目录选章和字体选择。主机覆盖系列和作品流上下篇。 | 真实账号系列／作品流往返和跨客户端云书签回读。模拟器帧耗时见 M0，真机免验。 |
 | F12 | [下载任务](../src/Pixeval/ViewModels/Download/DownloadPageViewModel.cs) · [移动端](../mobile-nsh/download-queue.tsx) | 普通队列与订阅目录 → 选页、筛选和批量控制 | 主机回环 HTTP 核对选页、去重及恢复；两台模拟器从回环 HTTP 恢复整组、取消和确认重置，核对 PNG 字节、重启状态及相邻订阅；两台模拟器从队列取消／确认单文件删除，核对相邻文件、任务历史与原作品入口 | API 26、37 已在传输中切换网络并重取中断页，授权目录与私有下载卷均已在两台模拟器验证写满、保留旧文件与恢复 |
 | F13 | [下载选项](../src/Pixeval/ViewModels/Settings/SettingsPageViewModel.cs) · [移动端](../mobile-nsh/download-settings.tsx) | 下载设置 → 路径预览、覆盖策略和格式 | API 26、37 上的漫画 ZIP/CBZ 和四种小说导出已独立回读。移动 Rust 队列生成的 GIF、APNG、WebP 和原始 Ugoira ZIP 在两台模拟器上均经 Pillow 解码，系统编码的 MP4 经 FFmpeg 验证。授权目录故障恢复和同名策略见下文。 | 实网作品素材；ARM64 和 iOS 运行免验。 |
 | F14 | [订阅类型](../src/Pixeval/Config/Options/WorkSubscriptionType.cs) · [移动端](../mobile-nsh/subscriptions.tsx) | 订阅下载 → 新建、修改、同步、移除 | 两台模拟器核对创建、重启、取消确认及移除。主机分别订阅作者与漫画系列，在第一页入队后中断，再同步两次，分别新增 2 和 0 件作品；重启后两组各有 3 个成品。Android API 26、37 系统冷启动同步已验证队列隔离、失败时间戳和关闭调度。 | 实网账号下的作者与系列更新。 |
 | F15 | [SauceNAO 搜索](../src/Pixeval/Views/Search/SauceNaoSearchPage.axaml) · [移动端](../mobile-nsh/image-search.tsx) | 以图搜图 → 选图、作品原图、显式提交 | 两台模拟器从系统选图并取消，保留已选图；主机验证本地输入、来源解析及缺少密钥 | 同样本与桌面对照、真实额度／站点异常 |
 | F16 | [导航配置](../src/Pixeval/Config/Navigation/NavigationMenuYaml.cs) · [移动端](../mobile-nsh/navigation.tsx) | 桌面首页／导航 YAML → 移动端可视化编辑 | 两台模拟器拖动卡片、移动底栏入口并在重启后打开；主机核对 19 个来源映射、长整数 ID、查询参数、未知入口和无效 YAML | 19 类已登录来源的真实数据与分页 |
-| F17 | [设置命令](../src/Pixeval/ViewModels/Settings/SettingsPageViewModel.cs) · [移动端](../mobile-nsh/settings-transfer.tsx) | API 设置、设置迁移、缓存与历史记录、屏蔽作者、四语离线帮助 | 两台模拟器验证桌面 YAML 合法字段、略过敏感字段和重启恢复，并核对帮助缺译回退；主机验证默认值、无效设置及缓存隔离 | 有账号内容的详情与写操作仍需四语、动态字号和读屏复核。访客、画廊与设置已测路径见下文。 |
+| F17 | [设置命令](../src/Pixeval/ViewModels/Settings/SettingsPageViewModel.cs) · [移动端](../mobile-nsh/settings-transfer.tsx) | API 设置、设置迁移、缓存与历史记录、屏蔽作者、四语离线帮助 | 两台模拟器验证桌面 YAML 合法字段、略过敏感字段和重启恢复，并核对帮助缺译回退。API 37 在两倍字号离线 EPUB 中用 TalkBack 操作翻页和目录。主机验证默认值、无效设置及缓存隔离。 | 有账号内容的详情与写操作仍需四语、动态字号和读屏复核。访客、画廊与设置已测路径见下文。 |
 | F18 | [作品分享操作](../src/Pixeval/Services/Media/ArtworkActionService.cs) · [移动端](../mobile-nsh/share-file.tsx) | 复制与分享作品链接、分享下载原图或漫画当前页、接收图库图片搜图 | 两台模拟器均以实际 MediaStore URI 做冷／热启动两轮；另存使用系统文件选择器；相册保存和系统剪贴板回读核对原图字节；另从独立接收程序核对四类网址并从系统剪贴板粘贴重开 | Android 8 相册权限已从系统设置撤回并重试；iOS 相册与系统分享扩展运行免验 |
 
 `image_search.py SERIAL --share` 的 x86_64 调试包 SHA-256 为 `9bb90469707d81d840a02a230a870b0659d309af9f6106e2cb004ac2f9943a85`。`page_gestures.py SERIAL` 的包为 `8a97f2c212f479170bf05603faa1ead548020c77d432cb206f83eae312e1bd48`，均使用仓库锁定的 NSH。另已构建含自动播放的双 ABI 调试 APK（`71200d72`，SHA-256 `b80c10634f8f22bc89a17937304dd9f5f7bccbc3d865ddc30be616a3080501a3`）。
