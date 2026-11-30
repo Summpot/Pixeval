@@ -207,12 +207,19 @@ def measure(device, cold, rounds, restart=True, repeat_ugoira=False):
         device.choose(label)
 
     device.wait("本地作品流")
+    pid = device.shell("pidof", PACKAGE)
+    if not pid.isdecimal():
+        raise RuntimeError("Expected one Pixeval process")
     if cold:
         if device.shell("getprop", "ro.kernel.qemu") != "1":
             raise RuntimeError("Use a disposable emulator for the cache-clearing run")
         home_button("图片缓存", True)
         device.choose("清理图片缓存")
-        device.choose("清理")
+        confirm = device.wait("清理图片缓存？")
+        resources = json.loads((Path(__file__).resolve().parents[1] / "locales/data.json").read_text(encoding="utf-8"))
+        buttons = {value.casefold() for value in resources["data.Purge"].values()}
+        button = next(bounds for label, bounds in confirm.items() if label.casefold() in buttons)
+        device.tap(button)
         device.wait("已清理图片缓存")
         device.shell("input", "keyevent", "4")
     def memory_usage():
@@ -311,7 +318,9 @@ def measure(device, cold, rounds, restart=True, repeat_ugoira=False):
     valid = [record for key, record in timings.items() if key not in initial]
     times = sorted(value for value, _ in valid)
     deadlines = [late for _, late in valid if late is not None]
-    return {"sdk": device.shell("getprop", "ro.build.version.sdk"), "abi": device.shell("getprop", "ro.product.cpu.abi"),
+    if device.shell("pidof", PACKAGE) != pid:
+        raise RuntimeError("The Pixeval process changed during the pass")
+    return {"pid": pid, "sdk": device.shell("getprop", "ro.build.version.sdk"), "abi": device.shell("getprop", "ro.product.cpu.abi"),
             "cache": "cold" if cold else "preserved", "rounds": rounds, "visited": visited, "frames": len(times),
             "p95_ms": round(times[math.ceil(len(times) * .95) - 1], 2), "missed_deadlines": sum(deadlines) if deadlines else None,
             "over_60hz_frame_budget": sum(duration > 1000 / 60 for duration in times),
@@ -343,11 +352,13 @@ if __name__ == "__main__":
     elif args.action == "check-raw-zip":
         print(json.dumps(check_raw_animation(device), ensure_ascii=False))
     else:
+        expected_pid = args.continue_pid
         for turn in range(args.passes):
-            if args.continue_pid and device.shell("pidof", PACKAGE) != args.continue_pid:
+            if expected_pid and device.shell("pidof", PACKAGE) != expected_pid:
                 raise RuntimeError("The selected process is no longer running")
             result = measure(device, args.action == "cold" and turn == 0, args.rounds,
                              restart=turn == 0 and not args.continue_pid, repeat_ugoira=args.repeat_ugoira)
-            if args.continue_pid and device.shell("pidof", PACKAGE) != args.continue_pid:
+            if expected_pid and result["pid"] != expected_pid:
                 raise RuntimeError("The process changed during the measurement")
+            expected_pid = result["pid"]
             print(json.dumps(dict(result, process_pass=turn + 1), ensure_ascii=False), flush=True)
