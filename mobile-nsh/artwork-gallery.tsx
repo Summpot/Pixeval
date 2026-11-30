@@ -1,3 +1,4 @@
+import { PixelReader } from "./pixel-reader";
 import { cleanup, Scroll, signal, Text, View } from "nsh";
 import { Button, NavPage } from "nsh/base";
 import { ArtworkImage, Bookshelf, DownloadedArt } from "pixeval/reader";
@@ -132,9 +133,9 @@ export function ArtworkReader(props: ArtworkSelection & {imageSearch:(file:strin
             {(file) => (
               <View class="flex-1">
                 <If when={!fitWidth()}>
-                  <Scroll maximumZoomScale={4} centerContent class="flex-1">
-                    <View style={{ width: width(), height: height() }}><ArtworkImage file={file()} /></View>
-                  </Scroll>
+                  <PixelReader width={width()} height={height()} file={()=>DownloadedArt.shareFile(file())}>
+                    <ArtworkImage file={file()} />
+                  </PixelReader>
                 </If>
                 <If when={fitWidth()}>
                   <Scroll class="flex-1" testID="artwork-long-reader">

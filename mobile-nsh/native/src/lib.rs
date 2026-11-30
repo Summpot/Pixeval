@@ -1,6 +1,7 @@
 mod accounts;
 mod archive;
 mod document_export;
+mod original_pixels;
 mod artwork;
 mod collections;
 mod comment_drafts;
@@ -438,6 +439,8 @@ fn reader(registry: &mut Registry) {
         .module::<work_activity::WorkActivity>()
         .module::<artwork::DownloadedArt>()
         .module::<document_export::DocumentExport>()
+        .module::<original_pixels::OriginalPixels>()
+        .register::<original_pixels::PixelTile>()
         .register::<artwork::ArtworkImage>()
         .module::<shelf::Bookshelf>()
         .module::<Manga>()

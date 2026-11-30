@@ -48,7 +48,58 @@ def album_rows(device):
     return result
 
 
-def check(device, export=False, clipboard=False, album=False):
+def check_original_scale(device):
+    from itertools import groupby
+    rect = device.wait("阅读画面", "画面方向")["阅读画面"]
+    left, top, right, bottom = rect
+    x, y = (left + right) // 2, (top + bottom) // 2
+
+    def bands():
+        line = device.screenshot().crop((x - 120, y, x + 120, y + 1))
+        widths = [sum(1 for _ in run) for _, run in groupby(v > 128 for v in line.tobytes())]
+        return widths[1:-1], line.getextrema()
+
+    def exact():
+        widths, (dark, light) = bands()
+        return len(widths) >= 53 and sum(w == 4 for w in widths) >= len(widths) * .85 and dark < 32 and light > 224
+
+    def double():
+        device.shell(f"input tap {x} {y}; input tap {x} {y}")
+
+    def wait_mode(want):
+        deadline = time.monotonic() + 25
+        while time.monotonic() < deadline:
+            if exact() == want:
+                return
+            time.sleep(.25)
+        raise AssertionError(f"Original scale {want} not reached: {bands()}")
+
+    assert not exact()
+    double()
+    wait_mode(True)
+    device.shell("input","swipe",str(x+100),str(y),str(x-100),str(y),"350")
+    wait_mode(True)
+    device.wait("1 / 2","画面方向")
+    double()
+    wait_mode(False)
+    device.wait("画面方向","1 / 2")
+    device.shell("input","tap",str(left+(right-left)*9//10),str(y))
+    device.wait("2 / 2")
+    def small_width():
+        data = subprocess.check_output(["adb","-s",device.serial,"exec-out","screencap","-p"],timeout=20)
+        line = Image.open(io.BytesIO(data)).convert("RGB").crop((left,y,right,y+1))
+        return sum(1 for r,g,b in zip(*[iter(line.tobytes())]*3) if r>220 and g<40 and b<60)
+    deadline=time.monotonic()+15
+    while small_width() < (right-left)*.8:
+        if time.monotonic()>deadline:raise AssertionError("Second page did not open at fit")
+    double()
+    deadline=time.monotonic()+20
+    while abs(small_width()-180)>2:
+        if time.monotonic()>deadline:raise AssertionError(f"Small original width: {small_width()} physical pixels")
+    print(device.serial,"3600-pixel original rendered four physical pixels per band; pan, fit, edge page turn and 180-pixel original verified")
+
+
+def check(device, export=False, clipboard=False, album=False, zoom=False):
     if not device.serial.startswith("emulator-") or device.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Use an isolated Android emulator")
     legacy_album = album and int(device.shell("getprop","ro.build.version.sdk")) <= 28
@@ -71,11 +122,21 @@ def check(device, export=False, clipboard=False, album=False):
         for i, color in enumerate(COLORS):
             x, y = i % 2 * 90, i // 2 * 50
             draw.rectangle((x, y, x + 89, y + 49), fill=color)
+        if zoom:
+            image = Image.new("RGB", (3600, 1440), "white")
+            draw = ImageDraw.Draw(image)
+            for x in range(0,image.width,8):
+                draw.rectangle((x,0,x+3,image.height-1),fill="black")
         output = io.BytesIO()
         image.save(output, "PNG")
         with zipfile.ZipFile(file, "w") as archive:
             archive.writestr("1.png", output.getvalue())
-            archive.writestr("2.png", output.getvalue())
+            if zoom:
+                small=io.BytesIO()
+                Image.new("RGB",(180,100),(245,16,35)).save(small,"PNG")
+                archive.writestr("2.png",small.getvalue())
+            else:
+                archive.writestr("2.png", output.getvalue())
         device.adb("push", str(file), remote)
     try:
         device.shell("am", "start", "-S", "-W", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
@@ -94,6 +155,9 @@ def check(device, export=False, clipboard=False, album=False):
                 device.tap(target)
                 break
         device.choose("阅读第 1 页")
+        if zoom:
+            check_original_scale(device)
+            return
         layout(device, [0, 1, 2, 3])
         if album:
             before=album_rows(device)
@@ -213,5 +277,6 @@ if __name__ == "__main__":
     mode.add_argument("--export", action="store_true")
     mode.add_argument("--clipboard",action="store_true")
     mode.add_argument("--album",action="store_true")
+    mode.add_argument("--zoom",action="store_true")
     args = parser.parse_args()
-    check(Device(args.serial), args.export,args.clipboard,args.album)
+    check(Device(args.serial), args.export,args.clipboard,args.album,args.zoom)

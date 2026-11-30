@@ -220,6 +220,7 @@ async fn change(action: Action) -> Result<AccountList, String> {
         .send_modify(|generation| *generation = generation.wrapping_add(1));
     crate::shelf::cancel_selection();
     crate::artwork::cancel_scan();
+    crate::original_pixels::clear();
     session.set(None);
     let previous_uid = old_account.uid;
     let mut resume_after_failure = Vec::new();

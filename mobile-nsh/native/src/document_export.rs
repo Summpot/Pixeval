@@ -8,6 +8,12 @@ struct Export {
     name: String,
 }
 
+pub(super) fn original_image(input: &Path, downloads: &Path, shares: &Path) -> Result<Vec<u8>, String> {
+    let file = open_source(input, downloads, shares)?.source;
+    let size = file.metadata().map_err(|_| "无法读取原图")?.len();
+    crate::archive::read_image_bytes(file, size)
+}
+
 // Staged pages, account originals and exported settings all have a digest
 // directory. The guest staging root also contains the other accounts' roots.
 fn open_source(input: &Path, downloads: &Path, shares: &Path) -> Result<Export, String> {

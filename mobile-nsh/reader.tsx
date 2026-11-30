@@ -5,12 +5,13 @@ import { continuousLayout, type GalleryAnchor } from "./gallery-layout";
 import { PagePicker } from "./page-picker";
 import { VirtualPages } from "./virtual-pages";
 import { ShareFile } from "./share-file";
+import { PixelReader } from "./pixel-reader";
 import { ReaderPlayback } from "./reader-playback";
 
 export function Reader(props: { title: string; pages: number; start: number; online?:boolean }) {
   const original = signal(false);
   const rotation = signal(0), mirrored = signal(false), tools = signal(true);
-  let zoom = 1;
+
   const page = signal(props.start);
   const fitWidth = signal(false);
   const continuous = signal(false);
@@ -30,11 +31,11 @@ export function Reader(props: { title: string; pages: number; start: number; onl
   }
   function move(to: number) {
     if (continuous()) jump?.(to);
-    zoom = 1;
+
     remember({ page: to, fraction: 0 });
   }
   function tapPage(x:number, pointer:boolean) {
-    if(pointer && zoom<=1.01 && width()>0) {
+    if(pointer && width()>0) {
       if(x<width()*.18 && page()>0){move(page()-1);return;}
       if(x>width()*.82 && page()+1<props.pages){move(page()+1);return;}
     }
@@ -78,15 +79,10 @@ export function Reader(props: { title: string; pages: number; start: number; onl
               return (
                 <View class="flex-1">
                   <If when={!fitWidth()}>
-                    <Scroll maximumZoomScale={4} centerContent class="flex-1" onScroll={event=>{zoom=event.zoomScale;}}>
-                      <View class="items-center justify-center" style={{width:width(),height:height()}}
-                        accessibilityLabel="阅读画面" onPress={event=>tapPage(event.position.x,event.clickCount>0)}>
-                        <View style={{width:rotation()%2?height():width(),height:rotation()%2?width():height(),
-                          flexShrink:0,transform:[{scaleX:mirrored()?-1:1},{rotate:`${90*rotation()}deg`}]}}>
-                          <ComicPage page={current()} original={original()} />
-                        </View>
-                      </View>
-                    </Scroll>
+                    <PixelReader width={width()} height={height()} rotation={rotation()} mirrored={mirrored()}
+                      file={()=>Manga.shareFile(current())} tap={tapPage}>
+                      <ComicPage page={current()} original={original()} />
+                    </PixelReader>
                   </If>
                   <If when={fitWidth()}>
                     <Scroll testID="long-reader" class="flex-1" contentOffset={{ y: scaledHeight() * startFraction }}
