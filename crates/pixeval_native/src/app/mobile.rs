@@ -288,9 +288,20 @@ impl MobileRuntime {
         &self,
         edit: impl FnOnce(&mut MobilePreferences),
     ) -> Result<(), String> {
+        self.try_edit_preferences(|prefs| {
+            edit(prefs);
+            Ok(())
+        })
+    }
+
+    /// Verifies a pending edit against the same snapshot that will be committed.
+    pub fn try_edit_preferences(
+        &self,
+        edit: impl FnOnce(&mut MobilePreferences) -> Result<(), String>,
+    ) -> Result<(), String> {
         let mut previous = self.preferences.lock();
         let mut next = previous.clone();
-        edit(&mut next);
+        edit(&mut next)?;
         self.commit_preferences(next, &mut previous)
     }
 

@@ -18,6 +18,7 @@ import {Help} from "./help";
 import { Subscriptions, type SubscriptionSpec } from "./subscriptions";
 import { ImageSearch, MobileSubscriptions } from "pixeval/reader";
 import { ApiSettings } from "./request-settings";
+import { SettingsTransferPage } from "./settings-transfer";
 import { MobileAccounts, PixivLinks } from "pixeval/reader";
 import { AccountSettings, profileName, type Accounts } from "./accounts";
 import { OwnProfile } from "./account-profile";
@@ -52,6 +53,7 @@ type Route =
   | { name: "cache" }
   | { name: "blocked-users" }
   | { name: "api-settings" }
+  | { name: "settings-transfer" }
   | { name: "accounts"; changed: (next: Accounts) => void }
   | { name: "links"; input?: string }
   | { name: "linked-item"; target: LinkTarget }
@@ -330,6 +332,7 @@ mount(() => {
           case "settings": return <NavPage title="设置"><Scroll class="flex-1" contentClass="gap-2 p-4">
             <Button class="min-h-11" onPress={()=>nav.push({name:"api-settings"})}><Text>API 请求设置</Text></Button>
             <Button class="min-h-11" onPress={()=>nav.push({name:"cache"})}><Text>图片缓存</Text></Button>
+            <Button class="min-h-11" onPress={()=>nav.push({name:"settings-transfer"})}><Text>设置迁移</Text></Button>
             <Button class="min-h-11" onPress={()=>nav.push({name:"blocked-users"})}><Text>屏蔽作者</Text></Button>
             <Button class="min-h-11" onPress={()=>nav.push({name:"download-settings"})}><Text>下载设置</Text></Button>
             <Button class="min-h-11" onPress={()=>nav.push({name:"navigation",edit:true})}><Text>自定义导航</Text></Button>
@@ -354,6 +357,7 @@ mount(() => {
           case "cache": return <CacheSettings />;
             case "blocked-users": return <BlockedArtists />;
           case "api-settings": return <ApiSettings />;
+          case "settings-transfer": return <SettingsTransferPage />;
           case "links": return <LinkInput initial={route.input} open={openLinkedItem} />;
           case "linked-item": return <LinkedItem target={route.target}
             readNovel={book => readBook(book, true)}

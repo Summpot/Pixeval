@@ -5,6 +5,9 @@ use crate::{
 use nsh_core::prelude::*;
 use pixeval_native::app::mobile::MobileRuntime;
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+static FOREGROUND: AtomicBool = AtomicBool::new(true);
 
 #[derive(Clone, Debug, PartialEq, JsObject)]
 pub struct Folder {
@@ -107,6 +110,10 @@ fn schedule(rt: &MobileRuntime, active: bool) {
     } else if engine.is_daemon_running() {
         engine.stop_daemon();
     }
+}
+
+pub(super) fn refresh_schedule(rt: &MobileRuntime) {
+    schedule(rt, FOREGROUND.load(Ordering::Acquire));
 }
 
 /// Manages scoped author, bookmark and series subscriptions and their retained downloads.
@@ -215,13 +222,14 @@ impl MobileSubscriptions {
                 p.subscription_sync_on_foreground = enabled;
                 p.subscription_interval_seconds = interval;
             })?;
-            schedule(rt, true);
+            refresh_schedule(rt);
             Ok(())
         })
         .await
     }
     /// Starts eligible sync while the app is active and stops its timer in the background.
     pub async fn foreground(active: bool) -> Result<(), String> {
+        FOREGROUND.store(active, Ordering::Release);
         let version = epoch();
         crate::runtime().await?;
         edit_profile(version, move |rt| {

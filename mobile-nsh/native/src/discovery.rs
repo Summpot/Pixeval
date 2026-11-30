@@ -7,6 +7,10 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 mod filters;
 
+pub(super) fn validate_saved_expression(text:&str)->Result<(),String>{
+    filters::Index::default().validate(text)
+}
+
 #[derive(Clone, Debug, PartialEq, JsObject)]
 pub struct FeedOptions {
     pub source: String,

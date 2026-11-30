@@ -76,7 +76,7 @@ impl MobilePreferences {
             ..Default::default()
         }
     }
-    pub(super) fn validate(&self) -> Result<(), String> {
+    pub fn validate(&self) -> Result<(), String> {
         use pixeval_mako::{RankMode, SimpleWorkKind};
         if !matches!(
             self.search_default_type.as_str(),

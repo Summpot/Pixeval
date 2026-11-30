@@ -17,7 +17,7 @@ pub struct DownloadOptions {
     pub mp4_available: bool,
 }
 
-fn validate(value: &DownloadOptions, mp4: bool) -> Result<(), String> {
+pub(super) fn validate(value: &DownloadOptions, mp4: bool) -> Result<(), String> {
     if !(1..=64).contains(&value.concurrency) {
         return Err("并发数须在 1 至 64 之间".into());
     }
@@ -63,7 +63,7 @@ fn validate(value: &DownloadOptions, mp4: bool) -> Result<(), String> {
     Ok(())
 }
 
-fn previews(value: &DownloadOptions, base: &Path) -> Result<Vec<String>, String> {
+pub(super) fn previews(value: &DownloadOptions, base: &Path) -> Result<Vec<String>, String> {
     let policy = DownloadPolicy {
         overwrite: value.overwrite,
         illustration_format: value.manga.clone(),

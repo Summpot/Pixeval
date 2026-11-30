@@ -27,6 +27,7 @@ mod thumbnail;
 mod navigation;
 mod help;
 mod layout_file;
+mod settings_transfer;
 mod home_cards;
 mod image_search;
 mod ugoira;
@@ -418,6 +419,7 @@ fn reader(registry: &mut Registry) {
         .module::<navigation::MobileNavigation>()
         .module::<help::MobileHelp>()
         .module::<home_cards::HomeCards>()
+        .module::<settings_transfer::SettingsTransfer>()
         .module::<image_search::ImageSearch>()
         .module::<download_settings::DownloadSettings>()
         .module::<collections::PixivCollections>()
