@@ -6,6 +6,7 @@ import android.app.Instrumentation;
 import android.app.UiAutomation;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.graphics.Rect;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.util.Base64;
@@ -18,15 +19,21 @@ import java.util.ArrayDeque;
 public final class CheckQueue extends Instrumentation {
     private UiAutomation ui;
     private String labels;
+    private String scenario;
     private static final String APP = "io.github.pixeval.nativeshell";
 
     @Override public void onCreate(Bundle arguments) {
         super.onCreate(arguments);
         labels = arguments.getString("labels");
+        scenario = arguments.getString("scenario", "queue");
         start();
     }
 
     private AccessibilityNodeInfo waitFor(String label) throws Exception {
+        return waitFor(label, false);
+    }
+
+    private AccessibilityNodeInfo waitFor(String label, boolean clickable) throws Exception {
         JSONArray choices = new JSONObject(new String(Base64.decode(labels, Base64.DEFAULT),
                 StandardCharsets.UTF_8)).getJSONArray(label);
         long limit = SystemClock.uptimeMillis() + 25000;
@@ -44,7 +51,11 @@ public final class CheckQueue extends Instrumentation {
                         for (int i = 0; i < choices.length(); ++i) {
                             String expected = choices.getString(i);
                             if (expected.equals(String.valueOf(n.getText())) ||
-                                    expected.equals(String.valueOf(n.getContentDescription()))) return n;
+                                    expected.equals(String.valueOf(n.getContentDescription()))) {
+                                AccessibilityNodeInfo match = n;
+                                while (clickable && match != null && !match.isClickable()) match = match.getParent();
+                                if (match != null) return match;
+                            }
                         }
                     }
                     if (labels.length() < 240 && n.getText() != null) labels.append(" ").append(n.getText());
@@ -60,27 +71,57 @@ public final class CheckQueue extends Instrumentation {
         throw new AssertionError("Cannot find " + label + " in " + last);
     }
 
+    private AccessibilityNodeInfo action(String label) throws Exception {
+        // TalkBack may restore its previous focus after a native window transition.
+        long deadline = SystemClock.uptimeMillis() + 4000;
+        do {
+            AccessibilityNodeInfo node = waitFor(label, true);
+            if (!node.isAccessibilityFocused()) node.performAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS);
+            SystemClock.sleep(120);
+            if (node.refresh() && node.isAccessibilityFocused()) return node;
+        } while (SystemClock.uptimeMillis() < deadline);
+        throw new AssertionError("Could not retain focus on " + label);
+    }
+
+    private void activate(String label) throws Exception {
+        if (!action(label).performAction(AccessibilityNodeInfo.ACTION_CLICK))
+            throw new AssertionError("Cannot activate " + label);
+    }
+
+    private void back() {
+        if (!ui.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK))
+            throw new AssertionError("System Back failed");
+    }
+
+    private int rowTop() throws Exception {
+        Rect bounds = new Rect();
+        waitFor("recommendedRow").getBoundsInScreen(bounds);
+        return bounds.top;
+    }
+
     @Override public void onStart() {
         Bundle result = new Bundle();
         try {
             ui = getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES);
             Intent open = new Intent(Intent.ACTION_MAIN).setComponent(new ComponentName(APP, "com.longbridge.nsh.AppActivity"));
             getContext().startActivity(open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            AccessibilityNodeInfo button = waitFor("shell.Queue");
-            while (button != null && !button.isClickable()) button = button.getParent();
-            if (button == null) throw new AssertionError("Queue action is missing");
-            if (!button.isAccessibilityFocused() &&
-                    !button.performAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS))
-                throw new AssertionError("Queue did not take accessibility focus");
-            if (!button.refresh() || !button.isAccessibilityFocused())
-                throw new AssertionError("Queue lost accessibility focus");
-            if (!button.performAction(AccessibilityNodeInfo.ACTION_CLICK))
-                throw new AssertionError("Queue refused activation");
-            waitFor("shell.DownloadSettings");
-            if (!ui.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK))
-                throw new AssertionError("System Back failed");
-            waitFor("shell.DownloadedWorks");
-            result.putString("verification", "queue accessibility focus, activation and return passed");
+            if ("editor".equals(scenario)) {
+                int before = rowTop();
+                activate("recommendedRow");
+                activate("navigation.Down");
+                long end = SystemClock.uptimeMillis() + 5000;
+                while (rowTop() == before && SystemClock.uptimeMillis() < end) SystemClock.sleep(100);
+                if (rowTop() == before) throw new AssertionError("The draft row did not move");
+                back();
+                activate("navigation.Edit");
+                if (rowTop() != before) throw new AssertionError("Leaving the draft persisted its move");
+            } else {
+                activate("shell.Queue");
+                waitFor("shell.DownloadSettings");
+                back();
+                waitFor("shell.DownloadedWorks");
+            }
+            result.putString("verification", scenario + " accessibility focus, activation and return passed");
             finish(Activity.RESULT_OK, result);
         } catch (Throwable error) {
             result.putString("error", error.toString());

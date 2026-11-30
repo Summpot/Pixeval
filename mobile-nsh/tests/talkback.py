@@ -8,10 +8,10 @@ import tempfile
 from pathlib import Path
 from diagnostic_share import build
 
-from chapter_turns import Device, PACKAGE
+from chapter_turns import Device, PACKAGE, reveal
 
 
-def check(d):
+def check(d, editor=False):
     service = "com.google.android.marvin.talkback/.TalkBackService"
     if not d.serial.startswith("emulator-") or d.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Use an isolated emulator")
@@ -31,6 +31,11 @@ def check(d):
     activity = PACKAGE + "/com.longbridge.nsh.AppActivity"
     d.shell("am", "start", "-S", "-W", "-n", activity)
     d.wait("普通下载", "阅读已下载的作品")
+    if editor:
+        d.choose("更多")
+        d.tap(reveal(d, "导航 · 设置"))
+        d.tap(reveal(d, "自定义导航"))
+        d.wait("编排 · 推荐")
     try:
         # Keep notifications denied during the test so Android’s first-use permission sheet cannot intercept the gesture.
         if flags:
@@ -62,9 +67,16 @@ def check(d):
                 expected = {key: list(catalog.get(key, {"zh": fallback}).values()) for key, fallback in [
                     ("shell.Queue", "普通下载"), ("shell.DownloadedWorks", "阅读已下载的作品"),
                     ("shell.DownloadSettings", "下载设置")]}
+                if editor:
+                    for key in ("navigation.Edit", "navigation.Down"):
+                        expected[key] = list(catalog[key].values())
+                    expected["recommendedRow"] = [
+                        pattern.replace("%{name}", catalog["navigation.WorkRecommended"][lang])
+                        for lang, pattern in catalog["navigation.EditItem"].items()]
                 labels = base64.b64encode(json.dumps(expected, ensure_ascii=False).encode()).decode()
-                result = d.shell("am","instrument","-w","-e","labels",labels,package + "/.CheckQueue")
-                assert "verification=queue accessibility focus, activation and return passed" in result, result
+                scenario = "editor" if editor else "queue"
+                result = d.shell("am","instrument","-w","-e","labels",labels,"-e","scenario",scenario,package + "/.CheckQueue")
+                assert "verification=" + scenario + " accessibility focus, activation and return passed" in result, result
                 assert "INSTRUMENTATION_CODE: -1" in result, result
                 assert "touchExplorationEnabled=true" in d.shell("dumpsys", "accessibility")
             finally:
@@ -77,10 +89,26 @@ def check(d):
                 d.shell("settings", "put", "secure", key, old)
         if flags:
             d.shell("pm", "clear-permission-flags", suite, permission, *flags)
-    print(d.serial, "TalkBack enabled: accessibility focus, activation, and system Back passed")
+    print(d.serial, scenario, "accessibility focus, activation, and system Back passed with TalkBack enabled")
+
+
+def tablet_editor(d):
+    def override(key):
+        value = re.search(r"Override [^:]+:\s*(\S+)", d.shell("wm", key))
+        return value[1] if value else "reset"
+    size, density = override("size"), override("density")
+    try:
+        d.shell("wm", "density", "160")
+        d.shell("wm", "size", "1180x820")
+        check(d, editor=True)
+    finally:
+        d.shell("wm", "size", size)
+        d.shell("wm", "density", density)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("serial")
-    check(Device(parser.parse_args().serial))
+    parser.add_argument("--editor", action="store_true")
+    args = parser.parse_args()
+    (tablet_editor if args.editor else check)(Device(args.serial))
