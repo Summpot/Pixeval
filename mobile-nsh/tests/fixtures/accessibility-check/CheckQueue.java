@@ -8,19 +8,27 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.util.Base64;
+import java.nio.charset.StandardCharsets;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import android.view.accessibility.AccessibilityNodeInfo;
 import java.util.ArrayDeque;
 
 public final class CheckQueue extends Instrumentation {
     private UiAutomation ui;
+    private String labels;
     private static final String APP = "io.github.pixeval.nativeshell";
 
     @Override public void onCreate(Bundle arguments) {
         super.onCreate(arguments);
+        labels = arguments.getString("labels");
         start();
     }
 
-    private AccessibilityNodeInfo waitFor(String label) {
+    private AccessibilityNodeInfo waitFor(String label) throws Exception {
+        JSONArray choices = new JSONObject(new String(Base64.decode(labels, Base64.DEFAULT),
+                StandardCharsets.UTF_8)).getJSONArray(label);
         long limit = SystemClock.uptimeMillis() + 25000;
         String last = "no window";
         while (SystemClock.uptimeMillis() < limit) {
@@ -32,8 +40,13 @@ public final class CheckQueue extends Instrumentation {
                 StringBuilder labels = new StringBuilder();
                 while (!stack.isEmpty()) {
                     AccessibilityNodeInfo n = stack.removeFirst();
-                    if (n.isVisibleToUser() && (label.equals(String.valueOf(n.getText())) ||
-                            label.equals(String.valueOf(n.getContentDescription())))) return n;
+                    if (n.isVisibleToUser()) {
+                        for (int i = 0; i < choices.length(); ++i) {
+                            String expected = choices.getString(i);
+                            if (expected.equals(String.valueOf(n.getText())) ||
+                                    expected.equals(String.valueOf(n.getContentDescription()))) return n;
+                        }
+                    }
                     if (labels.length() < 240 && n.getText() != null) labels.append(" ").append(n.getText());
                     for (int i = 0; i < n.getChildCount(); ++i) {
                         AccessibilityNodeInfo c = n.getChild(i);
@@ -53,7 +66,7 @@ public final class CheckQueue extends Instrumentation {
             ui = getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES);
             Intent open = new Intent(Intent.ACTION_MAIN).setComponent(new ComponentName(APP, "com.longbridge.nsh.AppActivity"));
             getContext().startActivity(open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            AccessibilityNodeInfo button = waitFor("普通下载");
+            AccessibilityNodeInfo button = waitFor("shell.Queue");
             while (button != null && !button.isClickable()) button = button.getParent();
             if (button == null) throw new AssertionError("Queue action is missing");
             if (!button.isAccessibilityFocused() &&
@@ -63,10 +76,10 @@ public final class CheckQueue extends Instrumentation {
                 throw new AssertionError("Queue lost accessibility focus");
             if (!button.performAction(AccessibilityNodeInfo.ACTION_CLICK))
                 throw new AssertionError("Queue refused activation");
-            waitFor("搜索标题或作品 ID");
+            waitFor("shell.DownloadSettings");
             if (!ui.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK))
                 throw new AssertionError("System Back failed");
-            waitFor("阅读已下载的作品");
+            waitFor("shell.DownloadedWorks");
             result.putString("verification", "queue accessibility focus, activation and return passed");
             finish(Activity.RESULT_OK, result);
         } catch (Throwable error) {

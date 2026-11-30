@@ -1,5 +1,7 @@
 """Check real accessibility focus and queue activation with TalkBack running on a Google APIs AVD."""
 import argparse
+import base64
+import json
 import re
 import time
 import tempfile
@@ -54,7 +56,14 @@ def check(d):
             apk = build(Path(tmp), "accessibility-check")
             d.adb("install", "-t", str(apk))
             try:
-                result = d.shell("am","instrument","-w",package + "/.CheckQueue")
+                catalog = {}
+                for source in (Path(__file__).resolve().parents[1] / "locales").glob("*.json"):
+                    catalog.update(json.loads(source.read_text(encoding="utf-8")))
+                expected = {key: list(catalog.get(key, {"zh": fallback}).values()) for key, fallback in [
+                    ("shell.Queue", "普通下载"), ("shell.DownloadedWorks", "阅读已下载的作品"),
+                    ("shell.DownloadSettings", "下载设置")]}
+                labels = base64.b64encode(json.dumps(expected, ensure_ascii=False).encode()).decode()
+                result = d.shell("am","instrument","-w","-e","labels",labels,package + "/.CheckQueue")
                 assert "verification=queue accessibility focus, activation and return passed" in result, result
                 assert "INSTRUMENTATION_CODE: -1" in result, result
                 assert "touchExplorationEnabled=true" in d.shell("dumpsys", "accessibility")
