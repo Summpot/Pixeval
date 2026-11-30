@@ -126,12 +126,16 @@ function WorkBrowser(props: { list: (open: typeof openLinkedItem) => JSX.Element
       detail.replace({ target, flow });
     }
   }
-  return <SplitView class="flex-1"
+  const showingDetail = () => horizontalSizeClass() === "regular" && detail.routes()[0] !== null;
+  return <NavPage headerVisible={false} popOnBack={!showingDetail()} popOnSwipe={!showingDetail()}
+    onBackPress={() => { if (showingDetail()) detail.replace(null); }}>
+    <SplitView class="flex-1"
     sidebar={<NavStack state={sidebar}>{() => props.list(select)}</NavStack>}
     detail={<NavStack state={detail}>{item => item
       ? <WorkDetail {...item} />
       : <NavPage title="作品详情"><Text class="p-4">选择作品查看详情</Text></NavPage>}
-    </NavStack>} />;
+    </NavStack>} />
+  </NavPage>;
 }
 
 function readBook(book: NonNullable<Awaited<ReturnType<typeof Bookshelf.open>>>, novel: boolean) {

@@ -65,6 +65,8 @@ def check(d):
                 d.shell("wm", "size", "768x1024")
                 screen = d.wait(*titles, label)
                 assert screen[titles[0]][2] <= screen[label][0], screen
+                d.shell("input", "keyevent", "4")
+                d.wait(*titles)
             print(d.serial, geometry, "selected both works and retained the list", flush=True)
     finally:
         d.shell("am", "force-stop", PACKAGE)
