@@ -59,4 +59,20 @@ impl ReaderImageCache {
         })
         .await
     }
+
+    /// Removes history only from the profile that opened the confirmation dialog.
+    pub async fn clear_history(profile: String, kind: String) -> Result<(), String> {
+        let owner = profile.parse().map_err(|_| "资料无效")?;
+        edit_profile(owner, move |rt| {
+            let history = rt.storage().history();
+            match kind.as_str() {
+                "browse" => history.clear_browse_history(),
+                "search" => history.clear_search_history(),
+                "downloads" => return rt.downloads().clear_work_history(),
+                _ => return Err("未知历史类型".into()),
+            }
+            .map_err(|error| error.to_string())
+        })
+        .await
+    }
 }

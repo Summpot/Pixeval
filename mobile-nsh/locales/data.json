@@ -1,0 +1,129 @@
+{
+  "_version": 2,
+  "data.Title": {
+    "zh": "缓存与历史记录",
+    "en": "Cache and history",
+    "fr": "Cache et historiques",
+    "ru": "Кеш и история"
+  },
+  "data.Downloads": {
+    "zh": "清除下载历史",
+    "en": "Clear download history",
+    "fr": "Effacer l’historique des téléchargements",
+    "ru": "Очистить историю загрузок"
+  },
+  "data.DownloadEffect": {
+    "zh": "将停止当前资料的下载并清除普通和订阅下载记录。已保存的文件和订阅设置会保留。",
+    "en": "Stops this profile’s downloads and clears ordinary and subscription download records. Saved files and subscription settings are kept.",
+    "fr": "Les téléchargements du profil seront arrêtés et leurs historiques effacés, y compris ceux des abonnements. Les fichiers enregistrés et les paramètres d’abonnement seront conservés.",
+    "ru": "Загрузки этого профиля остановятся. История обычных загрузок и загрузок по подпискам будет очищена. Сохранённые файлы и настройки подписок останутся."
+  },
+  "data.ConfirmCache": {
+    "zh": "清理图片缓存？",
+    "en": "Clear the image cache?",
+    "fr": "Vider le cache des images ?",
+    "ru": "Очистить кеш изображений?"
+  },
+  "data.CacheEffect": {
+    "zh": "下次阅读时将重新加载图片。已下载的文件和阅读进度会保留。",
+    "en": "Images will reload the next time you read. Downloaded files and reading progress are kept.",
+    "fr": "Les images seront rechargées à la prochaine lecture. Les fichiers téléchargés et la progression seront conservés.",
+    "ru": "При следующем чтении изображения загрузятся заново. Скачанные файлы и прогресс чтения сохранятся."
+  },
+  "data.Purge": {
+    "zh": "清理",
+    "en": "Clear",
+    "fr": "Vider",
+    "ru": "Очистить"
+  },
+  "data.CacheCleared": {
+    "zh": "已清理图片缓存",
+    "en": "Image cache cleared",
+    "fr": "Cache des images vidé",
+    "ru": "Кеш изображений очищен"
+  },
+  "data.Entries": {
+    "zh": "内存缓存 · %{count} 项",
+    "en": "Memory cache · %{count} entries",
+    "fr": "Cache mémoire · %{count} entrées",
+    "ru": "Записей в кеше памяти · %{count}"
+  },
+  "data.Memory": {
+    "zh": "内存占用 · %{size}",
+    "en": "Memory usage · %{size}",
+    "fr": "Mémoire utilisée · %{size}",
+    "ru": "Занято памяти · %{size}"
+  },
+  "data.Disk": {
+    "zh": "磁盘缓存容量 · %{size}",
+    "en": "Disk cache capacity · %{size}",
+    "fr": "Capacité du cache disque · %{size}",
+    "ru": "Ёмкость дискового кеша · %{size}"
+  },
+  "data.Limit": {
+    "zh": "设置缓存上限",
+    "en": "Set cache limit",
+    "fr": "Régler la limite du cache",
+    "ru": "Задать лимит кеша"
+  },
+  "data.Restart": {
+    "zh": "新上限将在下次打开此资料时生效",
+    "en": "The new limit applies the next time this profile opens",
+    "fr": "La nouvelle limite s’appliquera à la prochaine ouverture du profil",
+    "ru": "Новый лимит вступит в силу при следующем открытии профиля"
+  },
+  "data.Busy": {
+    "zh": "正在处理…",
+    "en": "Working…",
+    "fr": "Traitement en cours…",
+    "ru": "Обработка…"
+  },
+  "data.Refresh": {
+    "zh": "刷新统计",
+    "en": "Refresh statistics",
+    "fr": "Actualiser les statistiques",
+    "ru": "Обновить статистику"
+  },
+  "data.ClearCache": {
+    "zh": "清理图片缓存",
+    "en": "Clear image cache",
+    "fr": "Vider le cache des images",
+    "ru": "Очистить кеш изображений"
+  },
+  "data.Browse": {
+    "zh": "清除浏览历史",
+    "en": "Clear browsing history",
+    "fr": "Effacer l’historique de navigation",
+    "ru": "Очистить историю просмотров"
+  },
+  "data.Search": {
+    "zh": "清除搜索历史",
+    "en": "Clear search history",
+    "fr": "Effacer l’historique de recherche",
+    "ru": "Очистить историю поиска"
+  },
+  "data.ProfileOnly": {
+    "zh": "仅清除当前资料中的这些记录。",
+    "en": "This clears these records from the current profile.",
+    "fr": "Ces entrées seront effacées du profil actuel.",
+    "ru": "Эти записи будут удалены из текущего профиля."
+  },
+  "data.Cancel": {
+    "zh": "取消",
+    "en": "Cancel",
+    "fr": "Annuler",
+    "ru": "Отмена"
+  },
+  "data.Clear": {
+    "zh": "清除",
+    "en": "Clear",
+    "fr": "Effacer",
+    "ru": "Очистить"
+  },
+  "data.Cleared": {
+    "zh": "已清除所选历史记录",
+    "en": "Selected history cleared",
+    "fr": "Historique sélectionné effacé",
+    "ru": "Выбранная история очищена"
+  }
+}

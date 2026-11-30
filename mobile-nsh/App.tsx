@@ -486,7 +486,7 @@ mount(() => {
           case "own-collection": return <OwnCollection source={route.source}/>;
           case "settings": return <NavPage title={t("navigation.Settings")}><Scroll class="flex-1" contentClass="gap-2 p-4">
             <Button class="min-h-11" onPress={()=>nav.push({name:"api-settings"})}><Text>{t("shell.Api")}</Text></Button>
-            <Button class="min-h-11" onPress={()=>nav.push({name:"cache"})}><Text>{t("shell.Cache")}</Text></Button>
+            <Button class="min-h-11" onPress={()=>nav.push({name:"cache"})}><Text>{t("data.Title")}</Text></Button>
             <Button class="min-h-11" onPress={()=>nav.push({name:"settings-transfer"})}><Text>{t("shell.Transfer")}</Text></Button>
             <Button class="min-h-11" onPress={()=>nav.push({name:"blocked-users"})}><Text>{t("shell.BlockedUsers")}</Text></Button>
             <Button class="min-h-11" onPress={()=>nav.push({name:"download-settings"})}><Text>{t("shell.DownloadSettings")}</Text></Button>

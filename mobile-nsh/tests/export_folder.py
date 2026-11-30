@@ -1,5 +1,6 @@
 """Exercise persisted Android directory grants with a newly created emulator-only folder."""
 import argparse
+from contextlib import contextmanager
 import hashlib
 import json
 import time
@@ -173,8 +174,10 @@ def check(d, queue=False, automatic=False):
     print(d.serial,"cancel and restart preserved files; a moved tree required reauthorization; three exports matched")
 
 
-def fresh_profile(serial, apk):
-    package = "io.github.pixeval.tests.autotree"
+@contextmanager
+def fresh_profile(serial, apk, package):
+    if not package.startswith("io.github.pixeval.tests."):
+        raise ValueError("The package must be an isolated test application")
     d = Device(serial, package)
     assert serial.startswith("emulator-") and d.shell("getprop", "ro.kernel.qemu") == "1"
     with zipfile.ZipFile(apk) as candidate:
@@ -183,7 +186,7 @@ def fresh_profile(serial, apk):
         raise RuntimeError("The fresh-profile fixture is already installed")
     assert "Success" in d.adb("install", str(apk))
     try:
-        check(d, automatic=True)
+        yield d
     finally:
         d.adb("uninstall", package)
 
@@ -196,6 +199,7 @@ if __name__=="__main__":
     parser.add_argument("--fresh-apk", help="install a separate io.github.pixeval.tests.autotree package and check automatic publication")
     args = parser.parse_args()
     if args.fresh_apk:
-        fresh_profile(args.serial, args.fresh_apk)
+        with fresh_profile(args.serial, args.fresh_apk, "io.github.pixeval.tests.autotree") as device:
+            check(device, automatic=True)
     else:
         check(Device(args.serial), args.queue, args.automatic)

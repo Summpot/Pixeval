@@ -3,11 +3,11 @@
 
 use std::collections::HashMap;
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, LazyLock, Weak};
 
 use futures_util::StreamExt;
-use parking_lot::RwLock;
+use parking_lot::{ReentrantMutex, RwLock};
 use tokio::fs::{self, File};
 use tokio::io::AsyncWriteExt;
 use tokio::sync::Semaphore;
@@ -45,6 +45,8 @@ pub struct DownloadManager {
     pub(crate) client: Arc<RwLock<MahoHttpClient>>,
     pub(crate) me: Weak<DownloadManager>,
     pub(crate) book: Arc<RwLock<crate::plan::WorkBook>>,
+    pub(crate) history_changes: ReentrantMutex<()>,
+    pub(crate) next_generation: AtomicU64,
     pub(crate) page_callback: Arc<RwLock<Option<Arc<dyn crate::plan::DownloadPageCallback>>>>,
     pub(crate) encoder: Arc<RwLock<Option<Arc<dyn crate::plan::DownloadFormatEncoder>>>>,
     pub(crate) policy: Arc<RwLock<crate::plan::DownloadPolicy>>,
@@ -89,6 +91,8 @@ impl DownloadManager {
             client: Arc::new(RwLock::new(client)),
             me: weak.clone(),
             book: Arc::new(RwLock::new(crate::plan::WorkBook::default())),
+            history_changes: ReentrantMutex::new(()),
+            next_generation: AtomicU64::new(1),
             page_callback: Arc::new(RwLock::new(None)),
             encoder: Arc::new(RwLock::new(None)),
             policy: Arc::new(RwLock::new(crate::plan::DownloadPolicy::default())),

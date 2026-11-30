@@ -153,10 +153,10 @@ impl WorkItem {
             DownloadState::Running
         } else if is_queued {
             DownloadState::Queued
-        } else if is_pending || self.pending {
+        } else if is_pending || self.pending || self.state.is_active() {
             DownloadState::Pending
         } else {
-            DownloadState::Completed
+            self.state
         };
         let error_count = if self.error.is_some() { 1 } else { errors };
         (
@@ -165,7 +165,7 @@ impl WorkItem {
             active,
             completed,
             error_count,
-            self.is_processing || self.pending,
+            self.is_processing || state == DownloadState::Pending,
         )
     }
 

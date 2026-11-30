@@ -1,6 +1,7 @@
 import { cleanup, Scroll, signal, Text } from "nsh";
 import { AlertDialog, Button, MenuButton, NavPage } from "nsh/base";
 import { ReaderImageCache } from "pixeval/reader";
+import { t } from "nsh/i18n";
 
 function bytes(value: number) {
   if (value < 1024) return `${value} B`;
@@ -15,6 +16,31 @@ export function CacheSettings() {
   let active = true;
   cleanup(() => { active = false; });
 
+  async function clearHistory(kind: "browse" | "search" | "downloads", label: string) {
+    const profile = usage()?.profile;
+    if (!profile || busy()) return;
+    busy.set(true);
+    notice.set("");
+    try {
+      const answer = await AlertDialog.show({
+        title: label,
+        description: kind === "downloads" ? t("data.DownloadEffect") : t("data.ProfileOnly"),
+        closeOnEscape: true,
+        actions: [
+          { id: "keep", label: t("data.Cancel"), role: "cancel" },
+          { id: "clear", label: t("data.Clear"), role: "destructive" },
+        ],
+      });
+      if (!active || answer.action !== "clear") return;
+      await ReaderImageCache.clearHistory(profile, kind);
+      if (active) notice.set(t("data.Cleared"));
+    } catch (error) {
+      if (active) notice.set(error instanceof Error ? error.message : String(error));
+    } finally {
+      if (active) busy.set(false);
+    }
+  }
+
   async function update(clear: boolean, limit?: number) {
     if (busy()) return;
     busy.set(true);
@@ -22,12 +48,12 @@ export function CacheSettings() {
     try {
       if (clear) {
         const answer = await AlertDialog.show({
-          title: "清理图片缓存？",
-          description: "下次阅读时将重新加载图片。已下载的文件和阅读进度会保留。",
+          title: t("data.ConfirmCache"),
+          description: t("data.CacheEffect"),
           closeOnEscape: true,
           actions: [
-            { id: "keep", label: "取消", role: "cancel" },
-            { id: "clear", label: "清理", role: "destructive" },
+            { id: "keep", label: t("data.Cancel"), role: "cancel" },
+            { id: "clear", label: t("data.Purge"), role: "destructive" },
           ],
         });
         if (!active || answer.action !== "clear") return;
@@ -38,7 +64,7 @@ export function CacheSettings() {
         : await ReaderImageCache.usage();
       if (active) {
         usage.set(next);
-        if (clear) notice.set("已清理图片缓存");
+        if (clear) notice.set(t("data.CacheCleared"));
       }
     } catch (error) {
       if (active) notice.set(error instanceof Error ? error.message : String(error));
@@ -48,25 +74,31 @@ export function CacheSettings() {
   }
   void update(false);
   return (
-    <NavPage title="图片缓存">
+    <NavPage title={t("data.Title")}>
       <Scroll class="flex-1" contentClass="gap-3 p-4">
         <If when={usage()}>
-          <Text>{`内存缓存 · ${usage()!.memoryEntries} 项`}</Text>
-          <Text>{`内存占用 · ${bytes(usage()!.memoryBytes)}`}</Text>
-          <Text>{`磁盘缓存容量 · ${bytes(usage()!.diskCapacityBytes)}`}</Text>
-          <MenuButton class="min-h-11" testID="cache-limit" accessibilityLabel="设置缓存上限" disabled={busy()}
+          <Text>{t("data.Entries", { count: usage()!.memoryEntries })}</Text>
+          <Text>{t("data.Memory", { size: bytes(usage()!.memoryBytes) })}</Text>
+          <Text>{t("data.Disk", { size: bytes(usage()!.diskCapacityBytes) })}</Text>
+          <MenuButton class="min-h-11" testID="cache-limit" accessibilityLabel={t("data.Limit")} disabled={busy()}
             items={[64,128,256,512,1024,2048,4096].map(mib=>({id:String(mib),label:`${mib} MiB`,checked:mib===usage()!.requestedMib}))}
-            onSelect={({id})=>update(false,Number(id))}><Text>{`设置缓存上限 · ${usage()!.requestedMib} MiB`}</Text></MenuButton>
-          <If when={usage()!.requestedMib * 1048576 !== usage()!.diskCapacityBytes}><Text>新上限将在下次打开此资料时生效</Text></If>
+            onSelect={({id})=>update(false,Number(id))}><Text>{`${t("data.Limit")} · ${usage()!.requestedMib} MiB`}</Text></MenuButton>
+          <If when={usage()!.requestedMib * 1048576 !== usage()!.diskCapacityBytes}><Text>{t("data.Restart")}</Text></If>
         </If>
-        <If when={busy()}><Text>正在处理…</Text></If>
+        <If when={busy()}><Text>{t("data.Busy")}</Text></If>
         <If when={notice()}><Text>{notice()}</Text></If>
         <Button class="min-h-11 justify-center" disabled={busy()} onPress={() => update(false)}>
-          <Text>刷新统计</Text>
+          <Text>{t("data.Refresh")}</Text>
         </Button>
         <Button class="min-h-11 justify-center" disabled={busy() || !usage()} onPress={() => update(true)}>
-          <Text>清理图片缓存</Text>
+          <Text>{t("data.ClearCache")}</Text>
         </Button>
+        <Button class="min-h-11 justify-center" disabled={busy() || !usage()}
+          onPress={() => clearHistory("browse", t("data.Browse"))}><Text>{t("data.Browse")}</Text></Button>
+        <Button class="min-h-11 justify-center" disabled={busy() || !usage()}
+          onPress={() => clearHistory("search", t("data.Search"))}><Text>{t("data.Search")}</Text></Button>
+        <Button class="min-h-11 justify-center" disabled={busy() || !usage()}
+          onPress={() => clearHistory("downloads", t("data.Downloads"))}><Text>{t("data.Downloads")}</Text></Button>
       </Scroll>
     </NavPage>
   );

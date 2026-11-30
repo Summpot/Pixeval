@@ -296,6 +296,7 @@ impl DownloadManager {
     }
 
     pub fn restore_histories(&self) {
+        let _history = self.history_changes.lock();
         let Some(storage) = self.storage.read().clone() else {
             return;
         };
@@ -352,7 +353,7 @@ impl DownloadManager {
             }
             work.control = Control::Run;
             work.token = CancellationToken::new();
-            work.generation += 1;
+            work.generation = self.next_generation.fetch_add(1, Ordering::Relaxed);
             work.pending = false;
             work.error = None;
             for child in &mut work.children {
@@ -420,6 +421,7 @@ impl DownloadManager {
 
     /// None if the record was absent; otherwise whether all requested files were removed.
     pub fn remove_work_with_cleanup(&self, key: DownloadTaskKey, delete_local_files: bool) -> Option<bool> {
+        let _history = self.history_changes.lock();
         let (removed, cleaned) = {
             let mut book = self.book.write();
             let work = book.works.remove(&key)?;
@@ -434,6 +436,7 @@ impl DownloadManager {
     }
 
     pub fn remove_subscription(&self, subscription_id: i64) {
+        let _history = self.history_changes.lock();
         let mut removed = Vec::new();
         {
             let mut book = self.book.write();
@@ -462,6 +465,22 @@ impl DownloadManager {
 }
 
 impl DownloadManager {
+    /// Forgets queued and completed work but keeps subscription definitions and output files.
+    pub fn clear_work_history(&self) -> Result<(), String> {
+        let _history = self.history_changes.lock();
+        let storage = self.storage.read().clone().ok_or("Download storage is unavailable")?;
+        storage.download().clear_all_download_history(|| {
+            let mut book = self.book.write();
+            for (_, work) in book.works.drain() {
+                work.token.cancel();
+            }
+            book.order.clear();
+        }).map_err(|error| error.to_string())?;
+        drop(_history);
+        self.publish(true);
+        Ok(())
+    }
+
     /// Number of transfers or conversions still requiring a platform execution grant.
     pub fn ongoing_work_count(&self) -> usize {
         self.book.read().works.values().filter(|item| item.needs_execution()).count()
@@ -512,7 +531,7 @@ impl DownloadManager {
             if !matches!(work.blueprint.after, AfterDownload::SaveUgoiraZip { .. }) { delete_final_output(work); }
             work.control = Control::Run;
             work.token = CancellationToken::new();
-            work.generation += 1;
+            work.generation = self.next_generation.fetch_add(1, Ordering::Relaxed);
             work.pending = false;
             work.error = None;
             work.is_processing = false;
@@ -555,11 +574,12 @@ impl DownloadManager {
     }
 
     fn install(&self, blueprint: WorkBlueprint, subscription_id: i64, start: bool) -> String {
+        let _history = self.history_changes.lock();
         let destination = blueprint.destination.clone();
         let key = work_key(&destination, &blueprint.artwork_id, subscription_id);
         let generation = {
             let mut book = self.book.write();
-            let next_generation = book.works.get(&key).map(|work| work.generation.saturating_add(1)).unwrap_or(1);
+            let next_generation = self.next_generation.fetch_add(1, Ordering::Relaxed);
             if let Some(old) = book.works.get(&key) {
                 old.token.cancel();
             }
@@ -621,6 +641,7 @@ impl DownloadManager {
             }
         };
         let mut item = WorkItem::fresh(key.clone(), blueprint, subscription_id);
+        item.generation = self.next_generation.fetch_add(1, Ordering::Relaxed);
         item.state = state;
         item.error = restore_error.or(row.error_message.clone());
         item.control = if state == DownloadState::Paused {
@@ -728,6 +749,13 @@ impl DownloadManager {
     }
 
     fn persist_state(&self, persist: &Persist) {
+        let _history = self.history_changes.lock();
+        let key = work_key(&persist.destination, &persist.artwork_id, persist.subscription_id);
+        if !self.book.read().works.get(&key).is_some_and(|work|
+            work.generation == persist.generation && work.state == persist.state
+        ) {
+            return;
+        }
         let Some(storage) = self.storage.read().clone() else {
             return;
         };
@@ -762,6 +790,7 @@ impl DownloadManager {
 }
 
 struct Persist {
+    generation: u64,
     subscription_id: i64,
     artwork_id: String,
     destination: String,
@@ -775,6 +804,7 @@ struct Persist {
 impl Persist {
     fn from_work(work: &WorkItem) -> Self {
         Self {
+            generation: work.generation,
             subscription_id: work.subscription_id,
             artwork_id: work.blueprint.artwork_id.clone(),
             destination: work.blueprint.destination.clone(),
@@ -2027,6 +2057,57 @@ mod tests {
         assert_eq!(snapshot.folders[0].items[0].title, "Subscribed");
         assert_eq!(snapshot.folders[0].current_state, DownloadState::Completed);
         assert_eq!(snapshot.folders[0].completed_count, 1);
+    }
+
+    #[test]
+    fn completed_children_still_need_execution_until_the_final_output_is_ready() {
+        let dir = tempfile::tempdir().unwrap();
+        let blueprint = plan_external(&request(&macro_file(dir.path(), "page"), "Sample", "3", 0),
+                                      &DownloadPolicy::default()).unwrap();
+        let key = work_key(&blueprint.destination, &blueprint.artwork_id, 0);
+        let mut work = WorkItem::fresh(key, blueprint, 0);
+        work.initialized = true;
+        work.state = DownloadState::Running;
+        for child in &mut work.children {
+            child.state = DownloadState::Completed;
+        }
+        assert_eq!(work.presentation().0, DownloadState::Pending);
+        assert!(work.needs_execution());
+        work.state = DownloadState::Completed;
+        assert_eq!(work.presentation().0, DownloadState::Completed);
+        assert!(!work.needs_execution());
+    }
+
+    #[test]
+    fn clearing_work_history_keeps_outputs_and_rejects_prior_workers_after_reenqueue() {
+        let storage = Arc::new(StorageEngine::new(":memory:".into()).unwrap());
+        let manager = DownloadManager::new(1, None, None);
+        manager.bind_storage(storage.clone());
+        let dir = tempfile::tempdir().unwrap();
+        let policy = DownloadPolicy::default();
+        let template = macro_file(dir.path(), "shared");
+        let ordinary = plan_external(&request(&template, "Ordinary", "3", 0), &policy).unwrap();
+        let subscribed = plan_external(&request(&template, "Subscribed", "3", 5), &policy).unwrap();
+        let path = ordinary.files[0].destination.clone();
+        std::fs::write(&path, b"saved").unwrap();
+        let key = work_key(&ordinary.destination, &ordinary.artwork_id, 0);
+        manager.install(ordinary.clone(), 0, false);
+        manager.install(subscribed, 5, false);
+        let previous = Persist::from_work(&manager.book.read().works[&key]);
+        let token = manager.book.read().works[&key].token.clone();
+        manager.clear_work_history().unwrap();
+        assert!(token.is_cancelled());
+        assert!(manager.book.read().works.is_empty());
+        assert_eq!(storage.download().count_download_history().unwrap(), 0);
+        assert_eq!(storage.download().count_subscription_download_history().unwrap(), 0);
+        assert_eq!(std::fs::read(&path).unwrap(), b"saved");
+
+        manager.install(ordinary, 0, false);
+        assert!(!manager.is_running(&key, previous.generation));
+        manager.persist_state(&Persist { state: DownloadState::Error, ..previous });
+        let persisted = load_history(&storage);
+        assert_eq!(persisted.len(), 1);
+        assert_eq!(state_from_code(persisted[0].state), DownloadState::Queued);
     }
 
     #[test]

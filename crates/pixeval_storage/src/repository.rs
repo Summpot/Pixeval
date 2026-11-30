@@ -865,6 +865,25 @@ pub struct DownloadRepository {
 }
 
 impl DownloadRepository {
+    /// Clears both download histories together, including legacy rows without a live task.
+    pub fn clear_all_download_history(&self, after_commit: impl FnOnce()) -> Result<(), StorageError> {
+        let mut conn = self.conn.lock();
+        let tx = conn.transaction()?;
+        tx.execute_batch(
+            "DELETE FROM ArtworkPayloadEntry WHERE ArtworkPayloadEntryId IN (
+                SELECT ArtworkPayloadEntryId FROM DownloadHistoryEntry
+                UNION ALL SELECT ArtworkPayloadEntryId FROM SubscriptionDownloadHistoryEntry
+             );
+             DELETE FROM DownloadHistoryEntry;
+             DELETE FROM SubscriptionDownloadHistoryEntry;"
+        )?;
+        tx.commit()?;
+        drop(conn);
+        after_commit();
+        notify_observers(&self.observers, |observer| observer.on_download_history_changed());
+        Ok(())
+    }
+
     pub fn new(
         conn: Arc<Mutex<Connection>>,
         observers: Arc<Mutex<Vec<Arc<dyn StorageObserver>>>>,
