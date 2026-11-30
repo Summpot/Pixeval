@@ -99,9 +99,10 @@ impl DownloadManager {
     }
 
     pub fn update_network_options(&self, network_options: Option<DownloadNetworkOptions>) {
-        let new_client = Self::build_client(network_options.as_ref());
+        let mut new_client = Self::build_client(network_options.as_ref());
         let mut current = self.client.write();
         new_client.set_transport(current.transport());
+        new_client.image_mirror = current.image_mirror.clone();
         *current = new_client;
     }
 
@@ -430,6 +431,10 @@ impl DownloadManager {
 }
 
 impl DownloadManager {
+    pub fn set_image_mirror(&self, mirror: Option<pixeval_maho::ImageMirror>) {
+        self.client.write().image_mirror = mirror;
+    }
+
     fn build_client(options: Option<&DownloadNetworkOptions>) -> MahoHttpClient {
         let resolver = DnsResolver::new();
         let mut all_domain_ips: HashMap<String, Vec<String>> = HashMap::new();

@@ -24,6 +24,7 @@ fn older_profile_settings_survive_request_option_edits_and_reopen() {
     app.wait_for("目标平台 · Android").unwrap();
     app.press("目标平台 · Android").unwrap();
     app.choose_menu_item("iOS").unwrap();
+    app.type_text("id:image-mirror", "images.example").unwrap();
     app.press("保存设置").unwrap();
     app.wait_for("已保存 API 请求设置").unwrap();
     drop(app);
@@ -36,6 +37,9 @@ fn older_profile_settings_survive_request_option_edits_and_reopen() {
     .unwrap();
     let prefs = runtime.preferences();
     assert_eq!(prefs.target_filter, "for_ios");
+    assert_eq!(prefs.mirror_host.as_deref(), Some("images.example"));
+    assert!(runtime.edit_preferences(|p| p.mirror_host = Some("invalid.example/path".into())).is_err());
+    assert_eq!(runtime.preferences().mirror_host.as_deref(), Some("images.example"));
     assert_eq!(prefs.download_concurrency, 7);
     assert_eq!(prefs.language, "en-US");
     assert!(runtime.edit_preferences(|p| p.cooldown_ms = 5001).is_err());

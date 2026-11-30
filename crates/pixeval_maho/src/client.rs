@@ -188,6 +188,7 @@ pub struct MahoHttpClient {
     inner: Client<MahoConnector, Full<Bytes>>,
     config: Arc<MahoConfig>,
     default_user_agent: String,
+    pub image_mirror: Option<crate::ImageMirror>,
     transport: Arc<RwLock<Option<Arc<dyn MahoTransport>>>>,
 }
 
@@ -202,6 +203,7 @@ impl MahoHttpClient {
         Self {
             inner,
             config,
+            image_mirror: None,
             transport: Arc::new(RwLock::new(None)),
             default_user_agent: "PixivAndroidApp/6.199.0 (Android 15.0; Pixel 8)".to_string(),
         }
@@ -220,6 +222,9 @@ impl MahoHttpClient {
     }
 
     pub fn get(&self, url: &str) -> MahoRequestBuilder {
+        if let Some(asset) = self.image_mirror.as_ref().and_then(|mirror| mirror.image_url(url)) {
+            return self.request(Method::GET, &asset);
+        }
         self.request(Method::GET, url)
     }
 

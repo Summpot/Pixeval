@@ -4,6 +4,8 @@ pub mod client;
 pub mod config;
 pub mod connector;
 pub mod dns;
+mod image_mirror;
+pub use image_mirror::ImageMirror;
 pub mod fragmentation;
 pub mod locator;
 pub mod state_machine;

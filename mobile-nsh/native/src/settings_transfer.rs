@@ -13,6 +13,7 @@ use std::path::Path;
 const FIELDS: &[(&str, &str)] = &[
     ("ApplicationSettings.CultureName", "language"),
     ("NetworkSettings.ApiRequestCooldown", "cooldown_ms"),
+    ("NetworkSettings.MirrorHost", "mirror_host"),
     ("BrowsingExperienceSettings.TargetFilter", "target_filter"),
     ("BrowsingExperienceSettings.PinnedTags", "pinned_tags"),
     ("BrowsingExperienceSettings.BlockedTags", "blocked_tags"),
@@ -81,7 +82,13 @@ fn export(p: &MobilePreferences) -> Result<Value, String> {
     let mut result = json!({});
     for &(path, field) in FIELDS {
         let mut value = source[field].clone();
-        if path == "SearchSettings.DefaultSimpleWorkType" {
+        if path == "NetworkSettings.MirrorHost" {
+            // Older profiles could store arbitrary text here. Export only a valid authority.
+            if p.image_mirror().is_err() {
+                continue;
+            }
+            value = json!(p.mirror_host.as_deref().unwrap_or("").trim());
+        } else if path == "SearchSettings.DefaultSimpleWorkType" {
             if p.search_default_type == "user" {
                 continue;
             }
@@ -100,6 +107,33 @@ fn export(p: &MobilePreferences) -> Result<Value, String> {
 fn revision(p: &MobilePreferences) -> Result<String, String> {
     Ok(layout_file::digest(&export(p)?.to_string()))
 }
+
+#[cfg(test)]
+mod mirror_tests {
+    use super::*;
+
+    #[test]
+    fn transfers_only_valid_image_mirrors_and_supports_clearing() {
+        let path = "NetworkSettings.MirrorHost";
+        let prefs = MobilePreferences::default();
+        let mut patch = json!({});
+        put(&mut patch, path, json!("media.example:8443"));
+        let (previous, _) = import(&patch, &prefs).unwrap();
+        assert_eq!(
+            get(&export(&previous).unwrap(), path),
+            Some(&json!("media.example:8443"))
+        );
+        put(&mut patch, path, json!("someone@media.example"));
+        assert!(import(&patch, &previous).is_err());
+        let mut legacy = previous.clone();
+        legacy.mirror_host = Some("someone@media.example".into());
+        assert!(get(&export(&legacy).unwrap(), path).is_none());
+        put(&mut patch, path, json!(""));
+        let (cleared, _) = import(&patch, &previous).unwrap();
+        assert!(cleared.mirror_host.is_none());
+        assert_eq!(get(&export(&cleared).unwrap(), path), Some(&json!("")));
+    }
+}
 fn import(
     value: &Value,
     previous: &MobilePreferences,
@@ -114,6 +148,10 @@ fn import(
             continue;
         };
         let val = match path {
+            "NetworkSettings.MirrorHost" => {
+                let host = source.as_str().ok_or("图片镜像主机格式无效")?.trim();
+                json!((!host.is_empty()).then_some(host))
+            }
             "SearchSettings.DefaultSimpleWorkType" => json!(match source.as_str() {
                 Some("Illustration") => "illust",
                 Some("Novel") => "novel",
@@ -138,6 +176,9 @@ fn import(
     }
     let next: MobilePreferences =
         serde_json::from_value(output).map_err(|_| "设置值与字段类型不匹配")?;
+    if get(value, "NetworkSettings.MirrorHost").is_some() {
+        next.image_mirror()?;
+    }
     next.validate()?;
     Ok((next, applied))
 }

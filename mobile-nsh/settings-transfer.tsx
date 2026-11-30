@@ -5,7 +5,7 @@ import {ShareFile} from "./share-file";
 
 type Preview = Awaited<ReturnType<typeof SettingsTransfer.defaults>>;
 const names: Record<string,string> = {
-  CultureName:"界面语言", ApiRequestCooldown:"API 请求间隔", TargetFilter:"目标平台",
+  CultureName:"界面语言", ApiRequestCooldown:"API 请求间隔", TargetFilter:"目标平台", MirrorHost:"图片镜像主机",
   PinnedTags:"置顶标签", BlockedTags:"屏蔽标签", IllustrationRankOption:"插画榜单", NovelRankOption:"小说榜单",
   DefaultSimpleWorkType:"默认搜索类别", DownloadPathMacro:"下载路径宏", OverwriteDownloadedFile:"覆盖同名文件",
   MaxDownloadTaskConcurrencyLevel:"下载并发数", IllustrationDownloadFormat:"插画格式", UgoiraDownloadFormat:"动图格式",

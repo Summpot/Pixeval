@@ -190,6 +190,9 @@ impl MobileRuntime {
             MobilePreferences::default()
         };
         preferences.validate()?;
+        // Older mobile profiles accepted free-form values. Keep the original
+        // preference editable even if it cannot be used as an image host.
+        let mirror = preferences.image_mirror().ok().flatten();
         let config = preferences.configuration();
         let client = MakoClient::new(config.clone()).map_err(|e| e.to_string())?;
         let events = EventHub::new(256);
@@ -216,6 +219,8 @@ impl MobileRuntime {
                 static_domain_ips: config.host_ips,
             }),
         );
+        cache.set_image_mirror(mirror.clone());
+        downloads.set_image_mirror(mirror);
         downloads.bind_storage(storage.clone());
         downloads.bind_mako(client.clone());
         downloads.set_download_policy(pixeval_download::plan::DownloadPolicy {
@@ -312,6 +317,8 @@ impl MobileRuntime {
         previous: &mut MobilePreferences,
     ) -> Result<(), String> {
         preferences.validate()?;
+        let parsed = preferences.image_mirror();
+        let mirror = if preferences.mirror_host == previous.mirror_host { parsed.ok().flatten() } else { parsed? };
         self.client
             .update_configuration(preferences.configuration())
             .map_err(|e| e.to_string())?;
@@ -331,8 +338,9 @@ impl MobileRuntime {
             preferences.host_ips.clone(),
             preferences.proxy_url.clone(),
         );
-        self.downloads
-            .set_concurrency(preferences.download_concurrency);
+        self.cache.set_image_mirror(mirror.clone());
+        self.downloads.set_image_mirror(mirror);
+        self.downloads.set_concurrency(preferences.download_concurrency);
         self.downloads
             .update_network_options(Some(DownloadNetworkOptions {
                 proxy_url: preferences.proxy_url.clone(),
@@ -475,6 +483,8 @@ pub async fn verify_mobile_callbacks(
 
 #[cfg(test)]
 mod download_recovery;
+#[cfg(test)]
+mod image_network_tests;
 mod help;
 
 #[cfg(test)]

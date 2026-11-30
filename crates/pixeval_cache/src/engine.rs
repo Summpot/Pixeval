@@ -206,7 +206,7 @@ impl ImageCache {
         host_ips: HashMap<String, Vec<String>>,
         proxy_url: Option<String>,
     ) {
-        let new_client = build_http_client(
+        let mut new_client = build_http_client(
             domain_fronting_enabled,
             split_delay_ms,
             &host_ips,
@@ -215,6 +215,7 @@ impl ImageCache {
 
         let mut current = self.http_client.write();
         new_client.set_transport(current.transport());
+        new_client.image_mirror = current.image_mirror.clone();
         *current = new_client;
     }
 
@@ -414,6 +415,10 @@ impl ImageCache {
 }
 
 impl ImageCache {
+    pub fn set_image_mirror(&self, mirror: Option<pixeval_maho::ImageMirror>) {
+        self.http_client.write().image_mirror = mirror;
+    }
+
     /// Stops a mobile reader's transfer as soon as its encoded byte budget is exceeded.
     pub async fn get_or_fetch_bounded(&self, url: String, referer: String, limit: u64) -> Result<Vec<u8>, CacheError> {
         self.fetch_with_limit(url, Some(referer), None, Some(limit)).await

@@ -1,5 +1,5 @@
 import { cleanup, Scroll, signal, Text } from "nsh";
-import { Button, MenuButton, NavPage, Slider } from "nsh/base";
+import { Button, Input, MenuButton, NavPage, Slider } from "nsh/base";
 import { RequestSettings } from "pixeval/reader";
 
 const targets = [{ id: "for_android", label: "Android" }, { id: "for_ios", label: "iOS" }];
@@ -19,7 +19,7 @@ export function ApiSettings() {
       const preferences = await RequestSettings.read();
       if (active) value.set(preferences);
     } catch (failure) {
-      if (active) message.set(String(failure));
+      if (active) message.set(failure instanceof Error ? failure.message : String(failure));
     } finally { if (active) busy.set(false); }
   }
   async function save() {
@@ -31,13 +31,13 @@ export function ApiSettings() {
       await RequestSettings.save(preferences);
       if (active) message.set("已保存 API 请求设置");
     } catch (failure) {
-      if (active) message.set(String(failure));
+      if (active) message.set(failure instanceof Error ? failure.message : String(failure));
     } finally { if (active) busy.set(false); }
   }
   void load();
   return (
     <NavPage title="API 请求设置">
-      <Scroll class="flex-1" contentClass="gap-4 p-4">
+      <Scroll class="flex-1" contentClass="gap-4 p-4" keyboardShouldPersistTaps="handled">
         <If when={value()}>
           <Text>{`请求冷却 · ${value()!.cooldownMs} 毫秒`}</Text>
           <Slider class="min-h-11" accessibilityLabel="请求冷却时间" disabled={busy()}
@@ -48,6 +48,10 @@ export function ApiSettings() {
             onSelect={({ id }) => { value.set({ ...value()!, targetFilter: id }); message.set(""); }}>
             <Text>{targetLabel()}</Text>
           </MenuButton>
+          <Text>图片镜像主机</Text>
+          <Input testID="image-mirror" accessibilityLabel="图片镜像主机" placeholder="留空使用 i.pximg.net"
+            autoCapitalize="none" autoCorrect={false} value={value()!.imageMirror}
+            onChange={({value: host}) => { value.set({...value()!, imageMirror: host}); message.set(""); }} />
           <Button class="min-h-11 justify-center" disabled={busy()} onPress={save}><Text>保存设置</Text></Button>
         </If>
         <If when={busy()}><Text>正在处理…</Text></If>

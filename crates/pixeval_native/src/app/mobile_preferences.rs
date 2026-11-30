@@ -66,6 +66,10 @@ impl Default for MobilePreferences {
     }
 }
 impl MobilePreferences {
+    pub fn image_mirror(&self) -> Result<Option<pixeval_maho::ImageMirror>, String> {
+        pixeval_maho::ImageMirror::parse(self.mirror_host.as_deref())
+    }
+
     pub(super) fn configuration(&self) -> MakoConfigurationDto {
         MakoConfigurationDto {
             cooldown_ms: self.cooldown_ms,
@@ -73,7 +77,9 @@ impl MobilePreferences {
             domain_fronting_enabled: self.domain_fronting_enabled,
             split_delay_ms: self.split_delay_ms,
             proxy_url: self.proxy_url.clone(),
-            mirror_host: self.mirror_host.clone(),
+            // Mobile mirrors serve i.pximg.net assets. Authenticated API and
+            // OAuth traffic retain the configured Pixiv endpoints.
+            mirror_host: None,
             host_ips: self.host_ips.clone(),
             ..Default::default()
         }

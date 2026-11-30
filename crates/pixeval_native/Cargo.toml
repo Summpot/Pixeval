@@ -42,6 +42,7 @@ async-compat.workspace = true
 getrandom = "0.4"
 
 [dev-dependencies]
+async-trait = "0.1"
 tempfile.workspace = true
 
 [lints.rust]
