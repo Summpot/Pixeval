@@ -26,6 +26,8 @@ mod shelf;
 mod thumbnail;
 mod navigation;
 mod help;
+mod layout_file;
+mod home_cards;
 mod image_search;
 mod ugoira;
 mod ugoira_folder;
@@ -415,6 +417,7 @@ fn reader(registry: &mut Registry) {
         .module::<subscriptions::MobileSubscriptions>()
         .module::<navigation::MobileNavigation>()
         .module::<help::MobileHelp>()
+        .module::<home_cards::HomeCards>()
         .module::<image_search::ImageSearch>()
         .module::<download_settings::DownloadSettings>()
         .module::<collections::PixivCollections>()

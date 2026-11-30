@@ -12,6 +12,7 @@ import { NovelAppearanceSettings } from "./novel-appearance";
 import { CacheSettings } from "./cache-settings";
 import { BlockedArtists } from "./blocked-users";
 import { ReverseImageSearch } from "./image-search";
+import {EditHome,HomeFeed,type HomeCard} from "./home-cards";
 import {NavigationBar,NavigationMenu} from "./navigation";
 import {Help} from "./help";
 import { Subscriptions, type SubscriptionSpec } from "./subscriptions";
@@ -32,9 +33,10 @@ import { ArtworkGallery, ArtworkReader, type ArtworkSelection } from "./artwork-
 
 type Route =
   | { name: "library" }
-  | { name: "discover"; source?:string; query?: SearchQuery; collection?: Collection }
+  | { name: "discover"; source?:string; homeCard?:HomeCard; query?: SearchQuery; collection?: Collection }
   | { name:"navigation"; edit:boolean }
   | { name:"settings" }
+  | { name:"home-cards"; edit:boolean }
   | { name:"series-menu" }
   | { name:"own-collection"; source:Collection["source"] }
   | { name: "search" }
@@ -83,7 +85,7 @@ function openMenuPage(page:string) {
   if(feeds[page]){nav.push({name:"discover",source:feeds[page]});return;}
   if(relations[page]){nav.push({name:"own-collection",source:relations[page]});return;}
   switch(page){
-    case "Home": nav.popToRoot();break;
+    case "Home": nav.push({name:"home-cards",edit:false});break;
     case "Search": nav.push({name:"search"});break;
     case "Download": nav.push({name:"queue"});break;
     case "Settings": nav.push({name:"settings"});break;
@@ -104,6 +106,11 @@ function OwnCollection(props:{source:Collection["source"]}){
   return <NavPage title="我的列表"><View class="gap-2 p-4"><Text>{message()}</Text>
     <Button class="min-h-11" onPress={()=>nav.push({name:"accounts",changed:next=>{homeProfile.set(profileName(next));void Promise.resolve().then(()=>enter(next));}})}><Text>打开账号</Text></Button>
   </View></NavPage>;
+}
+
+function HomePanel() {
+  return <HomeFeed profile={homeProfile()} edit={()=>nav.push({name:"home-cards",edit:true})} open={openLinkedItem}
+    list={homeCard=>nav.push({name:"discover",homeCard})} article={(title,url)=>nav.push({name:"article",title,url})}/>;
 }
 
 function Library() {
@@ -144,7 +151,7 @@ function Library() {
     }
   }
   return (
-    <NavPage title="本地阅读">
+    <NavPage title="首页">
       <Scroll class="flex-1" contentClass="grow justify-center gap-4 p-6">
         <If when={!ready() && !startupError()}><Text>正在打开本地资料…</Text></If>
         <If when={startupError()}>
@@ -152,6 +159,8 @@ function Library() {
           <Button class="min-h-11 justify-center" onPress={startSession}><Text>重试</Text></Button>
         </If>
         <If when={ready()}>
+          <If when={homeProfile()!=="本地访客"}><HomePanel/></If>
+          <If when={homeProfile()==="本地访客"}><Button class="min-h-11" onPress={()=>nav.push({name:"home-cards",edit:false})}><Text>首页卡片</Text></Button></If>
           <Text class="text-xl font-semibold">阅读已下载的作品</Text>
           <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "artworks", mixed: true })}>
             <Text>本地作品流</Text>
@@ -325,13 +334,15 @@ mount(() => {
             <Button class="min-h-11" onPress={()=>nav.push({name:"download-settings"})}><Text>下载设置</Text></Button>
             <Button class="min-h-11" onPress={()=>nav.push({name:"navigation",edit:true})}><Text>自定义导航</Text></Button>
             <Button class="min-h-11" onPress={()=>nav.push({name:"help"})}><Text>使用帮助</Text></Button>
+            <Button class="min-h-11" onPress={()=>nav.push({name:"home-cards",edit:true})}><Text>编辑首页卡片</Text></Button>
           </Scroll></NavPage>;
           case "series-menu": return <NavPage title="追更系列"><View class="gap-2 p-4">
             <Button class="min-h-11" onPress={()=>nav.push({name:"own-collection",source:"watching-manga"})}><Text>我追更的漫画</Text></Button>
             <Button class="min-h-11" onPress={()=>nav.push({name:"own-collection",source:"watching-novels"})}><Text>我追更的小说</Text></Button>
           </View></NavPage>;
+          case "home-cards": return route.edit ? <EditHome/> : <NavPage title="首页卡片"><Scroll class="flex-1" contentClass="p-4"><HomePanel/></Scroll></NavPage>;
           case "navigation": return <NavigationMenu edit={route.edit} go={openMenuPage} customize={()=>nav.push({name:"navigation",edit:true})}/>;
-          case "discover": return <DiscoverWorks open={openLinkedItem} source={route.source} query={route.query} collection={route.collection}
+          case "discover": return <DiscoverWorks open={openLinkedItem} source={route.source} homeCard={route.homeCard} query={route.query} collection={route.collection}
             subscribe={initial => nav.push({name:"subscriptions",initial})}
             article={(title, url) => nav.push({name:"article",title,url})}
             login={(resume) => nav.push({ name: "accounts", changed: (next) => { homeProfile.set(profileName(next)); resume(next); } })} />;

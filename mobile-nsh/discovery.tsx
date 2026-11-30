@@ -1,6 +1,6 @@
 import { cleanup, computed, List, signal, Text, View } from "nsh";
 import { Button, Input, MenuButton, NavPage } from "nsh/base";
-import { Discovery, DiscoveryCover, MobileAccounts, PixivCollections, PixivSearch } from "pixeval/reader";
+import { Discovery, DiscoveryCover, HomeCards, MobileAccounts, PixivCollections, PixivSearch } from "pixeval/reader";
 import { collectionTitle, type Collection } from "./collections";
 import { type Accounts } from "./accounts";
 import { type LinkTarget } from "./pixiv-links";
@@ -11,6 +11,8 @@ import { selectable, workKey } from "./bulk-operation";
 import { WorkGrid } from "./work-grid";
 import { WorkFilter, type AppliedFilter } from "./work-filter";
 import { subscriptionFor, type SubscriptionSpec } from "./subscriptions";
+
+import {cardNames,type HomeCard} from "./home-cards";
 
 type Options = Parameters<typeof Discovery.open>[1];
 type Card = Awaited<ReturnType<typeof Discovery.next>>["items"][number];
@@ -31,7 +33,7 @@ const initial: Options = { source: "recommend", kind: "illust", rank: "day", dat
 const cardKey = (item: Card) => item.kind + ":" + item.id;
 const grouped = (source: string) => ["ranking", "following", "mypixiv", "bookmarks"].includes(source);
 
-export function DiscoverWorks(props: { source?:string; query?: SearchQuery; collection?: Collection; subscribe: (spec:SubscriptionSpec) => void; article: (title: string, url: string) => void; open: (target: LinkTarget) => void; login: (changed: (next: Accounts) => void) => void }) {
+export function DiscoverWorks(props: { source?:string; homeCard?:HomeCard; query?: SearchQuery; collection?: Collection; subscribe: (spec:SubscriptionSpec) => void; article: (title: string, url: string) => void; open: (target: LinkTarget) => void; login: (changed: (next: Accounts) => void) => void }) {
   const subscription = subscriptionFor(props.collection);
   const spotlight = props.collection?.source.startsWith("spotlight-");
   const categories = ["spotlight-all", "spotlight-spotlight", "spotlight-tutorial", "spotlight-inspiration"] as const;
@@ -148,7 +150,7 @@ export function DiscoverWorks(props: { source?:string; query?: SearchQuery; coll
       }
       if (!list.activeUid) return;
       if (next.source === "bookmarks") void loadTags(version, list.activeUid, next);
-      const opened = props.collection ? await PixivCollections.open(list.activeUid, spotlight ? category() : props.collection.source, props.collection.id) :
+      const opened = props.homeCard ? await HomeCards.open(list.activeUid,props.homeCard) : props.collection ? await PixivCollections.open(list.activeUid, spotlight ? category() : props.collection.source, props.collection.id) :
         props.query ? await PixivSearch.open(list.activeUid, props.query.kind, props.query.word, props.query.filters) : await Discovery.open(list.activeUid, next);
       if (!current(version)) { Discovery.close(opened); return; }
       handle = opened;
@@ -174,7 +176,7 @@ export function DiscoverWorks(props: { source?:string; query?: SearchQuery; coll
     } catch (failure) { failed(version, failure); }
   }
   void restart({...initial,source:props.source??initial.source});
-  return <NavPage title={spotlight ? "Pixiv 特辑" : props.collection ? collectionTitle(props.collection.source) : props.query ? "搜索结果" : "发现作品"}>
+  return <NavPage title={props.homeCard?cardNames[props.homeCard.kind]:spotlight ? "Pixiv 特辑" : props.collection ? collectionTitle(props.collection.source) : props.query ? "搜索结果" : "发现作品"}>
     <View class="flex-1 gap-2 p-3">
       <If when={!multi()}>
       <If when={spotlight}><MenuButton class="min-h-11 justify-center" accessibilityLabel={`特辑分类 · ${collectionTitle(category())}`}
@@ -183,7 +185,7 @@ export function DiscoverWorks(props: { source?:string; query?: SearchQuery; coll
         <Text>{collectionTitle(category())}</Text></MenuButton></If>
       <If when={props.query}><Text>{props.query?.word}</Text></If>
       <If when={subscription && accounts()?.activeUid}><Button class="min-h-11" onPress={() => props.subscribe(subscription!)}><Text>订阅此来源</Text></Button></If>
-      <If when={!props.query && !props.collection}><View class="flex-row gap-2">
+      <If when={!props.homeCard && !props.query && !props.collection}><View class="flex-row gap-2">
         <MenuButton class="min-h-11 flex-1 justify-center" accessibilityLabel="作品来源"
           items={sources.map(item => ({ ...item, checked: item.id === options().source }))}
           onSelect={({ id }) => restart({ ...options(), source: id })}>

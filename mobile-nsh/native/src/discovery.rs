@@ -177,7 +177,30 @@ fn open_feed(client: &MakoClient, owner: i64, input: FeedOptions) -> Result<Arc<
     })
 }
 
+fn user_card(user: pixeval_mako::User) -> DiscoveryCard {
+    DiscoveryCard {
+        ratio: 1.0,
+        bookmarks: 0.0,
+        published: String::new(),
+        article: None,
+        id: user.id.to_string(),
+        kind: "user".into(),
+        title: user.name,
+        author: user.account,
+        cover: user
+            .profile_image_urls
+            .medium
+            .filter(|url| preview_url(url)),
+    }
+}
+
+pub(super) enum SingleItem {
+    Work(WorkEntry),
+    User(pixeval_mako::User),
+}
+
 pub(super) enum Results {
+    Single(Mutex<Option<SingleItem>>),
     Spotlight(Arc<pixeval_mako::SpotlightFeed>),
     Works(Arc<WorkFeed>),
     Users(Arc<pixeval_mako::UserFeed>),
@@ -187,6 +210,7 @@ pub(super) enum Results {
 impl Results {
     fn cancel(&self) {
         match self {
+            Self::Single(_) => {}
             Self::Spotlight(feed) => feed.cancel(),
             Self::Works(feed) => feed.cancel(),
             Self::Users(feed) => feed.cancel(),
@@ -199,6 +223,26 @@ impl Results {
         index: &Mutex<filters::Index>,
     ) -> Result<DiscoveryPage, pixeval_mako::MakoError> {
         Ok(match self {
+            Self::Single(item) => {
+                let item = item.lock().unwrap().take().map(|item| match item {
+                    SingleItem::Work(work) => {
+                        index.lock().unwrap().extend(std::slice::from_ref(&work));
+                        card(work)
+                    }
+                    SingleItem::User(user) => {
+                        index
+                            .lock()
+                            .unwrap()
+                            .owners
+                            .insert(format!("user:{}", user.id), user.id);
+                        user_card(user)
+                    }
+                });
+                DiscoveryPage {
+                    items: item.into_iter().collect(),
+                    exhausted: true,
+                }
+            }
             Self::Spotlight(feed) => {
                 let page = feed.next_page_once().await?;
                 DiscoveryPage {
@@ -276,24 +320,7 @@ impl Results {
                     .owners
                     .extend(page.items.iter().map(|u| (format!("user:{}", u.id), u.id)));
                 DiscoveryPage {
-                    items: page
-                        .items
-                        .into_iter()
-                        .map(|user| DiscoveryCard {
-                            ratio: 1.0,
-                            bookmarks: 0.0,
-                            published: String::new(),
-                            article: None,
-                            id: user.id.to_string(),
-                            kind: "user".into(),
-                            title: user.name,
-                            author: user.account,
-                            cover: user
-                                .profile_image_urls
-                                .medium
-                                .filter(|url| preview_url(url)),
-                        })
-                        .collect(),
+                    items: page.items.into_iter().map(user_card).collect(),
                     exhausted: page.exhausted,
                 }
             }

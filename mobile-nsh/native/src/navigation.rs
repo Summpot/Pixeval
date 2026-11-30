@@ -1,19 +1,13 @@
 use crate::accounts::{edit_profile, epoch};
-use nsh_core::{
-    file_dialog::FileFilter,
-    picker::{FilePickRequest, PickedStatus},
-    prelude::*,
-};
+use crate::layout_file::{self, digest};
+use nsh_core::prelude::*;
 use pixeval_config::{NavigationYamlItem, NavigationYamlSettings};
 use pixeval_native::app::mobile::MobileRuntime;
-use sha2::{Digest, Sha256};
 use std::{
     collections::HashSet,
-    io::Write,
     path::{Path, PathBuf},
 };
 
-const MAX_YAML: u64 = 128 * 1024;
 const FILE: &str = "navigation_menu.yaml";
 const DEFAULT: &str = "newTab: Home\nheader:\n  - page: WorkRecommended\n  - page: Search\n  - page: Download\nfooter:\n  - page: WorkRanking\n  - page: BrowsingHistory\n  - page: WatchLater\n  - page: Settings\n";
 const PAGES: &[&str] = &[
@@ -57,7 +51,7 @@ pub struct SavedMenu {
 }
 
 fn decode(yaml: &str) -> Result<Menu, String> {
-    if yaml.len() as u64 > MAX_YAML {
+    if yaml.len() as u64 > layout_file::LIMIT {
         return Err("导航文件超过 128 KiB".into());
     }
     let json = pixeval_config::yaml_to_json(yaml.to_owned()).map_err(|e| e.to_string())?;
@@ -164,14 +158,7 @@ fn path(rt: &MobileRuntime) -> PathBuf {
     Path::new(&rt.directories().data).join(FILE)
 }
 fn load(rt: &MobileRuntime) -> Result<String, String> {
-    match std::fs::read_to_string(path(rt)) {
-        Ok(s) => Ok(s),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(DEFAULT.into()),
-        Err(_) => Err("无法读取本资料的导航设置".into()),
-    }
-}
-fn digest(yaml: &str) -> String {
-    hex::encode(Sha256::digest(yaml.as_bytes()))
+    layout_file::read(&path(rt), || Ok(DEFAULT.into()))
 }
 fn state(owner: u64, yaml: &str) -> Result<SavedMenu, String> {
     Ok(SavedMenu {
@@ -195,21 +182,11 @@ impl MobileNavigation {
     }
     /// Displays import diagnostics before any local changes.
     pub async fn import_file() -> Result<Option<Menu>, String> {
-        let owner = epoch();
-        let request = FilePickRequest::default()
-            .max_size(MAX_YAML)
-            .filter(FileFilter::new("导航 YAML", ["yaml", "yml"]));
-        let Some(file) = pick_files(request).await.into_iter().next() else {
-            return Ok(None);
-        };
-        if file.status != PickedStatus::Read {
-            return Err("无法读取导航文件或文件超过 128 KiB".into());
-        }
-        if owner != epoch() {
-            return Err("资料已切换".into());
-        }
-        let yaml = std::str::from_utf8(file.data.bytes()).map_err(|_| "导航文件须为 UTF-8")?;
-        decode(yaml).map(Some)
+        layout_file::pick()
+            .await?
+            .as_deref()
+            .map(decode)
+            .transpose()
     }
     /// Returns the default draft. Saving applies it.
     pub async fn defaults() -> Result<Menu, String> {
@@ -230,25 +207,13 @@ impl MobileNavigation {
             if digest(&load(rt)?) != revision {
                 return Err("导航已更改，请重新打开编辑页".into());
             }
-            let dest = path(rt);
-            let mut temp = tempfile::NamedTempFile::new_in(dest.parent().ok_or("无效的设置目录")?)
-                .map_err(|_| "无法写入导航设置")?;
-            temp.write_all(yaml.as_bytes())
-                .and_then(|_| temp.as_file().sync_all())
-                .map_err(|_| "无法写入导航设置")?;
-            temp.persist(dest).map_err(|_| "无法保存导航设置")?;
+            layout_file::write(&path(rt), &yaml)?;
             Ok(result)
         })
         .await
     }
     /// Prepares the saved YAML for export via the system share sheet.
     pub async fn export_file() -> Result<String, String> {
-        let owner = epoch();
-        let root = crate::accounts::share_root()?;
-        edit_profile(owner, move |rt| {
-            let yaml = load(rt)?;
-            crate::shared_page::publish(&root, &digest(&yaml), FILE, yaml.as_bytes())
-        })
-        .await
+        layout_file::export(FILE, || Ok(DEFAULT.into())).await
     }
 }
