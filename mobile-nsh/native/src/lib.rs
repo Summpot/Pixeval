@@ -1,5 +1,6 @@
 mod accounts;
 mod archive;
+mod document_export;
 mod artwork;
 mod collections;
 mod comment_drafts;
@@ -427,6 +428,7 @@ fn reader(registry: &mut Registry) {
         .module::<search::PixivSearch>()
         .module::<work_activity::WorkActivity>()
         .module::<artwork::DownloadedArt>()
+        .module::<document_export::DocumentExport>()
         .register::<artwork::ArtworkImage>()
         .module::<shelf::Bookshelf>()
         .module::<Manga>()

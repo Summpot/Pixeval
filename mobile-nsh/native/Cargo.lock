@@ -5060,6 +5060,7 @@ dependencies = [
  "imagesize",
  "jpeg-decoder",
  "keyring-core",
+ "ndk-context",
  "nsh-base",
  "nsh-core",
  "nsh-engine",

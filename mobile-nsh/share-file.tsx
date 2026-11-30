@@ -1,25 +1,32 @@
-import { cleanup, signal, Text, View, type ViewRef } from "nsh";
+import { cleanup, platform, signal, Text, View, type ViewRef } from "nsh";
 import { AlertDialog, Button } from "nsh/base";
 import { Share } from "nsh-extra";
+import { DocumentExport } from "pixeval/reader";
 
 export function ShareFile(props: { title: string; file: () => string | Promise<string>; label: string }) {
   const available = signal(false);
   const busy = signal(false);
+  const notice = signal("");
   let anchor: ViewRef | undefined;
   let active = true;
   cleanup(() => { active = false; });
   void Share.available().then((value) => { if (active) available.set(value); });
 
-  async function share() {
+  async function share(save = false) {
     if (busy()) return;
     busy.set(true);
+    notice.set("");
     try {
       const title = props.title;
       const file = await props.file();
-      if (active) await Share.show({ title, files: [file], anchor });
+      if (!active) return;
+      if (save) {
+        const written = await DocumentExport.save(file);
+        if (active && written) notice.set("已保存到所选位置");
+      } else await Share.show({ title, files: [file], anchor });
     } catch (failure) {
       if (active) await AlertDialog.show({
-        title: "无法分享文件",
+        title: save ? "无法保存文件" : "无法分享文件",
         description: (failure as { code?: string })?.code === "ENOENT"
           ? "作品文件已移除或移动"
           : failure instanceof Error ? failure.message : String(failure),
@@ -30,12 +37,16 @@ export function ShareFile(props: { title: string; file: () => string | Promise<s
     }
   }
   return (
-    <If when={available()}>
-      <View ref={anchor}>
-        <Button class="min-h-11 min-w-20 items-center justify-center" disabled={busy()} onPress={share}>
+    <View class="gap-1">
+      <View class="flex-row flex-wrap gap-1" ref={anchor}>
+        <If when={available()}><Button class="min-h-11 min-w-20 items-center justify-center" disabled={busy()} onPress={()=>share()}>
           <Text>{busy() ? "正在分享…" : props.label}</Text>
-        </Button>
+        </Button></If>
+        <If when={platform.os==="android"}><Button class="min-h-11" disabled={busy()} onPress={()=>share(true)}>
+          <Text>另存到文件</Text>
+        </Button></If>
       </View>
-    </If>
+      <If when={notice()}><Text>{notice()}</Text></If>
+    </View>
   );
 }

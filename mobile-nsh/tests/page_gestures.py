@@ -1,5 +1,6 @@
 """Verify rendered rotation, mirroring and tap navigation on a disposable test emulator."""
 import argparse
+import hashlib
 import io
 import subprocess
 import tempfile
@@ -35,11 +36,12 @@ def layout(device, expected):
     raise RuntimeError(f"Rendered image does not match expected quadrants {expected}")
 
 
-def check(device):
+def check(device, export=False):
     if not device.serial.startswith("emulator-") or device.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Use an isolated Android emulator")
     name = "nsh-taps-" + uuid.uuid4().hex[:8] + ".cbz"
     remote = "/sdcard/Download/" + name
+    exported = name.removesuffix(".cbz") + ".png"
     with tempfile.TemporaryDirectory() as tmp:
         file = Path(tmp) / name
         image = Image.new("RGB", (180, 100))
@@ -71,6 +73,34 @@ def check(device):
                 break
         device.choose("阅读第 1 页")
         layout(device, [0, 1, 2, 3])
+        if export:
+            device.choose("另存到文件")
+            device.wait("SAVE")
+            device.shell("input", "keyevent", "4")
+            if "SAVE" in device.screen():
+                # On Android 8 Back first dismisses the filename keyboard.
+                device.shell("input", "keyevent", "4")
+            device.wait("另存到文件")
+            device.choose("另存到文件")
+            screen = device.wait("SAVE", "Show roots")
+            if not any("Downloads" in key for key in screen):
+                device.choose("Show roots")
+                device.choose("Downloads")
+            screen = device.wait("SAVE")
+            field = next((rect for key, rect in screen.items() if "第0001页" in key), None)
+            if not field:
+                raise RuntimeError(f"System file name missing: {list(screen)}")
+            device.tap(field)
+            device.shell("input", "keyevent", "123")
+            # Move to the end, then clear the short default filename.
+            device.shell("input", "keyevent", *["67"] * 20)
+            device.shell("input", "text", exported)
+            device.choose("SAVE")
+            device.wait("已保存到所选位置")
+            digest = device.shell("sha256sum", "/sdcard/Download/" + exported).split()[0]
+            assert digest == hashlib.sha256(output.getvalue()).hexdigest(), digest
+            print(device.serial, "system save picker cancel and exact PNG bytes in Downloads verified")
+            return
         device.choose("画面方向")
         device.choose("顺时针旋转 90°")
         layout(device, [2, 0, 3, 1])
@@ -89,9 +119,13 @@ def check(device):
         print(device.serial, "quarter turn and mirror matched pixels; immersive toggle and edge turn passed")
     finally:
         device.shell("rm", "-f", remote)
+        if export:
+            device.shell("rm", "-f", "/sdcard/Download/" + exported)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("serial")
-    check(Device(parser.parse_args().serial))
+    parser.add_argument("--export", action="store_true")
+    args = parser.parse_args()
+    check(Device(args.serial), args.export)

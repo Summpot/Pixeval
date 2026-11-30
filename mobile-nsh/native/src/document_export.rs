@@ -1,0 +1,221 @@
+use crate::accounts::{edit_profile, epoch, share_root};
+use nsh_core::prelude::*;
+use std::fs::File;
+use std::path::{Component, Path};
+
+struct Export {
+    source: File,
+    name: String,
+}
+
+// Staged pages, account originals and exported settings all have a digest
+// directory. The guest staging root also contains the other accounts' roots.
+fn open_source(input: &Path, downloads: &Path, shares: &Path) -> Result<Export, String> {
+    let path = input
+        .canonicalize()
+        .map_err(|_| "待导出的文件已移除或移动")?;
+    let downloaded = downloads
+        .canonicalize()
+        .is_ok_and(|root| path.starts_with(root));
+    let staged = shares.canonicalize().ok().and_then(|root| {
+        let mut parts = path.strip_prefix(root).ok()?.components();
+        let Component::Normal(digest) = parts.next()? else {
+            return None;
+        };
+        let digest = digest.to_str()?;
+        Some(
+            digest.len() == 64
+                && digest.bytes().all(|c| c.is_ascii_hexdigit())
+                && matches!(parts.next(), Some(Component::Normal(_)))
+                && parts.next().is_none(),
+        )
+    });
+    if !downloaded && staged != Some(true) {
+        return Err("只可导出本资料内的文件".into());
+    }
+    let source = File::open(&path).map_err(|_| "无法读取导出源文件")?;
+    if !source.metadata().is_ok_and(|meta| meta.is_file()) {
+        return Err("请选择一个文件".into());
+    }
+    let name = path
+        .file_name()
+        .and_then(|s| s.to_str())
+        .ok_or("文件名无效")?
+        .to_owned();
+    Ok(Export { source, name })
+}
+
+/// Exports a private file to the system document provider selected by the user.
+#[module]
+pub struct DocumentExport;
+#[module]
+impl DocumentExport {
+    /// Returns false when the user dismisses the system picker.
+    pub async fn save(path: String) -> Result<bool, String> {
+        let owner = epoch();
+        let shared = share_root()?;
+        let export = edit_profile(owner, move |rt| {
+            open_source(
+                Path::new(&path),
+                Path::new(&rt.directories().downloads),
+                &shared,
+            )
+        })
+        .await?;
+        save_document(owner, export).await
+    }
+}
+
+#[cfg(not(target_os = "android"))]
+async fn save_document(_: u64, export: Export) -> Result<bool, String> {
+    let Export {
+        source: _file,
+        name: _name,
+    } = export;
+    Err("此宿主未提供系统文件选择器".into())
+}
+
+#[cfg(target_os = "android")]
+async fn save_document(owner: u64, mut export: Export) -> Result<bool, String> {
+    use nsh::{
+        activity,
+        jni::objects::{JObject, JValue},
+    };
+    use std::io::Write;
+    use std::os::fd::FromRawFd;
+    let pending = nsh::with_env(|env| {
+        let string = |s| JValue::Object(s);
+        let action = env.new_string("android.intent.action.CREATE_DOCUMENT")?;
+        let intent = env.new_object(
+            "android/content/Intent",
+            "(Ljava/lang/String;)V",
+            &[string(&action)],
+        )?;
+        let category = env.new_string("android.intent.category.OPENABLE")?;
+        env.call_method(
+            &intent,
+            "addCategory",
+            "(Ljava/lang/String;)Landroid/content/Intent;",
+            &[string(&category)],
+        )?;
+        let mime = match export
+            .name
+            .rsplit('.')
+            .next()
+            .unwrap_or("")
+            .to_ascii_lowercase()
+            .as_str()
+        {
+            "png" => "image/png",
+            "jpg" | "jpeg" => "image/jpeg",
+            "webp" => "image/webp",
+            "gif" => "image/gif",
+            "epub" => "application/epub+zip",
+            "zip" | "cbz" => "application/zip",
+            "mp4" => "video/mp4",
+            "yaml" | "yml" => "application/yaml",
+            "txt" | "md" => "text/plain",
+            "html" => "text/html",
+            _ => "application/octet-stream",
+        };
+        let mime = env.new_string(mime)?;
+        env.call_method(
+            &intent,
+            "setType",
+            "(Ljava/lang/String;)Landroid/content/Intent;",
+            &[string(&mime)],
+        )?;
+        let title = env.new_string("android.intent.extra.TITLE")?;
+        let name = env.new_string(&export.name)?;
+        env.call_method(
+            &intent,
+            "putExtra",
+            "(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;",
+            &[string(&title), string(&name)],
+        )?;
+        type Picker = std::pin::Pin<
+            Box<
+                dyn Future<Output = Result<activity::ActivityResult, activity::ActivityError>>
+                    + Send,
+            >,
+        >;
+        let launched: Picker = Box::pin(activity::start_for_result(env, &intent));
+        Ok(launched)
+    })
+    .map_err(|_| "无法打开系统文件选择器")?;
+    let answer = pending.await.map_err(|_| "系统文件选择器未返回")?;
+    if answer.code == activity::RESULT_CANCELED {
+        return Ok(false);
+    }
+    if answer.code != activity::RESULT_OK {
+        return Err("系统未返回文件".into());
+    }
+    let intent = answer.data.ok_or("系统未返回文件位置")?;
+    // Checking the profile after returning from the picker prevents a late
+    // result from exporting data after sign-out or account switching.
+    edit_profile(owner, move |_| {
+        let fd = nsh::with_env(|env| {
+            // NSH keeps this application context as a global reference for the process.
+            let ctx = unsafe { JObject::from_raw(ndk_context::android_context().context().cast()) };
+            let resolver = env
+                .call_method(
+                    &ctx,
+                    "getContentResolver",
+                    "()Landroid/content/ContentResolver;",
+                    &[],
+                )?
+                .l()?;
+            let uri = env
+                .call_method(intent.as_obj(), "getData", "()Landroid/net/Uri;", &[])?
+                .l()?;
+            let mode = env.new_string("wt")?;
+            let pfd = env
+                .call_method(
+                    &resolver,
+                    "openFileDescriptor",
+                    "(Landroid/net/Uri;Ljava/lang/String;)Landroid/os/ParcelFileDescriptor;",
+                    &[JValue::Object(&uri), JValue::Object(&mode)],
+                )?
+                .l()?;
+            env.call_method(&pfd, "detachFd", "()I", &[])?.i()
+        })
+        .map_err(|_| "所选位置不可写，请重新选择")?;
+        if fd < 0 {
+            return Err("系统未能打开所选文件".into());
+        }
+        // detachFd transfers exclusive ownership of this descriptor to the caller.
+        let mut dest = unsafe { File::from_raw_fd(fd) };
+        std::io::copy(&mut export.source, &mut dest)
+            .and_then(|_| dest.flush())
+            .map_err(|_| "写入未完成，请检查所选位置的空间和权限")?;
+        Ok(true)
+    })
+    .await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn staging_cannot_cross_into_another_accounts_export() {
+        let root = tempfile::tempdir().unwrap();
+        let shares = root.path().join("shared-pages");
+        let downloads = root.path().join("downloads");
+        let hash = "a".repeat(64);
+        let original = shares.join(&hash).join("第0001页.png");
+        let other = shares
+            .join("accounts/9001")
+            .join(&hash)
+            .join("第0001页.png");
+        for file in [&original, &other] {
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(file, b"fixture").unwrap();
+        }
+        assert_eq!(
+            open_source(&original, &downloads, &shares).unwrap().name,
+            "第0001页.png"
+        );
+        assert!(open_source(&other, &downloads, &shares).is_err());
+        assert!(open_source(&other, &downloads, &shares.join("accounts/9001")).is_ok());
+    }
+}
