@@ -264,7 +264,7 @@ impl ImageSearch {
         if owner != epoch() {
             return Err("资料已切换".into());
         }
-        let client = SauceNaoClient::new(key, prefs.proxy_url);
+        let client = SauceNaoClient::new(key, prefs.request_proxy());
         tokio::select! {biased;_=cancel.changed()=>Err("已取消检索".into()),_=profile.changed()=>Err("资料已切换".into()),
         result=Compat::new(client.search_once(image.as_ref().clone()))=>result.map(|items|items.into_iter().map(card).collect()).map_err(search_error)}
     }
@@ -277,7 +277,7 @@ impl ImageSearch {
         let owner = epoch();
         let mut changes = observe_epoch();
         let mut cancel = global::<SearchRun>().get_untracked().0.subscribe();
-        let client = BooruClient::new(crate::runtime().await?.preferences().proxy_url);
+        let client = BooruClient::new(crate::runtime().await?.preferences().request_proxy());
         let post = tokio::select! {biased;_=cancel.changed()=>return Err("已取消".into()),_=changes.changed()=>return Err("资料已切换".into()),
         result=Compat::new(client.get_post(site,id.clone()))=>result.map_err(|_|"来源站当前不可用或作品已移除")?};
         if owner != epoch() || post.id != id || post.platform != site {

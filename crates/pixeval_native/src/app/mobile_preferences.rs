@@ -83,14 +83,21 @@ impl MobilePreferences {
         pixeval_maho::ImageMirror::parse(self.mirror_host.as_deref())
     }
 
+    /// Resolves the profile's transport choice for Pixiv and third-party clients.
+    pub fn request_proxy(&self) -> Option<String> {
+        self.proxy_url.clone().or_else(|| {
+            pixeval_maho::system_proxy::has_system_proxy_selector()
+                .then(|| pixeval_maho::system_proxy::SYSTEM_PROXY.to_owned())
+        })
+    }
+
     pub(super) fn configuration(&self) -> MakoConfigurationDto {
         MakoConfigurationDto {
             cooldown_ms: self.cooldown_ms,
             target_filter: Some(self.target_filter.clone()),
             domain_fronting_enabled: self.domain_fronting_enabled && self.proxy_url.as_deref().unwrap_or("").is_empty(),
             split_delay_ms: self.split_delay_ms,
-            proxy_url: self.proxy_url.clone().or_else(|| pixeval_maho::system_proxy::has_system_proxy_selector()
-                .then(|| pixeval_maho::system_proxy::SYSTEM_PROXY.to_owned())),
+            proxy_url: self.request_proxy(),
             // Mobile mirrors serve i.pximg.net assets. Authenticated API and
             // OAuth traffic retain the configured Pixiv endpoints.
             mirror_host: None,
