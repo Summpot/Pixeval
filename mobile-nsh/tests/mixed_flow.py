@@ -152,12 +152,21 @@ def check_raw_animation(device):
     device.shell("am", "start", "-S", "-W", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
     device.choose("本地作品流")
     device.choose("阅读《M0 9999》")
-    device.choose("暂停")
-    slider = device.wait("定位到帧")["定位到帧"]
-    left, top, right, bottom = slider
-    for n, x, rgb in [(1, left + 8, (200, 60, 90)), (2, right - 8, (40, 170, 150))]:
-        device.shell("input", "tap", str(x), str((top + bottom) // 2))
-        device.wait(f"第 {n} / 2 帧 · 共 1000 毫秒")
+    expect_pixels(device, [(200, 60, 90), (40, 170, 150)])
+    # uiautomator waits for an idle window. Backgrounding the app pauses
+    # the continuously changing frame counter through the normal lifecycle.
+    device.shell("input", "keyevent", "3")
+    device.shell("am", "start", "-W", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
+    device.wait("播放")
+    width = device.screenshot().width
+    for n, rgb in [(1, (200, 60, 90)), (2, (40, 170, 150))]:
+        screen = device.wait("定位到帧")
+        label = f"第 {n} / 2 帧 · 共 1000 毫秒"
+        if label not in screen:
+            _, top, _, bottom = screen["定位到帧"]
+            x = width // 4 if n == 1 else width * 3 // 4
+            device.shell("input", "tap", str(x), str((top + bottom) // 2))
+        device.wait(label)
         expect_pixels(device, [rgb])
     device.shell("input", "keyevent", "4")
     device.wait("阅读《M0 9999》")
