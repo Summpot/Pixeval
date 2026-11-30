@@ -5069,6 +5069,7 @@ dependencies = [
  "nsh-testing",
  "pixeval_booru",
  "pixeval_cache",
+ "pixeval_config",
  "pixeval_download",
  "pixeval_filters",
  "pixeval_mako",

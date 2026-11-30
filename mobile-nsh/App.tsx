@@ -12,6 +12,7 @@ import { NovelAppearanceSettings } from "./novel-appearance";
 import { CacheSettings } from "./cache-settings";
 import { BlockedArtists } from "./blocked-users";
 import { ReverseImageSearch } from "./image-search";
+import {NavigationBar,NavigationMenu} from "./navigation";
 import { Subscriptions, type SubscriptionSpec } from "./subscriptions";
 import { ImageSearch, MobileSubscriptions } from "pixeval/reader";
 import { ApiSettings } from "./request-settings";
@@ -30,7 +31,11 @@ import { ArtworkGallery, ArtworkReader, type ArtworkSelection } from "./artwork-
 
 type Route =
   | { name: "library" }
-  | { name: "discover"; query?: SearchQuery; collection?: Collection }
+  | { name: "discover"; source?:string; query?: SearchQuery; collection?: Collection }
+  | { name:"navigation"; edit:boolean }
+  | { name:"settings" }
+  | { name:"series-menu" }
+  | { name:"own-collection"; source:Collection["source"] }
   | { name: "search" }
   | { name: "article"; title: string; url: string }
   | { name: "comments"; comment: CommentRoute }
@@ -68,6 +73,35 @@ function openLinkedItem(target: LinkTarget) {
 function readBook(book: NonNullable<Awaited<ReturnType<typeof Bookshelf.open>>>, novel: boolean) {
   if (novel) nav.push({ name: "novel", ...book });
   else nav.push({ name: "pages", title: book.title, pages: book.pages });
+}
+
+function openMenuPage(page:string) {
+  const feeds:Record<string,string>={WorkRecommended:"recommend",WorkRanking:"ranking",WorkBookmarks:"bookmarks",WorkFollowing:"following",WorkMyPixiv:"mypixiv",WorkNew:"new"};
+  const relations:Record<string,Collection["source"]>={UserFollowing:"following",UserFollower:"followers",UserMyPixiv:"friends"};
+  if(feeds[page]){nav.push({name:"discover",source:feeds[page]});return;}
+  if(relations[page]){nav.push({name:"own-collection",source:relations[page]});return;}
+  switch(page){
+    case "Home": nav.popToRoot();break;
+    case "Search": nav.push({name:"search"});break;
+    case "Download": nav.push({name:"queue"});break;
+    case "Settings": nav.push({name:"settings"});break;
+    case "Series": nav.push({name:"series-menu"});break;
+    case "BrowsingHistory": case "WatchLater": nav.push({name:"activity",later:page==="WatchLater"});break;
+    case "UserRecommended":case "Spotlight":nav.push({name:"discover",collection:{source:page==="Spotlight"?"spotlight-all":"recommended",id:"0"}});break;
+  }
+}
+
+function OwnCollection(props:{source:Collection["source"]}){
+  const message=signal("正在读取账号…");let live=true;cleanup(()=>{live=false;});
+  function enter(accounts:Accounts){
+    if(!live)return;
+    if(accounts.activeUid)nav.replace({name:"discover",collection:{source:props.source,id:accounts.activeUid}});
+    else message.set("登录后可浏览本账号的列表");
+  }
+  void MobileAccounts.list().then(enter).catch(e=>{if(live)message.set(String(e));});
+  return <NavPage title="我的列表"><View class="gap-2 p-4"><Text>{message()}</Text>
+    <Button class="min-h-11" onPress={()=>nav.push({name:"accounts",changed:next=>{homeProfile.set(profileName(next));void Promise.resolve().then(()=>enter(next));}})}><Text>打开账号</Text></Button>
+  </View></NavPage>;
 }
 
 function Library() {
@@ -169,6 +203,7 @@ function Library() {
         <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "activity", later: true })}><Text>稍后再看</Text></Button>
         <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "activity", later: false })}><Text>浏览历史</Text></Button>
       </Scroll>
+      <If when={ready()}><NavigationBar profile={homeProfile()} go={openMenuPage} more={()=>nav.push({name:"navigation",edit:false})}/></If>
     </NavPage>
   );
 }
@@ -279,7 +314,20 @@ mount(() => {
           case "activity": return <ActivityList later={route.later} visible={nav.routes()[nav.routes().length - 1].name === "activity"} open={openLinkedItem} />;
           case "search": return <SearchInput open={openLinkedItem} results={query => nav.push({ name: "discover", query })}
             login={(resume) => nav.push({ name: "accounts", changed: (next) => { homeProfile.set(profileName(next)); resume(next); } })} />;
-          case "discover": return <DiscoverWorks open={openLinkedItem} query={route.query} collection={route.collection}
+          case "own-collection": return <OwnCollection source={route.source}/>;
+          case "settings": return <NavPage title="设置"><Scroll class="flex-1" contentClass="gap-2 p-4">
+            <Button class="min-h-11" onPress={()=>nav.push({name:"api-settings"})}><Text>API 请求设置</Text></Button>
+            <Button class="min-h-11" onPress={()=>nav.push({name:"cache"})}><Text>图片缓存</Text></Button>
+            <Button class="min-h-11" onPress={()=>nav.push({name:"blocked-users"})}><Text>屏蔽作者</Text></Button>
+            <Button class="min-h-11" onPress={()=>nav.push({name:"download-settings"})}><Text>下载设置</Text></Button>
+            <Button class="min-h-11" onPress={()=>nav.push({name:"navigation",edit:true})}><Text>自定义导航</Text></Button>
+          </Scroll></NavPage>;
+          case "series-menu": return <NavPage title="追更系列"><View class="gap-2 p-4">
+            <Button class="min-h-11" onPress={()=>nav.push({name:"own-collection",source:"watching-manga"})}><Text>我追更的漫画</Text></Button>
+            <Button class="min-h-11" onPress={()=>nav.push({name:"own-collection",source:"watching-novels"})}><Text>我追更的小说</Text></Button>
+          </View></NavPage>;
+          case "navigation": return <NavigationMenu edit={route.edit} go={openMenuPage} customize={()=>nav.push({name:"navigation",edit:true})}/>;
+          case "discover": return <DiscoverWorks open={openLinkedItem} source={route.source} query={route.query} collection={route.collection}
             subscribe={initial => nav.push({name:"subscriptions",initial})}
             article={(title, url) => nav.push({name:"article",title,url})}
             login={(resume) => nav.push({ name: "accounts", changed: (next) => { homeProfile.set(profileName(next)); resume(next); } })} />;

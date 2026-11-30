@@ -31,7 +31,7 @@ const initial: Options = { source: "recommend", kind: "illust", rank: "day", dat
 const cardKey = (item: Card) => item.kind + ":" + item.id;
 const grouped = (source: string) => ["ranking", "following", "mypixiv", "bookmarks"].includes(source);
 
-export function DiscoverWorks(props: { query?: SearchQuery; collection?: Collection; subscribe: (spec:SubscriptionSpec) => void; article: (title: string, url: string) => void; open: (target: LinkTarget) => void; login: (changed: (next: Accounts) => void) => void }) {
+export function DiscoverWorks(props: { source?:string; query?: SearchQuery; collection?: Collection; subscribe: (spec:SubscriptionSpec) => void; article: (title: string, url: string) => void; open: (target: LinkTarget) => void; login: (changed: (next: Accounts) => void) => void }) {
   const subscription = subscriptionFor(props.collection);
   const spotlight = props.collection?.source.startsWith("spotlight-");
   const categories = ["spotlight-all", "spotlight-spotlight", "spotlight-tutorial", "spotlight-inspiration"] as const;
@@ -173,7 +173,7 @@ export function DiscoverWorks(props: { query?: SearchQuery; collection?: Collect
       if (current(version)) defaultRank.set(rank);
     } catch (failure) { failed(version, failure); }
   }
-  void restart();
+  void restart({...initial,source:props.source??initial.source});
   return <NavPage title={spotlight ? "Pixiv 特辑" : props.collection ? collectionTitle(props.collection.source) : props.query ? "搜索结果" : "发现作品"}>
     <View class="flex-1 gap-2 p-3">
       <If when={!multi()}>
