@@ -1,6 +1,7 @@
 import {cleanup, Scroll, signal, Text} from "nsh";
 import {Button, NavPage} from "nsh/base";
 import {Diagnostics,SettingsTransfer} from "pixeval/reader";
+import {refreshLanguage} from "./ui-language";
 import {ShareFile} from "./share-file";
 
 type Preview = Awaited<ReturnType<typeof SettingsTransfer.defaults>>;
@@ -48,6 +49,7 @@ export function SettingsTransferPage(){
       <Each of={preview()!.skipped}>{path=><Text>已跳过 · {path()}</Text>}</Each>
       <Button class="min-h-11" disabled={busy()} onPress={()=>run(async()=>{
         await SettingsTransfer.apply(preview()!);
+        await refreshLanguage();
         Diagnostics.event("settings-applied");
         if(active){preview.set(null);message.set("设置已保存");}
       })}><Text>应用这些设置</Text></Button>

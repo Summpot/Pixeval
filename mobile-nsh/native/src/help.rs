@@ -55,7 +55,13 @@ impl MobileHelp {
         })
         .await
     }
-    /// Saves the preferred language for documentation in this profile.
+    /// Returns this profile's interface language, or an empty string to follow the device.
+    pub async fn language_choice() -> Result<String, String> {
+        let owner = epoch();
+        crate::runtime().await?;
+        edit_profile(owner, |rt| Ok(rt.preferences().language)).await
+    }
+    /// Saves the preferred language for this profile.
     pub async fn set_language(profile: String, lang: String) -> Result<(), String> {
         if !matches!(lang.as_str(), "" | "zh-Hans" | "en-US" | "fr-FR" | "ru-RU") {
             return Err("未知语言".into());

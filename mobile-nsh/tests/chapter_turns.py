@@ -22,6 +22,37 @@ PACKAGE = "io.github.pixeval.nativeshell"
 BOOK = Path(__file__).parent / "fixtures" / "Pixeval-Chapters-75.epub"
 
 
+# Keep the interaction fixtures language-independent while retaining every real
+# accessibility label. Only nodes owned by Pixeval receive these aliases.
+def navigation_aliases():
+    source = Path(__file__).resolve().parents[1] / "locales" / "navigation.json"
+    keys = json.loads(source.read_text(encoding="utf-8"))
+    plain, formats = {}, []
+    for translations in keys.values():
+        if not isinstance(translations, dict):
+            continue
+        for value in translations.values():
+            if "%{name}" in value:
+                prefix, suffix = value.split("%{name}")
+                formats.append((prefix, suffix, translations["zh"]))
+            else:
+                plain[value] = translations["zh"]
+    return plain, formats
+
+
+_NAV_LABELS, _NAV_FORMATS = navigation_aliases()
+
+
+def navigation_alias(value):
+    if value in _NAV_LABELS:
+        return _NAV_LABELS[value]
+    for prefix, suffix, template in _NAV_FORMATS:
+        if value.startswith(prefix) and value.endswith(suffix):
+            name = value[len(prefix):len(value)-len(suffix) if suffix else None]
+            return template.replace("%{name}", _NAV_LABELS.get(name, name))
+    return value
+
+
 class Device:
     def __init__(self, serial):
         self.serial = serial
@@ -51,6 +82,8 @@ class Device:
                 for label in (node.get("content-desc"), node.get("text")):
                     if label:
                         labels.setdefault(label, bounds)
+                        if node.get("package") == PACKAGE:
+                            labels.setdefault(navigation_alias(label), bounds)
         return labels
 
     def wait(self, *labels):

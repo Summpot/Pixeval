@@ -1,0 +1,225 @@
+{
+  "_version": 2,
+  "navigation.Home": {
+    "zh": "首页",
+    "en": "Home",
+    "fr": "Accueil",
+    "ru": "Главная"
+  },
+  "navigation.Search": {
+    "zh": "搜索",
+    "en": "Search",
+    "fr": "Recherche",
+    "ru": "Поиск"
+  },
+  "navigation.WorkRecommended": {
+    "zh": "推荐",
+    "en": "Recommended",
+    "fr": "Pour vous",
+    "ru": "Рекомендации"
+  },
+  "navigation.WorkRanking": {
+    "zh": "排行榜",
+    "en": "Rankings",
+    "fr": "Classements",
+    "ru": "Рейтинги"
+  },
+  "navigation.WorkBookmarks": {
+    "zh": "我的收藏",
+    "en": "My bookmarks",
+    "fr": "Mes favoris",
+    "ru": "Мои закладки"
+  },
+  "navigation.WorkFollowing": {
+    "zh": "关注新作",
+    "en": "New from followed artists",
+    "fr": "Nouveautés des abonnements",
+    "ru": "Новое от подписок"
+  },
+  "navigation.WorkMyPixiv": {
+    "zh": "好 P 友作品",
+    "en": "My pixiv friends’ works",
+    "fr": "Œuvres de mes amis pixiv",
+    "ru": "Работы друзей pixiv"
+  },
+  "navigation.WorkNew": {
+    "zh": "发现新作",
+    "en": "New works",
+    "fr": "Nouvelles œuvres",
+    "ru": "Новые работы"
+  },
+  "navigation.Series": {
+    "zh": "追更系列",
+    "en": "Followed series",
+    "fr": "Séries suivies",
+    "ru": "Отслеживаемые серии"
+  },
+  "navigation.UserRecommended": {
+    "zh": "推荐画师",
+    "en": "Recommended artists",
+    "fr": "Artistes recommandés",
+    "ru": "Рекомендуемые авторы"
+  },
+  "navigation.Spotlight": {
+    "zh": "特辑",
+    "en": "Spotlight",
+    "fr": "À la une",
+    "ru": "Подборки"
+  },
+  "navigation.UserFollowing": {
+    "zh": "我的关注",
+    "en": "Following",
+    "fr": "Mes abonnements",
+    "ru": "Мои подписки"
+  },
+  "navigation.UserFollower": {
+    "zh": "我的粉丝",
+    "en": "Followers",
+    "fr": "Mes abonnés",
+    "ru": "Мои подписчики"
+  },
+  "navigation.UserMyPixiv": {
+    "zh": "好 P 友",
+    "en": "My pixiv friends",
+    "fr": "Mes amis pixiv",
+    "ru": "Друзья pixiv"
+  },
+  "navigation.BrowsingHistory": {
+    "zh": "浏览历史",
+    "en": "Browsing history",
+    "fr": "Historique",
+    "ru": "История просмотров"
+  },
+  "navigation.WatchLater": {
+    "zh": "稍后再看",
+    "en": "Watch later",
+    "fr": "À voir plus tard",
+    "ru": "Посмотреть позже"
+  },
+  "navigation.Download": {
+    "zh": "普通下载",
+    "en": "Downloads",
+    "fr": "Téléchargements",
+    "ru": "Загрузки"
+  },
+  "navigation.Settings": {
+    "zh": "设置",
+    "en": "Settings",
+    "fr": "Paramètres",
+    "ru": "Настройки"
+  },
+  "navigation.More": {
+    "zh": "更多",
+    "en": "More",
+    "fr": "Plus",
+    "ru": "Ещё"
+  },
+  "navigation.MoreEntries": {
+    "zh": "更多入口",
+    "en": "More destinations",
+    "fr": "Autres destinations",
+    "ru": "Другие разделы"
+  },
+  "navigation.Edit": {
+    "zh": "自定义导航",
+    "en": "Customize navigation",
+    "fr": "Personnaliser la navigation",
+    "ru": "Настроить навигацию"
+  },
+  "navigation.Reload": {
+    "zh": "重新读取",
+    "en": "Reload",
+    "fr": "Recharger",
+    "ru": "Загрузить заново"
+  },
+  "navigation.Bar": {
+    "zh": "底栏",
+    "en": "Bottom bar",
+    "fr": "Barre de navigation",
+    "ru": "Нижняя панель"
+  },
+  "navigation.Action": {
+    "zh": "导航 · %{name}",
+    "en": "Navigate to %{name}",
+    "fr": "Aller à la rubrique « %{name} »",
+    "ru": "Открыть раздел «%{name}»"
+  },
+  "navigation.EditItem": {
+    "zh": "编排 · %{name}",
+    "en": "Arrange %{name}",
+    "fr": "Organiser %{name}",
+    "ru": "Настроить «%{name}»"
+  },
+  "navigation.Up": {
+    "zh": "上移",
+    "en": "Move up",
+    "fr": "Monter",
+    "ru": "Переместить вверх"
+  },
+  "navigation.Down": {
+    "zh": "下移",
+    "en": "Move down",
+    "fr": "Descendre",
+    "ru": "Переместить вниз"
+  },
+  "navigation.ToMore": {
+    "zh": "移入更多",
+    "en": "Move to More",
+    "fr": "Déplacer vers Plus",
+    "ru": "Перенести в «Ещё»"
+  },
+  "navigation.ToBar": {
+    "zh": "移入底栏",
+    "en": "Move to bottom bar",
+    "fr": "Déplacer vers la barre",
+    "ru": "Перенести на нижнюю панель"
+  },
+  "navigation.Remove": {
+    "zh": "移除入口",
+    "en": "Remove destination",
+    "fr": "Retirer la destination",
+    "ru": "Убрать раздел"
+  },
+  "navigation.Add": {
+    "zh": "添加入口",
+    "en": "Add destination",
+    "fr": "Ajouter une destination",
+    "ru": "Добавить раздел"
+  },
+  "navigation.Import": {
+    "zh": "导入导航 YAML",
+    "en": "Import navigation YAML",
+    "fr": "Importer la navigation YAML",
+    "ru": "Импортировать YAML навигации"
+  },
+  "navigation.Export": {
+    "zh": "导出已保存的导航",
+    "en": "Export saved navigation",
+    "fr": "Exporter la navigation enregistrée",
+    "ru": "Экспортировать сохранённую навигацию"
+  },
+  "navigation.Restore": {
+    "zh": "还原默认布局",
+    "en": "Restore default layout",
+    "fr": "Rétablir la disposition par défaut",
+    "ru": "Восстановить исходную раскладку"
+  },
+  "navigation.Save": {
+    "zh": "保存导航",
+    "en": "Save navigation",
+    "fr": "Enregistrer la navigation",
+    "ru": "Сохранить навигацию"
+  },
+  "navigation.Saved": {
+    "zh": "导航已保存",
+    "en": "Navigation saved",
+    "fr": "Navigation enregistrée",
+    "ru": "Навигация сохранена"
+  },
+  "navigation.BarLimit": {
+    "zh": "底栏入口（最多四项）",
+    "en": "Bottom bar (up to four destinations)",
+    "fr": "Barre de navigation (quatre destinations maximum)",
+    "ru": "Нижняя панель (до четырёх разделов)"
+  }
+}

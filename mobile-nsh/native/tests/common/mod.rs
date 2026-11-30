@@ -22,7 +22,12 @@ pub fn start_entry(profile: &Path, path: &str) -> Headless {
     let mut config = EngineConfig::new(bundle);
     config.ui_sets = sets;
     config.data_dir = Some(profile.to_owned());
-    Headless::start(config).unwrap()
+    let mut app = Headless::start(config).unwrap();
+    app.set_environment("test interface language", |env| {
+        env.locale = nsh_core::platform::Locale::parse("zh-Hans").unwrap();
+        env.locale_settings.languages = nsh_core::platform::Languages::parse(["zh-Hans"]).unwrap();
+    }).unwrap();
+    app
 }
 
 // A test executable models one mobile process and can own only one profile at a time.

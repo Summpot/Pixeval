@@ -1,5 +1,6 @@
 import {cleanup,locale,Scroll,signal,Text,View} from "nsh";
 import {Button,MenuButton,NavPage,TextView} from "nsh/base";
+import {refreshLanguage} from "./ui-language";
 import {MobileHelp} from "pixeval/reader";
 
 const topics=["simple-filters","filters","macros","subscriptions"] as const;
@@ -21,7 +22,7 @@ export function Help(){
   async function read(index=topic(),lang?:string){
     const request=++version;error.set("");
     try{
-      if(lang!==undefined && state())await MobileHelp.setLanguage(state()!.profile,lang);
+      if(lang!==undefined && state()){await MobileHelp.setLanguage(state()!.profile,lang);await refreshLanguage();}
       const value=await MobileHelp.read(locale(),topics[index]);
       if(active && request===version){topic.set(index);state.set(value);}
     }catch(e){if(active && request===version)error.set(String(e));}
@@ -30,7 +31,7 @@ export function Help(){
   return <NavPage title={labels().title}><View class="flex-1 p-3 gap-2">
     <If when={error()}><Text>{error()}</Text><Button onPress={()=>read()}><Text>{labels().retry}</Text></Button></If>
     <If when={state()}>
-      <MenuButton class="min-h-11" accessibilityLabel={labels().system}
+      <MenuButton class="min-h-11" accessibilityLabel={state()!.choice ? names[state()!.language] : labels().system}
         items={[{id:"auto",label:labels().system,checked:!state()!.choice},...Object.entries(names).map(([id,label])=>({id,label,checked:state()!.choice===id}))]}
         onSelect={({id})=>read(topic(),id==="auto"?"":id)}><Text>{state()!.choice?names[state()!.language]:labels().system}</Text></MenuButton>
       <MenuButton class="min-h-11" accessibilityLabel={labels().topics[topic()]} items={labels().topics.map((label,i)=>({id:String(i),label,checked:i===topic()}))}
