@@ -50,6 +50,18 @@ fn open_source(input: &Path, downloads: &Path, shares: &Path) -> Result<Export, 
 pub struct DocumentExport;
 #[module]
 impl DocumentExport {
+    /// Publishes an original image to Pictures/Pixeval after the user's explicit action.
+    pub async fn album(path: String) -> Result<(), String> {
+        #[cfg(target_os = "android")]
+        {
+            save_to_album(path).await
+        }
+        #[cfg(not(target_os = "android"))]
+        {
+            let _ = path;
+            Err("此宿主未提供系统相册写入".into())
+        }
+    }
     /// Copies the selected original image without passing its bytes through JS.
     pub async fn copy_image(path: String, sys: System) -> Result<(), String> {
         use base64::{Engine, engine::general_purpose::STANDARD};
@@ -108,6 +120,82 @@ impl DocumentExport {
         .await?;
         save_document(owner, export).await
     }
+}
+
+#[cfg(target_os = "android")]
+async fn save_to_album(path: String) -> Result<(), String> {
+    use nsh::{
+        jni::objects::{JClass, JObject, JValue},
+        permissions::{self, Permission},
+    };
+    use std::{
+        io::{Read, Seek},
+        os::fd::AsRawFd,
+    };
+    let owner = epoch();
+    let shared = share_root()?;
+    let sdk = nsh::with_env(|env| {
+        env.get_static_field("android/os/Build$VERSION", "SDK_INT", "I")?
+            .i()
+    })
+    .map_err(|_| "无法读取系统版本")?;
+    if sdk <= 28 {
+        let answer = permissions::request(&["android.permission.WRITE_EXTERNAL_STORAGE"])
+            .await
+            .map_err(|_| "无法请求相册权限")?;
+        if answer.first() != Some(&Permission::Granted) {
+            return Err("未获相册写入权限，可用“另存到文件”选择位置".into());
+        }
+    }
+    edit_profile(owner, move |rt| {
+        let mut item = open_source(
+            Path::new(&path),
+            Path::new(&rt.directories().downloads),
+            &shared,
+        )?;
+        let mut header = [0; 32];
+        let size = item.source.read(&mut header).map_err(|_| "无法读取图片")?;
+        let mime = match image::guess_format(&header[..size]) {
+            Ok(image::ImageFormat::Jpeg) => "image/jpeg",
+            Ok(image::ImageFormat::Png) => "image/png",
+            Ok(image::ImageFormat::WebP) => "image/webp",
+            Ok(image::ImageFormat::Gif) => "image/gif",
+            _ => return Err("相册仅接受 JPEG、PNG、WebP 或 GIF 图片".into()),
+        };
+        item.source.rewind().map_err(|_| "无法读取图片")?;
+        nsh::with_env(|env| {
+            // NSH owns this process-global Android application context.
+            let ctx = unsafe { JObject::from_raw(ndk_context::android_context().context().cast()) };
+            let loader = env
+                .call_method(&ctx, "getClassLoader", "()Ljava/lang/ClassLoader;", &[])?
+                .l()?;
+            let helper = env.new_string("io.github.pixeval.mobile.PixevalAlbum")?;
+            let class = env
+                .call_method(
+                    loader,
+                    "loadClass",
+                    "(Ljava/lang/String;)Ljava/lang/Class;",
+                    &[JValue::Object(&helper)],
+                )?
+                .l()?;
+            let name = env.new_string(&item.name)?;
+            let mime = env.new_string(mime)?;
+            env.call_static_method(
+                JClass::from(class),
+                "save",
+                "(Landroid/content/Context;ILjava/lang/String;Ljava/lang/String;)V",
+                &[
+                    JValue::Object(&ctx),
+                    JValue::Int(item.source.as_raw_fd()),
+                    JValue::Object(&name),
+                    JValue::Object(&mime),
+                ],
+            )?
+            .v()
+        })
+        .map_err(|_| "写入相册失败，请检查剩余空间或另存到文件".to_owned())
+    })
+    .await
 }
 
 #[cfg(not(target_os = "android"))]

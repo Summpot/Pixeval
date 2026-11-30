@@ -25,6 +25,9 @@ fn run(command: &mut Command) {
 fn main() {
     let source = "../android/src/PixevalTextShare.java";
     let image = "../android/src/PixevalImageShare.java";
+    let album = "../android/src/PixevalAlbum.java";
+    println!("cargo:rerun-if-changed={album}");
+    println!("cargo:rerun-if-changed=../android/AndroidManifest.xml");
     println!("cargo:rerun-if-changed={source}");
     println!("cargo:rerun-if-changed={image}");
     if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("android") {
@@ -68,8 +71,20 @@ fn main() {
         .arg(platform)
         .arg("-d")
         .arg(&class_dir)
-        .args([source, image]));
-    let output = Path::new("../.nsh/android/pixeval-share-receiver.jar");
+        .args([source, image, album]));
+    let classes = class_dir.join("classes.jar");
+    run(jdk("jar")
+        .args([
+            "--create",
+            "--no-manifest",
+            "--date=2000-01-01T00:00:00Z",
+            "--file",
+        ])
+        .arg(&classes)
+        .arg("-C")
+        .arg(&class_dir)
+        .arg("io/github/pixeval/mobile"));
+    let output = Path::new("../.nsh/android/pixeval-mobile.aar");
     fs::create_dir_all(output.parent().unwrap()).unwrap();
     let pending = output.with_extension(format!("{}.jar", std::process::id()));
     run(jdk("jar")
@@ -81,11 +96,11 @@ fn main() {
         ])
         .arg(&pending)
         .arg("-C")
-        .arg(&class_dir)
-        .arg("io/github/pixeval/mobile/PixevalTextShare.class")
+        .arg("../android")
+        .arg("AndroidManifest.xml")
         .arg("-C")
         .arg(&class_dir)
-        .arg("io/github/pixeval/mobile/PixevalImageShare.class"));
+        .arg("classes.jar"));
     if fs::read(output).ok().as_deref() == Some(fs::read(&pending).unwrap().as_slice()) {
         fs::remove_file(pending).unwrap();
     } else {

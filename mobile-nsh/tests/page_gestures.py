@@ -11,6 +11,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 from chapter_turns import Device, PACKAGE
 from navigation import reveal
+import re
 
 COLORS = [(244, 20, 62), (25, 191, 42), (18, 63, 224), (241, 188, 9)]
 
@@ -37,9 +38,29 @@ def layout(device, expected):
     raise RuntimeError(f"Rendered image does not match expected quadrants {expected}")
 
 
-def check(device, export=False, clipboard=False):
+def album_rows(device):
+    rows=device.shell("content","query","--uri","content://media/external/images/media","--projection","_id:_data")
+    result={}
+    for line in rows.splitlines():
+        match=re.search(r"_id=(\d+), _data=(.+)$",line)
+        if match and "/Pictures/Pixeval/" in match[2]:
+            result[match[1]]=match[2]
+    return result
+
+
+def check(device, export=False, clipboard=False, album=False):
     if not device.serial.startswith("emulator-") or device.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Use an isolated Android emulator")
+    legacy_album = album and int(device.shell("getprop","ro.build.version.sdk")) <= 28
+    initial_grants = {}
+    if legacy_album:
+        permissions=device.shell("dumpsys","package",PACKAGE)
+        # Android 8 can automatically grant WRITE when READ in the same
+        # group was already allowed. Start from the user's denied group.
+        for permission in ("android.permission.WRITE_EXTERNAL_STORAGE","android.permission.READ_EXTERNAL_STORAGE"):
+            initial_grants[permission] = permission+": granted=true" in permissions
+            if initial_grants[permission]:
+                device.shell("pm","revoke",PACKAGE,permission)
     name = "nsh-taps-" + uuid.uuid4().hex[:8] + ".cbz"
     remote = "/sdcard/Download/" + name
     exported = name.removesuffix(".cbz") + ".png"
@@ -74,6 +95,41 @@ def check(device, export=False, clipboard=False):
                 break
         device.choose("阅读第 1 页")
         layout(device, [0, 1, 2, 3])
+        if album:
+            before=album_rows(device)
+            seen=set(before)
+            tested_denial=False
+            for _ in range(2):
+                device.choose("存入系统相册")
+                deadline=time.monotonic()+40
+                while time.monotonic()<deadline:
+                    screen=device.screen()
+                    allow=next((k for k in screen if k.lower()=="allow"),None)
+                    deny=next((k for k in screen if k.lower()=="deny"),None)
+                    if deny and allow and len(seen)==len(before):
+                        device.tap(screen[deny])
+                        device.choose("关闭")
+                        assert album_rows(device)==before
+                        tested_denial=True
+                        device.choose("存入系统相册")
+                        permission=device.wait(allow)
+                        device.tap(permission[allow])
+                    elif allow:device.tap(screen[allow])
+                    elif "已保存到 Pictures/Pixeval" in screen:break
+                else:raise RuntimeError("Album save did not finish: "+str(list(screen)))
+                rows=album_rows(device)
+                added=set(rows)-seen
+                assert len(added)==1,(seen,rows)
+                new_id=added.pop()
+                digest=device.shell("sha256sum","'"+rows[new_id]+"'").split()[0]
+                assert digest==hashlib.sha256(output.getvalue()).hexdigest(),digest
+                seen.add(new_id)
+            assert set(before).issubset(album_rows(device))
+            if legacy_album:
+                assert tested_denial,"Legacy storage permission denial was not exercised"
+                print(device.serial,"denying album access created no file; explicit retry after permission grant succeeded")
+            print(device.serial,"two distinct MediaStore album images match original PNG; existing entries retained")
+            return
         if clipboard:
             device.choose("复制图片")
             device.wait("已请求复制图片")
@@ -144,6 +200,10 @@ def check(device, export=False, clipboard=False):
         device.shell("rm", "-f", remote)
         if export:
             device.shell("rm", "-f", "/sdcard/Download/" + exported)
+        for permission,was_granted in initial_grants.items():
+            current=permission+": granted=true" in device.shell("dumpsys","package",PACKAGE)
+            if current!=was_granted:
+                device.shell("pm","grant" if was_granted else "revoke",PACKAGE,permission)
 
 
 if __name__ == "__main__":
@@ -152,5 +212,6 @@ if __name__ == "__main__":
     mode=parser.add_mutually_exclusive_group()
     mode.add_argument("--export", action="store_true")
     mode.add_argument("--clipboard",action="store_true")
+    mode.add_argument("--album",action="store_true")
     args = parser.parse_args()
-    check(Device(args.serial), args.export,args.clipboard)
+    check(Device(args.serial), args.export,args.clipboard,args.album)
