@@ -20,7 +20,6 @@ pub struct HelpText {
     pub profile: String,
     pub choice: String,
     pub language: String,
-    pub content_language: String,
     pub markdown: String,
 }
 /// Looks up built-in filter and download documentation without a connection.
@@ -42,21 +41,15 @@ impl MobileHelp {
             let choice = rt.preferences().language;
             let lang = language(if choice.is_empty() { &system } else { &choice });
             let uses_mobile_text = topic == "subscriptions";
-            let content = if !uses_mobile_text && lang == "fr-FR" && topic != "simple-filters" {
-                "zh-Hans"
-            } else {
-                lang
-            };
             let markdown = if uses_mobile_text {
                 String::new()
             } else {
-                rt.localized_help(content, &topic).into()
+                rt.localized_help(lang, &topic).into()
             };
             Ok(HelpText {
                 profile: owner.to_string(),
                 choice,
                 language: lang.into(),
-                content_language: content.into(),
                 markdown,
             })
         })

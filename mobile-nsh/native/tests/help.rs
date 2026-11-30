@@ -20,11 +20,14 @@ fn offline_help_keeps_the_selected_topic_and_saved_language() {
     app.wait_for("Exemples de filtres").unwrap();
     app.press("Exemples de filtres").unwrap();
     app.choose_menu_item("Syntaxe des filtres").unwrap();
-    app.wait_for("Langue de cette rubrique · 简体中文").unwrap();
+    app.wait_for("Syntaxe des filtres").unwrap();
+    app.press("Syntaxe des filtres").unwrap();
+    app.choose_menu_item("Macros de chemin").unwrap();
+    app.wait_for("Macros de chemin").unwrap();
     app.press("Français").unwrap();
     app.choose_menu_item("English").unwrap();
-    app.wait_for("Filter syntax").unwrap();
-    app.press("Filter syntax").unwrap();
+    app.wait_for("Download path macros").unwrap();
+    app.press("Download path macros").unwrap();
     app.choose_menu_item("Subscriptions").unwrap();
     app.wait_for("Subscriptions").unwrap();
     drop(app);

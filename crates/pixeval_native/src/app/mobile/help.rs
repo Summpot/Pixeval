@@ -28,9 +28,9 @@ pub(super) fn document(language: &str, topic: Option<&str>) -> &'static str {
         };
     }
     match topic {
-        // French has a translation for the short guide only. Keep the requested
-        // topic when falling back to the desktop default locale.
         Some("simple-filters") if primary == "fr" => asset!("fr-FR", "QueryFilterSimpleHelp"),
+        Some("filters") | None if primary == "fr" => asset!("fr-FR", "QueryFilterHelp"),
+        Some("download" | "macros") if primary == "fr" => asset!("fr-FR", "DownloadMacroHelp"),
         Some("simple-filters") => localized!("QueryFilterSimpleHelp"),
         Some("download" | "macros") => localized!("DownloadMacroHelp"),
         Some("subscriptions") => localized!("WorkSubscriptionsHelp"),
@@ -51,8 +51,9 @@ mod tests {
         );
         assert_eq!(
             document("fr-CA", Some("filters")),
-            asset!("zh-Hans", "QueryFilterHelp")
+            asset!("fr-FR", "QueryFilterHelp")
         );
+        assert_eq!(document("fr", Some("macros")), asset!("fr-FR", "DownloadMacroHelp"));
         assert_eq!(
             document("RU_ru", Some("macros")),
             asset!("ru-RU", "DownloadMacroHelp")
