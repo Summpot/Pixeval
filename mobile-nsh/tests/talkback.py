@@ -39,6 +39,10 @@ def check(d, scenario="queue"):
     elif scenario == "search":
         d.tap(reveal(d, "导航 · 搜索"))
         d.wait("搜索条件", "登录以查看热门标签和联想")
+    elif scenario == "detail":
+        d.shell("am", "start", "-W", "-a", "android.intent.action.VIEW",
+                "-d", "pixeval://series/novel/91", "-p", PACKAGE)
+        d.wait("ID · 91", "登录以查看此条目")
     try:
         # Keep notifications denied during the test so Android’s first-use permission sheet cannot intercept the gesture.
         if flags:
@@ -83,6 +87,11 @@ def check(d, scenario="queue"):
                         expected["sort" + option] = [
                             name + " · " + catalog["search." + option][lang]
                             for lang, name in catalog["search.Sort"].items()]
+                elif scenario == "detail":
+                    for key in ("links.CopyLink", "links.ShareLink", "links.SignIn", "account.Browser"):
+                        expected[key] = list(catalog[key].values())
+                    expected["seriesId"] = ["ID · 91"]
+                    expected["copyFeedback"] = list(catalog["links.CopiedLink"].values()) + list(catalog["search.CopyRequested"].values())
                 labels = base64.b64encode(json.dumps(expected, ensure_ascii=False).encode()).decode()
                 result = d.shell("am","instrument","-w","-e","labels",labels,"-e","scenario",scenario,package + "/.CheckQueue")
                 assert "verification=" + scenario + " accessibility focus, activation and return passed" in result, result
@@ -121,9 +130,10 @@ if __name__ == "__main__":
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--editor", action="store_true")
     modes.add_argument("--search", action="store_true")
+    modes.add_argument("--detail", action="store_true")
     args = parser.parse_args()
     device = Device(args.serial)
     if args.editor:
         tablet_editor(device)
     else:
-        check(device, "search" if args.search else "queue")
+        check(device, "detail" if args.detail else "search" if args.search else "queue")

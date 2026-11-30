@@ -66,6 +66,8 @@ F05 收藏编辑器使用固定响应复核了一个离开详情时的竞态：�
 
 API 26、37 的内部签名包（SHA-256 `2b96356d66acf99b5703008b9bd3d8d5b40e421f7bb87e7d991bbfda53be1327`）分别从插画、小说、作者和小说系列详情复制并分享网址。无网络权限的独立应用读回完整系统分享文本，随后 Pixeval 从系统剪贴板粘贴网址重新打开四个原 ID。漫画系列的公开网址包含作者 ID，另有单元回归覆盖已知及缺少作者的情形。[Android 回读](../mobile-nsh/tests/pixeval_links.py) · [系列地址](../mobile-nsh/tests/pixiv-web-link.test.mjs)
 
+API 37 另在 TalkBack 开启且触摸探索生效时，逐项聚焦复制链接、分享链接和访客登录入口。激活复制后收到反馈，登录入口打开账号页，系统返回后仍为同一小说系列 ID 91。内部签名候选 SHA-256 为 `ed1603681b56e09a65b2ed9df2777c9134861a915e0c0b7817ca696520b8a495`。[TalkBack 回归](../mobile-nsh/tests/talkback.py)
+
 两台模拟器也在中、英、法、俄四种语言中，从应用原始无障碍节点核对无效链接、访客详情、旋转与镜像控件。每种语言都实际旋转和镜像四个色块并比较屏幕像素，再验证工具栏显隐和边缘翻页。此次四语回归包 SHA-256 为 `efdacf205f2fe72ea75726ddd2153889a448f5b0d5f71f41c3f387167a532901`。[设备回归](../mobile-nsh/tests/navigation_language.py)
 
 独立包运行实际的 `WorkGrid`，向它提供固定的作品、作者与宽高比。API 26 和 37 都从 100 件开始，切换瀑布流并向下滚动，追加 20 件后逐项比较仍可见作品的矩形坐标，完全相同。切换为紧凑密度并屏蔽占五分之一的样本作者后，旋转为横屏，原视野仍有重叠。按收藏数降序打开编号 119；收藏数更高的 120 属于已屏蔽作者。两台模拟器另在中、英、法、俄界面分别从应用原始无障碍节点核对布局、密度、本地排序及所选值，再执行上述 100+20 项回归。此项验证设备上的列表行为；线上 API 分页与授权另列。复现用 `nsh package tests/fixtures/WorkGrid.tsx --target android --abi x86_64 --id io.github.pixeval.tests.workgrid`，安装后运行[设备脚本](../mobile-nsh/tests/work_grid.py)。

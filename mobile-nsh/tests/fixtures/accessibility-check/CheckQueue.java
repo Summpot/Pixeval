@@ -126,6 +126,15 @@ public final class CheckQueue extends Instrumentation {
                 action("search.Filters");
                 back();
                 waitFor("shell.DownloadedWorks");
+            } else if ("detail".equals(scenario)) {
+                activate("links.CopyLink");
+                waitFor("copyFeedback");
+                action("links.ShareLink");
+                activate("links.SignIn");
+                waitFor("account.Browser");
+                back();
+                waitFor("seriesId");
+                action("links.SignIn");
             } else {
                 activate("shell.Queue");
                 waitFor("shell.DownloadSettings");
