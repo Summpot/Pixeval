@@ -41,8 +41,15 @@ READER = {
     "简体中文": ("打开小说目录", "导出小说", "选择正文字体", "增大字号"),
 }
 
+CARDS = {
+    "English": ("Recommended works", "Edit parameters"),
+    "Français": ("Œuvres recommandées", "Modifier les paramètres"),
+    "Русский": ("Рекомендуемые работы", "Изменить параметры"),
+    "简体中文": ("推荐作品", "编辑参数"),
+}
 
-def check(d, reader=False):
+
+def check(d, reader=False, cards=False):
     if not d.serial.startswith("emulator-") or d.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Use an isolated emulator")
     activity = PACKAGE + "/com.longbridge.nsh.AppActivity"
@@ -103,6 +110,16 @@ def check(d, reader=False):
                 reveal(d, size)
                 assert size in raw_labels()
                 d.choose("取消")
+            if cards:
+                d.shell("am", "start", "-S", "-W", "-n", activity)
+                d.tap(reveal(d, "首页卡片"))
+                title, edit = CARDS[name]
+                reveal(d, title)
+                assert title in raw_labels()
+                d.tap(reveal(d, "编辑首页卡片"))
+                d.tap(reveal(d, "编排 · 特辑"))
+                reveal(d, edit)
+                assert edit in raw_labels()
             button = help_page(name)
             print(d.serial, name, nav, queue, SHELL[name][1], flush=True)
     finally:
@@ -119,5 +136,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("serial")
     parser.add_argument("--reader", action="store_true", help="also open the EPUB contents and typography controls")
+    parser.add_argument("--home-cards", action="store_true", help="also check the default feed cards and their editor")
     args = parser.parse_args()
-    check(Device(args.serial), args.reader)
+    check(Device(args.serial), args.reader, args.home_cards)

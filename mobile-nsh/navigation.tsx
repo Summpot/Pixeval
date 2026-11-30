@@ -1,9 +1,10 @@
 import {cleanup,effect,Scroll,signal,Text,View} from "nsh";
-import {Button,MenuButton,NavPage} from "nsh/base";
+import {Button,NavPage} from "nsh/base";
 import {MobileNavigation} from "pixeval/reader";
 import {t} from "nsh/i18n";
 import {refreshLanguage} from "./ui-language";
 import {ShareFile} from "./share-file";
+import {EditorActions} from "./editor-actions";
 
 type Saved=Awaited<ReturnType<typeof MobileNavigation.list>>;
 type Menu=Saved["menu"];
@@ -36,6 +37,8 @@ export function NavigationBar(props:{profile:string;go:(page:string)=>void;more:
 export function NavigationMenu(props:{edit:boolean;go:(page:string)=>void;customize:()=>void}){
   const saved=signal<Saved|null>(null), draft=signal<Menu|null>(null), busy=signal(false), message=signal("");
   const failed=signal(false);
+  const openMenu = signal("");
+  function toggle(id: string) { openMenu.set(openMenu() === id ? "" : id); }
   let active=true;cleanup(()=>{active=false;});
   async function run(action:()=>Promise<void>){
     if(busy())return;busy.set(true);message.set("");failed.set(false);
@@ -56,7 +59,8 @@ export function NavigationMenu(props:{edit:boolean;go:(page:string)=>void;custom
     draft.set(next);
   }
   const addable=()=>saved()?.pages.filter(p=>![...(draft()?.bar??[]),...(draft()?.more??[])].some(e=>e.page===p))??[];
-  return <NavPage title={props.edit?t("navigation.Edit"):t("navigation.MoreEntries")}><Scroll class="flex-1" contentClass="p-4 gap-2">
+  return <NavPage title={props.edit?t("navigation.Edit"):t("navigation.MoreEntries")} popOnBack={!openMenu()}
+    popOnSwipe={!openMenu()} onBackPress={() => openMenu.set("")}><Scroll class="flex-1" contentClass="p-4 gap-2">
     <If when={!draft() && !busy()}><Button onPress={load}><Text>{t("navigation.Reload")}</Text></Button></If>
     <If when={draft() && !props.edit}>
       <Each of={draft()!.more} key={e=>e.page}>{entry=><Button class="min-h-11" accessibilityLabel={t("navigation.Action", {name: label(entry())})} onPress={()=>props.go(entry().page)}><Text>{label(entry())}</Text></Button>}</Each>
@@ -65,15 +69,17 @@ export function NavigationMenu(props:{edit:boolean;go:(page:string)=>void;custom
     <If when={draft() && props.edit}>
       <Each of={["bar","more"] as Zone[]}>{section=><View class="gap-1">
         <Text>{section()==="bar"?t("navigation.BarLimit"):t("navigation.MoreEntries")}</Text>
-        <Each of={draft()![section()]} key={e=>e.page}>{(entry,index)=><MenuButton class="min-h-11"
-          accessibilityLabel={t("navigation.EditItem", {name: label(entry())})} items={[
+        <Each of={draft()![section()]} key={e=>e.page}>{(entry,index)=><EditorActions title={label(entry())}
+          name={t("navigation.EditItem", {name: label(entry())})}
+          open={openMenu()===entry().page} toggle={()=>toggle(entry().page)} items={[
             ...(index()>0?[{id:"up",label:t("navigation.Up")}]:[]),...(index()+1<draft()![section()].length?[{id:"down",label:t("navigation.Down")}]:[]),
             ...(section()==="bar"||draft()!.bar.length<4?[{id:"other",label:section()==="bar"?t("navigation.ToMore"):t("navigation.ToBar")}]:[]),
             ...(entry().page!=="Settings"?[{id:"remove",label:t("navigation.Remove")}]:[])]}
-          onSelect={({id})=>change(section(),index(),id)}><Text>{label(entry())}</Text></MenuButton>}</Each>
+          choose={id=>{openMenu.set("");change(section(),index(),id);}}/>}</Each>
       </View>}</Each>
-      <If when={addable().length}><MenuButton class="min-h-11" items={addable().map(id=>({id,label:pageLabel(id)}))}
-        onSelect={({id})=>draft.set({...draft()!,more:[...draft()!.more,{page:id,title:""}]})}><Text>{t("navigation.Add")}</Text></MenuButton></If>
+      <If when={addable().length}><EditorActions title={t("navigation.Add")} name={t("navigation.Add")}
+        open={openMenu()==="add"} toggle={()=>toggle("add")} items={addable().map(id=>({id,label:pageLabel(id)}))}
+        choose={id=>{openMenu.set("");draft.set({...draft()!,more:[...draft()!.more,{page:id,title:""}]});}}/></If>
       <Each of={draft()!.warnings}>{warning=><Text>{warning()}</Text>}</Each>
       <Button class="min-h-11" disabled={busy()} onPress={()=>run(async()=>{
         const imported=await MobileNavigation.importFile();if(active && imported)draft.set(imported);

@@ -1,0 +1,375 @@
+{
+  "_version": 2,
+  "home.WorkRecommended": {
+    "zh": "推荐作品",
+    "en": "Recommended works",
+    "fr": "Œuvres recommandées",
+    "ru": "Рекомендуемые работы"
+  },
+  "home.WorkBookmarks": {
+    "zh": "作品收藏",
+    "en": "Bookmarked works",
+    "fr": "Œuvres favorites",
+    "ru": "Работы в закладках"
+  },
+  "home.WorkRanking": {
+    "zh": "作品排行榜",
+    "en": "Work rankings",
+    "fr": "Classements des œuvres",
+    "ru": "Рейтинги работ"
+  },
+  "home.WorkRelated": {
+    "zh": "相关作品",
+    "en": "Related works",
+    "fr": "Œuvres similaires",
+    "ru": "Похожие работы"
+  },
+  "home.SingleSeries": {
+    "zh": "指定系列",
+    "en": "Selected series",
+    "fr": "Série choisie",
+    "ru": "Выбранная серия"
+  },
+  "home.WorkPosts": {
+    "zh": "作者投稿",
+    "en": "Artist’s works",
+    "fr": "Œuvres de l’artiste",
+    "ru": "Работы автора"
+  },
+  "home.WorkSearch": {
+    "zh": "作品搜索",
+    "en": "Work search",
+    "fr": "Recherche d’œuvres",
+    "ru": "Поиск работ"
+  },
+  "home.UserSearch": {
+    "zh": "画师搜索",
+    "en": "Artist search",
+    "fr": "Recherche d’artistes",
+    "ru": "Поиск авторов"
+  },
+  "home.UserFollowing": {
+    "zh": "关注的画师",
+    "en": "Followed artists",
+    "fr": "Artistes suivis",
+    "ru": "Авторы в подписках"
+  },
+  "home.SingleImage": {
+    "zh": "指定插画",
+    "en": "Selected illustration",
+    "fr": "Illustration choisie",
+    "ru": "Выбранная иллюстрация"
+  },
+  "home.SingleNovel": {
+    "zh": "指定小说",
+    "en": "Selected novel",
+    "fr": "Roman choisi",
+    "ru": "Выбранный роман"
+  },
+  "home.SingleUser": {
+    "zh": "指定画师",
+    "en": "Selected artist",
+    "fr": "Artiste choisi",
+    "ru": "Выбранный автор"
+  },
+  "home.Reading": {
+    "zh": "正在读取预览…",
+    "en": "Loading preview…",
+    "fr": "Chargement de l’aperçu…",
+    "ru": "Загрузка предпросмотра…"
+  },
+  "home.Empty": {
+    "zh": "暂无可见条目",
+    "en": "No visible items",
+    "fr": "Aucun élément visible",
+    "ru": "Нет видимых работ"
+  },
+  "home.Retry": {
+    "zh": "重试预览",
+    "en": "Retry preview",
+    "fr": "Réessayer l’aperçu",
+    "ru": "Повторить предпросмотр"
+  },
+  "home.Load": {
+    "zh": "加载预览",
+    "en": "Load preview",
+    "fr": "Charger l’aperçu",
+    "ru": "Загрузить предпросмотр"
+  },
+  "home.SignIn": {
+    "zh": "登录后可加载卡片预览",
+    "en": "Sign in to load card previews",
+    "fr": "Connectez-vous pour charger les aperçus",
+    "ru": "Войдите для предпросмотра карточек"
+  },
+  "home.WorkType": {
+    "zh": "作品类型",
+    "en": "Work type",
+    "fr": "Type d’œuvre",
+    "ru": "Тип работы"
+  },
+  "home.ArtManga": {
+    "zh": "插画与漫画",
+    "en": "Illustrations and manga",
+    "fr": "Illustrations et mangas",
+    "ru": "Иллюстрации и манга"
+  },
+  "home.Visibility": {
+    "zh": "可见性",
+    "en": "Visibility",
+    "fr": "Visibilité",
+    "ru": "Видимость"
+  },
+  "home.Public": {
+    "zh": "公开",
+    "en": "Public",
+    "fr": "Public",
+    "ru": "Открыто"
+  },
+  "home.Private": {
+    "zh": "私密",
+    "en": "Private",
+    "fr": "Privé",
+    "ru": "Скрыто"
+  },
+  "home.Ranking": {
+    "zh": "榜单",
+    "en": "Ranking",
+    "fr": "Classement",
+    "ru": "Рейтинг"
+  },
+  "home.FixedDate": {
+    "zh": "指定榜单日期",
+    "en": "Choose ranking date",
+    "fr": "Choisir la date du classement",
+    "ru": "Выбрать дату рейтинга"
+  },
+  "home.LatestDate": {
+    "zh": "最新可用日期",
+    "en": "Latest available date",
+    "fr": "Dernière date disponible",
+    "ru": "Последняя доступная дата"
+  },
+  "home.RankDate": {
+    "zh": "榜单日期 YYYY-MM-DD",
+    "en": "Ranking date YYYY-MM-DD",
+    "fr": "Date du classement AAAA-MM-JJ",
+    "ru": "Дата рейтинга ГГГГ-ММ-ДД"
+  },
+  "home.UserId": {
+    "zh": "用户 ID",
+    "en": "User ID",
+    "fr": "ID de l’utilisateur",
+    "ru": "ID пользователя"
+  },
+  "home.WorkId": {
+    "zh": "作品 ID",
+    "en": "Work ID",
+    "fr": "ID de l’œuvre",
+    "ru": "ID работы"
+  },
+  "home.Query": {
+    "zh": "搜索词",
+    "en": "Search terms",
+    "fr": "Termes de recherche",
+    "ru": "Поисковый запрос"
+  },
+  "home.BookmarkTag": {
+    "zh": "收藏标签",
+    "en": "Bookmark tag",
+    "fr": "Tag de favori",
+    "ru": "Тег закладки"
+  },
+  "home.SeriesId": {
+    "zh": "系列 ID",
+    "en": "Series ID",
+    "fr": "ID de la série",
+    "ru": "ID серии"
+  },
+  "home.Drag": {
+    "zh": "拖动排序",
+    "en": "Drag to reorder",
+    "fr": "Faire glisser pour réorganiser",
+    "ru": "Перетащить для сортировки"
+  },
+  "home.Reload": {
+    "zh": "重新读取",
+    "en": "Reload",
+    "fr": "Recharger",
+    "ru": "Загрузить ещё раз"
+  },
+  "home.EditParams": {
+    "zh": "编辑参数",
+    "en": "Edit parameters",
+    "fr": "Modifier les paramètres",
+    "ru": "Изменить параметры"
+  },
+  "home.Remove": {
+    "zh": "移除卡片",
+    "en": "Remove card",
+    "fr": "Retirer la carte",
+    "ru": "Убрать карточку"
+  },
+  "home.Parameters": {
+    "zh": "参数 · %{name}",
+    "en": "Parameters · %{name}",
+    "fr": "Paramètres · %{name}",
+    "ru": "Параметры · %{name}"
+  },
+  "home.Finish": {
+    "zh": "完成参数编辑",
+    "en": "Done editing parameters",
+    "fr": "Terminer la modification",
+    "ru": "Готово"
+  },
+  "home.Add": {
+    "zh": "添加卡片",
+    "en": "Add card",
+    "fr": "Ajouter une carte",
+    "ru": "Добавить карточку"
+  },
+  "home.Import": {
+    "zh": "导入首页 YAML",
+    "en": "Import home layout YAML",
+    "fr": "Importer la disposition d’accueil YAML",
+    "ru": "Импортировать главный экран из YAML"
+  },
+  "home.Export": {
+    "zh": "导出已保存的首页",
+    "en": "Export saved home layout",
+    "fr": "Exporter la disposition d’accueil enregistrée",
+    "ru": "Экспортировать сохранённый главный экран"
+  },
+  "home.Restore": {
+    "zh": "还原默认卡片",
+    "en": "Restore default cards",
+    "fr": "Rétablir les cartes par défaut",
+    "ru": "Восстановить исходные карточки"
+  },
+  "home.Saved": {
+    "zh": "首页卡片已保存",
+    "en": "Home cards saved",
+    "fr": "Cartes d’accueil enregistrées",
+    "ru": "Карточки сохранены"
+  },
+  "home.Save": {
+    "zh": "保存首页卡片",
+    "en": "Save home cards",
+    "fr": "Enregistrer les cartes d’accueil",
+    "ru": "Сохранить карточки"
+  },
+  "rank.Day": {
+    "zh": "日榜",
+    "en": "Daily",
+    "fr": "Quotidien",
+    "ru": "За день"
+  },
+  "rank.Week": {
+    "zh": "周榜",
+    "en": "Weekly",
+    "fr": "Hebdomadaire",
+    "ru": "За неделю"
+  },
+  "rank.Month": {
+    "zh": "月榜",
+    "en": "Monthly",
+    "fr": "Mensuel",
+    "ru": "За месяц"
+  },
+  "rank.Men": {
+    "zh": "男性喜爱",
+    "en": "Popular with men",
+    "fr": "Populaires auprès des hommes",
+    "ru": "Популярное у мужчин"
+  },
+  "rank.Women": {
+    "zh": "女性喜爱",
+    "en": "Popular with women",
+    "fr": "Populaires auprès des femmes",
+    "ru": "Популярное у женщин"
+  },
+  "rank.MangaDay": {
+    "zh": "漫画日榜",
+    "en": "Daily manga",
+    "fr": "Mangas du jour",
+    "ru": "Манга за день"
+  },
+  "rank.MangaWeek": {
+    "zh": "漫画周榜",
+    "en": "Weekly manga",
+    "fr": "Mangas de la semaine",
+    "ru": "Манга за неделю"
+  },
+  "rank.MangaMonth": {
+    "zh": "漫画月榜",
+    "en": "Monthly manga",
+    "fr": "Mangas du mois",
+    "ru": "Манга за месяц"
+  },
+  "rank.Original": {
+    "zh": "原创周榜",
+    "en": "Weekly originals",
+    "fr": "Créations originales de la semaine",
+    "ru": "Оригинальные работы за неделю"
+  },
+  "rank.Rookie": {
+    "zh": "新人周榜",
+    "en": "Weekly newcomers",
+    "fr": "Nouveaux artistes de la semaine",
+    "ru": "Новые авторы за неделю"
+  },
+  "rank.R18Day": {
+    "zh": "R-18 日榜",
+    "en": "Daily R-18",
+    "fr": "R-18 du jour",
+    "ru": "R-18 за день"
+  },
+  "rank.R18Men": {
+    "zh": "R-18 男性喜爱",
+    "en": "R-18 popular with men",
+    "fr": "R-18 populaires auprès des hommes",
+    "ru": "R-18, популярное у мужчин"
+  },
+  "rank.R18Women": {
+    "zh": "R-18 女性喜爱",
+    "en": "R-18 popular with women",
+    "fr": "R-18 populaires auprès des femmes",
+    "ru": "R-18, популярное у женщин"
+  },
+  "rank.R18Week": {
+    "zh": "R-18 周榜",
+    "en": "Weekly R-18",
+    "fr": "R-18 de la semaine",
+    "ru": "R-18 за неделю"
+  },
+  "rank.R18GWeek": {
+    "zh": "R-18G 周榜",
+    "en": "Weekly R-18G",
+    "fr": "R-18G de la semaine",
+    "ru": "R-18G за неделю"
+  },
+  "rank.AiDay": {
+    "zh": "AI 日榜",
+    "en": "Daily AI",
+    "fr": "IA du jour",
+    "ru": "ИИ за день"
+  },
+  "rank.AiR18Day": {
+    "zh": "AI R-18 日榜",
+    "en": "Daily AI R-18",
+    "fr": "IA R-18 du jour",
+    "ru": "ИИ R-18 за день"
+  },
+  "rank.AiWeek": {
+    "zh": "AI 周榜",
+    "en": "Weekly AI",
+    "fr": "IA de la semaine",
+    "ru": "ИИ за неделю"
+  },
+  "rank.AiR18Week": {
+    "zh": "AI R-18 周榜",
+    "en": "Weekly AI R-18",
+    "fr": "IA R-18 de la semaine",
+    "ru": "ИИ R-18 за неделю"
+  }
+}

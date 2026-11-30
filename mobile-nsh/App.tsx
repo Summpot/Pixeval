@@ -497,7 +497,7 @@ mount(() => {
             <Button class="min-h-11" onPress={()=>nav.push({name:"own-collection",source:"watching-manga"})}><Text>我追更的漫画</Text></Button>
             <Button class="min-h-11" onPress={()=>nav.push({name:"own-collection",source:"watching-novels"})}><Text>我追更的小说</Text></Button>
           </View></NavPage>;
-          case "home-cards": return route.edit ? <EditHome/> : <NavPage title="首页卡片"><Scroll class="flex-1" contentClass="p-4"><HomePanel/></Scroll></NavPage>;
+          case "home-cards": return route.edit ? <EditHome/> : <NavPage title={t("shell.HomeCards")}><Scroll class="flex-1" contentClass="p-4"><HomePanel/></Scroll></NavPage>;
           case "navigation": return <NavigationMenu edit={route.edit} go={openMenuPage} customize={()=>nav.push({name:"navigation",edit:true})}/>;
           case "discover": return <WorkBrowser list={open => <DiscoverWorks open={open} source={route.source} homeCard={route.homeCard} query={route.query} collection={route.collection}
             subscribe={initial => nav.push({name:"subscriptions",initial})}

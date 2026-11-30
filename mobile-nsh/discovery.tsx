@@ -13,7 +13,7 @@ import { readerFlow, type ReaderFlow } from "./reader-flow";
 import { WorkFilter, type AppliedFilter } from "./work-filter";
 import { subscriptionFor, type SubscriptionSpec } from "./subscriptions";
 
-import {cardNames,type HomeCard} from "./home-cards";
+import {cardName,type HomeCard} from "./home-cards";
 
 type Options = Parameters<typeof Discovery.open>[1];
 type Card = Awaited<ReturnType<typeof Discovery.next>>["items"][number];
@@ -180,7 +180,7 @@ export function DiscoverWorks(props: { source?:string; homeCard?:HomeCard; query
     } catch (failure) { failed(version, failure); }
   }
   void restart({...initial,source:props.source??initial.source});
-  return <NavPage title={props.homeCard?cardNames[props.homeCard.kind]:spotlight ? "Pixiv 特辑" : props.collection ? collectionTitle(props.collection.source) : props.query ? "搜索结果" : "发现作品"}>
+  return <NavPage title={props.homeCard?cardName(props.homeCard.kind):spotlight ? "Pixiv 特辑" : props.collection ? collectionTitle(props.collection.source) : props.query ? "搜索结果" : "发现作品"}>
     <View class="flex-1 gap-2 p-3">
       <If when={!multi()}>
       <If when={spotlight}><MenuButton class="min-h-11 justify-center" accessibilityLabel={`特辑分类 · ${collectionTitle(category())}`}
