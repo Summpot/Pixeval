@@ -572,7 +572,6 @@ impl SubscriptionSync {
         // 1. Initial Fetch State
         {
             let mut g = inner.lock();
-            g.duplicate_counts.insert(history_id, 0);
             let state = SubscriptionFetchState {
                 subscription_id: history_id,
                 page: 1,
@@ -628,6 +627,8 @@ impl SubscriptionSync {
             }
 
             'outer_novel: for engine in engines {
+                // Public and private bookmarks have independent newest-first cursors.
+                inner.lock().duplicate_counts.insert(history_id, 0);
                 while let Some(novel) = tokio::select! {
                     biased;
                     _ = cancel_token.cancelled() => None,
@@ -672,7 +673,7 @@ impl SubscriptionSync {
                     if is_dup {
                         if is_fused {
                             if let Some(cb) = callback { cb.on_duplicate_stopped(history_id, config.duplicate_stop_threshold); }
-                            break 'outer_novel;
+                            break;
                         }
                         continue;
                     }
@@ -747,6 +748,7 @@ impl SubscriptionSync {
             }
 
             'outer_illust: for engine in engines {
+                inner.lock().duplicate_counts.insert(history_id, 0);
                 while let Some(illust) = tokio::select! {
                     biased;
                     _ = cancel_token.cancelled() => None,
@@ -796,7 +798,7 @@ impl SubscriptionSync {
                     if is_dup {
                         if is_fused {
                             if let Some(cb) = callback { cb.on_duplicate_stopped(history_id, config.duplicate_stop_threshold); }
-                            break 'outer_illust;
+                            break;
                         }
                         continue;
                     }
@@ -877,6 +879,9 @@ impl SubscriptionSync {
         total_fetched
     }
 }
+
+#[cfg(test)]
+mod bookmark_tests;
 
 #[cfg(test)]
 mod metadata_tests {

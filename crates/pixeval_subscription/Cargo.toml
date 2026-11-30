@@ -15,4 +15,9 @@ pixeval_mako.workspace = true
 pixeval_download.workspace = true
 
 [dev-dependencies]
+async-trait = "0.1"
+pixeval_maho.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+url.workspace = true
 tokio = { workspace = true, features = ["full"] }

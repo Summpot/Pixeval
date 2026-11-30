@@ -2133,15 +2133,20 @@ dependencies = [
 name = "pixeval_subscription"
 version = "0.1.0"
 dependencies = [
+ "async-trait",
  "boltffi",
  "parking_lot",
  "pixeval_download",
+ "pixeval_maho",
  "pixeval_mako",
  "pixeval_storage",
+ "serde_json",
+ "tempfile",
  "thiserror",
  "tokio",
  "tokio-util",
  "uniffi",
+ "url",
 ]
 
 [[package]]
