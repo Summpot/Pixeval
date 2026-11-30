@@ -1,11 +1,13 @@
 """Exercise persisted Android directory grants with a newly created emulator-only folder."""
 import argparse
 import hashlib
+import json
 import time
 import uuid
+import zipfile
 import queue_files
 import folder_downloads
-from chapter_turns import Device, PACKAGE
+from chapter_turns import Device
 from navigation import reveal
 
 
@@ -14,7 +16,7 @@ def check(d, queue=False, automatic=False):
         raise RuntimeError("Use an isolated emulator")
     name = "pixeval-tree-" + uuid.uuid4().hex[:8]
     root = "/sdcard/Documents/" + name
-    activity = PACKAGE + "/com.longbridge.nsh.AppActivity"
+    activity = d.package + "/com.longbridge.nsh.AppActivity"
 
     def open_settings(label):
         d.shell("am","start","-S","-W","-n",activity)
@@ -89,9 +91,8 @@ def check(d, queue=False, automatic=False):
     # Refuse to replace a previous grant if the test device is being reused.
     reveal(d,"尚未选择导出目录")
     if automatic:
-        from mixed_flow import ROOT
         for table in ("DownloadHistoryEntry", "SubscriptionDownloadHistoryEntry"):
-            rows = d.shell("sqlite3", ROOT+"/profile/pixeval.db", "'SELECT count(*) FROM "+table+";'")
+            rows = d.shell("sqlite3", d.data_root+"/profile/pixeval.db", "'SELECT count(*) FROM "+table+";'")
             if rows != "0":
                 raise RuntimeError("Automatic saving requires a fresh test profile without existing downloads")
     d.shell("mkdir","-p","/sdcard/Documents")
@@ -172,10 +173,29 @@ def check(d, queue=False, automatic=False):
     print(d.serial,"cancel and restart preserved files; a moved tree required reauthorization; three exports matched")
 
 
+def fresh_profile(serial, apk):
+    package = "io.github.pixeval.tests.autotree"
+    d = Device(serial, package)
+    assert serial.startswith("emulator-") and d.shell("getprop", "ro.kernel.qemu") == "1"
+    with zipfile.ZipFile(apk) as candidate:
+        assert json.loads(candidate.read("assets/nsh/app.json"))["id"] == package
+    if d.shell("pm", "list", "packages", package):
+        raise RuntimeError("The fresh-profile fixture is already installed")
+    assert "Success" in d.adb("install", str(apk))
+    try:
+        check(d, automatic=True)
+    finally:
+        d.adb("uninstall", package)
+
+
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("serial")
     parser.add_argument("--queue", action="store_true", help="also export a completed task twice under its relative download path")
     parser.add_argument("--automatic", action="store_true", help="test automatic publication on a fresh empty guest profile")
+    parser.add_argument("--fresh-apk", help="install a separate io.github.pixeval.tests.autotree package and check automatic publication")
     args = parser.parse_args()
-    check(Device(args.serial), args.queue, args.automatic)
+    if args.fresh_apk:
+        fresh_profile(args.serial, args.fresh_apk)
+    else:
+        check(Device(args.serial), args.queue, args.automatic)

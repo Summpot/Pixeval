@@ -12,12 +12,11 @@ from contextlib import ExitStack
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from PIL import Image
 
-from chapter_turns import Device, PACKAGE, reveal
-from mixed_flow import ROOT
+from chapter_turns import Device, reveal
 
 
 def proxy_mode(d):
-    d.shell("am", "start", "-S", "-W", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
+    d.shell("am", "start", "-S", "-W", "-n", d.package + "/com.longbridge.nsh.AppActivity")
     d.tap(reveal(d, "API 请求设置"))
     labels = ["代理模式 · " + mode for mode in ["系统代理", "直连", "自定义 HTTP 代理"]]
     reveal(d, *labels)
@@ -39,11 +38,11 @@ def select_proxy(d, previous, mode, port=None, host="127.0.0.1"):
 def check(d, use_proxy=False, export_root=None, system_proxy=False):
     if not d.serial.startswith("emulator-") or d.shell("getprop", "ro.kernel.qemu") != "1" or d.shell("id", "-u") != "0":
         raise RuntimeError("Use a rooted, isolated Android test emulator")
-    activity = PACKAGE + "/com.longbridge.nsh.AppActivity"
+    activity = d.package + "/com.longbridge.nsh.AppActivity"
     d.shell("am", "start", "-S", "-W", "-n", activity)
     d.wait("普通下载")
-    d.shell("am", "force-stop", PACKAGE)
-    uid = d.shell("stat", "-c", "%u", ROOT)
+    d.shell("am", "force-stop", d.package)
+    uid = d.shell("stat", "-c", "%u", d.data_root)
     assert uid.isdigit()
 
     def as_app(args, data=b""):
@@ -51,12 +50,12 @@ def check(d, use_proxy=False, export_root=None, system_proxy=False):
                               input=data, stdout=subprocess.PIPE, timeout=30, check=True).stdout
 
     def sql(query):
-        return as_app(["sqlite3", "-bail", ROOT + "/profile/pixeval.db"],
+        return as_app(["sqlite3", "-bail", d.data_root + "/profile/pixeval.db"],
                       (".timeout 3000\n" + query).encode()).decode().strip()
 
     first = int(uuid.uuid4().hex[:11], 16)
     other = first + 1
-    folder = ROOT + "/downloads/Group-" + str(first)
+    folder = d.data_root + "/downloads/Group-" + str(first)
     ids = [first * 10 + i for i in range(3)]
     paths = [folder + "/" + str(work) + ".png" for work in ids]
     keys = ",".join("'" + str(work) + "'" for work in ids)
@@ -127,14 +126,8 @@ def check(d, use_proxy=False, export_root=None, system_proxy=False):
         raise AssertionError("Automatic copy did not match: " + path)
 
     with ThreadingHTTPServer(("127.0.0.1", 0), Source) as server, ExitStack() as cleanup:
-        if system_proxy:
-            # The emulator exposes host loopback at 10.0.2.2. Android also sends
-            # its own connectivity probes through a device-wide proxy.
-            port = str(server.server_port)
-        else:
-            port = d.adb("reverse", "tcp:0", "tcp:" + str(server.server_port)).strip()
-            assert port.isdigit()
-            cleanup.callback(d.adb, "reverse", "--remove", "tcp:" + port)
+        # The Android emulator exposes the host loopback interface at 10.0.2.2.
+        port = str(server.server_port)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         cleanup.callback(server.shutdown)
         if use_proxy or system_proxy:
@@ -169,8 +162,8 @@ def check(d, use_proxy=False, export_root=None, system_proxy=False):
                 cleanup.callback(other_server.shutdown)
                 d.shell("settings", "put", "global", "http_proxy", "10.0.2.2:" + port)
             else:
-                select_proxy(d, original, "自定义 HTTP 代理", port)
-            d.shell("am", "force-stop", PACKAGE)
+                select_proxy(d, original, "自定义 HTTP 代理", port, host="10.0.2.2")
+            d.shell("am", "force-stop", d.package)
         as_app(["mkdir", folder])
         try:
             as_app(["sh", "-c", "'base64 -d > " + paths[1] + "'"], base64.b64encode(first_version))
@@ -183,7 +176,7 @@ def check(d, use_proxy=False, export_root=None, system_proxy=False):
                 data[name] = png(["red", "green", "blue"][i])
                 art = dict(id=work, title="Group " + str(work), type="illust", page_count=1, image_urls={},
                            user=dict(id=9, name="Fixture", account="fixture"), create_date="2024-01-01T00:00:00Z",
-                           meta_single_page=dict(original_image_url=(origin or f"http://127.0.0.1:{port}") + name))
+                           meta_single_page=dict(original_image_url=(origin or f"http://10.0.2.2:{port}") + name))
                 source = first if i < 2 else other
                 statements.append("INSERT INTO ArtworkPayloadEntry(SerializedArtwork) VALUES('" + json.dumps(art) + "');")
                 statements.append("INSERT INTO SubscriptionDownloadHistoryEntry(ArtworkPayloadEntryId,SerializeKey,Destination,"
@@ -207,7 +200,7 @@ def check(d, use_proxy=False, export_root=None, system_proxy=False):
             assert requests == [names[0]]
             if system_proxy:
                 assert listeners == [server.server_port], listeners
-                pid = d.shell("pidof", PACKAGE)
+                pid = d.shell("pidof", d.package)
                 d.shell("settings", "put", "global", "http_proxy", "10.0.2.2:" + other_port)
             if public:
                 assert d.shell("cat", public[1]) == "external-edit"
@@ -222,7 +215,7 @@ def check(d, use_proxy=False, export_root=None, system_proxy=False):
                 print(d.serial, "automatic export recovered history, published live downloads, retained an external edit on restart, and replaced regenerated pages", flush=True)
             assert requests.count(names[0]) == 2 and requests.count(names[1]) == 1 and names[2] not in requests
             if system_proxy:
-                assert pid == d.shell("pidof", PACKAGE)
+                assert pid == d.shell("pidof", d.package)
                 assert listeners == [server.server_port, other_server.server_port, other_server.server_port], listeners
                 print(d.serial, "running process honored the changed Android system proxy on both regenerated files")
             open_folder()
@@ -230,7 +223,7 @@ def check(d, use_proxy=False, export_root=None, system_proxy=False):
             assert rows.splitlines() == ["7", "7", "3"], rows
             print(d.serial, "folder resume, cancelled and confirmed reset, exact bytes, restart and untouched sibling folder passed")
         finally:
-            d.shell("am", "force-stop", PACKAGE)
+            d.shell("am", "force-stop", d.package)
             # Only these random, test-owned IDs and paths are removed.
             sql(f"BEGIN IMMEDIATE; DELETE FROM ArtworkPayloadEntry WHERE ArtworkPayloadEntryId IN "
                 f"(SELECT ArtworkPayloadEntryId FROM SubscriptionDownloadHistoryEntry WHERE ArtworkId IN ({keys})); "

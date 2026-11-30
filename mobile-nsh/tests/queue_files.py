@@ -8,27 +8,26 @@ import time
 import uuid
 from urllib.parse import quote, unquote
 import xml.etree.ElementTree as ET
-from chapter_turns import Device, PACKAGE, reveal
-from mixed_flow import ROOT
+from chapter_turns import Device, reveal
 
 
 def check(device, export_tree=None, automatic_root=None):
     if not device.serial.startswith("emulator-") or device.shell("getprop", "ro.kernel.qemu") != "1" or device.shell("id", "-u") != "0":
         raise RuntimeError("An isolated, rooted userdebug emulator is required")
-    activity = PACKAGE + "/com.longbridge.nsh.AppActivity"
+    activity = device.package + "/com.longbridge.nsh.AppActivity"
     device.shell("am", "start", "-S", "-W", "-n", activity)
     device.wait("普通下载")
-    device.shell("am", "force-stop", PACKAGE)
-    uid = device.shell("stat", "-c", "%u", ROOT)
+    device.shell("am", "force-stop", device.package)
+    uid = device.shell("stat", "-c", "%u", device.data_root)
     assert uid.isdigit()
     def as_app(args, data=b""):
         return subprocess.run(["adb", "-s", device.serial, "shell", "-T", "su", uid, *args],
                               input=data, stdout=subprocess.PIPE, check=True, timeout=40).stdout
     def sql(query):
-        return as_app(["sqlite3", "-bail", ROOT + "/profile/pixeval.db"], query.encode()).decode().strip()
+        return as_app(["sqlite3", "-bail", device.data_root + "/profile/pixeval.db"], query.encode()).decode().strip()
     token = uuid.uuid4().hex[:12]
     title = "Queue-" + token
-    folder = ROOT + "/downloads/" + title
+    folder = device.data_root + "/downloads/" + title
     file = folder + "/fixture.png"
     sibling = folder + "/keep.txt"
     published = automatic_root + "/" + title + "/fixture.png" if automatic_root else None
@@ -52,8 +51,8 @@ def check(device, export_tree=None, automatic_root=None):
     def simulate_interruption(root, display):
         # Interrupt the replacement after the original moved aside. Seed only
         # this test's transaction in the real provider and its private journal.
-        device.shell("am", "force-stop", PACKAGE)
-        prefs = "/data/user/0/" + PACKAGE + "/shared_prefs/"
+        device.shell("am", "force-stop", device.package)
+        prefs = "/data/user/0/" + device.package + "/shared_prefs/"
         grants = ET.fromstring(as_app(["cat", prefs + "pixeval-export-trees.xml"]))
         values = {item.get("name"): item.text for item in grants}
         profile = next(key[:-5] for key, name in values.items() if key.endswith("-name") and name == display)
@@ -158,7 +157,7 @@ def check(device, export_tree=None, automatic_root=None):
         device.wait("登录以查看此条目")
         print(device.serial, "cancel retained chosen output; confirmation removed only it; history, sibling and source link verified")
     finally:
-        device.shell("am", "force-stop", PACKAGE)
+        device.shell("am", "force-stop", device.package)
         sql(f"BEGIN IMMEDIATE; DELETE FROM ArtworkPayloadEntry WHERE ArtworkPayloadEntryId IN "
             f"(SELECT ArtworkPayloadEntryId FROM DownloadHistoryEntry WHERE Destination='{file}'); "
             f"DELETE FROM DownloadHistoryEntry WHERE Destination='{file}'; COMMIT;")

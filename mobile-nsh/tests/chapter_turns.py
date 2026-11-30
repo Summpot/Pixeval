@@ -65,8 +65,10 @@ def navigation_alias(value):
 
 
 class Device:
-    def __init__(self, serial):
+    def __init__(self, serial, package=PACKAGE):
         self.serial = serial
+        self.package = package
+        self.data_root = f"/data/user/0/{package}/files/nsh/{package}"
 
     def adb(self, *args):
         return subprocess.check_output(
@@ -93,7 +95,7 @@ class Device:
                 for label in (node.get("content-desc"), node.get("text")):
                     if label:
                         labels.setdefault(label, bounds)
-                        if node.get("package") == PACKAGE:
+                        if node.get("package") == self.package:
                             labels.setdefault(navigation_alias(label), bounds)
         return labels
 
