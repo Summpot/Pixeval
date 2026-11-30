@@ -1,6 +1,6 @@
-export const layouts = { grid: "网格", waterfall: "瀑布流" };
-export const densities = { compact: { label: "紧凑", minimum: 112 }, normal: { label: "标准", minimum: 155 }, large: { label: "宽松", minimum: 210 } };
-export const orderings = { feed: "来源顺序", popularity: "收藏数降序", newest: "最新发布", oldest: "最早发布" };
+export const layouts = { grid: "grid.Grid", waterfall: "grid.Waterfall" } as const;
+export const densities = { compact: { label: "grid.Compact", minimum: 112 }, normal: { label: "grid.Normal", minimum: 155 }, large: { label: "grid.Large", minimum: 210 } } as const;
+export const orderings = { feed: "grid.Feed", popularity: "grid.Popularity", newest: "grid.Newest", oldest: "grid.Oldest" } as const;
 
 interface SortableWork { bookmarks: number; published: string }
 

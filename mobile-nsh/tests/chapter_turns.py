@@ -99,6 +99,13 @@ class Device:
                             labels.setdefault(navigation_alias(label), bounds)
         return labels
 
+    def raw_labels(self):
+        if not self.screen():
+            return set()
+        root = ET.fromstring(self.adb("exec-out", "cat", "/data/local/tmp/pixeval-chapter-window.xml"))
+        return {label for node in root.iter("node") if node.get("package") == self.package
+                for label in (node.get("text"), node.get("content-desc")) if label}
+
     def wait(self, *labels):
         deadline = time.monotonic() + 35
         while time.monotonic() < deadline:

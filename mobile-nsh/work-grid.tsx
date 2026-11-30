@@ -1,3 +1,4 @@
+import { t } from "nsh/i18n";
 import { computed, signal, Text, View } from "nsh";
 import { MenuButton } from "nsh/base";
 import { Discovery, DiscoveryCover } from "pixeval/reader";
@@ -25,16 +26,16 @@ export function WorkGrid(props: {
   });
   return <View class="flex-1">
     <If when={!props.multi}><View class="flex-row items-center gap-2">
-      <MenuButton class="min-h-11 flex-1 justify-center" accessibilityLabel={`布局 · ${layouts[mode()]}`}
-        items={Object.entries(layouts).map(([id,label]) => ({ id,label,checked:id === mode() }))}
-        onSelect={({id}) => { if (id === "grid" || id === "waterfall") mode.set(id); }}><Text>{layouts[mode()]}</Text></MenuButton>
-      <MenuButton class="min-h-11 flex-1 justify-center" accessibilityLabel={`显示密度 · ${densities[density()].label}`}
-        items={Object.entries(densities).map(([id,v]) => ({ id,label:v.label,checked:id === density() }))}
-        onSelect={({id}) => { if (id === "compact" || id === "normal" || id === "large") density.set(id); }}><Text>{densities[density()].label}</Text></MenuButton>
-      <If when={sortable()}><MenuButton class="min-h-11 flex-1 justify-center" accessibilityLabel={`本地排序 · ${orderings[order()]}`}
-        items={Object.entries(orderings).map(([id,label]) => ({ id,label,checked:id === order() }))}
+      <MenuButton class="min-h-11 flex-1 justify-center" accessibilityLabel={`${t("grid.Layout")} · ${t(layouts[mode()])}`}
+        items={Object.entries(layouts).map(([id,label]) => ({ id,label:t(label),checked:id === mode() }))}
+        onSelect={({id}) => { if (id === "grid" || id === "waterfall") mode.set(id); }}><Text>{t(layouts[mode()])}</Text></MenuButton>
+      <MenuButton class="min-h-11 flex-1 justify-center" accessibilityLabel={`${t("grid.Density")} · ${t(densities[density()].label)}`}
+        items={Object.entries(densities).map(([id,v]) => ({ id,label:t(v.label),checked:id === density() }))}
+        onSelect={({id}) => { if (id === "compact" || id === "normal" || id === "large") density.set(id); }}><Text>{t(densities[density()].label)}</Text></MenuButton>
+      <If when={sortable()}><MenuButton class="min-h-11 flex-1 justify-center" accessibilityLabel={`${t("grid.Order")} · ${t(orderings[order()])}`}
+        items={Object.entries(orderings).map(([id,label]) => ({ id,label:t(label),checked:id === order() }))}
         onSelect={({id}) => { if (id === "feed" || id === "popularity" || id === "newest" || id === "oldest") order.set(id); }}>
-        <Text>{orderings[order()]}</Text></MenuButton></If>
+        <Text>{t(orderings[order()])}</Text></MenuButton></If>
     </View></If>
     <Each of={gallery()}>{group => {
       const {items, ratios, minimum} = group();

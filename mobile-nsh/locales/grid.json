@@ -1,0 +1,75 @@
+{
+  "_version": 2,
+  "grid.Layout": {
+    "zh": "布局",
+    "en": "Layout",
+    "fr": "Disposition",
+    "ru": "Вид"
+  },
+  "grid.Density": {
+    "zh": "显示密度",
+    "en": "Display density",
+    "fr": "Densité d’affichage",
+    "ru": "Плотность"
+  },
+  "grid.Order": {
+    "zh": "本地排序",
+    "en": "Sort loaded works",
+    "fr": "Trier les œuvres chargées",
+    "ru": "Сортировка загруженных работ"
+  },
+  "grid.Grid": {
+    "zh": "网格",
+    "en": "Grid",
+    "fr": "Grille",
+    "ru": "Сетка"
+  },
+  "grid.Waterfall": {
+    "zh": "瀑布流",
+    "en": "Masonry",
+    "fr": "Mosaïque",
+    "ru": "Мозаика"
+  },
+  "grid.Compact": {
+    "zh": "紧凑",
+    "en": "Compact",
+    "fr": "Compacte",
+    "ru": "Компактно"
+  },
+  "grid.Normal": {
+    "zh": "标准",
+    "en": "Standard",
+    "fr": "Standard",
+    "ru": "Стандартно"
+  },
+  "grid.Large": {
+    "zh": "宽松",
+    "en": "Spacious",
+    "fr": "Aérée",
+    "ru": "Просторно"
+  },
+  "grid.Feed": {
+    "zh": "来源顺序",
+    "en": "Source order",
+    "fr": "Ordre de la source",
+    "ru": "Порядок источника"
+  },
+  "grid.Popularity": {
+    "zh": "收藏数降序",
+    "en": "Most bookmarked",
+    "fr": "Favoris décroissants",
+    "ru": "Больше всего закладок"
+  },
+  "grid.Newest": {
+    "zh": "最新发布",
+    "en": "Most recently published",
+    "fr": "Publications les plus récentes",
+    "ru": "Сначала новые публикации"
+  },
+  "grid.Oldest": {
+    "zh": "最早发布",
+    "en": "Earliest published",
+    "fr": "Publications les plus anciennes",
+    "ru": "Сначала старые публикации"
+  }
+}

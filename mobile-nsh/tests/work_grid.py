@@ -10,7 +10,7 @@ import time
 from chapter_turns import Device
 
 
-def check(d):
+def check(d, languages=False):
     package = "io.github.pixeval.tests.workgrid"
     assert d.serial.startswith("emulator-") and d.shell("getprop", "ro.kernel.qemu") == "1"
     def override(key):
@@ -26,6 +26,18 @@ def check(d):
         d.shell("wm", "size", "390x740")
         d.shell("am", "start", "-S", "-W", "-n", package + "/com.longbridge.nsh.AppActivity")
         d.wait("作品 1", "作品 2")
+        if languages:
+            cases = {
+                "en": ("Layout · Grid", "Display density · Standard", "Sort loaded works · Source order"),
+                "fr": ("Disposition · Grille", "Densité d’affichage · Standard", "Trier les œuvres chargées · Ordre de la source"),
+                "ru": ("Вид · Сетка", "Плотность · Стандартно", "Сортировка загруженных работ · Порядок источника"),
+                "zh": ("布局 · 网格", "显示密度 · 标准", "本地排序 · 来源顺序"),
+            }
+            for locale, expected in cases.items():
+                d.choose("Fixture language")
+                d.choose(locale)
+                d.wait(*expected)
+                assert set(expected).issubset(d.raw_labels()), (locale, expected)
         d.choose("布局 · 网格")
         d.choose("瀑布流")
         d.wait("布局 · 瀑布流")
@@ -66,4 +78,6 @@ def check(d):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("serial")
-    check(Device(parser.parse_args().serial))
+    parser.add_argument("--languages", action="store_true", help="switch the isolated grid among all four UI languages")
+    args = parser.parse_args()
+    check(Device(args.serial, "io.github.pixeval.tests.workgrid"), args.languages)

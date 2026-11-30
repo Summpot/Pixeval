@@ -1,5 +1,6 @@
 import { mount, safeArea, signal, Text, View } from "nsh";
-import { Button } from "nsh/base";
+import { Button, MenuButton } from "nsh/base";
+import { setLocale } from "nsh/i18n";
 import { WorkGrid } from "../../work-grid";
 
 mount(() => {
@@ -16,6 +17,8 @@ mount(() => {
     items.set([...old, ...Array.from({length: count}, (_, i) => sample(old.length + i + 1))]);
   }
   return <View class="flex-1" style={{paddingTop:safeArea().top,paddingBottom:safeArea().bottom}}>
+    <MenuButton accessibilityLabel="Fixture language" items={["en", "fr", "ru", "zh"].map(id => ({ id, label: id }))}
+      onSelect={({id}) => setLocale(id)}><Text>Fixture language</Text></MenuButton>
     <View class="flex-row gap-2">
       <Button class="min-h-11" onPress={() => append(1)}><Text>追加一件</Text></Button>
       <Button class="min-h-11" onPress={() => append(20)}><Text>追加下一页</Text></Button>
