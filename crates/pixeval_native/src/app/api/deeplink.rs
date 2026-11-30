@@ -78,6 +78,22 @@ pub fn mobile_destination(input: &str) -> Option<MobileDestination> {
     }
 }
 
+/// A system share can include the Pixiv title and tags around the link.
+pub fn shared_text_destination(input: &str) -> Option<MobileDestination> {
+    if input.len() > 32 * 1024 {
+        return None;
+    }
+    input.split_whitespace().find_map(|part| {
+        let candidate = part.trim_matches(|ch| {
+            matches!(
+                ch,
+                '<' | '>' | '(' | ')' | '[' | ']' | '"' | '「' | '」' | '。' | ',' | '，'
+            )
+        });
+        mobile_destination(candidate)
+    })
+}
+
 #[cfg(test)]
 mod mobile_destinations {
     use super::{MobileDestination::*, mobile_destination as parse};

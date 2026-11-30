@@ -12,7 +12,7 @@ function message(error: unknown) { return error instanceof Error ? error.message
 
 export function LinkInput(props: { initial?: string; open: (target: LinkTarget) => void }) {
   const input = signal(props.initial ?? "");
-  const error = signal(props.initial ? "无法识别此 Pixiv 作品、用户或系列链接" : "");
+  const error = signal(props.initial !== undefined ? "无法识别此 Pixiv 作品、用户或系列链接" : "");
   const busy = signal(false);
   let active = true;
   cleanup(() => { active = false; });

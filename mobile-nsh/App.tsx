@@ -213,10 +213,14 @@ mount(() => {
   let pending = Promise.resolve();
   UrlScheme.on("open", ({ url }) => {
     pending = pending.then(async () => {
-      try { openLinkedItem(await PixivLinks.parse(url)); }
+      try {
+        const target = await PixivLinks.fromSystem(url);
+        if (target) openLinkedItem(target);
+      }
       catch {
         const top = nav.routes()[nav.routes().length - 1];
-        if (top.name !== "links" || top.input !== url) nav.push({ name: "links", input: url });
+        const input = url.startsWith("pixeval://shared-text/") ? "" : url;
+        if (top.name !== "links" || top.input !== input) nav.push({ name: "links", input });
       }
     });
   });

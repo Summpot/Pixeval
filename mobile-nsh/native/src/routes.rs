@@ -2,6 +2,8 @@ use crate::accounts::profile::AccountRequest;
 use nsh_core::prelude::*;
 use pixeval_mako::{Series, User};
 use pixeval_native::app::api::deeplink::{MobileDestination, mobile_destination};
+use std::io::{ErrorKind, Read};
+use std::path::Path;
 
 #[derive(Clone, Debug, PartialEq, JsObject)]
 pub struct LinkTarget {
@@ -67,8 +69,50 @@ fn work_links(user: User, series: Option<Series>, novel: bool) -> Vec<RelatedLin
 #[module]
 pub struct PixivLinks;
 
+fn take_shared_text(root: &Path, key: &str) -> Result<Option<LinkTarget>, String> {
+    if key.len() != 36
+        || !key.bytes().enumerate().all(|(i, b)| {
+            if matches!(i, 8 | 13 | 18 | 23) {
+                b == b'-'
+            } else {
+                b.is_ascii_hexdigit()
+            }
+        })
+    {
+        return Err("分享的文本中没有可打开的 Pixiv 链接".into());
+    }
+    let file = root.join("pending-text-shares").join(key);
+    let input = match std::fs::File::open(&file) {
+        Ok(input) => input,
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
+        Err(_) => return Err("无法读取分享的文本".into()),
+    };
+    let mut text = String::new();
+    let read = input.take(32 * 1024 + 1).read_to_string(&mut text);
+    match std::fs::remove_file(&file) {
+        Ok(()) => (),
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
+        Err(_) => return Err("无法完成分享交接".into()),
+    }
+    read.map_err(|_| "无法读取分享的文本")?;
+    pixeval_native::app::api::deeplink::shared_text_destination(&text)
+        .map(|dest| Some(dest.into()))
+        .ok_or_else(|| "分享的文本中没有可打开的 Pixiv 链接".into())
+}
+
 #[module]
 impl PixivLinks {
+    /// Consumes one Android text handoff, or parses a normal inbound app URI.
+    pub async fn from_system(url: String) -> Result<Option<LinkTarget>, String> {
+        if let Some(key) = url.strip_prefix("pixeval://shared-text/") {
+            let root = data_dir().ok_or("无法读取分享的文本")?;
+            let key = key.to_owned();
+            return blocking(move || take_shared_text(&root, &key))
+                .await
+                .map_err(|_| "无法读取分享的文本")?;
+        }
+        Self::parse(url).await.map(Some)
+    }
     /// Parses a URL locally. No network request or browser launch occurs.
     pub async fn parse(input: String) -> Result<LinkTarget, String> {
         mobile_destination(&input)
@@ -162,4 +206,29 @@ impl PixivLinks {
             _ => return Err("不支持的链接类型".into()),
         })
     }
+}
+
+#[cfg(test)]
+#[test]
+fn text_share_is_bounded_and_consumed_once() {
+    let root = tempfile::tempdir().unwrap();
+    let dir = root.path().join("pending-text-shares");
+    std::fs::create_dir(&dir).unwrap();
+    let key = "c1350603-2a34-4bba-811c-558289097266";
+    let file = dir.join(key);
+    std::fs::write(
+        &file,
+        "投稿标题 #pixiv\nhttps://www.pixiv.net/novel/series/91",
+    )
+    .unwrap();
+    let dest = take_shared_text(root.path(), key).unwrap().unwrap();
+    assert_eq!(
+        (dest.kind.as_str(), dest.id.as_str()),
+        ("novel-series", "91")
+    );
+    assert!(take_shared_text(root.path(), key).unwrap().is_none());
+    std::fs::write(&file, "a".repeat(33 * 1024)).unwrap();
+    assert!(take_shared_text(root.path(), key).is_err());
+    assert!(!file.exists());
+    assert!(take_shared_text(root.path(), "../outside").is_err());
 }

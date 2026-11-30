@@ -2,6 +2,12 @@
   "name": "Pixeval",
   "id": "io.github.pixeval.nativeshell",
   "schemes": ["pixeval"],
+  "android": {
+    "libraries": [".nsh/android/pixeval-share-receiver.jar"],
+    "application": [
+      "<activity android:name=\"io.github.pixeval.mobile.PixevalTextShare\" android:exported=\"true\" android:taskAffinity=\"\" android:excludeFromRecents=\"true\" android:theme=\"@android:style/Theme.NoDisplay\"><intent-filter><action android:name=\"android.intent.action.SEND\"/><category android:name=\"android.intent.category.DEFAULT\"/><data android:mimeType=\"text/plain\"/></intent-filter></activity>"
+    ]
+  },
   "rust": "native",
   "dependencies": {
     "nsh-extra": { "version": "=0.7.2", "features": ["share"] }
