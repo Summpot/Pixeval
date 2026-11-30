@@ -2,6 +2,7 @@ use crate::{Session, runtime};
 use nsh_core::prelude::*;
 use pixeval_download::plan::{DownloadItemSnapshot, DownloadPageCallback, DownloadPageSnapshot};
 use pixeval_download::{DownloadManager, DownloadState};
+use std::collections::HashSet;
 use tokio::sync::{oneshot, watch};
 
 #[derive(Clone, Debug, PartialEq, JsObject)]
@@ -66,6 +67,17 @@ fn subscribe(manager: &DownloadManager) -> watch::Receiver<()> {
 #[module]
 pub struct DownloadQueue;
 
+fn apply(manager: &DownloadManager, item: DownloadItemSnapshot, command: &str) -> bool {
+    match command {
+        "pause" => manager.pause_work(item.key),
+        "resume" => manager.resume_work(item.key),
+        "cancel" => manager.cancel_work(item.key),
+        "retry" => manager.retry_failed_work(item.key),
+        "remove" => manager.remove_work(item.key, false),
+        _ => false,
+    }
+}
+
 #[module]
 impl DownloadQueue {
     /// Delivers the current queue and subsequent changes while its page is open.
@@ -104,21 +116,27 @@ impl DownloadQueue {
                 .into_iter()
                 .find(|item| item_id(item) == id)
                 .ok_or("下载记录已移除")?;
-            let changed = match command.as_str() {
-                "pause" => manager.pause_work(item.key),
-                "resume" => manager.resume_work(item.key),
-                "cancel" => manager.cancel_work(item.key),
-                "retry"
-                    if matches!(item.state, DownloadState::Error | DownloadState::Cancelled) =>
-                {
-                    manager.reset_work(item.key)
-                }
-                "remove" => manager.remove_work(item.key, false),
-                _ => false,
-            };
+            let changed = apply(&manager, item, &command);
             changed.then_some(()).ok_or_else(|| "任务状态已改变".into())
         })
         .await
         .map_err(|e| e.to_string())?
+    }
+
+    /// Rechecks selected ordinary tasks and returns how many accepted the command.
+    pub async fn change_many(ids: Vec<String>, command: String) -> Result<u32, String> {
+        let manager = runtime().await?.downloads();
+        blocking(move || {
+            let selected: HashSet<_> = ids.into_iter().collect();
+            let mut changed = 0;
+            for item in manager.current_page_snapshot().ordinary_items {
+                if selected.contains(&item_id(&item)) && apply(&manager, item, &command) {
+                    changed += 1;
+                }
+            }
+            changed
+        })
+        .await
+        .map_err(|e| e.to_string())
     }
 }

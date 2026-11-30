@@ -421,47 +421,7 @@ impl DownloadManager {
     }
 
     pub fn reset_work(&self, key: DownloadTaskKey) -> bool {
-        let generation = {
-            let mut book = self.book.write();
-            let Some(work) = book.works.get_mut(&key) else {
-                return false;
-            };
-            let (state, _, _, _, _, _) = work.presentation();
-            if !matches!(state, DownloadState::Completed | DownloadState::Error | DownloadState::Cancelled) {
-                return false;
-            }
-            let only_errors = state == DownloadState::Error;
-            delete_final_output(work);
-            work.control = Control::Run;
-            work.token = CancellationToken::new();
-            work.generation += 1;
-            work.pending = false;
-            work.error = None;
-            work.is_processing = false;
-            if work.blueprint.defer_ugoira || work.blueprint.defer_novel {
-                work.children.clear();
-                work.initialized = false;
-            }
-            for child in &mut work.children {
-                let redo = !only_errors || child.state == DownloadState::Error || child.error.is_some();
-                if redo {
-                    remove_path(&child.destination);
-                    child.state = DownloadState::Queued;
-                    child.progress = 0.0;
-                    child.error = None;
-                    child.skipped = false;
-                }
-            }
-            work.state = DownloadState::Queued;
-            let generation = work.generation;
-            let persist = Persist::from_work(work);
-            drop(book);
-            self.persist_state(&persist);
-            generation
-        };
-        self.spawn_work(key, generation);
-        self.publish(true);
-        true
+        self.restart_work(key, true)
     }
 
     pub fn remove_work(&self, key: DownloadTaskKey, delete_local_files: bool) -> bool {
@@ -512,6 +472,57 @@ impl DownloadManager {
 }
 
 impl DownloadManager {
+    /// Retry a failed or cancelled task without restarting a completed output.
+    pub fn retry_failed_work(&self, key: DownloadTaskKey) -> bool {
+        self.restart_work(key, false)
+    }
+
+    fn restart_work(&self, key: DownloadTaskKey, include_completed: bool) -> bool {
+        let generation = {
+            let mut book = self.book.write();
+            let Some(work) = book.works.get_mut(&key) else {
+                return false;
+            };
+            let (state, _, _, _, _, _) = work.presentation();
+            match state {
+                DownloadState::Error | DownloadState::Cancelled => {}
+                DownloadState::Completed if include_completed => {}
+                _ => return false,
+            }
+            let only_errors = state == DownloadState::Error;
+            delete_final_output(work);
+            work.control = Control::Run;
+            work.token = CancellationToken::new();
+            work.generation += 1;
+            work.pending = false;
+            work.error = None;
+            work.is_processing = false;
+            if work.blueprint.defer_ugoira || work.blueprint.defer_novel {
+                work.children.clear();
+                work.initialized = false;
+            }
+            for child in &mut work.children {
+                let redo = !only_errors || child.state == DownloadState::Error || child.error.is_some();
+                if redo {
+                    remove_path(&child.destination);
+                    child.state = DownloadState::Queued;
+                    child.progress = 0.0;
+                    child.error = None;
+                    child.skipped = false;
+                }
+            }
+            work.state = DownloadState::Queued;
+            let generation = work.generation;
+            let persist = Persist::from_work(work);
+            drop(book);
+            self.persist_state(&persist);
+            generation
+        };
+        self.spawn_work(key, generation);
+        self.publish(true);
+        true
+    }
+
     pub fn supports_mp4_export(&self) -> bool {
         self.encoder.read().is_some() || pixeval_media::is_mp4_supported()
     }
