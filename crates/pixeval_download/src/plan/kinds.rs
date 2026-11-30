@@ -702,7 +702,12 @@ pub fn plan_pixiv(
     if manga_archive(&illust, page_index, &policy.illustration_format).is_some() {
         context.image_type = "Other".to_string();
     }
-    let destination = reduce_destination(path_macro, base_dir, &context)?;
+    let mut destination = reduce_destination(path_macro, base_dir, &context)?;
+    // A selected page owns its own queue key. Whole manga keep the template
+    // until the planner expands it for every child.
+    if page_index >= 0 {
+        destination = super::tokens::resolve_page_index(&destination, page_index);
+    }
     let is_gif = illust.illust_type.is_ugoira() && page_index < 0;
     let token = if is_gif {
         policy.ugoira_format.clone()

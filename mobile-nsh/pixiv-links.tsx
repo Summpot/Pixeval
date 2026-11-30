@@ -3,6 +3,7 @@ import { Button, Input, NavPage } from "nsh/base";
 import { MobileAccounts, PixivCollections, PixivLinks, WorkActivity } from "pixeval/reader";
 import { type Accounts } from "./accounts";
 import { RelationEditor, watchlist } from "./relations";
+import { DownloadPages } from "./download-pages";
 import { Biography, CollectionLinks, type Collection } from "./collections";
 
 export type LinkTarget = Awaited<ReturnType<typeof PixivLinks.parse>>;
@@ -133,6 +134,7 @@ export function LinkedItem(props: {
         <If when={props.target.kind === "artwork" || props.target.kind === "novel"}>
           <Button class="min-h-11 justify-center" onPress={() => props.comments(uid(),props.target)}><Text>作品评论</Text></Button>
           <Button class="min-h-11 justify-center" disabled={queueing()} onPress={download}><Text>下载此作品</Text></Button>
+          <If when={detail()!.downloadPages}><DownloadPages uid={uid()} target={props.target} count={detail()!.downloadPages!} /></If>
         </If>
         <If when={uid() && (["artwork", "novel"].includes(props.target.kind) || (props.target.kind === "user" && props.target.id !== uid()))}>
           <RelationEditor uid={uid()} target={props.target} />

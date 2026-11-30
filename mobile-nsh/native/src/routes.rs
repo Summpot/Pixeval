@@ -37,6 +37,7 @@ pub struct RelatedLink {
 #[derive(Debug, Clone, PartialEq, JsObject)]
 pub struct LinkDetail {
     pub title: String,
+    pub download_pages: Option<u32>,
     pub watched: Option<bool>,
     pub about: Option<String>,
     pub summary: String,
@@ -159,6 +160,8 @@ impl PixivLinks {
                         },
                     )
                     .await,
+                    download_pages: (!item.illust_type.is_ugoira() && item.meta_pages.len() > 1)
+                        .then_some(item.meta_pages.len() as u32),
                     title: item.title,
                     summary: format!(
                         "{} 页 · {} × {} · {} 次浏览",
@@ -183,6 +186,7 @@ impl PixivLinks {
                         },
                     )
                     .await,
+                    download_pages: None,
                     title: item.title,
                     summary: format!("{} 字 · {} 次浏览", item.text_length, item.total_view),
                     tags: item.tags.into_iter().map(|t| t.name).collect(),
@@ -200,6 +204,7 @@ impl PixivLinks {
                 LinkDetail {
                     storage_error: None,
                     title: info.name,
+                    download_pages: None,
                     watched: None,
                     about: info.about,
                     summary: std::iter::once(format!("@{}", info.handle))
@@ -246,6 +251,7 @@ impl PixivLinks {
                     storage_error: None,
                     about: None,
                     title: item.detail.title,
+                    download_pages: None,
                     watched: Some(item.detail.watchlist_added),
                     summary: format!("{} 部作品", item.total_works_count),
                     tags: Vec::new(),

@@ -6,7 +6,11 @@
 /// so a reduced macro such as `work.<ext>` still receives the real extension.
 pub fn resolve_file_tokens(path: &str, extension: &str, set_index: i32) -> String {
     let with_ext = replace_token_values(path, "<ext", |formatter| format_string(extension, formatter));
-    replace_token_values(&with_ext, "<pic_set_index", |formatter| {
+    resolve_page_index(&with_ext, set_index)
+}
+
+pub(super) fn resolve_page_index(path: &str, set_index: i32) -> String {
+    replace_token_values(path, "<pic_set_index", |formatter| {
         format_integer(set_index as i64, formatter)
     })
 }

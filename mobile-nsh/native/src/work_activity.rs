@@ -10,6 +10,13 @@ pub struct ActivityPage {
     pub next: Option<String>,
 }
 
+#[derive(Clone, Debug, PartialEq, JsObject)]
+pub struct PageDownloads {
+    pub added: u32,
+    pub failed: Vec<u32>,
+    pub error: String,
+}
+
 fn identity(target: LinkTarget) -> Result<(bool, i64), String> {
     let novel = match target.kind.as_str() {
         "artwork" => false,
@@ -31,6 +38,32 @@ pub struct WorkActivity;
 
 #[module]
 impl WorkActivity {
+    /// Queues a one-based selection with a single fresh metadata request.
+    pub async fn download_pages(
+        uid: String,
+        target: LinkTarget,
+        pages: Vec<u32>,
+    ) -> Result<PageDownloads, String> {
+        let request = AccountRequest::start(&uid).await?;
+        let (novel, id) = identity(target)?;
+        if novel {
+            return Err("仅多页插画和漫画可选页".into());
+        }
+        let art = request
+            .complete(request.client.get_illustration(id))
+            .await?;
+        if art.id != id {
+            return Err("Pixiv 返回了其他作品".into());
+        }
+        let (added, failed, error) = request
+            .local(move |s| activity::enqueue_pages(s, art, pages))
+            .await?;
+        Ok(PageDownloads {
+            added,
+            failed,
+            error,
+        })
+    }
     /// Gets current Pixiv metadata and queues the work in this profile's ordinary downloads.
     pub async fn download(uid: String, target: LinkTarget) -> Result<bool, String> {
         let request = AccountRequest::start(&uid).await?;

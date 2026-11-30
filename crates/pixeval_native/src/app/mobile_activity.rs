@@ -5,18 +5,93 @@ use std::path::{Component, Path};
 
 /// Plans an ordinary download with the profile's macro, formats and private destination.
 pub fn enqueue(session: &MobileRuntime, entry: WorkEntry) -> Result<bool, String> {
-    let (novel, payload) = match entry {
-        WorkEntry::Illust { illustration } => (false, serde_json::to_string(&illustration)),
-        WorkEntry::NovelWork { novel } => (true, serde_json::to_string(&novel)),
+    let (novel, id, payload) = match entry {
+        WorkEntry::Illust { illustration } => {
+            (false, illustration.id, serde_json::to_string(&illustration))
+        }
+        WorkEntry::NovelWork { novel } => (true, novel.id, serde_json::to_string(&novel)),
     };
     let payload = payload.map_err(|_| "无法读取作品元数据")?;
+    enqueue_payload(session, &payload, novel, id, -1, None)
+}
+
+/// Returns the selected page numbers that could not be queued. Numbers are one-based in the UI.
+pub fn enqueue_pages(
+    session: &MobileRuntime,
+    art: pixeval_mako::Illustration,
+    mut pages: Vec<u32>,
+) -> Result<(u32, Vec<u32>, String), String> {
+    let count = art.meta_pages.len();
+    pages.sort_unstable();
+    pages.dedup();
+    if art.illust_type.is_ugoira()
+        || count < 2
+        || pages.is_empty()
+        || pages.iter().any(|p| *p == 0 || *p as usize > count)
+    {
+        return Err("所选页不在这部作品中".into());
+    }
+    let payload = serde_json::to_string(&art).map_err(|_| "无法读取作品元数据")?;
+    let opts = session.preferences();
+    let manager = session.downloads();
+    let base = session.directories().downloads;
+    let probe = |index| {
+        manager
+            .plan_pixiv_probe(
+                payload.clone(),
+                false,
+                index,
+                opts.download_path_macro.clone(),
+                base.clone(),
+                0,
+                String::new(),
+            )
+            .destination
+    };
+    if probe(0) == probe(1) {
+        return Err("当前命名规则未区分页码，请在下载路径宏中加入 @{pic_set_index}".into());
+    }
+    let whole = probe(-1);
+    let mut added = 0;
+    let mut failed = Vec::new();
+    let mut first_error = String::new();
+    for page in pages {
+        match enqueue_payload(
+            session,
+            &payload,
+            false,
+            art.id,
+            (page - 1) as i32,
+            Some(&whole),
+        ) {
+            Ok(true) => added += 1,
+            Ok(false) => {}
+            Err(error) => {
+                failed.push(page);
+                if first_error.is_empty() {
+                    first_error = error;
+                }
+            }
+        }
+    }
+    Ok((added, failed, first_error))
+}
+
+fn enqueue_payload(
+    session: &MobileRuntime,
+    payload: &str,
+    novel: bool,
+    id: i64,
+    page: i32,
+    whole: Option<&str>,
+) -> Result<bool, String> {
     let base = session.directories().downloads;
     let pattern = session.preferences().download_path_macro;
     let manager = session.downloads();
     let probe = manager.plan_pixiv_probe(
-        payload.clone(),
+        payload.to_owned(),
         novel,
-        -1,
+        page,
         pattern.clone(),
         base.clone(),
         0,
@@ -33,25 +108,43 @@ pub fn enqueue(session: &MobileRuntime, entry: WorkEntry) -> Result<bool, String
     if !valid(&probe.destination) || !probe.probe_paths.iter().all(|p| valid(p)) {
         return Err("无法在当前资料的下载目录内生成文件路径".into());
     }
-    if manager
-        .current_page_snapshot()
-        .ordinary_items
-        .iter()
-        .any(|item| {
-            item.key.destination == probe.destination
-                && matches!(
-                    item.state,
-                    pixeval_download::DownloadState::Queued
-                        | pixeval_download::DownloadState::Running
-                        | pixeval_download::DownloadState::Pending
-                        | pixeval_download::DownloadState::Paused
-                )
-        })
-    {
-        return Ok(false);
+    let work_uri = format!("pixeval://{}/{id}", if novel { "novel" } else { "illust" });
+    for item in manager.current_page_snapshot().ordinary_items {
+        if !matches!(
+            item.state,
+            pixeval_download::DownloadState::Queued
+                | pixeval_download::DownloadState::Running
+                | pixeval_download::DownloadState::Pending
+                | pixeval_download::DownloadState::Paused
+        ) {
+            continue;
+        }
+        if item.key.destination == probe.destination {
+            return if item.app_uri == work_uri {
+                Ok(false)
+            } else {
+                Err("其他作品正在写入同一下载路径".into())
+            };
+        }
+        if !novel && item.app_uri == work_uri {
+            if whole == Some(item.key.destination.as_str()) {
+                return Err("整部作品正在下载，请在完成后加入所选页".into());
+            }
+            if page < 0 {
+                return Err("此作品有页面正在下载，请在完成后加入整部作品".into());
+            }
+        }
     }
     if manager
-        .enqueue_pixiv(payload, novel, -1, pattern, base, 0, String::new())
+        .enqueue_pixiv(
+            payload.to_owned(),
+            novel,
+            page,
+            pattern,
+            base,
+            0,
+            String::new(),
+        )
         .is_empty()
     {
         return Err("无法创建下载任务".into());
