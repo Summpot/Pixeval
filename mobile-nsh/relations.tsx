@@ -4,9 +4,16 @@ import { PixivRelations } from "pixeval/reader";
 import { type LinkTarget } from "./pixiv-links";
 
 type Relation = Awaited<ReturnType<typeof PixivRelations.read>>;
-const subscribers = new Set<() => void>();
-export function onBookmarkChange(fn: () => void) { subscribers.add(fn); return () => { subscribers.delete(fn); }; }
-export function bookmarksChanged() { for (const fn of subscribers) fn(); }
+function changes() {
+  const subscribers = new Set<() => void>();
+  return {
+    subscribe(fn: () => void) { subscribers.add(fn); return () => { subscribers.delete(fn); }; },
+    notify() { for (const fn of subscribers) fn(); },
+  };
+}
+const bookmarks = changes();
+export const onBookmarkChange = bookmarks.subscribe, bookmarksChanged = bookmarks.notify;
+export const watchlist = changes();
 
 export function RelationEditor(props: { uid: string; target: LinkTarget }) {
   const user = props.target.kind === "user", noun = user ? "关注" : "收藏";

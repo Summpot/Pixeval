@@ -7,6 +7,13 @@ fn feed(client: &MakoClient, viewer: i64, id: i64, source: &str) -> Result<Resul
     use PrivacyRestrict::{Private, Public};
     use Results::{Users, Works};
     use SimpleWorkKind::{Illustration, Novel};
+    if matches!(source, "watching-manga" | "watching-novels") {
+        if id != viewer {
+            return Err("仅本人可浏览追更列表".into());
+        }
+        let novel = source == "watching-novels";
+        return Ok(Results::Series(client.work_series_watchlist(novel), novel));
+    }
     if source == "recommended" {
         return Ok(Users(client.user_recommended()));
     }
@@ -42,6 +49,11 @@ pub struct PixivCollections;
 fn only_owners_can_open_private_following_and_sources_preserve_their_item_type() {
     let client = MakoClient::new(Default::default()).unwrap();
     assert!(feed(&client, 1, 2, "private-following").is_err());
+    assert!(feed(&client, 1, 2, "watching-manga").is_err());
+    assert!(matches!(
+        feed(&client, 1, 1, "watching-novels"),
+        Ok(Results::Series(_, true))
+    ));
     assert!(feed(&client, 1, 0, "followers").is_err());
     assert!(feed(&client, 1, 2, "missing").is_err());
     for source in [
@@ -77,6 +89,33 @@ fn only_owners_can_open_private_following_and_sources_preserve_their_item_type()
 
 #[module]
 impl PixivCollections {
+    /// Changes the authenticated user's manga or novel series watchlist.
+    pub async fn watch(
+        uid: String,
+        target: crate::routes::LinkTarget,
+        enabled: bool,
+    ) -> Result<(), String> {
+        let novel = match target.kind.as_str() {
+            "manga-series" => false,
+            "novel-series" => true,
+            _ => return Err("无效的系列类型".into()),
+        };
+        let id = target
+            .id
+            .parse::<i64>()
+            .ok()
+            .filter(|id| *id > 0)
+            .ok_or("无效的系列 ID")?;
+        let request = AccountRequest::start(&uid).await?;
+        if !request
+            .complete(request.client.set_series_watchlist(novel, id, enabled))
+            .await?
+            .success
+        {
+            return Err("Pixiv 未确认追更更改".into());
+        }
+        Ok(())
+    }
     /// Returns a cursor consumed by the same paged results view as discovery.
     pub async fn open(uid: String, source: String, id: String) -> Result<u32, String> {
         let request = AccountRequest::start(&uid).await?;

@@ -5,7 +5,7 @@ import { collectionTitle, type Collection } from "./collections";
 import { type Accounts } from "./accounts";
 import { type LinkTarget } from "./pixiv-links";
 import { type SearchQuery } from "./search";
-import { bookmarksChanged, onBookmarkChange } from "./relations";
+import { bookmarksChanged, onBookmarkChange, watchlist } from "./relations";
 import { BulkWorks } from "./bulk-works";
 import { selectable, workKey } from "./bulk-operation";
 
@@ -54,6 +54,9 @@ export function DiscoverWorks(props: { query?: SearchQuery; collection?: Collect
     else void restart();
   });
   cleanup(unsubscribe);
+  cleanup(watchlist.subscribe(() => {
+    if (active && props.collection?.source.startsWith("watching-")) void restart();
+  }));
   const current = (version: number) => active && version === generation;
   function pressItem(item: Card) {
     if (!multi()) { props.open({kind:item.kind,id:item.id}); return; }

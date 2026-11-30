@@ -37,6 +37,7 @@ pub struct RelatedLink {
 #[derive(Debug, Clone, PartialEq, JsObject)]
 pub struct LinkDetail {
     pub title: String,
+    pub watched: Option<bool>,
     pub about: Option<String>,
     pub summary: String,
     pub tags: Vec<String>,
@@ -150,6 +151,7 @@ impl PixivLinks {
                 }
                 LinkDetail {
                     about: None,
+                    watched: None,
                     storage_error: record(
                         &request,
                         pixeval_mako::WorkEntry::Illust {
@@ -173,6 +175,7 @@ impl PixivLinks {
                 }
                 LinkDetail {
                     about: None,
+                    watched: None,
                     storage_error: record(
                         &request,
                         pixeval_mako::WorkEntry::NovelWork {
@@ -197,6 +200,7 @@ impl PixivLinks {
                 LinkDetail {
                     storage_error: None,
                     title: info.name,
+                    watched: None,
                     about: info.about,
                     summary: std::iter::once(format!("@{}", info.handle))
                         .chain(info.region)
@@ -216,6 +220,17 @@ impl PixivLinks {
                     return Err(unexpected.into());
                 }
                 let mut links: Vec<_> = item.detail.user.map(author_link).into_iter().collect();
+                if let Some(latest) = item.detail.latest_content_id.filter(|id| *id > 0) {
+                    links.push(RelatedLink {
+                        title: "最新一话".into(),
+                        target: if novel {
+                            MobileDestination::Novel(latest)
+                        } else {
+                            MobileDestination::Artwork(latest)
+                        }
+                        .into(),
+                    });
+                }
                 if let Some(first) = item.first_work_id.filter(|id| *id > 0) {
                     links.push(RelatedLink {
                         title: item.first_work_title.unwrap_or_else(|| "第一部作品".into()),
@@ -231,6 +246,7 @@ impl PixivLinks {
                     storage_error: None,
                     about: None,
                     title: item.detail.title,
+                    watched: Some(item.detail.watchlist_added),
                     summary: format!("{} 部作品", item.total_works_count),
                     tags: Vec::new(),
                     links,

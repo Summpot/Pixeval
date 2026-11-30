@@ -110,6 +110,7 @@ fn open_feed(client: &MakoClient, owner: i64, input: FeedOptions) -> Result<Arc<
 pub(super) enum Results {
     Works(Arc<WorkFeed>),
     Users(Arc<pixeval_mako::UserFeed>),
+    Series(Arc<pixeval_mako::SeriesFeed>, bool),
 }
 
 impl Results {
@@ -117,11 +118,34 @@ impl Results {
         match self {
             Self::Works(feed) => feed.cancel(),
             Self::Users(feed) => feed.cancel(),
+            Self::Series(feed, _) => feed.cancel(),
         }
     }
 
     async fn next(&self) -> Result<DiscoveryPage, pixeval_mako::MakoError> {
         Ok(match self {
+            Self::Series(feed, novel) => {
+                let page = feed.next_page_once().await?;
+                DiscoveryPage {
+                    items: page
+                        .items
+                        .into_iter()
+                        .map(|series| DiscoveryCard {
+                            id: series.id.to_string(),
+                            kind: if *novel {
+                                "novel-series"
+                            } else {
+                                "manga-series"
+                            }
+                            .into(),
+                            title: series.title,
+                            author: series.user.map(|user| user.name).unwrap_or_default(),
+                            cover: series.cover_url.filter(|url| preview_url(url)),
+                        })
+                        .collect(),
+                    exhausted: page.exhausted,
+                }
+            }
             Self::Works(feed) => {
                 let page = feed.next_page_once().await?;
                 DiscoveryPage {

@@ -8,6 +8,7 @@ const names = {
   following: "公开关注", "private-following": "私密关注", followers: "粉丝", friends: "好 P 友",
   "related-users": "相关用户", "related-art": "相关作品", "related-novels": "相关小说",
   "manga-series": "系列漫画", "novel-series": "系列小说",
+  "watching-manga": "我追更的漫画", "watching-novels": "我追更的小说",
 };
 export type Collection = {source: keyof typeof names; id: string};
 export const collectionTitle = (list: Collection) => names[list.source];
@@ -24,7 +25,7 @@ export function Biography(props: {text: string}) {
 export function CollectionLinks(props: {target: LinkTarget; uid: string; open: (value: Collection) => void}) {
   const {kind, id} = props.target;
   const artist: Collection["source"][] = ["illustrations", "manga", "novels", "bookmarked-art", "bookmarked-novels",
-    "following", ...(id === props.uid ? ["private-following" as const] : []), "followers", "friends", "related-users"];
+    "following", ...(id === props.uid ? ["private-following", "watching-manga", "watching-novels"] as const : []), "followers", "friends", "related-users"];
   const entries: Collection["source"][] = kind === "user" ? artist : kind === "novel" ? ["related-novels"] :
     kind === "artwork" ? ["related-art"] : kind === "novel-series" ? ["novel-series"] : kind === "manga-series" ? ["manga-series"] : [];
   if (entries.length === 1) return <Button class="min-h-11 justify-center" onPress={() => props.open({source:entries[0], id})}>

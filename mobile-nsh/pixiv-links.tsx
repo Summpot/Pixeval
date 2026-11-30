@@ -1,8 +1,8 @@
 import { cleanup, Clipboard, Scroll, signal, Text } from "nsh";
 import { Button, Input, NavPage } from "nsh/base";
-import { MobileAccounts, PixivLinks, WorkActivity } from "pixeval/reader";
+import { MobileAccounts, PixivCollections, PixivLinks, WorkActivity } from "pixeval/reader";
 import { type Accounts } from "./accounts";
-import { RelationEditor } from "./relations";
+import { RelationEditor, watchlist } from "./relations";
 import { Biography, CollectionLinks, type Collection } from "./collections";
 
 export type LinkTarget = Awaited<ReturnType<typeof PixivLinks.parse>>;
@@ -48,6 +48,7 @@ export function LinkedItem(props: {
   const error = signal("");
   const uid = signal(""), saved = signal<boolean | null>(null), changing = signal(false), feedback = signal("");
   const queueing = signal(false);
+  const updatingWatch = signal(false);
   let active = true, sequence = 0;
   cleanup(() => { active = false; });
   async function load(account?: Accounts) {
@@ -96,6 +97,20 @@ export function LinkedItem(props: {
     } catch (e) { if (active && revision === sequence) feedback.set(message(e)); }
     finally { if (active && revision === sequence) changing.set(false); }
   }
+  async function setWatch() {
+    const current = detail()?.watched;
+    if (current == null || !uid() || updatingWatch()) return;
+    const version = sequence, account = uid();
+    updatingWatch.set(true); feedback.set("");
+    let warning = "";
+    try { await PixivCollections.watch(account, props.target, !current); }
+    catch (e) { warning = message(e); }
+    watchlist.notify();
+    if (!active || version !== sequence) return;
+    // Read again even if the change timed out. A retry must start from confirmed data.
+    await load();
+    if (active) { updatingWatch.set(false); if (warning) feedback.set(warning); }
+  }
   void load();
   return <NavPage title={kindNames[props.target.kind]}>
     <Scroll class="flex-1" contentClass="gap-3 p-4" keyboardShouldPersistTaps="handled">
@@ -112,6 +127,8 @@ export function LinkedItem(props: {
         <Text>{detail()!.summary}</Text>
         <If when={detail()!.about}><Biography text={detail()!.about!} /></If>
         <CollectionLinks uid={uid()} target={props.target} open={props.collection} />
+        <If when={detail()!.watched != null}><Button class="min-h-11 justify-center" disabled={updatingWatch()} onPress={setWatch}>
+          <Text>{detail()!.watched ? "取消追更" : "追更此系列"}</Text></Button></If>
         <If when={props.target.kind === "artwork" || props.target.kind === "novel"}>
           <Button class="min-h-11 justify-center" disabled={queueing()} onPress={download}><Text>下载此作品</Text></Button>
         </If>
