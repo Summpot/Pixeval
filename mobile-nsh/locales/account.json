@@ -1,0 +1,141 @@
+{
+  "_version": 2,
+  "account.Title": {
+    "zh": "账号",
+    "en": "Accounts",
+    "fr": "Comptes",
+    "ru": "Аккаунты"
+  },
+  "account.Current": {
+    "zh": "当前资料 · %{name}",
+    "en": "Current profile · %{name}",
+    "fr": "Profil actuel · %{name}",
+    "ru": "Текущий профиль · %{name}"
+  },
+  "account.Cancelled": {
+    "zh": "授权已取消或浏览器未返回结果，可重试或使用 Refresh Token 登录",
+    "en": "Authorization was cancelled or the browser did not return a result. Try again or sign in with a refresh token.",
+    "fr": "L’autorisation a été annulée ou le navigateur n’a pas renvoyé de résultat. Réessayez ou connectez-vous avec un jeton d’actualisation.",
+    "ru": "Авторизация отменена или браузер не вернул результат. Повторите попытку или войдите с помощью токена обновления."
+  },
+  "account.Confirm": {
+    "zh": "退出此账号？",
+    "en": "Sign out of this account?",
+    "fr": "Se déconnecter de ce compte ?",
+    "ru": "Выйти из этого аккаунта?"
+  },
+  "account.LogoutEffect": {
+    "zh": "将移除此账号在本机的登录凭据。已下载的作品仍保存在该账号的资料中。",
+    "en": "This removes the account’s credentials from this device. Downloaded works remain in its profile.",
+    "fr": "Les identifiants de ce compte seront supprimés de cet appareil. Les œuvres téléchargées resteront dans son profil.",
+    "ru": "Данные входа будут удалены с этого устройства. Скачанные работы останутся в профиле."
+  },
+  "account.Logout": {
+    "zh": "退出",
+    "en": "Sign out",
+    "fr": "Se déconnecter",
+    "ru": "Выйти"
+  },
+  "account.SignOut": {
+    "zh": "退出此账号",
+    "en": "Sign out of this account",
+    "fr": "Se déconnecter de ce compte",
+    "ru": "Выйти из этого аккаунта"
+  },
+  "account.Guest": {
+    "zh": "使用本地访客资料",
+    "en": "Use local guest profile",
+    "fr": "Utiliser le profil invité local",
+    "ru": "Перейти в локальный гостевой профиль"
+  },
+  "account.Browser": {
+    "zh": "使用浏览器登录 Pixiv",
+    "en": "Sign in to Pixiv in a browser",
+    "fr": "Se connecter à Pixiv dans un navigateur",
+    "ru": "Войти в Pixiv через браузер"
+  },
+  "account.Token": {
+    "zh": "使用 Refresh Token 登录",
+    "en": "Sign in with a refresh token",
+    "fr": "Se connecter avec un jeton d’actualisation",
+    "ru": "Войти с помощью токена обновления"
+  },
+  "account.Profile": {
+    "zh": "我的个人主页",
+    "en": "My profile",
+    "fr": "Mon profil",
+    "ru": "Мой профиль"
+  },
+  "account.Copy": {
+    "zh": "复制我的 UID",
+    "en": "Copy my UID",
+    "fr": "Copier mon UID",
+    "ru": "Скопировать мой UID"
+  },
+  "account.Copied": {
+    "zh": "已复制 UID",
+    "en": "UID copied",
+    "fr": "UID copié",
+    "ru": "UID скопирован"
+  },
+  "account.Requested": {
+    "zh": "已请求复制 UID",
+    "en": "UID copy requested",
+    "fr": "Copie de l’UID demandée",
+    "ru": "Запрошено копирование UID"
+  },
+  "account.CopyFailed": {
+    "zh": "复制失败",
+    "en": "Copy failed",
+    "fr": "Échec de la copie",
+    "ru": "Не удалось скопировать"
+  },
+  "account.Showing": {
+    "zh": "Pixiv 账号 · 显示 AI 作品",
+    "en": "Pixiv account · AI works shown",
+    "fr": "Compte Pixiv · Œuvres générées par IA affichées",
+    "ru": "Аккаунт Pixiv · Работы ИИ показаны"
+  },
+  "account.Hidden": {
+    "zh": "Pixiv 账号 · 隐藏 AI 作品",
+    "en": "Pixiv account · AI works hidden",
+    "fr": "Compte Pixiv · Œuvres générées par IA masquées",
+    "ru": "Аккаунт Pixiv · Работы ИИ скрыты"
+  },
+  "account.Hide": {
+    "zh": "隐藏 AI 作品",
+    "en": "Hide AI works",
+    "fr": "Masquer les œuvres générées par IA",
+    "ru": "Скрыть работы ИИ"
+  },
+  "account.Show": {
+    "zh": "显示 AI 作品",
+    "en": "Show AI works",
+    "fr": "Afficher les œuvres générées par IA",
+    "ru": "Показать работы ИИ"
+  },
+  "account.Check": {
+    "zh": "查看 AI 作品显示设置",
+    "en": "View AI work visibility setting",
+    "fr": "Voir le réglage de visibilité des œuvres générées par IA",
+    "ru": "Посмотреть настройку показа работ ИИ"
+  },
+  "account.Reload": {
+    "zh": "刷新 AI 作品显示设置",
+    "en": "Refresh AI work visibility setting",
+    "fr": "Actualiser le réglage de visibilité des œuvres générées par IA",
+    "ru": "Обновить настройку показа работ ИИ"
+  },
+  "account.Contact": {
+    "zh": "正在联系 Pixiv…",
+    "en": "Contacting Pixiv…",
+    "fr": "Connexion à Pixiv…",
+    "ru": "Соединение с Pixiv…"
+  },
+  "account.Loading": {
+    "zh": "正在读取个人主页…",
+    "en": "Loading profile…",
+    "fr": "Chargement du profil…",
+    "ru": "Загрузка профиля…"
+  }
+}

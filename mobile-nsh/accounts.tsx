@@ -1,3 +1,4 @@
+import { t } from "nsh/i18n";
 import { cleanup, Scroll, signal, Text } from "nsh";
 import { AlertDialog, Button, Input, NavPage } from "nsh/base";
 import { MobileAccounts } from "pixeval/reader";
@@ -25,7 +26,7 @@ export function AccountSettings(props: { changed: (next: Accounts) => void; clos
     try {
       const next = await action();
       if (!next) {
-        if (active) error.set("授权已取消或浏览器未返回结果，可重试或使用 Refresh Token 登录");
+        if (active) error.set(t("account.Cancelled"));
         return;
       }
       if (changed) props.changed(next);
@@ -41,18 +42,18 @@ export function AccountSettings(props: { changed: (next: Accounts) => void; clos
   }
   async function logout() {
     const answer = await AlertDialog.show({
-      title: "退出此账号？", description: "将移除此账号在本机的登录凭据。已下载的作品仍保存在该账号的资料中。",
-      closeOnEscape: true, actions: [{ id: "cancel", label: "取消", role: "cancel" },
-        { id: "logout", label: "退出", role: "destructive" }],
+      title: t("account.Confirm"), description: t("account.LogoutEffect"),
+      closeOnEscape: true, actions: [{ id: "cancel", label: t("data.Cancel"), role: "cancel" },
+        { id: "logout", label: t("account.Logout"), role: "destructive" }],
     });
     if (active && answer.action === "logout") await run(() => MobileAccounts.logout(), true);
   }
   void run(() => MobileAccounts.list());
   return (
-    <NavPage title="账号">
+    <NavPage title={t("account.Title")}>
       <Scroll class="flex-1" contentClass="gap-3 p-4">
         <If when={list()}>
-          <Text>{`当前资料 · ${profileName(list()!)}`}</Text>
+          <Text>{t("account.Current", { name: list()!.activeUid ? profileName(list()!) : t("shell.Guest") })}</Text>
           <Each of={list()!.accounts}>
             {(item) => <Button class="min-h-11 justify-center" disabled={busy() || item().uid === list()!.activeUid}
               onPress={() => run(() => MobileAccounts.switch(item().uid), true)}>
@@ -61,12 +62,12 @@ export function AccountSettings(props: { changed: (next: Accounts) => void; clos
           </Each>
           <If when={list()!.activeUid}>
             <AccountControls uid={list()!.activeUid!} showProfile={props.showProfile} />
-            <Button class="min-h-11 justify-center" disabled={busy()} onPress={() => run(() => MobileAccounts.guest(), true)}><Text>使用本地访客资料</Text></Button>
-            <Button class="min-h-11 justify-center" disabled={busy()} onPress={logout}><Text>退出此账号</Text></Button>
+            <Button class="min-h-11 justify-center" disabled={busy()} onPress={() => run(() => MobileAccounts.guest(), true)}><Text>{t("account.Guest")}</Text></Button>
+            <Button class="min-h-11 justify-center" disabled={busy()} onPress={logout}><Text>{t("account.SignOut")}</Text></Button>
           </If>
         </If>
         <Button class="min-h-11 justify-center" disabled={busy()} onPress={() => run(() => MobileAccounts.loginBrowser(), true)}>
-          <Text>使用浏览器登录 Pixiv</Text>
+          <Text>{t("account.Browser")}</Text>
         </Button>
         <Input class="min-h-11" masked autoComplete="off" autoCorrect={false} autoCapitalize="none"
           placeholder="Refresh Token" accessibilityLabel="Refresh Token" value={token()}
@@ -75,8 +76,8 @@ export function AccountSettings(props: { changed: (next: Accounts) => void; clos
           const supplied = token().trim();
           token.set("");
           void run(() => MobileAccounts.login(supplied), true);
-        }}><Text>使用 Refresh Token 登录</Text></Button>
-        <If when={busy()}><Text>正在处理…</Text></If>
+        }}><Text>{t("account.Token")}</Text></Button>
+        <If when={busy()}><Text>{t("data.Busy")}</Text></If>
         <If when={error()}><Text>{error()}</Text></If>
       </Scroll>
     </NavPage>

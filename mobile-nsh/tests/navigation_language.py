@@ -55,7 +55,15 @@ IMAGE_SEARCH = {
     "简体中文": ("发送图片并检索", "请填写 SauceNAO API 密钥", "粘贴图片"),
 }
 
-def check(d, reader=False, cards=False, image_search=False):
+ACCOUNT = {
+    "English": ("Sign in to Pixiv in a browser", "Sign in with a refresh token"),
+    "Français": ("Se connecter à Pixiv dans un navigateur", "Se connecter avec un jeton d’actualisation"),
+    "Русский": ("Войти в Pixiv через браузер", "Войти с помощью токена обновления"),
+    "简体中文": ("使用浏览器登录 Pixiv", "使用 Refresh Token 登录"),
+}
+
+
+def check(d, reader=False, cards=False, image_search=False, account=False):
     if not d.serial.startswith("emulator-") or d.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Use an isolated emulator")
     activity = PACKAGE + "/com.longbridge.nsh.AppActivity"
@@ -135,6 +143,14 @@ def check(d, reader=False, cards=False, image_search=False):
                 d.choose(submit)
                 d.wait(error)
                 assert error in raw_labels()
+            if account:
+                d.shell("am", "start", "-S", "-W", "-n", activity)
+                d.tap(reveal(d, "账号 · 本地访客"))
+                browser, token = ACCOUNT[name]
+                reveal(d, browser)
+                assert browser in raw_labels()
+                reveal(d, token)
+                assert token in raw_labels()
             button = help_page(name)
             print(d.serial, name, nav, queue, SHELL[name][1], flush=True)
     finally:
@@ -153,5 +169,6 @@ if __name__ == "__main__":
     parser.add_argument("--reader", action="store_true", help="also open the EPUB contents and typography controls")
     parser.add_argument("--home-cards", action="store_true", help="also check the default feed cards and their editor")
     parser.add_argument("--image-search", action="store_true", help="also check pasting, submission and the missing-key message")
+    parser.add_argument("--account", action="store_true", help="check the guest profile's sign-in controls")
     args = parser.parse_args()
-    check(Device(args.serial), args.reader, args.home_cards, args.image_search)
+    check(Device(args.serial), args.reader, args.home_cards, args.image_search, args.account)

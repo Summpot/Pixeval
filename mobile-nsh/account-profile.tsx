@@ -1,3 +1,4 @@
+import { t } from "nsh/i18n";
 import { Biography, CollectionLinks, type Collection } from "./collections";
 import { cleanup, Clipboard, Scroll, signal, Text, View } from "nsh";
 import { Button, NavPage } from "nsh/base";
@@ -31,23 +32,23 @@ export function AccountControls(props: { uid: string; showProfile: (uid: string)
   async function copy() {
     try {
       const reply = await Clipboard.writeText(props.uid);
-      if (active) status.set(reply === "written" ? "已复制 UID" : reply === "requested" ? "已请求复制 UID" : "复制失败");
+      if (active) status.set(reply === "written" ? t("account.Copied") : reply === "requested" ? t("account.Requested") : t("account.CopyFailed"));
     } catch (failure) { if (active) status.set(message(failure)); }
   }
 
   return <View class="gap-2">
-    <Button class="min-h-11 justify-center" onPress={() => props.showProfile(props.uid)}><Text>我的个人主页</Text></Button>
-    <Button class="min-h-11 justify-center" onPress={copy}><Text>复制我的 UID</Text></Button>
+    <Button class="min-h-11 justify-center" onPress={() => props.showProfile(props.uid)}><Text>{t("account.Profile")}</Text></Button>
+    <Button class="min-h-11 justify-center" onPress={copy}><Text>{t("account.Copy")}</Text></Button>
     <If when={showAi() !== null}>
-      <Text>{`Pixiv 账号 · ${showAi() ? "显示" : "隐藏"} AI 作品`}</Text>
+      <Text>{showAi() ? t("account.Showing") : t("account.Hidden")}</Text>
       <Button class="min-h-11 justify-center" disabled={busy()} onPress={() => ai(true)}>
-        <Text>{showAi() ? "隐藏 AI 作品" : "显示 AI 作品"}</Text>
+        <Text>{showAi() ? t("account.Hide") : t("account.Show")}</Text>
       </Button>
     </If>
     <Button class="min-h-11 justify-center" disabled={busy()} onPress={() => ai(false)}>
-      <Text>{showAi() === null ? "查看 AI 作品显示设置" : "刷新 AI 作品显示设置"}</Text>
+      <Text>{showAi() === null ? t("account.Check") : t("account.Reload")}</Text>
     </Button>
-    <If when={busy()}><Text>正在联系 Pixiv…</Text></If>
+    <If when={busy()}><Text>{t("account.Contact")}</Text></If>
     <If when={status()}><Text>{status()}</Text></If>
   </View>;
 }
@@ -70,7 +71,7 @@ export function OwnProfile(props: { uid: string; collection: (list: Collection) 
     } finally { if (active) busy.set(false); }
   }
   void load();
-  return <NavPage title="我的个人主页">
+  return <NavPage title={t("account.Profile")}>
     <Scroll class="flex-1" contentClass="gap-3 p-4">
       <Text>{`UID · ${props.uid}`}</Text>
       <If when={info()}>
@@ -81,9 +82,9 @@ export function OwnProfile(props: { uid: string; collection: (list: Collection) 
         <Each of={info()!.stats}>{(row) => <Text>{`${row().label} · ${row().value}`}</Text>}</Each>
       </If>
       <CollectionLinks target={{kind:"user", id:props.uid}} uid={props.uid} open={props.collection} />
-      <If when={busy()}><Text>正在读取个人主页…</Text></If>
+      <If when={busy()}><Text>{t("account.Loading")}</Text></If>
       <If when={status()}><Text>{status()}</Text></If>
-      <Button class="min-h-11 justify-center" disabled={busy()} onPress={load}><Text>{status() ? "重试" : "刷新"}</Text></Button>
+      <Button class="min-h-11 justify-center" disabled={busy()} onPress={load}><Text>{status() ? t("shell.Retry") : t("subscriptions.Refresh")}</Text></Button>
     </Scroll>
   </NavPage>;
 }
