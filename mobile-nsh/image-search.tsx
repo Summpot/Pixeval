@@ -1,4 +1,4 @@
-import {cleanup, Clipboard, Image, Scroll, signal, Text, View} from "nsh";
+import {cleanup, Clipboard, Image, platform, Scroll, signal, Text, View} from "nsh";
 import {Button, Input, NavPage} from "nsh/base";
 import {ImageSearch} from "pixeval/reader";
 import type {LinkTarget} from "./pixiv-links";
@@ -56,6 +56,7 @@ export function ReverseImageSearch(props:{file?:string; shared?:string; open:(ta
     <Text>密钥仅在本页使用。开始检索时，所选图片将发送到 SauceNAO。</Text>
     <View class="flex-row gap-2"><Button class="min-h-11" disabled={busy()} onPress={()=>select(()=>ImageSearch.pick())}><Text>选择图片</Text></Button>
       <Button class="min-h-11" disabled={busy()} onPress={()=>select(async()=>{
+        if(platform.os==="android") return ImageSearch.pasteAndroid();
         const image=await Clipboard.readImage();
         if(!image) throw new Error("剪贴板没有图片");
         return ImageSearch.pasted(image.url);

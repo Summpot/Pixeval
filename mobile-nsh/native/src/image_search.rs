@@ -10,7 +10,7 @@ use pixeval_booru::{BooruClient, BooruPlatform};
 use pixeval_saucenao::{SauceNaoClient, SauceNaoError, SauceNaoItem};
 use std::{path::Path, sync::Arc};
 
-const MAX_IMAGE: usize = 16 << 20;
+pub(super) const MAX_IMAGE: usize = 16 << 20;
 fn take_shared(root: &Path, key: &str) -> Result<Option<Vec<u8>>, String> {
     use std::io::Read;
     if !crate::routes::share_key(key) {
@@ -70,6 +70,22 @@ impl Default for SearchRun {
     fn default() -> Self {
         Self(tokio::sync::watch::channel(0).0)
     }
+}
+
+fn decode_clipboard(owner: u64, url: &str) -> Result<String, String> {
+    let (header, data) = url.split_once(',').ok_or("剪贴板没有可读取的图片")?;
+    if !matches!(
+        header,
+        "data:image/png;base64" | "data:image/jpeg;base64" | "data:image/webp;base64"
+    ) || data.len() > MAX_IMAGE.div_ceil(3) * 4
+    {
+        return Err("剪贴板图片格式或大小不受支持".into());
+    }
+    select(
+        owner,
+        STANDARD.decode(data).map_err(|_| "剪贴板图片损坏")?,
+        "剪贴板图片".into(),
+    )
 }
 
 fn select(owner: u64, bytes: Vec<u8>, name: String) -> Result<String, String> {
@@ -189,19 +205,20 @@ impl ImageSearch {
     }
     /// Accepts only encoded clipboard image data returned by the system clipboard.
     pub async fn pasted(url: String) -> Result<String, String> {
-        let (header, data) = url.split_once(',').ok_or("剪贴板没有可读取的图片")?;
-        if !matches!(
-            header,
-            "data:image/png;base64" | "data:image/jpeg;base64" | "data:image/webp;base64"
-        ) || data.len() > MAX_IMAGE.div_ceil(3) * 4
-        {
-            return Err("剪贴板图片格式或大小不受支持".into());
+        decode_clipboard(epoch(), &url)
+    }
+    /// Reads a focused Android clipboard only after the person taps Paste.
+    pub async fn paste_android(sys: System) -> Result<String, String> {
+        if !sys.access.allows_clipboard() {
+            return Err("未获剪贴板访问权限".into());
         }
-        select(
-            epoch(),
-            STANDARD.decode(data).map_err(|_| "剪贴板图片损坏")?,
-            "剪贴板图片".into(),
-        )
+        let owner = epoch();
+        let active = global::<SearchRun>().get_untracked().0.subscribe();
+        let image = clipboard_image().await.ok_or("剪贴板没有可读取的图片")?;
+        if active.has_changed().unwrap_or(true) {
+            return Err("操作已取消".into());
+        }
+        decode_clipboard(owner, &image.url)
     }
     /// Selects a finished original inside the current profile's private library.
     pub async fn artwork(file: String) -> Result<String, String> {

@@ -50,6 +50,50 @@ fn open_source(input: &Path, downloads: &Path, shares: &Path) -> Result<Export, 
 pub struct DocumentExport;
 #[module]
 impl DocumentExport {
+    /// Copies the selected original image without passing its bytes through JS.
+    pub async fn copy_image(path: String, sys: System) -> Result<(), String> {
+        use base64::{Engine, engine::general_purpose::STANDARD};
+        use std::io::Read;
+        if !sys.access.allows_clipboard() {
+            return Err("未获剪贴板访问权限".into());
+        }
+        let owner = epoch();
+        let shared = share_root()?;
+        let uri = edit_profile(owner, move |rt| {
+            let input = open_source(
+                Path::new(&path),
+                Path::new(&rt.directories().downloads),
+                &shared,
+            )?;
+            let max = crate::image_search::MAX_IMAGE;
+            let size = input.source.metadata().map_err(|_| "无法读取原图")?.len();
+            if size > max as u64 {
+                return Err("图片超过 16 MiB，请使用系统分享".into());
+            }
+            let mut bytes = Vec::with_capacity(size as usize);
+            input
+                .source
+                .take(max as u64 + 1)
+                .read_to_end(&mut bytes)
+                .map_err(|_| "无法读取原图")?;
+            if bytes.len() > max {
+                return Err("图片超过 16 MiB，请使用系统分享".into());
+            }
+            let mime = match image::guess_format(&bytes) {
+                Ok(image::ImageFormat::Png) => "image/png",
+                Ok(image::ImageFormat::Jpeg) => "image/jpeg",
+                Ok(image::ImageFormat::WebP) => "image/webp",
+                _ => return Err("剪贴板支持 JPEG、PNG 和 WebP 图片".into()),
+            };
+            Ok(format!("data:{mime};base64,{}", STANDARD.encode(bytes)))
+        })
+        .await?;
+        if owner != epoch() {
+            return Err("资料已切换".into());
+        }
+        set_clipboard_image(uri);
+        Ok(())
+    }
     /// Returns false when the user dismisses the system picker.
     pub async fn save(path: String) -> Result<bool, String> {
         let owner = epoch();

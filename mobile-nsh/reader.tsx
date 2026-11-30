@@ -120,7 +120,7 @@ export function Reader(props: { title: string; pages: number; start: number; onl
             items={[{id:"rotate",label:"顺时针旋转 90°"},{id:"mirror",label:"水平镜像",checked:mirrored()},{id:"reset",label:"还原方向"}]}
             onSelect={({id})=>{if(id==="rotate")rotation.set((rotation()+1)%4);else if(id==="mirror")mirrored.set(!mirrored());else{rotation.set(0);mirrored.set(false);}}}>
             <Text>方向</Text></MenuButton></If>
-          <ShareFile label="分享本页" title={`${props.title} · 第 ${page() + 1} 页`} file={() => Manga.shareFile(page())} />
+          <ShareFile image label="分享本页" title={`${props.title} · 第 ${page() + 1} 页`} file={() => Manga.shareFile(page())} />
            <If when={props.online}><Button class="min-h-11" onPress={()=>original.set(!original())}>
              <Text>{original()?"使用预览图":"查看原图"}</Text></Button></If>
           <If when={!continuous()}>

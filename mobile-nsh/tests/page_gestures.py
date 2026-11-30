@@ -10,6 +10,7 @@ import zipfile
 from pathlib import Path
 from PIL import Image, ImageDraw
 from chapter_turns import Device, PACKAGE
+from navigation import reveal
 
 COLORS = [(244, 20, 62), (25, 191, 42), (18, 63, 224), (241, 188, 9)]
 
@@ -36,7 +37,7 @@ def layout(device, expected):
     raise RuntimeError(f"Rendered image does not match expected quadrants {expected}")
 
 
-def check(device, export=False):
+def check(device, export=False, clipboard=False):
     if not device.serial.startswith("emulator-") or device.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Use an isolated Android emulator")
     name = "nsh-taps-" + uuid.uuid4().hex[:8] + ".cbz"
@@ -57,7 +58,7 @@ def check(device, export=False):
         device.adb("push", str(file), remote)
     try:
         device.shell("am", "start", "-S", "-W", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
-        device.choose("选择漫画文件")
+        device.tap(reveal(device,"选择漫画文件"))
         picker = device.wait("Show roots")
         def entry(screen):
             return next((b for label, b in screen.items() if label == name or label.startswith(name + ",")), None)
@@ -73,6 +74,28 @@ def check(device, export=False):
                 break
         device.choose("阅读第 1 页")
         layout(device, [0, 1, 2, 3])
+        if clipboard:
+            device.choose("复制图片")
+            device.wait("已请求复制图片")
+            device.shell("input","keyevent","4")
+            device.wait("阅读第 1 页")
+            device.shell("input","keyevent","4")
+            device.tap(reveal(device,"以图搜图"))
+            device.choose("粘贴图片")
+            device.wait("剪贴板图片", "发送图片并检索")
+            if device.shell("id","-u")=="0":
+                # On a rooted test image the granted content URI's backing
+                # file can also be compared without adding any app permission.
+                folder=f"/data/user/0/{PACKAGE}/cache/nsh-clipboard/write"
+                files=device.shell("ls","-1",folder).splitlines()
+                assert len(files)==1,files
+                digest=device.shell("sha256sum",folder+"/"+files[0]).split()[0]
+                assert digest==hashlib.sha256(output.getvalue()).hexdigest(),digest
+                print(device.serial,"system clipboard file matches original PNG bytes")
+            device.choose("发送图片并检索")
+            device.wait("请填写 SauceNAO API 密钥")
+            print(device.serial,"copied original page and selected it from the system clipboard after closing the reader")
+            return
         if export:
             device.choose("另存到文件")
             device.wait("SAVE")
@@ -126,6 +149,8 @@ def check(device, export=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("serial")
-    parser.add_argument("--export", action="store_true")
+    mode=parser.add_mutually_exclusive_group()
+    mode.add_argument("--export", action="store_true")
+    mode.add_argument("--clipboard",action="store_true")
     args = parser.parse_args()
-    check(Device(args.serial), args.export)
+    check(Device(args.serial), args.export,args.clipboard)
