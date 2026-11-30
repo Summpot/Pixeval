@@ -1,5 +1,5 @@
-import { cleanup, effect, lifecycle, mount, openUrl, platform, safeArea, Scroll, signal, Text, UrlScheme, View } from "nsh";
-import { Button, createNavStack, MenuButton, NavPage, NavStack, Slider } from "nsh/base";
+import { cleanup, effect, horizontalSizeClass, type JSX, lifecycle, mount, openUrl, platform, safeArea, Scroll, signal, Text, untracked, UrlScheme, View } from "nsh";
+import { Button, createNavStack, MenuButton, NavPage, NavStack, Slider, SplitView } from "nsh/base";
 import { Window } from "nsh/desktop";
 import { Bookshelf, Manga, MobileSession, Novel, NovelPage, OnlineArt, OnlineNovel, Ugoira, UgoiraPlayer } from "pixeval/reader";
 import { ComicGallery } from "./gallery";
@@ -83,6 +83,55 @@ function openLinkedItem(target: LinkTarget, flow?: ReaderFlow) {
   if (top.name === "accounts" && stack.length > 1) top = stack[stack.length - 2];
   if (top.name === "linked-item" && target.id === top.target.id && target.kind === top.target.kind) return;
   nav.push({ name: "linked-item", target, flow });
+}
+
+type WorkSelection = { target: LinkTarget; flow?: ReaderFlow };
+
+function WorkDetail(route: WorkSelection) {
+  return <LinkedItem target={route.target}
+    readNovel={(book, uid, offline) => nav.push({name:"novel", ...book, work:route.target.id, offline,
+      flow:route.flow?.uid === uid ? route.flow : undefined})}
+    readArt={(book, uid) => book.animation
+      ? nav.push({name:"animation",...book.animation})
+      : nav.push({name:"pages",title:book.title,pages:book.pages,online:true,work:route.target.id,
+        flow:route.flow?.uid === uid ? route.flow : undefined})}
+    comments={(uid,work) => nav.push({name:"comments",comment:{uid,thread:{work,parent:null},title:"作品评论"}})}
+    collection={collection => nav.push({name:"discover",collection})}
+    search={(kind, word) => nav.push({ name: "discover", query: { kind: kind === "novel" ? "novel" : "illust", word, filters: { ...defaults, target: "exact" } } })}
+    login={(resume) => nav.push({ name: "accounts", changed: (next) => { homeProfile.set(profileName(next)); resume(next); } })}
+    open={openLinkedItem} />;
+}
+
+function WorkBrowser(props: { list: (open: typeof openLinkedItem) => JSX.Element }) {
+  const sidebar = createNavStack(["list"]);
+  const detail = createNavStack<WorkSelection | null>([null]);
+  let profile = homeProfile();
+  effect(() => {
+    const next = homeProfile();
+    if (next === profile) return;
+    const wasGuest = profile === "本地访客";
+    profile = next;
+    untracked(() => {
+      const selected = detail.routes()[0];
+      if (selected) detail.replace(wasGuest ? { ...selected, flow: undefined } : null);
+    });
+  });
+  function select(target: LinkTarget, flow?: ReaderFlow) {
+    if (horizontalSizeClass() === "compact") {
+      openLinkedItem(target, flow);
+      return;
+    }
+    const selected = detail.routes()[0];
+    if (selected?.target.id !== target.id || selected.target.kind !== target.kind) {
+      detail.replace({ target, flow });
+    }
+  }
+  return <SplitView class="flex-1"
+    sidebar={<NavStack state={sidebar}>{() => props.list(select)}</NavStack>}
+    detail={<NavStack state={detail}>{item => item
+      ? <WorkDetail {...item} />
+      : <NavPage title="作品详情"><Text class="p-4">选择作品查看详情</Text></NavPage>}
+    </NavStack>} />;
 }
 
 function readBook(book: NonNullable<Awaited<ReturnType<typeof Bookshelf.open>>>, novel: boolean) {
@@ -404,9 +453,9 @@ mount(() => {
       {(route) => {
         switch (route.name) {
           case "library": return <Library />;
-          case "activity": return <ActivityList later={route.later} visible={nav.routes()[nav.routes().length - 1].name === "activity"} open={openLinkedItem} />;
-          case "search": return <SearchInput open={openLinkedItem} results={query => nav.push({ name: "discover", query })}
-            login={(resume) => nav.push({ name: "accounts", changed: (next) => { homeProfile.set(profileName(next)); resume(next); } })} />;
+          case "activity": return <WorkBrowser list={open => <ActivityList later={route.later} visible={nav.routes()[nav.routes().length - 1].name === "activity"} open={open} />} />;
+          case "search": return <WorkBrowser list={open => <SearchInput open={open} results={query => nav.push({ name: "discover", query })}
+            login={(resume) => nav.push({ name: "accounts", changed: (next) => { homeProfile.set(profileName(next)); resume(next); } })} />} />;
           case "own-collection": return <OwnCollection source={route.source}/>;
           case "settings": return <NavPage title="设置"><Scroll class="flex-1" contentClass="gap-2 p-4">
             <Button class="min-h-11" onPress={()=>nav.push({name:"api-settings"})}><Text>API 请求设置</Text></Button>
@@ -425,10 +474,10 @@ mount(() => {
           </View></NavPage>;
           case "home-cards": return route.edit ? <EditHome/> : <NavPage title="首页卡片"><Scroll class="flex-1" contentClass="p-4"><HomePanel/></Scroll></NavPage>;
           case "navigation": return <NavigationMenu edit={route.edit} go={openMenuPage} customize={()=>nav.push({name:"navigation",edit:true})}/>;
-          case "discover": return <DiscoverWorks open={openLinkedItem} source={route.source} homeCard={route.homeCard} query={route.query} collection={route.collection}
+          case "discover": return <WorkBrowser list={open => <DiscoverWorks open={open} source={route.source} homeCard={route.homeCard} query={route.query} collection={route.collection}
             subscribe={initial => nav.push({name:"subscriptions",initial})}
             article={(title, url) => nav.push({name:"article",title,url})}
-            login={(resume) => nav.push({ name: "accounts", changed: (next) => { homeProfile.set(profileName(next)); resume(next); } })} />;
+            login={(resume) => nav.push({ name: "accounts", changed: (next) => { homeProfile.set(profileName(next)); resume(next); } })} />} />;
           case "subscriptions": return <Subscriptions initial={route.initial} />;
           case "queue": return <OrdinaryDownloads open={openLinkedItem} settings={() => nav.push({name:"download-settings"})} />;
           case "download-settings": return <QueueSettings />;
@@ -439,18 +488,7 @@ mount(() => {
           case "api-settings": return <ApiSettings />;
           case "settings-transfer": return <SettingsTransferPage />;
           case "links": return <LinkInput initial={route.input} open={openLinkedItem} />;
-          case "linked-item": return <LinkedItem target={route.target}
-            readNovel={(book, uid, offline) => nav.push({name:"novel", ...book, work:route.target.id, offline,
-              flow:route.flow?.uid === uid ? route.flow : undefined})}
-            readArt={(book, uid) => book.animation
-              ? nav.push({name:"animation",...book.animation})
-              : nav.push({name:"pages",title:book.title,pages:book.pages,online:true,work:route.target.id,
-                flow:route.flow?.uid === uid ? route.flow : undefined})}
-            comments={(uid,work) => nav.push({name:"comments",comment:{uid,thread:{work,parent:null},title:"作品评论"}})}
-            collection={collection => nav.push({name:"discover",collection})}
-            search={(kind, word) => nav.push({ name: "discover", query: { kind: kind === "novel" ? "novel" : "illust", word, filters: { ...defaults, target: "exact" } } })}
-            login={(resume) => nav.push({ name: "accounts", changed: (next) => { homeProfile.set(profileName(next)); resume(next); } })}
-            open={openLinkedItem} />;
+          case "linked-item": return <WorkDetail {...route} />;
           case "accounts": return <AccountSettings changed={route.changed} close={() => nav.pop()}
             showProfile={(uid) => nav.push({ name: "own-profile", uid })} />;
           case "own-profile": return <OwnProfile uid={route.uid} collection={collection => nav.push({name:"discover",collection})} />;
