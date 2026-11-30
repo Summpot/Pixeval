@@ -61,6 +61,10 @@ const FIELDS: &[(&str, &str)] = &[
     ),
     ("NativeShell.WorkFilterExpression", "work_filter_expression"),
     ("NativeShell.DarkTheme", "dark_theme"),
+    (
+        "ApplicationSettings.FileCache.FileCacheSizeLimitInMegabytes",
+        "image_cache_limit_mib",
+    ),
 ];
 fn get<'a>(value: &'a Value, path: &str) -> Option<&'a Value> {
     path.split('.').try_fold(value, |v, k| v.get(k))

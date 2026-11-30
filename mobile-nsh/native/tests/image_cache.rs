@@ -7,12 +7,12 @@ use std::fs;
 fn clearing_reader_images_preserves_profile_and_download_files() {
     let root = tempfile::tempdir().unwrap();
     let path = |name: &str| root.path().join(name).display().to_string();
-    let runtime = MobileRuntime::open(MobileDirectories {
+    let directories = MobileDirectories {
         data: path("profile"),
         cache: path("cache"),
         downloads: path("downloads"),
-    })
-    .unwrap();
+    };
+    let runtime = MobileRuntime::open(directories.clone()).unwrap();
     let cache = runtime.cache();
     cache
         .put("chapter-illustration".into(), vec![1, 2, 3])
@@ -33,6 +33,10 @@ fn clearing_reader_images_preserves_profile_and_download_files() {
     }
 
     let mut app = common::start(root.path());
+    app.set_environment("native cache menu", |e| {
+        e.os = nsh_core::platform::Os::Windows
+    })
+    .unwrap();
     app.wait_for("图片缓存").unwrap();
     app.press("图片缓存").unwrap();
     app.wait_for("内存缓存 · 1 项").unwrap();
@@ -58,6 +62,30 @@ fn clearing_reader_images_preserves_profile_and_download_files() {
             .unwrap()
             .as_deref(),
         Some("fixture")
+    );
+    for file in paths {
+        assert_eq!(fs::read(root.path().join(file)).unwrap(), b"keep");
+    }
+    app.press("设置缓存上限").unwrap();
+    app.choose_menu_item("64 MiB").unwrap();
+    app.wait_for("新上限将在下次打开此资料时生效").unwrap();
+    assert_eq!(runtime.preferences().image_cache_limit_mib, 64);
+    assert_eq!(cache.stats().total_allocated_bytes, 1024 << 20);
+    assert!(
+        runtime
+            .edit_preferences(|p| p.image_cache_limit_mib = 0)
+            .is_err()
+    );
+    drop(app);
+    drop(cache);
+    drop(runtime);
+    let reopened = MobileRuntime::open(directories).unwrap();
+    assert_eq!(reopened.cache().stats().total_allocated_bytes, 64 << 20);
+    assert_eq!(
+        fs::metadata(root.path().join("cache/foyer_cache.bin"))
+            .unwrap()
+            .len(),
+        64 << 20
     );
     for file in paths {
         assert_eq!(fs::read(root.path().join(file)).unwrap(), b"keep");

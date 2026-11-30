@@ -1,5 +1,5 @@
 import { cleanup, Scroll, signal, Text } from "nsh";
-import { AlertDialog, Button, NavPage } from "nsh/base";
+import { AlertDialog, Button, MenuButton, NavPage } from "nsh/base";
 import { ReaderImageCache } from "pixeval/reader";
 
 function bytes(value: number) {
@@ -15,7 +15,7 @@ export function CacheSettings() {
   let active = true;
   cleanup(() => { active = false; });
 
-  async function update(clear: boolean) {
+  async function update(clear: boolean, limit?: number) {
     if (busy()) return;
     busy.set(true);
     notice.set("");
@@ -32,7 +32,10 @@ export function CacheSettings() {
         });
         if (!active || answer.action !== "clear") return;
       }
-      const next = clear ? await ReaderImageCache.clear() : await ReaderImageCache.usage();
+      const profile = usage()?.profile;
+      const next = clear && profile ? await ReaderImageCache.clear(profile)
+        : limit !== undefined && profile ? await ReaderImageCache.setLimit(profile, limit)
+        : await ReaderImageCache.usage();
       if (active) {
         usage.set(next);
         if (clear) notice.set("已清理图片缓存");
@@ -49,7 +52,12 @@ export function CacheSettings() {
       <Scroll class="flex-1" contentClass="gap-3 p-4">
         <If when={usage()}>
           <Text>{`内存缓存 · ${usage()!.memoryEntries} 项`}</Text>
+          <Text>{`内存占用 · ${bytes(usage()!.memoryBytes)}`}</Text>
           <Text>{`磁盘缓存容量 · ${bytes(usage()!.diskCapacityBytes)}`}</Text>
+          <MenuButton class="min-h-11" testID="cache-limit" accessibilityLabel="设置缓存上限" disabled={busy()}
+            items={[64,128,256,512,1024,2048,4096].map(mib=>({id:String(mib),label:`${mib} MiB`,checked:mib===usage()!.requestedMib}))}
+            onSelect={({id})=>update(false,Number(id))}><Text>{`设置缓存上限 · ${usage()!.requestedMib} MiB`}</Text></MenuButton>
+          <If when={usage()!.requestedMib * 1048576 !== usage()!.diskCapacityBytes}><Text>新上限将在下次打开此资料时生效</Text></If>
         </If>
         <If when={busy()}><Text>正在处理…</Text></If>
         <If when={notice()}><Text>{notice()}</Text></If>

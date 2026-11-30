@@ -7,6 +7,7 @@ use std::collections::HashMap;
 pub struct MobilePreferences {
     pub language: String,
     pub dark_theme: bool,
+    pub image_cache_limit_mib: u32,
     pub cooldown_ms: u64,
     pub target_filter: String,
     pub illustration_rank_mode: String,
@@ -37,6 +38,7 @@ impl Default for MobilePreferences {
         Self {
             language: String::new(),
             dark_theme: false,
+            image_cache_limit_mib: 1024,
             cooldown_ms: config.cooldown_ms,
             target_filter: config.target_filter.unwrap_or_else(|| "for_android".into()),
             illustration_rank_mode: "day".into(),
@@ -78,6 +80,9 @@ impl MobilePreferences {
     }
     pub fn validate(&self) -> Result<(), String> {
         use pixeval_mako::{RankMode, SimpleWorkKind};
+        if !(1..=4096).contains(&self.image_cache_limit_mib) {
+            return Err("图片缓存容量须在 1 至 4096 MiB 之间".into());
+        }
         if !matches!(
             self.search_default_type.as_str(),
             "illust" | "novel" | "user"
@@ -134,6 +139,7 @@ mod tests {
         let prefs: MobilePreferences = serde_json::from_str(r#"{"language":"en-US"}"#).unwrap();
         assert_eq!(prefs.language, "en-US");
         assert_eq!(prefs.download_concurrency, 3);
+        assert_eq!(prefs.image_cache_limit_mib, 1024);
         assert_eq!(prefs.illustration_rank_mode, "day");
         assert_eq!(prefs.novel_rank_mode, "day");
         assert_eq!(prefs.configuration().cooldown_ms, 700);

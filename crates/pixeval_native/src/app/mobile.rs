@@ -199,7 +199,8 @@ impl MobileRuntime {
             events: events.clone(),
         })));
         client.set_token_persistence(Some(Arc::new(move |response| credentials.store(response))));
-        let cache = ImageCache::new(directories.cache.clone(), Some(1024 * 1024 * 1024))
+        let capacity = u64::from(preferences.image_cache_limit_mib) << 20;
+        let cache = ImageCache::new(directories.cache.clone(), Some(capacity))
             .map_err(|e| e.to_string())?;
         cache.update_network_options(
             config.domain_fronting_enabled,

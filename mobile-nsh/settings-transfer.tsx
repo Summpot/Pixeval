@@ -11,7 +11,7 @@ const names: Record<string,string> = {
   MaxDownloadTaskConcurrencyLevel:"下载并发数", IllustrationDownloadFormat:"插画格式", UgoiraDownloadFormat:"动图格式",
   NovelDownloadFormat:"小说格式", EnableSubscriptionDaemon:"前台订阅同步", SubscriptionDaemonIntervalMinutes:"订阅同步间隔（分钟）",
   SearchDefaultType:"移动端搜索类别", SubscriptionIntervalSeconds:"移动端同步间隔（秒）",
-  WorkFilterExpression:"作品筛选条件", DarkTheme:"深色外观",
+  WorkFilterExpression:"作品筛选条件", DarkTheme:"深色外观", FileCacheSizeLimitInMegabytes:"图片缓存上限（MiB）",
 };
 
 function describe(patch: Record<string, unknown>, path: string) {
