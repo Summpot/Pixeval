@@ -462,6 +462,14 @@ impl DownloadManager {
 }
 
 impl DownloadManager {
+    /// Number of transfers or conversions still requiring a platform execution grant.
+    pub fn ongoing_work_count(&self) -> usize {
+        self.book.read().works.values().filter(|item| {
+            let (state, _, _, _, _, processing) = item.presentation();
+            item.control == Control::Run && (processing || matches!(state, DownloadState::Queued | DownloadState::Running))
+        }).count()
+    }
+
     /// Retry a failed or cancelled task without restarting a completed output.
     /// Resets only files confined to this private library and not in use by another task.
     pub fn reset_work_in_library(&self, key: DownloadTaskKey, root: &std::path::Path) -> bool {
@@ -2091,6 +2099,7 @@ mod tests {
         let snapshot = wait_completed(&manager, 2);
         assert_eq!(snapshot.ordinary_items.len(), 2);
         assert!(snapshot.ordinary_items.iter().all(|item| item.state == DownloadState::Completed));
+        assert_eq!(manager.ongoing_work_count(), 0);
     }
 
     #[test]

@@ -200,14 +200,16 @@ impl DownloadQueue {
 
     /// Applies a command only while the task is in a compatible state.
     pub async fn change(id: String, command: String) -> Result<(), String> {
-        let manager = runtime().await?.downloads();
+        let session = runtime().await?;
         blocking(move || {
+            let manager = session.downloads();
             let item = manager
                 .current_page_snapshot()
                 .ordinary_items
                 .into_iter()
                 .find(|item| item_id(item) == id)
                 .ok_or("下载记录已移除")?;
+            let _preparing = crate::download_service::prepare(&session, matches!(command.as_str(), "resume" | "retry"))?;
             let changed = apply(&manager, item, &command);
             changed.then_some(()).ok_or_else(|| "任务状态已改变".into())
         })
@@ -217,8 +219,10 @@ impl DownloadQueue {
 
     /// Rechecks selected ordinary tasks and returns how many accepted the command.
     pub async fn change_many(ids: Vec<String>, command: String) -> Result<u32, String> {
-        let manager = runtime().await?.downloads();
+        let session = runtime().await?;
         blocking(move || {
+            let manager = session.downloads();
+            let _preparing = crate::download_service::prepare(&session, !ids.is_empty() && matches!(command.as_str(), "resume" | "retry"))?;
             let selected: HashSet<_> = ids.into_iter().collect();
             let mut changed = 0;
             for item in manager.current_page_snapshot().ordinary_items {
@@ -226,9 +230,9 @@ impl DownloadQueue {
                     changed += 1;
                 }
             }
-            changed
+            Ok(changed)
         })
         .await
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?
     }
 }

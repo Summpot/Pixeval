@@ -309,6 +309,7 @@ impl ImageSearch {
             return Err("来源作品已变化".into());
         }
         crate::accounts::edit_profile(owner, move |rt| {
+            let _preparing = crate::download_service::prepare(rt, true)?;
             rt.downloads().enqueue_mobile_booru(
                 (*post).clone(),
                 rt.preferences().download_path_macro,

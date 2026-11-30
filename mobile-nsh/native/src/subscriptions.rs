@@ -170,6 +170,7 @@ impl MobileSubscriptions {
             if rt.client().get_user().is_none() {
                 return Err("请登录后同步此资料的订阅".into());
             }
+            let _preparing = crate::download_service::prepare(rt, true)?;
             Ok(if let Some(row) = row {
                 if rt
                     .storage()
@@ -206,6 +207,7 @@ impl MobileSubscriptions {
                 .find(|f| f.subscription_id == row)
                 .ok_or("文件夹已移除")?;
             let manager = rt.downloads();
+            let _preparing = crate::download_service::prepare(rt, !wanted.is_empty() && matches!(command.as_str(), "resume" | "reset"))?;
             let library = std::path::PathBuf::from(rt.directories().downloads);
             let mut count = 0;
             for item in folder
@@ -246,6 +248,7 @@ impl MobileSubscriptions {
                         .find(|item| crate::queue::item_id(item) == key)
                 })
                 .ok_or("任务已移动或移除")?;
+            let _preparing = crate::download_service::prepare(rt, matches!(command.as_str(), "resume" | "retry"))?;
             if crate::queue::apply(&rt.downloads(), item, &command) {
                 Ok(())
             } else {

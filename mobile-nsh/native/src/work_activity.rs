@@ -56,7 +56,10 @@ impl WorkActivity {
             return Err("Pixiv 返回了其他作品".into());
         }
         let (added, failed, error) = request
-            .local(move |s| activity::enqueue_pages(s, art, pages))
+            .local(move |s| {
+                let _preparing = crate::download_service::prepare(s, true)?;
+                activity::enqueue_pages(s, art, pages)
+            })
             .await?;
         Ok(PageDownloads {
             added,
@@ -84,7 +87,10 @@ impl WorkActivity {
             pixeval_mako::WorkEntry::Illust { illustration }
         };
         request
-            .local(move |session| activity::enqueue(session, work))
+            .local(move |session| {
+                let _preparing = crate::download_service::prepare(session, true)?;
+                activity::enqueue(session, work)
+            })
             .await
     }
     /// Reads a stable cursor page even when a newer work is added.

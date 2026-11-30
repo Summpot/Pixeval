@@ -14,6 +14,7 @@ mod comments;
 mod discovery;
 mod blocked_users;
 mod download_settings;
+mod download_service;
 mod epub;
 mod image_cache;
 mod novel;

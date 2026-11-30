@@ -104,6 +104,8 @@ fn restore(root: &Path, vault: Arc<dyn TokenVault>) -> Result<Loaded, String> {
 }
 
 fn install((session, account): Loaded) -> Arc<MobileRuntime> {
+    #[cfg(target_os = "android")]
+    crate::download_service::android::install(&session);
     global::<Active>().set(account);
     global::<crate::Session>().set(Some(session.clone()));
     session
