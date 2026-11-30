@@ -8,6 +8,7 @@ from contextlib import ExitStack
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
 import json
+import re
 import subprocess
 import threading
 import time
@@ -19,7 +20,7 @@ from chapter_turns import Device, PACKAGE, reveal
 from mixed_flow import ROOT
 
 
-def check(d, background=False, timeout=False):
+def check(d, background=False, timeout=False, handover=False):
     if not d.serial.startswith("emulator-") or d.shell("getprop", "ro.kernel.qemu") != "1" or d.shell("id", "-u") != "0":
         raise RuntimeError("Use a rooted disposable emulator")
     activity = PACKAGE + "/com.longbridge.nsh.AppActivity"
@@ -50,6 +51,21 @@ def check(d, background=False, timeout=False):
         pages[f"/page-{i}.png"] = buf.getvalue()
 
     requested, release = threading.Event(), threading.Event()
+    page_attempts = []
+
+    def wait_network(kind):
+        end = time.monotonic() + 35
+        while time.monotonic() < end:
+            state = d.shell("dumpsys", "connectivity")
+            active = re.search(r"Active default network:\s*(\d+)", state)
+            if active and any("NetworkAgentInfo{" in line and
+                              f"network{{{active[1]}}}" in line and
+                              re.search(r"\b" + kind + r"\b", line)
+                              for line in state.splitlines()):
+                return
+            time.sleep(.4)
+        raise AssertionError(f"The emulator never selected {kind} as the default network")
+
     class Origin(BaseHTTPRequestHandler):
         def do_GET(self):
             if self.path not in pages:
@@ -64,6 +80,15 @@ def check(d, background=False, timeout=False):
             self.send_header("Content-Length", str(len(pages[self.path])))
             self.end_headers()
             try:
+                if handover and self.path == "/page-0.png":
+                    page_attempts.append(self.client_address)
+                    if len(page_attempts) == 1:
+                        self.wfile.write(pages[self.path][:8])
+                        self.wfile.flush()
+                        requested.set()
+                        release.wait(75)
+                        # The connection on the original network cannot finish.
+                        return
                 self.wfile.write(pages[self.path])
             except (BrokenPipeError, ConnectionResetError):
                 pass
@@ -74,6 +99,12 @@ def check(d, background=False, timeout=False):
         threading.Thread(target=server.serve_forever, daemon=True).start()
         cleanup.callback(server.shutdown)
         cleanup.callback(release.set)
+        if handover:
+            assert d.shell("settings", "get", "global", "wifi_on") == "1"
+            assert d.shell("settings", "get", "global", "mobile_data") == "1"
+            assert d.shell("settings", "get", "global", "airplane_mode_on") == "0"
+            wait_network("WIFI")
+            cleanup.callback(d.shell, "svc", "wifi", "enable")
         key = "data_sync_fgs_timeout_duration"
         if timeout:
             if int(d.shell("getprop", "ro.build.version.sdk")) < 35:
@@ -87,6 +118,7 @@ def check(d, background=False, timeout=False):
         for index, ext in enumerate(("zip", "cbz")):
             requested.clear()
             release.clear()
+            page_attempts.clear()
             d.shell("am", "force-stop", PACKAGE)
             title = "Comic" + token + ext
             path = folder + "/漫画-" + str(index) + "." + ext
@@ -106,6 +138,12 @@ def check(d, background=False, timeout=False):
                 d.shell("input", "keyevent", "4")
                 d.wait(title, "恢复")
                 d.choose("恢复")
+                if handover:
+                    assert requested.wait(20), "The first page never started on the original network"
+                    next_network = "MOBILE" if index == 0 else "WIFI"
+                    d.shell("svc", "wifi", "disable" if index == 0 else "enable")
+                    wait_network(next_network)
+                    release.set()
                 if background:
                     assert requested.wait(15), "The server received no download"
                     wait_service(True)
@@ -130,8 +168,14 @@ def check(d, background=False, timeout=False):
                     state = sql(f"SELECT State FROM DownloadHistoryEntry WHERE Destination='{path}';")
                     if state == "7":
                         break
+                    if handover and state == "5":
+                        assert not app(["sh", "-c", f"'if test -f {path}; then echo partial; fi'"])
+                        d.choose("重试下载")
                     time.sleep(.25)
                 assert state == "7", sql(f"SELECT State,ErrorMessage FROM DownloadHistoryEntry WHERE Destination='{path}';")
+                if handover:
+                    assert len(page_attempts) >= 2, "A partial PNG was accepted as complete"
+                    print(d.serial, next_network, "received a new request for the interrupted page", flush=True)
                 if background:
                     wait_service(False)
                 archive = subprocess.check_output(["adb", "-s", d.serial, "exec-out", "cat", path], timeout=40)
@@ -160,5 +204,8 @@ if __name__ == "__main__":
     parser.add_argument("serial")
     parser.add_argument("--background", action="store_true", help="press Home during each user-started transfer")
     parser.add_argument("--timeout", action="store_true", help="also exercise the Android 15+ dataSync time limit")
+    parser.add_argument("--handover", action="store_true", help="change Wi-Fi to mobile data and back during real transfers")
     args = parser.parse_args()
-    check(Device(args.serial), args.background or args.timeout, args.timeout)
+    if args.handover and (args.background or args.timeout):
+        parser.error("--handover is a separate transfer scenario")
+    check(Device(args.serial), args.background or args.timeout, args.timeout, args.handover)
