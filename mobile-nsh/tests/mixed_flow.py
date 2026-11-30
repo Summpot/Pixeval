@@ -223,6 +223,10 @@ def measure(device, cold, rounds, restart=True):
             field = re.search(rf"^\s*{label}:\s+(\d+)", output, re.MULTILINE)
             if field:
                 usage[label] = int(field[1])
+        usage["objects"] = {
+            label: int(count) for label, count in re.findall(
+                r"\b(Views|ViewRootImpl|Activities|AppContexts|WebViews):\s*(\d+)", output)
+        }
         return usage
 
     baseline = memory_usage()
@@ -309,7 +313,9 @@ def measure(device, cold, rounds, restart=True):
             "over_60hz_frame_budget": sum(duration > 1000 / 60 for duration in times),
             "max_anchor_drift_px": max(drifts), "incorrect_images": 0, "initial_pss_kib": baseline["total"],
             "sampled_reader_pss_kib": memory, "returned_home_2s_pss_kib": home["total"],
-            "returned_home_10s_pss_kib": settled["total"], "home_memory_kib": {"before": baseline, "after": settled}}
+            "returned_home_10s_pss_kib": settled["total"],
+            "home_objects": {"before": baseline.pop("objects"), "after": settled.pop("objects")},
+            "home_memory_kib": {"before": baseline, "after": settled}}
 
 
 if __name__ == "__main__":
@@ -318,17 +324,25 @@ if __name__ == "__main__":
     parser.add_argument("action", choices=["seed", "cold", "warm", "seed-raw-zip", "check-raw-zip"])
     parser.add_argument("--rounds", type=int, default=20)
     parser.add_argument("--passes", type=int, default=1, help="repeat the same workload without restarting the process")
+    parser.add_argument("--continue-pid", help="continue warm passes from the home screen of this existing process")
     args = parser.parse_args()
     if not 1 <= args.rounds <= (COUNT - 4) // 5 + 1:
         parser.error("--rounds exceeds the fixture range")
     if args.passes < 1:
         parser.error("--passes must be positive")
     device = Device(args.serial)
+    if args.continue_pid and (args.action != "warm" or not args.continue_pid.isdecimal()):
+        parser.error("--continue-pid requires a warm run and a numeric process ID")
     if args.action in ["seed", "seed-raw-zip"]:
         print(json.dumps(seed(device, args.action == "seed-raw-zip"), ensure_ascii=False))
     elif args.action == "check-raw-zip":
         print(json.dumps(check_raw_animation(device), ensure_ascii=False))
     else:
         for turn in range(args.passes):
-            result = measure(device, args.action == "cold" and turn == 0, args.rounds, restart=turn == 0)
+            if args.continue_pid and device.shell("pidof", PACKAGE) != args.continue_pid:
+                raise RuntimeError("The selected process is no longer running")
+            result = measure(device, args.action == "cold" and turn == 0, args.rounds,
+                             restart=turn == 0 and not args.continue_pid)
+            if args.continue_pid and device.shell("pidof", PACKAGE) != args.continue_pid:
+                raise RuntimeError("The process changed during the measurement")
             print(json.dumps(dict(result, process_pass=turn + 1), ensure_ascii=False), flush=True)
