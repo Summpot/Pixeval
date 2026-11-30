@@ -4,7 +4,9 @@ import { Discovery, DiscoveryCover, MobileAccounts, PixivSearch } from "pixeval/
 import { type Accounts } from "./accounts";
 import { type LinkTarget } from "./pixiv-links";
 import { type SearchQuery } from "./search";
-import { onBookmarkChange } from "./relations";
+import { bookmarksChanged, onBookmarkChange } from "./relations";
+import { BulkWorks } from "./bulk-works";
+import { selectable, workKey } from "./bulk-operation";
 
 type Options = Parameters<typeof Discovery.open>[1];
 type Card = Awaited<ReturnType<typeof Discovery.next>>["items"][number];
@@ -36,6 +38,8 @@ export function DiscoverWorks(props: { query?: SearchQuery; open: (target: LinkT
   const error = signal("");
   const end = signal(false);
   const defaultRank = signal("");
+  const multi = signal(false), selected = signal<string[]>([]), selectionLocked = signal(false);
+  let bookmarksDirty = false;
   const bookmarkTags = signal<string[]>([]), tagError = signal("");
   const popular = signal<Card[]>([]), previewError = signal("");
   let handle: number | undefined, generation = 0, active = true;
@@ -43,9 +47,23 @@ export function DiscoverWorks(props: { query?: SearchQuery; open: (target: LinkT
     if (handle !== undefined) { Discovery.close(handle); handle = undefined; }
   }
   cleanup(() => { active = false; ++generation; close(); });
-  const unsubscribe = onBookmarkChange(() => { if (active && options().source === "bookmarks") void restart(); });
+  const unsubscribe = onBookmarkChange(() => {
+    if (!active || options().source !== "bookmarks") return;
+    if (multi()) bookmarksDirty = true;
+    else void restart();
+  });
   cleanup(unsubscribe);
   const current = (version: number) => active && version === generation;
+  function pressItem(item: Card) {
+    if (!multi()) { props.open({kind:item.kind,id:item.id}); return; }
+    if (selectionLocked() || !selectable(item)) return;
+    const key = workKey(item);
+    selected.set(selected().includes(key) ? selected().filter(old => old !== key) : [...selected(), key]);
+  }
+  function exitSelection() {
+    multi.set(false); selected.set([]); selectionLocked.set(false);
+    if (bookmarksDirty) { bookmarksDirty = false; void restart(); }
+  }
   const choices = () => grouped(options().source) ? [{ id: "illust", label: "插画与漫画" }, kinds[2]] : kinds;
   function failed(version: number, failure: unknown) {
     if (current(version)) error.set(failure instanceof Error ? failure.message : String(failure));
@@ -79,6 +97,7 @@ export function DiscoverWorks(props: { query?: SearchQuery; open: (target: LinkT
   }
   async function restart(next: Options = options(), nextAccount?: Accounts) {
     const version = ++generation;
+    multi.set(false); selected.set([]); selectionLocked.set(false); bookmarksDirty = false;
     const useDefault = !!nextAccount || next.source !== options().source || next.kind !== options().kind;
     if (next.source !== options().source) next = { ...next, private: false };
     if (useDefault || next.private !== options().private) next = { ...next, bookmarkTag: "" };
@@ -123,6 +142,7 @@ export function DiscoverWorks(props: { query?: SearchQuery; open: (target: LinkT
   void restart();
   return <NavPage title={props.query ? "搜索结果" : "发现作品"}>
     <View class="flex-1 gap-2 p-3">
+      <If when={!multi()}>
       <If when={props.query}><Text>{props.query?.word}</Text></If>
       <If when={!props.query}><View class="flex-row gap-2">
         <MenuButton class="min-h-11 flex-1 justify-center" accessibilityLabel="作品来源"
@@ -175,6 +195,7 @@ export function DiscoverWorks(props: { query?: SearchQuery; open: (target: LinkT
         <If when={tagError() && accounts()?.activeUid}><Button class="min-h-11" onPress={() => loadTags(generation, accounts()!.activeUid!, options())}>
           <Text>{"重试收藏标签 · " + tagError()}</Text></Button></If>
       </If>
+      </If>
       <If when={accounts() && !accounts()!.activeUid}>
         <Button class="min-h-11 justify-center" onPress={() => props.login(next => { void restart(options(), next); })}>
           <Text>登录以浏览作品</Text></Button>
@@ -182,13 +203,18 @@ export function DiscoverWorks(props: { query?: SearchQuery; open: (target: LinkT
       <If when={error()}><Text>{error()}</Text></If>
       <If when={busy()}><Text>正在读取作品…</Text></If>
       <If when={!busy() && !error() && end() && !cards().length}><Text>{props.query ? "没有搜索结果" : options().source === "ranking" ? "该日期的榜单为空" : "暂无作品"}</Text></If>
+      <If when={multi() && accounts()?.activeUid}><BulkWorks uid={accounts()!.activeUid!} items={cards()} selected={selected()}
+        select={keys => selected.set(keys)} lock={value => selectionLocked.set(value)} exit={exitSelection} changed={bookmarksChanged} /></If>
       <List each={cards()} keyExtractor={cardKey} estimatedItemSize={88} style={{ flex: 1 }}>
-        {(item) => <Button class="min-h-20 flex-row items-center gap-3" onPress={() => props.open({ kind: item().kind, id: item().id })}>
+        {(item) => <Button class="min-h-20 flex-row items-center gap-3" onPress={() => pressItem(item())}
+          accessibilityState={{ selected: multi() && selected().includes(cardKey(item())) }}>
+          <If when={multi()}><Text>{selected().includes(cardKey(item())) ? "☑" : "☐"}</Text></If>
           <If when={item().cover}><View class="w-16 h-16"><DiscoveryCover url={item().cover!} /></View></If>
           <View class="flex-1"><Text class="font-semibold">{item().title}</Text><Text>{item().author}</Text></View>
         </Button>}
       </List>
-      <If when={accounts()?.activeUid || error()}><View class="flex-row gap-2">
+      <If when={!multi() && (accounts()?.activeUid || error())}><View class="flex-row gap-2">
+        <If when={cards().some(selectable)}><Button class="min-h-11 flex-1 justify-center" onPress={() => multi.set(true)}><Text>多选</Text></Button></If>
         <Button class="min-h-11 flex-1 justify-center" onPress={() => restart()}><Text>刷新</Text></Button>
         <If when={!end()}><Button class="min-h-11 flex-1 justify-center" disabled={busy()} onPress={more}>
           <Text>{error() ? "重试" : "下一页"}</Text></Button></If>

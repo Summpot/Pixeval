@@ -31,6 +31,29 @@ pub struct WorkActivity;
 
 #[module]
 impl WorkActivity {
+    /// Gets current Pixiv metadata and queues the work in this profile's ordinary downloads.
+    pub async fn download(uid: String, target: LinkTarget) -> Result<bool, String> {
+        let request = AccountRequest::start(&uid).await?;
+        let (novel, id) = identity(target)?;
+        let work = if novel {
+            let novel = request.complete(request.client.get_novel(id)).await?;
+            if novel.id != id {
+                return Err("Pixiv 返回了其他作品".into());
+            }
+            pixeval_mako::WorkEntry::NovelWork { novel }
+        } else {
+            let illustration = request
+                .complete(request.client.get_illustration(id))
+                .await?;
+            if illustration.id != id {
+                return Err("Pixiv 返回了其他作品".into());
+            }
+            pixeval_mako::WorkEntry::Illust { illustration }
+        };
+        request
+            .local(move |session| activity::enqueue(session, work))
+            .await
+    }
     /// Reads a stable cursor page even when a newer work is added.
     pub async fn page(later: bool, after: Option<String>) -> Result<ActivityPage, String> {
         let generation = crate::accounts::epoch();
@@ -60,19 +83,22 @@ impl WorkActivity {
     pub async fn is_saved(uid: String, target: LinkTarget) -> Result<bool, String> {
         let request = AccountRequest::start(&uid).await?;
         let (novel, id) = identity(target)?;
-        blocking(move || activity::saved(&request.session, novel, id))
+        request
+            .local(move |session| {
+                activity::saved(session, novel, id).map_err(|_| "无法读取稍后再看".into())
+            })
             .await
-            .map_err(|e| e.to_string())?
-            .map_err(|_| "无法读取稍后再看".into())
     }
 
     /// Adds or removes this work from the account's watch-later list.
     pub async fn set_saved(uid: String, target: LinkTarget, keep: bool) -> Result<(), String> {
         let request = AccountRequest::start(&uid).await?;
         let (novel, id) = identity(target)?;
-        blocking(move || activity::set_saved(&request.session, novel, id, keep))
+        request
+            .local(move |session| {
+                activity::set_saved(session, novel, id, keep)
+                    .map_err(|_| "无法更新稍后再看，请重新打开作品后重试".into())
+            })
             .await
-            .map_err(|e| e.to_string())?
-            .map_err(|_| "无法更新稍后再看，请重新打开作品后重试".into())
     }
 }

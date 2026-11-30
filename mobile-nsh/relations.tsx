@@ -6,6 +6,7 @@ import { type LinkTarget } from "./pixiv-links";
 type Relation = Awaited<ReturnType<typeof PixivRelations.read>>;
 const subscribers = new Set<() => void>();
 export function onBookmarkChange(fn: () => void) { subscribers.add(fn); return () => { subscribers.delete(fn); }; }
+export function bookmarksChanged() { for (const fn of subscribers) fn(); }
 
 export function RelationEditor(props: { uid: string; target: LinkTarget }) {
   const user = props.target.kind === "user", noun = user ? "关注" : "收藏";
@@ -29,7 +30,7 @@ export function RelationEditor(props: { uid: string; target: LinkTarget }) {
     busy.set(true); error.set("");
     try {
       await PixivRelations.update(props.uid, props.target, { active: keep, private: privateMode(), tags: list });
-      if (!user) for (const fn of subscribers) fn();
+      if (!user) bookmarksChanged();
       const next = await PixivRelations.read(props.uid, props.target);
       if (active) show(next);
     } catch (e) {
@@ -39,7 +40,7 @@ export function RelationEditor(props: { uid: string; target: LinkTarget }) {
       try {
         const next = await PixivRelations.read(props.uid, props.target);
         if (active) { show(next); error.set("已重新读取当前状态 · " + String(e)); }
-        if (!user) for (const fn of subscribers) fn();
+        if (!user) bookmarksChanged();
       } catch {
         if (active) { confirmed.set(null); error.set("尚未确认更改，请重新读取状态"); }
       }

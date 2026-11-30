@@ -52,6 +52,11 @@ pub fn join_base(base_dir: &str, relative: &str) -> String {
     if rel.is_empty() {
         return base.to_string();
     }
+    // Windows verbatim paths from canonicalize() require native separators.
+    #[cfg(windows)]
+    if base.starts_with(r"\\?\") {
+        return format!("{}\\{}", base.trim_end_matches('\\'), rel.replace('/', "\\"));
+    }
     format!("{}/{rel}", base.trim_end_matches(['/', '\\']))
 }
 

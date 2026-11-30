@@ -44,11 +44,11 @@ pub struct LinkDetail {
 }
 
 async fn record(request: &AccountRequest, work: pixeval_mako::WorkEntry) -> Option<String> {
-    let session = request.session.clone();
-    match blocking(move || pixeval_native::app::mobile_activity::remember(&session, work)).await {
-        Ok(Ok(())) => None,
-        _ => Some("无法保存这次浏览记录".into()),
-    }
+    request
+        .local(move |session| session.record_browse(work))
+        .await
+        .err()
+        .map(|_| "无法保存这次浏览记录".into())
 }
 
 fn author_link(user: User) -> RelatedLink {

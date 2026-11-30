@@ -45,6 +45,7 @@ export function LinkedItem(props: {
   const guest = signal(false);
   const error = signal("");
   const uid = signal(""), saved = signal<boolean | null>(null), changing = signal(false), feedback = signal("");
+  const queueing = signal(false);
   let active = true, sequence = 0;
   cleanup(() => { active = false; });
   async function load(account?: Accounts) {
@@ -73,6 +74,16 @@ export function LinkedItem(props: {
       if (active) feedback.set(result === "written" ? "已复制 ID" : result === "requested" ? "已请求复制 ID" : "复制失败");
     } catch (e) { if (active) feedback.set(message(e)); }
   }
+  async function download() {
+    if (!uid() || queueing()) return;
+    const version = sequence;
+    queueing.set(true); feedback.set("");
+    try {
+      const added = await WorkActivity.download(uid(), props.target);
+      if (active && version === sequence) feedback.set(added ? "已加入普通下载" : "此作品已在队列中");
+    } catch (e) { if (active && version === sequence) feedback.set(message(e)); }
+    finally { if (active) queueing.set(false); }
+  }
   async function toggleLater() {
     if (!uid() || saved() === null || changing()) return;
     const keep = !saved(), revision = sequence;
@@ -97,6 +108,9 @@ export function LinkedItem(props: {
       <If when={detail()}>
         <Text class="text-xl font-semibold">{detail()!.title}</Text>
         <Text>{detail()!.summary}</Text>
+        <If when={props.target.kind === "artwork" || props.target.kind === "novel"}>
+          <Button class="min-h-11 justify-center" disabled={queueing()} onPress={download}><Text>下载此作品</Text></Button>
+        </If>
         <If when={uid() && (["artwork", "novel"].includes(props.target.kind) || (props.target.kind === "user" && props.target.id !== uid()))}>
           <RelationEditor uid={uid()} target={props.target} />
         </If>

@@ -2,7 +2,7 @@ mod common;
 
 use pixeval_mako::{Illustration, Novel, User, WorkEntry};
 use pixeval_native::app::mobile::{MobileDirectories, MobileRuntime};
-use pixeval_native::app::mobile_activity::{page, remember, saved, set_saved};
+use pixeval_native::app::mobile_activity::{page, saved, set_saved};
 
 #[test]
 fn history_and_watch_later_preserve_types_order_and_profile_across_restarts() {
@@ -32,7 +32,7 @@ fn history_and_watch_later_preserve_types_order_and_profile_across_restarts() {
                 ..Default::default()
             },
         };
-        remember(&session, work).unwrap();
+        session.record_browse(work).unwrap();
     }
     let work = WorkEntry::NovelWork {
         novel: Novel {
@@ -43,7 +43,7 @@ fn history_and_watch_later_preserve_types_order_and_profile_across_restarts() {
             ..Default::default()
         },
     };
-    remember(&session, work).unwrap();
+    session.record_browse(work).unwrap();
     set_saved(&session, true, 42, true).unwrap();
     set_saved(&session, true, 42, true).unwrap();
     assert!(!saved(&session, false, 42).unwrap());
