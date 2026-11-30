@@ -252,7 +252,8 @@ async fn save_document(owner: u64, mut export: Export) -> Result<bool, String> {
             "zip" | "cbz" => "application/zip",
             "mp4" => "video/mp4",
             "yaml" | "yml" => "application/yaml",
-            "txt" | "md" => "text/plain",
+            "txt" => "text/plain",
+            "md" => "text/markdown",
             "html" => "text/html",
             _ => "application/octet-stream",
         };

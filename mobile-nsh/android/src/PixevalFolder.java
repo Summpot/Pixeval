@@ -98,7 +98,8 @@ public final class PixevalFolder {
         String base = dot > 0 ? filename.substring(0,dot) : filename, ext = dot > 0 ? filename.substring(dot) : "";
         String title = filename;
         for (int i=2; names.contains(title.toLowerCase(Locale.ROOT)); ++i) title = base + " (" + i + ")" + ext;
-        String mime = dot > 0 ? MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext.substring(1).toLowerCase(Locale.ROOT)) : null;
+        String mime = ".md".equalsIgnoreCase(ext) ? "text/markdown" :
+            (dot > 0 ? MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext.substring(1).toLowerCase(Locale.ROOT)) : null);
         Uri child = DocumentsContract.createDocument(resolver, root(tree), mime == null ? "application/octet-stream" : mime, title);
         if (child == null || ids.contains(DocumentsContract.getDocumentId(child))) throw new IOException("Provider did not create a new file");
         boolean complete = false;
