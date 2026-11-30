@@ -1,6 +1,25 @@
 use nsh_core::prelude::*;
 use pixeval_native::app::mobile::{MobilePreferences, has_system_proxy_selector};
 
+#[cfg(target_os = "ios")]
+pub(super) fn resolve(origin: &str) -> std::io::Result<Option<String>> {
+    use std::ffi::{CStr, CString, c_char, c_void};
+    unsafe extern "C" {
+        fn pixeval_system_proxy(origin: *const c_char) -> *mut c_char;
+        fn free(allocation: *mut c_void);
+    }
+    let origin = CString::new(origin)?;
+    // The synchronous CFNetwork bridge returns a strdup allocation for DIRECT or HTTP.
+    let route = unsafe { pixeval_system_proxy(origin.as_ptr()) };
+    if route.is_null() {
+        return Err(std::io::Error::other("iOS system proxy unavailable or unsupported"));
+    }
+    let address = unsafe { CStr::from_ptr(route) }.to_str().map(str::to_owned);
+    unsafe { free(route.cast()) };
+    let address = address.map_err(std::io::Error::other)?;
+    Ok((!address.is_empty()).then_some(address))
+}
+
 #[cfg(target_os = "android")]
 pub(super) fn resolve(origin: &str) -> std::io::Result<Option<String>> {
     use nsh::jni::objects::{JString, JValue};

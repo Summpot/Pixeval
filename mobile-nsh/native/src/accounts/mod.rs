@@ -66,7 +66,7 @@ fn load(
     vault: Arc<dyn TokenVault>,
 ) -> Result<Loaded, String> {
     let dirs = directories(root, uid);
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     pixeval_native::app::mobile::register_system_proxy(crate::proxy_settings::resolve);
     let loaded = match uid {
         None => (MobileRuntime::open(dirs)?, Active::default()),

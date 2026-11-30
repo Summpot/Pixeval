@@ -26,8 +26,10 @@ fn main() {
     if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("ios") {
         println!("cargo:rerun-if-changed=../ios/PixevalAlbum.m");
         println!("cargo:rerun-if-changed=../ios/PixevalDocument.m");
-        cc::Build::new().files(["../ios/PixevalAlbum.m", "../ios/PixevalDocument.m"])
+        println!("cargo:rerun-if-changed=../ios/PixevalProxy.m");
+        cc::Build::new().files(["../ios/PixevalAlbum.m", "../ios/PixevalDocument.m", "../ios/PixevalProxy.m"])
             .flag("-fobjc-arc").compile("pixeval_files");
+        println!("cargo:rustc-link-lib=framework=CFNetwork");
         println!("cargo:rustc-link-lib=framework=UIKit");
         println!("cargo:rustc-link-lib=framework=Photos");
         println!("cargo:rustc-link-lib=framework=Foundation");
