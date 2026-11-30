@@ -23,6 +23,8 @@ pub(super) fn reset_account() {
 
 pub(super) fn select(mut book: Epub) -> NovelInfo {
     let info = NovelInfo {
+        identity: book.digest.clone(),
+        series: None,
         title: book.title.clone(),
         chapter_titles: std::mem::take(&mut book.chapter_titles),
         pages: book.pages.len() as u32,
@@ -34,6 +36,8 @@ pub(super) fn select(mut book: Epub) -> NovelInfo {
 
 #[derive(Debug, Clone, PartialEq, JsObject)]
 pub struct NovelInfo {
+    pub identity: String,
+    pub series: Option<crate::online_novel::ReaderSeries>,
     pub title: String,
     pub chapter_titles: Vec<String>,
     pub pages: u32,
@@ -134,6 +138,9 @@ impl Novel {
 pub struct NovelPageProps {
     /// Zero-based position in the EPUB spine.
     pub page: Prop<u32>,
+    /// Ignores a previous reader's page value while the next book is selected.
+    #[prop(default)]
+    pub identity: Prop<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Event)]
@@ -178,6 +185,8 @@ pub fn NovelPage(props: NovelPageProps, cx: Scope<NovelPageEvent>) -> impl IntoE
     let result = resource(
         move || {
             let book = global::<OpenNovel>().get()?;
+            let expected = props.identity.get();
+            if !expected.is_empty() && expected != book.digest { return None; }
             let page = page.get();
             let next = document.get().wrapping_add(1);
             document.replace(next);

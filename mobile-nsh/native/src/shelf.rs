@@ -200,6 +200,8 @@ impl Bookshelf {
                 let pages = book.page_count();
                 global::<OpenBook>().set(Some(Arc::new(crate::ReaderBook::Archive(book))));
                 NovelInfo {
+                    identity: String::new(),
+                    series: None,
                     title,
                     chapter_titles: Vec::new(),
                     pages,

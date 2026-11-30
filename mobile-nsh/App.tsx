@@ -1,7 +1,7 @@
 import { cleanup, effect, lifecycle, mount, platform, safeArea, Scroll, signal, Text, UrlScheme, View } from "nsh";
-import { Button, createNavStack, NavPage, NavStack, Slider } from "nsh/base";
+import { Button, createNavStack, MenuButton, NavPage, NavStack, Slider } from "nsh/base";
 import { Window } from "nsh/desktop";
-import { Bookshelf, Manga, MobileSession, Novel, NovelPage, Ugoira, UgoiraPlayer } from "pixeval/reader";
+import { Bookshelf, Manga, MobileSession, Novel, NovelPage, OnlineNovel, Ugoira, UgoiraPlayer } from "pixeval/reader";
 import { ComicGallery } from "./gallery";
 import { Reader } from "./reader";
 import { DownloadedBooks } from "./bookshelf";
@@ -34,6 +34,7 @@ import { ActivityList } from "./work-activity";
 import { LinkInput, LinkedItem, type LinkTarget } from "./pixiv-links";
 import { ArtworkGallery, ArtworkReader, type ArtworkSelection } from "./artwork-gallery";
 
+type ReaderBook = NonNullable<Awaited<ReturnType<typeof Novel.open>>>;
 type Route =
   | { name: "library" }
   | { name: "discover"; source?:string; homeCard?:HomeCard; query?: SearchQuery; collection?: Collection }
@@ -64,7 +65,7 @@ type Route =
   | { name: "artworks"; mixed: boolean }
   | { name: "artwork"; selection: ArtworkSelection }
   | { name: "pages"; title: string; pages: number; online?: boolean }
-  | { name: "novel"; title: string; chapterTitles: string[]; pages: number; start: number }
+  | ({ name: "novel" } & ReaderBook)
   | { name: "animation"; title: string; frames: number; durationMs: number }
   | { name: "reader"; title: string; pages: number; start: number; online?: boolean };
 
@@ -269,20 +270,52 @@ function AnimationReader(props: { title: string; frames: number; durationMs: num
   );
 }
 
-function NovelReader(props: { title: string; pages: number; chapterTitles: string[]; start: number }) {
-  const page = signal(props.start);
-  cleanup(() => Novel.close());
-  return (
-    <NavPage title={props.title}>
-      <NovelPage page={page()} onJump={({ value }) => page.set(value)} />
-      <View class="flex-row items-center justify-between p-3">
-        <Button disabled={page() === 0} onPress={() => page.set(page() - 1)}><Text>上一页</Text></Button>
-        <NovelContents page={page()} titles={props.chapterTitles} choose={(next) => page.set(next)} />
-        <NovelAppearanceSettings />
-        <Button disabled={page() + 1 === props.pages} onPress={() => page.set(page() + 1)}><Text>下一页</Text></Button>
-      </View>
-    </NavPage>
-  );
+function NovelReader(props: ReaderBook) {
+  const current = signal<ReaderBook>(props);
+  const busy = signal(false), message = signal("");
+  let active = true;
+  cleanup(() => { active = false; OnlineNovel.cancel(); Novel.close(); });
+
+  async function change(direction: string) {
+    const series = current().series;
+    const target = direction === "next" ? series?.next : series?.previous;
+    if (!series || !target?.readable || busy()) return;
+    busy.set(true);
+    message.set("");
+    try {
+      const book = await OnlineNovel.open(series.uid, target.id, series.offline);
+      if (active && book) current.set(book);
+    } catch (error) {
+      if (active) message.set(String(error));
+    } finally {
+      if (active) busy.set(false);
+    }
+  }
+  return <NavPage title={current().title}>
+    <Each of={[current()]} key={book => book.identity}>{book => {
+      const page = signal(book().start);
+      const series = book().series;
+      const entries = (["previous", "next"] as const).flatMap(id => {
+        const target = series?.[id];
+        if (!target) return [];
+        const direction = id === "next" ? "下一篇" : "上一篇";
+        const access = target.readable ? "" : " · " + (target.reason || "不可阅读");
+        return [{id, label: direction + " · " + target.title + access, disabled: !target.readable}];
+      });
+      return <View class="flex-1">
+        <NovelPage identity={book().identity} page={page()} onJump={({value}) => page.set(value)} />
+        <View class="flex-row items-center justify-between p-3">
+          <Button disabled={page() === 0} onPress={() => page.set(page() - 1)}><Text>上一页</Text></Button>
+          <NovelContents page={page()} titles={book().chapterTitles} choose={next => page.set(next)} />
+          <If when={series}><MenuButton class="min-h-11" accessibilityLabel="系列前后篇" disabled={busy()}
+            items={entries} onSelect={({id}) => change(id)}><Text>{busy() ? "正在打开…" : "系列"}</Text></MenuButton></If>
+          <NovelAppearanceSettings />
+          <Button disabled={page() + 1 === book().pages} onPress={() => page.set(page() + 1)}><Text>下一页</Text></Button>
+        </View>
+      </View>;
+    }}</Each>
+    <If when={message()}><Text class="p-2">{message()}</Text></If>
+  </NavPage>;
 }
 
 function Pages(props: { title: string; pages: number; online?: boolean }) {

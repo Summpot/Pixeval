@@ -8,6 +8,46 @@ use pixeval_mako::NovelContent;
 use pixeval_novel::{NovelEpubMetadataDto, build_epub_from_text};
 use std::{collections::HashMap, path::Path};
 
+#[derive(Clone, Debug, PartialEq, JsObject)]
+pub struct Neighbour {
+    pub id: String,
+    pub title: String,
+    pub readable: bool,
+    pub reason: String,
+}
+
+#[derive(Clone, Debug, PartialEq, JsObject)]
+pub struct ReaderSeries {
+    pub uid: String,
+    pub offline: bool,
+    pub previous: Option<Neighbour>,
+    pub next: Option<Neighbour>,
+}
+
+fn neighbours(content: &NovelContent, uid: String, offline: bool) -> Option<ReaderSeries> {
+    let nav = content.series_navigation.as_ref()?;
+    let adjacent = |row: &pixeval_mako::NovelNavigation| {
+        (row.id > 0 && row.id != content.id).then(|| Neighbour {
+            id: row.id.to_string(),
+            title: if row.title.trim().is_empty() {
+                format!("小说 {}", row.id)
+            } else {
+                row.title.clone()
+            },
+            readable: row.viewable,
+            reason: row.viewable_message.clone().unwrap_or_default(),
+        })
+    };
+    let previous = nav.prev_novel.as_ref().and_then(adjacent);
+    let next = nav.next_novel.as_ref().and_then(adjacent);
+    (previous.is_some() || next.is_some()).then_some(ReaderSeries {
+        uid,
+        offline,
+        previous,
+        next,
+    })
+}
+
 fn book(content: NovelContent, directory: &Path, offline: bool) -> Result<Epub, String> {
     let id = content.id;
     if id <= 0 || content.text.trim().is_empty() {
@@ -103,16 +143,20 @@ impl OnlineNovel {
                 if content.id != id { return Err("返回的小说 ID 不匹配".to_owned()) }
                 blocking(move || {
                     let cached = (!offline).then(||serde_json::to_vec(&content)).transpose().map_err(|e|e.to_string())?;
+                    let series = neighbours(&content, uid, offline);
                     let opened = book(content, Path::new(&directory), offline)?;
                     if let Some(cached) = cached { cache.put(key, cached).map_err(|e|e.to_string())?; }
-                    Ok::<_,String>(opened)
+                    Ok::<_,String>((opened, series))
                 }).await.map_err(|e|e.to_string())?
             } => result
         };
         if revision != epoch() || cancel.has_changed().unwrap_or(true) {
             return Ok(None);
         }
-        Ok(Some(novel::select(result?)))
+        let (book, series) = result?;
+        let mut info = novel::select(book);
+        info.series = series;
+        Ok(Some(info))
     }
 
     /// Releases a pending fetch when the originating detail page closes.
@@ -122,6 +166,33 @@ impl OnlineNovel {
             .0
             .send_modify(|v| *v = v.wrapping_add(1));
     }
+}
+
+#[test]
+fn cached_series_links_keep_exact_ids_direction_and_access_restrictions() {
+    let content:NovelContent=serde_json::from_value(serde_json::json!({
+        "id":42,"seriesNavigation":{"prevNovel":{"id":"9007199254740993","title":"上一篇","viewable":true},
+        "nextNovel":{"id":44,"title":"限制篇","viewable":false,"viewableMessage":"当前账号不可见"}}
+    })).unwrap();
+    let restored: NovelContent =
+        serde_json::from_slice(&serde_json::to_vec(&content).unwrap()).unwrap();
+    let links = neighbours(&restored, "31".into(), true).unwrap();
+    assert!(links.offline);
+    assert_eq!(links.previous.unwrap().id, "9007199254740993");
+    let restricted = links.next.unwrap();
+    assert!(!restricted.readable);
+    assert_eq!(restricted.reason, "当前账号不可见");
+    let mut self_link = content;
+    self_link
+        .series_navigation
+        .as_mut()
+        .unwrap()
+        .prev_novel
+        .as_mut()
+        .unwrap()
+        .id = 42;
+    self_link.series_navigation.as_mut().unwrap().next_novel = None;
+    assert!(neighbours(&self_link, "31".into(), false).is_none());
 }
 
 #[test]
