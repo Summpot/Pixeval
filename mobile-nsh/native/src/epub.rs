@@ -292,6 +292,9 @@ impl Epub {
             portable: false,
             links: Vec::new(),
         };
+        page.html.push_str("<script nonce=\"pixeval-reader\">");
+        page.html.push_str(include_str!("novel-font.js"));
+        page.html.push_str("</script>");
         page.html.push_str(&format!(
             "<style id=\"reader-appearance\">{}</style></head><body data-document=\"{document}\" data-block=\"{}\" data-offset=\"{}\">",
             style.css(), anchor.block, anchor.offset

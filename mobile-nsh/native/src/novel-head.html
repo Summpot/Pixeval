@@ -73,7 +73,20 @@
       send({ anchor: anchor });
     }
 
+    let fontRevision = 0;
+    function fontChanged() {
+      const revision = ++fontRevision;
+      if (document.getElementById("reader-appearance").textContent.indexOf("PixevalNoto") < 0) return;
+      window.pixevalReaderFont().then(function (face) {
+        if (revision !== fontRevision) return;
+        if (timer !== undefined) remember();
+        document.fonts.add(face);
+        restore();
+        send({font: true});
+      }, function () { if (revision === fontRevision) send({font: false}); });
+    }
     restore();
+    fontChanged();
     window.addEventListener("message", function (event) {
       let update;
       try { update = JSON.parse(event.data); } catch (_) { return; }
@@ -83,6 +96,7 @@
       if (timer !== undefined) remember();
       style.textContent = update.css;
       restore();
+      fontChanged();
     });
     send({ ready: true });
     window.requestAnimationFrame(function () {

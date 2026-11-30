@@ -4,6 +4,20 @@ use serde::{Deserialize, Serialize};
 
 const KEY: &str = "epub-appearance:v1";
 
+const FONT: &[u8] = include_bytes!("../../../src/Pixeval/Assets/Fonts/NotoSansSC-Regular.otf");
+const CHUNK: usize = 192 * 1024;
+
+pub(super) fn font_chunk(index: u32, document: u32) -> Option<String> {
+    use base64::{Engine, engine::general_purpose::STANDARD};
+    let start = (index as usize).checked_mul(CHUNK)?;
+    if start >= FONT.len() { return None; }
+    let end = (start + CHUNK).min(FONT.len());
+    Some(serde_json::json!({
+        "document": document, "fontpart": index, "offset": start, "total": FONT.len(),
+        "bytes": STANDARD.encode(&FONT[start..end])
+    }).to_string())
+}
+
 #[derive(Clone, Debug, PartialEq, JsObject, Serialize, Deserialize)]
 #[serde(default)]
 pub struct NovelAppearance {
@@ -44,7 +58,7 @@ impl NovelAppearance {
         matches!(
             self.theme.as_str(),
             "system" | "light" | "sepia" | "dark" | "black"
-        ) && matches!(self.font.as_str(), "serif" | "sans-serif" | "system-ui")
+        ) && matches!(self.font.as_str(), "serif" | "sans-serif" | "system-ui" | "noto-sans-sc")
             && (12..=36).contains(&self.size)
             && (300..=800).contains(&self.weight)
             && (100..=260).contains(&self.line_height)
@@ -87,9 +101,9 @@ impl NovelAppearance {
         if !self.background.is_empty() {
             bg = &self.background;
         }
+        let family = if self.font == "noto-sans-sc" { "PixevalNoto,sans-serif" } else { &self.font };
         format!(
-            ":root{{color-scheme:{scheme};background:{bg};color:{fg}}}body{{font-family:{};font-size:{}rem;font-weight:{};line-height:{};padding:{}px}}@media(min-width:768px){{body{{max-width:{}em}}}}",
-            self.font,
+            ":root{{color-scheme:{scheme};background:{bg};color:{fg}}}body{{font-family:{family};font-size:{}rem;font-weight:{};line-height:{};padding:{}px}}@media(min-width:768px){{body{{max-width:{}em}}}}",
             self.size as f64 / 16.0,
             self.weight,
             self.line_height as f64 / 100.0,
@@ -111,6 +125,10 @@ mod tests {
         };
         assert!(value.valid());
         assert!(value.css().contains("background:#000000"));
+        assert!(!value.css().contains("@font-face"));
+        value.font = "noto-sans-sc".into();
+        assert!(value.valid());
+        assert!(value.css().contains("font-family:PixevalNoto,sans-serif"));
         value.foreground = "#abcdef".into();
         assert!(value.valid());
         assert!(value.css().contains("color:#abcdef"));

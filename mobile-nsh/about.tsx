@@ -33,9 +33,11 @@ export function About(){
     </View></If>
     <If when={section()==="support"}><Each of={catalog.supporters} key={p=>p.login}>{p=>
       <Button class="min-h-11" onPress={()=>link("https://github.com/"+p().login)}><Text>{p().name+" · @"+p().login}</Text></Button>}</Each></If>
-    <If when={section()==="libraries"}><Text>移动端直接使用的开源库</Text><Each of={catalog.libraries} key={p=>p.name}>{p=>
+    <If when={section()==="libraries"}><Button class="min-h-11" onPress={()=>section.set("font-license")}><Text>Noto Sans SC · SIL Open Font License</Text></Button>
+      <Text>移动端直接使用的开源库</Text><Each of={catalog.libraries} key={p=>p.name}>{p=>
       <Button class="min-h-11" onPress={()=>link(p().url)}><Text>{p().name+" "+p().version+" · "+p().license}</Text></Button>}</Each></If>
     <If when={section()==="license"}><Text>{Diagnostics.license()}</Text></If>
+    <If when={section()==="font-license"}><Text>{Diagnostics.fontLicense()}</Text></If>
     <If when={section()==="report" && report()}><View class="gap-2">
       <Text>日志包含本次进程的状态事件、平台、缓存统计和下载计数。可先检查内容，再选择分享或保存。</Text>
       <ShareFile title="pixeval-diagnostics.json" label="导出诊断日志" file={()=>Diagnostics.exportFile(report()!.id)}/>

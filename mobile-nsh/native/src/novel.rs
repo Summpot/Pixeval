@@ -203,16 +203,22 @@ enum PageAction {
     Link(u32),
     Anchor(ParagraphAnchor),
     Ready(bool),
+    Font(bool),
+    Fontpart(u32),
 }
 
 /// Displays one chapter, including ruby annotations and book-local images.
 #[component]
 pub fn NovelPage(props: NovelPageProps, cx: Scope<NovelPageEvent>) -> impl IntoElement {
     let save_failed = signal(false);
+    let font_failed = signal(false);
     let web_error = signal(None::<String>);
     let document = stored(0_u32);
+    let bundled_font = stored(false);
     let web = element_ref();
     let apply_appearance = move |style: NovelAppearance| {
+        bundled_font.replace(style.font == "noto-sans-sc");
+        if !bundled_font.get() { font_failed.set(false); }
         web.post_message(
             serde_json::json!({ "document": document.get(), "css": style.css() }).to_string(),
         );
@@ -232,6 +238,7 @@ pub fn NovelPage(props: NovelPageProps, cx: Scope<NovelPageEvent>) -> impl IntoE
             let next = document.get().wrapping_add(1);
             document.replace(next);
             web_error.set(None);
+            font_failed.set(false);
             let saved = ReadingPosition::load(&book);
             let anchor = if saved.page == page {
                 saved.anchor
@@ -246,6 +253,7 @@ pub fn NovelPage(props: NovelPageProps, cx: Scope<NovelPageEvent>) -> impl IntoE
             let style = global::<Option<NovelAppearance>>()
                 .get_untracked()
                 .unwrap_or_else(NovelAppearance::load);
+            bundled_font.replace(style.font == "noto-sans-sc");
             Some((
                 book,
                 global::<crate::Session>().get()?,
@@ -302,7 +310,9 @@ pub fn NovelPage(props: NovelPageProps, cx: Scope<NovelPageEvent>) -> impl IntoE
             if let Some(message) = status.get() {
                 return text(message).into_element();
             }
-            web_view_html(move || result.with(|r| r.unwrap().0.clone()), None)
+            const READER_ORIGIN: &str = "https://pixeval-reader.invalid";
+            web_view_html(move || result.with(|r| r.unwrap().0.clone()), Some(READER_ORIGIN))
+                .allow_origin(READER_ORIGIN)
                 .element_ref(&web)
                 .flex_1()
                 .zoomable(true)
@@ -330,6 +340,12 @@ pub fn NovelPage(props: NovelPageProps, cx: Scope<NovelPageEvent>) -> impl IntoE
                             return;
                         }
                         match message.action {
+                            PageAction::Fontpart(index) if bundled_font.get() => {
+                                if let Some(payload) = crate::novel_style::font_chunk(index, document.get()) {
+                                    web.post_message(payload);
+                                }
+                            }
+                            PageAction::Font(loaded) if bundled_font.get() => font_failed.set(!loaded),
                             PageAction::Ready(true) => {
                                 // An edit may have arrived while this chapter was rendering.
                                 if let Some(style) =
@@ -360,6 +376,11 @@ pub fn NovelPage(props: NovelPageProps, cx: Scope<NovelPageEvent>) -> impl IntoE
                     });
                 })
                 .into_element()
+        }))
+        .child(dynamic(move || {
+            if font_failed.get() {
+                text("未能载入内置字体，当前使用系统字体").into_element()
+            } else { view().into_element() }
         }))
         .child(dynamic(move || {
             if save_failed.get() {

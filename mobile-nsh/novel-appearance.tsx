@@ -10,6 +10,7 @@ const themes = [
 ];
 const fonts = [
   { id: "serif", label: "衬线" }, { id: "sans-serif", label: "无衬线" }, { id: "system-ui", label: "系统字体" },
+  { id: "noto-sans-sc", label: "内置 Noto Sans SC" },
 ];
 
 function ReaderChoice(props: {

@@ -99,6 +99,10 @@ impl Diagnostics {
     pub fn license() -> String {
         include_str!("../../../LICENSE").to_owned()
     }
+    /// License shipped with the offline novel typeface.
+    pub fn font_license() -> String {
+        include_str!("../../../src/Pixeval/Assets/Fonts/Noto-CJK-LICENSE.txt").to_owned()
+    }
     /// Records only recognized event types. Event arguments never enter the report.
     pub async fn event(kind: String) {
         record(&kind);
