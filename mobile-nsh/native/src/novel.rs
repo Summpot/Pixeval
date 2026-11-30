@@ -43,7 +43,7 @@ impl ReadingPosition {
     fn load(book: &Epub) -> Self {
         Storage::get_item(&format!("epub-position:{}", book.digest))
             .and_then(|value| serde_json::from_str::<Self>(&value).ok())
-            .filter(|p| (p.page as usize) < book.pages.len() && p.anchor.offset <= 1000)
+            .filter(|p| (p.page as usize) < book.pages.len() && p.anchor.valid())
             .unwrap_or_default()
     }
 
@@ -225,7 +225,7 @@ pub fn NovelPage(props: NovelPageProps, cx: Scope<NovelPageEvent>) -> impl IntoE
                             PageAction::Jump(target) if (target as usize) < book.pages.len() => {
                                 cx.emit(NovelPageEvent::Jump(target));
                             }
-                            PageAction::Anchor(anchor) if anchor.offset <= 1000 => {
+                            PageAction::Anchor(anchor) if anchor.valid() => {
                                 save_failed.set(
                                     !ReadingPosition {
                                         page: *shown,

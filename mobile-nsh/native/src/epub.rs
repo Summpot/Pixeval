@@ -19,8 +19,14 @@ const MAX_IMAGE_PIXELS_PER_PAGE: u64 = 16_000_000;
 #[derive(Clone, Copy, Debug, Default, Deserialize, Serialize)]
 pub struct ParagraphAnchor {
     pub block: u32,
-    /// Thousandths of the way down the first visible block.
-    pub offset: u16,
+    /// Positive thousandths into the block or negative thousandths of its preceding gap.
+    pub offset: i16,
+}
+
+impl ParagraphAnchor {
+    pub fn valid(self) -> bool {
+        (-1000..=1000).contains(&self.offset)
+    }
 }
 
 pub struct Epub {
