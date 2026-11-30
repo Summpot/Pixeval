@@ -9,6 +9,7 @@ import { bookmarksChanged, onBookmarkChange, watchlist } from "./relations";
 import { BulkWorks } from "./bulk-works";
 import { selectable, workKey } from "./bulk-operation";
 import { WorkGrid } from "./work-grid";
+import { novelFlow, type NovelFlow } from "./novel-flow";
 import { WorkFilter, type AppliedFilter } from "./work-filter";
 import { subscriptionFor, type SubscriptionSpec } from "./subscriptions";
 
@@ -33,7 +34,7 @@ const initial: Options = { source: "recommend", kind: "illust", rank: "day", dat
 const cardKey = (item: Card) => item.kind + ":" + item.id;
 const grouped = (source: string) => ["ranking", "following", "mypixiv", "bookmarks"].includes(source);
 
-export function DiscoverWorks(props: { source?:string; homeCard?:HomeCard; query?: SearchQuery; collection?: Collection; subscribe: (spec:SubscriptionSpec) => void; article: (title: string, url: string) => void; open: (target: LinkTarget) => void; login: (changed: (next: Accounts) => void) => void }) {
+export function DiscoverWorks(props: { source?:string; homeCard?:HomeCard; query?: SearchQuery; collection?: Collection; subscribe: (spec:SubscriptionSpec) => void; article: (title: string, url: string) => void; open: (target: LinkTarget, flow?: NovelFlow) => void; login: (changed: (next: Accounts) => void) => void }) {
   const subscription = subscriptionFor(props.collection);
   const spotlight = props.collection?.source.startsWith("spotlight-");
   const categories = ["spotlight-all", "spotlight-spotlight", "spotlight-tutorial", "spotlight-inspiration"] as const;
@@ -74,13 +75,16 @@ export function DiscoverWorks(props: { source?:string; homeCard?:HomeCard; query
     if (active && props.collection?.source.startsWith("watching-")) void restart();
   }));
   const current = (version: number) => active && version === generation;
-  function pressItem(item: Card) {
+  function pressItem(item: Card, ordered: Card[]) {
     if (item.kind === "spotlight") {
       if (item.article) props.article(item.title, item.article);
       else error.set("此特辑没有可打开的文章地址");
       return;
     }
-    if (!multi()) { props.open({kind:item.kind,id:item.id}); return; }
+    if (!multi()) {
+      props.open({kind:item.kind,id:item.id}, novelFlow(accounts()?.activeUid ?? undefined, item, ordered));
+      return;
+    }
     if (selectionLocked() || !selectable(item)) return;
     const key = workKey(item);
     selected.set(selected().includes(key) ? selected().filter(old => old !== key) : [...selected(), key]);

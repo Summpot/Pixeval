@@ -9,7 +9,7 @@ type Card = Awaited<ReturnType<typeof Discovery.next>>["items"][number];
 const key = (card: Card) => card.kind + ":" + card.id;
 
 export function WorkGrid(props: {
-  items: Card[]; press: (card: Card) => void; multi: boolean; selected: string[];
+  items: Card[]; press: (card: Card, ordered: Card[]) => void; multi: boolean; selected: string[];
 }) {
   const mode = signal<keyof typeof layouts>("grid");
   const density = signal<keyof typeof densities>("normal");
@@ -46,7 +46,7 @@ export function WorkGrid(props: {
           const card = items[position.page];
           const selected = () => props.multi && props.selected.includes(key(card));
           return <View class="flex-1 p-1" role="button" accessibilityLabel={card.title} accessibilityState={{selected:selected()}}
-            onPress={() => props.press(card)}>
+            onPress={() => props.press(card, items)}>
             <View class="flex-1"><If when={card.cover}><DiscoveryCover url={card.cover!} /></If></View>
             <Text class="truncate font-semibold">{(selected() ? "☑ " : "") + card.title}</Text>
             <Text class="truncate">{card.author}</Text>

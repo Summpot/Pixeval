@@ -9,6 +9,8 @@ import { OrdinaryDownloads } from "./download-queue";
 import { QueueSettings } from "./download-settings";
 import { NovelContents } from "./novel-contents";
 import { markerWriter } from "./novel-marker";
+import { adjacentNovels, type NovelFlow } from "./novel-flow";
+import { NovelNeighbours } from "./novel-neighbours";
 import { NovelAppearanceSettings } from "./novel-appearance";
 import { CacheSettings } from "./cache-settings";
 import { BlockedArtists } from "./blocked-users";
@@ -36,6 +38,7 @@ import { LinkInput, LinkedItem, type LinkTarget } from "./pixiv-links";
 import { ArtworkGallery, ArtworkReader, type ArtworkSelection } from "./artwork-gallery";
 
 type ReaderBook = NonNullable<Awaited<ReturnType<typeof Novel.open>>>;
+type NovelRoute = ReaderBook & {flow?: NovelFlow; work?: string; offline?: boolean};
 type Route =
   | { name: "library" }
   | { name: "discover"; source?:string; homeCard?:HomeCard; query?: SearchQuery; collection?: Collection }
@@ -61,24 +64,24 @@ type Route =
   | { name: "settings-transfer" }
   | { name: "accounts"; changed: (next: Accounts) => void }
   | { name: "links"; input?: string }
-  | { name: "linked-item"; target: LinkTarget }
+  | { name: "linked-item"; target: LinkTarget; flow?: NovelFlow }
   | { name: "own-profile"; uid: string }
   | { name: "artworks"; mixed: boolean }
   | { name: "artwork"; selection: ArtworkSelection }
   | { name: "pages"; title: string; pages: number; online?: boolean }
-  | ({ name: "novel" } & ReaderBook)
+  | ({ name: "novel" } & NovelRoute)
   | { name: "animation"; title: string; frames: number; durationMs: number }
   | { name: "reader"; title: string; pages: number; start: number; online?: boolean };
 
 const nav = createNavStack<Route>([{ name: "library" }]);
 const homeProfile = signal("本地访客");
 
-function openLinkedItem(target: LinkTarget) {
+function openLinkedItem(target: LinkTarget, flow?: NovelFlow) {
   const stack = nav.routes();
   let top = stack[stack.length - 1];
   if (top.name === "accounts" && stack.length > 1) top = stack[stack.length - 2];
   if (top.name === "linked-item" && target.id === top.target.id && target.kind === top.target.kind) return;
-  nav.push({ name: "linked-item", target });
+  nav.push({ name: "linked-item", target, flow });
 }
 
 function readBook(book: NonNullable<Awaited<ReturnType<typeof Bookshelf.open>>>, novel: boolean) {
@@ -271,21 +274,20 @@ function AnimationReader(props: { title: string; frames: number; durationMs: num
   );
 }
 
-function NovelReader(props: ReaderBook) {
+function NovelReader(props: NovelRoute) {
   const current = signal<ReaderBook>(props);
+  let work = props.work ?? "";
   const busy = signal(false), message = signal("");
   let active = true;
   cleanup(() => { active = false; OnlineNovel.cancel(); Novel.close(); });
 
-  async function change(direction: string) {
-    const series = current().series;
-    const target = direction === "next" ? series?.next : series?.previous;
-    if (!series || !target?.readable || busy()) return;
+  async function change(uid: string, id: string, offline: boolean) {
+    if (busy()) return;
     busy.set(true);
     message.set("");
     try {
-      const book = await OnlineNovel.open(series.uid, target.id, series.offline);
-      if (active && book) current.set(book);
+      const book = await OnlineNovel.open(uid, id, offline);
+      if (active && book) { work = id; current.set(book); }
     } catch (error) {
       if (active) message.set(String(error));
     } finally {
@@ -296,6 +298,7 @@ function NovelReader(props: ReaderBook) {
     <Each of={[current()]} key={book => book.identity}>{book => {
       const page = signal(book().start);
       const series = book().series;
+      const neighbours = adjacentNovels(props.flow, work);
       const markerError=signal("");
       let touched=false, live=true;
       const writer=markerWriter(p=>OnlineNovel.setMarker(book().identity,p),error=>markerError.set(error));
@@ -314,12 +317,17 @@ function NovelReader(props: ReaderBook) {
         }catch(e){if(live && !touched)markerError.set(String(e));}
       }
       if(book().lookupMarker)void restoreMarker();
-      const entries = (["previous", "next"] as const).flatMap(id => {
-        const target = series?.[id];
-        if (!target) return [];
-        const direction = id === "next" ? "下一篇" : "上一篇";
-        const access = target.readable ? "" : " · " + (target.reason || "不可阅读");
-        return [{id, label: direction + " · " + target.title + access, disabled: !target.readable}];
+      const entries = (["previous", "next"] as const).flatMap(direction => {
+        const label = direction === "next" ? "下一篇" : "上一篇";
+        const choices = [];
+        const listItem = neighbours[direction];
+        if (props.flow && listItem) choices.push({id:"list-"+direction, label:"列表"+label+" · "+listItem.title,
+          disabled:false, uid:props.flow.uid, work:listItem.id, offline:!!props.offline});
+        const seriesItem = series?.[direction];
+        if (series && seriesItem) choices.push({id:"series-"+direction,
+          label:"系列"+label+" · "+seriesItem.title + (seriesItem.readable ? "" : " · "+(seriesItem.reason || "不可阅读")),
+          disabled:!seriesItem.readable, uid:series.uid, work:seriesItem.id, offline:series.offline});
+        return choices;
       });
       return <View class="flex-1">
         <NovelPage identity={book().identity} page={page()} onJump={({value}) => go(value)}
@@ -333,8 +341,8 @@ function NovelReader(props: ReaderBook) {
           <Button disabled={page() === 0} onPress={() => go(page() - 1)}><Text>上一页</Text></Button>
           <NovelContents page={page()} titles={book().chapterTitles} choose={go}
             identity={book().identity} title={book().title} />
-          <If when={series}><MenuButton class="min-h-11" accessibilityLabel="系列前后篇" disabled={busy()}
-            items={entries} onSelect={({id}) => change(id)}><Text>{busy() ? "正在打开…" : "系列"}</Text></MenuButton></If>
+          <If when={entries.length > 0}><NovelNeighbours entries={entries} busy={busy()}
+            choose={item => void change(item.uid, item.work, item.offline)} /></If>
           <NovelAppearanceSettings />
           <Button disabled={page() + 1 === book().pages} onPress={() => go(page() + 1)}><Text>下一页</Text></Button>
         </View>
@@ -428,7 +436,8 @@ mount(() => {
           case "settings-transfer": return <SettingsTransferPage />;
           case "links": return <LinkInput initial={route.input} open={openLinkedItem} />;
           case "linked-item": return <LinkedItem target={route.target}
-            readNovel={book => readBook(book, true)}
+            readNovel={(book, uid, offline) => nav.push({name:"novel", ...book, work:route.target.id, offline,
+              flow:route.flow?.uid === uid ? route.flow : undefined})}
             readArt={book => book.animation
               ? nav.push({name:"animation",...book.animation})
               : nav.push({name:"pages",title:book.title,pages:book.pages,online:true})}

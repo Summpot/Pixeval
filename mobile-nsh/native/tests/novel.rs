@@ -19,6 +19,24 @@ fn select_novel(app: &mut Headless, bytes: ImageData) {
 }
 
 #[test]
+fn series_and_list_navigation_preserve_source_account_work_id_and_offline_mode() {
+    let root = tempfile::tempdir().unwrap();
+    let mut app = common::start_entry(root.path(), "../tests/fixtures/NovelNeighbours.tsx");
+    app.wait_for("切换前后篇").unwrap();
+    app.press("切换前后篇").unwrap();
+    app.wait_for("系列下一篇 · 不可阅读").unwrap();
+    app.press("关闭").unwrap();
+    app.wait_for_gone("列表下一篇 · 夜", std::time::Duration::from_secs(3)).unwrap();
+    app.wait_for("未切换").unwrap();
+    app.press("切换前后篇").unwrap();
+    app.press("列表下一篇 · 夜").unwrap();
+    app.wait_for("37/9007199254740993/true").unwrap();
+    app.press("切换前后篇").unwrap();
+    app.press("系列上一篇 · 朝").unwrap();
+    app.wait_for("37/8/false").unwrap();
+}
+
+#[test]
 fn reader_exports_the_selected_book_in_each_format() {
     use pixeval_novel::{build_epub_from_text, NovelEpubMetadataDto};
     use serde_json::json;
