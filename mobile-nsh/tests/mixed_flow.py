@@ -5,6 +5,7 @@ import json
 import math
 import re
 import subprocess
+import sys
 import tarfile
 import tempfile
 import time
@@ -88,11 +89,13 @@ def seed(device):
     marker = FOLDER + "/.pixeval-m0-fixture"
     owned = existing and device.shell("sh", "-c", f"'if test -f {marker}; then cat {marker}; fi'") == "mixed-v1"
     if owned and count == COUNT:
+        device.shell("restorecon", "-RF", FOLDER)
         return {"existing_fixtures": count}
     if count or (existing and not owned):
         raise RuntimeError("The reserved fixture folder or its records already exist")
     device.shell("am", "force-stop", PACKAGE)
     as_app(["mkdir", "-p", FOLDER], b"")
+    as_app(["chmod", "0700", FOLDER], b"")
     as_app(["tee", marker], b"mixed-v1\n")
     tar = io.BytesIO()
     commands = ["BEGIN IMMEDIATE;"]
@@ -125,6 +128,8 @@ def seed(device):
             as_app(["tar", "-xf", remote, "-C", FOLDER], b"")
         finally:
             device.shell("rm", "-f", remote)
+    # Older userdebug images omit the app's SELinux categories when su runs tar.
+    device.shell("restorecon", "-RF", FOLDER)
     sql("\n".join(commands + ["COMMIT;"]))
     if int(sql(count_query)) != COUNT:
         raise RuntimeError("The fixture transaction did not complete")
@@ -149,8 +154,9 @@ def expect_pixels(device, colors):
     raise RuntimeError(f"Expected fixture color(s) {colors} in the reader")
 
 
-def measure(device, cold, rounds):
-    device.shell("am", "start", "-S", "-W", "-f", "0x10008000", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
+def measure(device, cold, rounds, restart=True):
+    if restart:
+        device.shell("am", "start", "-S", "-W", "-f", "0x10008000", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
     def home_button(label, towards_bottom):
         image = screen_image(device)
         x, height = str(image.width // 2), image.height
@@ -172,55 +178,73 @@ def measure(device, cold, rounds):
         device.choose("清理")
         device.wait("已清理图片缓存")
         device.shell("input", "keyevent", "4")
-    def pss():
+    def memory_usage():
         output = device.shell("dumpsys", "meminfo", PACKAGE)
         match = re.search(r"TOTAL PSS:\s+(\d+)", output) or re.search(r"^\s*TOTAL\s+(\d+)", output, re.MULTILINE)
-        return int(match[1])
+        usage = {"total": int(match[1])}
+        for label in ("Java Heap", "Native Heap", "Code", "Stack", "Graphics", "Private Other", "System"):
+            field = re.search(rf"^\s*{label}:\s+(\d+)", output, re.MULTILINE)
+            if field:
+                usage[label] = int(field[1])
+        return usage
 
-    baseline = pss()
+    baseline = memory_usage()
     device.shell("dumpsys", "gfxinfo", PACKAGE, "reset")
     timings = {}
     def collect():
         timings.update(frames(device.shell("dumpsys", "gfxinfo", PACKAGE, "framestats")))
     initial = dict(frames(device.shell("dumpsys", "gfxinfo", PACKAGE, "framestats")))
     home_button("本地作品流", False)
-    screen = device.wait("刷新")
+    device.wait("刷新")
+    deadline = time.monotonic() + 60
+    while time.monotonic() < deadline:
+        screen = device.screen()
+        if any(re.search(r"M0 \d{4}", label) for label in screen):
+            break
+    else:
+        raise RuntimeError(f"Fixture gallery did not load: {list(screen)[:30]}")
     image = screen_image(device)
     width, height = image.size
     memory, drifts, visited = [], [], []
     for cycle in range(rounds):
-        kind = cycle % 6
-        for attempt in range(24):
-            if attempt or cycle:
-                device.shell("input", "swipe", str(width // 2), str(int(height * .78)),
-                             str(width // 2), str(int(height * .35)), "155")
-                time.sleep(.5)
+        # Five positions in descending order advances by one fixture type.
+        # Drive towards the same work even when device fling distances differ.
+        index = COUNT - 4 - cycle * 5
+        kind = index % 6
+        label = f"阅读《M0 {index:04}》"
+        if cycle:
+            device.shell("input", "swipe", str(width // 2), str(int(height * .72)),
+                         str(width // 2), str(int(height * .42)), "145")
+        for _ in range(35):
             screen = device.screen()
-            cards = [(int(match[1]), label, box) for label, box in screen.items()
-                     if (match := re.fullmatch(r"阅读《M0 (\d{4})》", label))
-                     and int(match[1]) % 6 == kind and box[3] - box[1] > 50]
-            if cards:
+            box = screen.get(label)
+            if box and box[3] - box[1] > 50:
                 break
+            visible = [int(m[1]) for card in screen if (m := re.fullmatch(r"阅读《M0 (\d{4})》", card))]
+            if not visible:
+                continue
+            down = index < (max(visible) + min(visible)) / 2
+            first, last = (.70, .40) if down else (.40, .70)
+            device.shell("input", "swipe", str(width // 2), str(int(height * first)),
+                         str(width // 2), str(int(height * last)), "300")
         else:
-            raise RuntimeError(f"No fixture of type {kind} was visible")
-        index, label, box = min(cards, key=lambda card: abs((card[2][1] + card[2][3]) / 2 - height / 2))
+            raise RuntimeError(f"Could not locate {label}: {list(screen)[:40]}")
+        print(f"Round {cycle + 1}/{rounds}, fixture {index}, type {kind}", file=sys.stderr, flush=True)
         collect()
         device.tap(box)
         if kind == 0:
             device.wait("打开小说目录")
-        elif kind == 1:
-            device.wait("从头播放")
         elif kind == 2:
             device.choose("阅读第 1 页")
             device.wait("下一页")
-        else:
+        elif kind >= 3:
             device.wait("适宽")
             if kind == 3:
                 device.choose("适宽")
                 device.wait("整图")
         expected = color(index)
         expect_pixels(device, [expected, expected[::-1]] if kind == 1 else [expected])
-        memory.append(pss())
+        memory.append(memory_usage()["total"])
         collect()
         device.shell("input", "keyevent", "4")
         if kind == 2:
@@ -236,14 +260,19 @@ def measure(device, cold, rounds):
     device.shell("input", "keyevent", "4")
     device.wait("本地作品流")
     time.sleep(2)
+    home = memory_usage()
+    time.sleep(8)
+    settled = memory_usage()
     valid = [record for key, record in timings.items() if key not in initial]
     times = sorted(value for value, _ in valid)
     deadlines = [late for _, late in valid if late is not None]
     return {"sdk": device.shell("getprop", "ro.build.version.sdk"), "abi": device.shell("getprop", "ro.product.cpu.abi"),
             "cache": "cold" if cold else "preserved", "rounds": rounds, "visited": visited, "frames": len(times),
             "p95_ms": round(times[math.ceil(len(times) * .95) - 1], 2), "missed_deadlines": sum(deadlines) if deadlines else None,
-            "max_anchor_drift_px": max(drifts), "incorrect_images": 0, "initial_pss_kib": baseline,
-            "sampled_reader_pss_kib": memory, "returned_home_pss_kib": pss()}
+            "over_60hz_frame_budget": sum(duration > 1000 / 60 for duration in times),
+            "max_anchor_drift_px": max(drifts), "incorrect_images": 0, "initial_pss_kib": baseline["total"],
+            "sampled_reader_pss_kib": memory, "returned_home_2s_pss_kib": home["total"],
+            "returned_home_10s_pss_kib": settled["total"], "home_memory_kib": {"before": baseline, "after": settled}}
 
 
 if __name__ == "__main__":
@@ -251,9 +280,16 @@ if __name__ == "__main__":
     parser.add_argument("serial")
     parser.add_argument("action", choices=["seed", "cold", "warm"])
     parser.add_argument("--rounds", type=int, default=20)
+    parser.add_argument("--passes", type=int, default=1, help="repeat the same workload without restarting the process")
     args = parser.parse_args()
-    if args.rounds < 1:
-        parser.error("--rounds must be positive")
+    if not 1 <= args.rounds <= (COUNT - 4) // 5 + 1:
+        parser.error("--rounds exceeds the fixture range")
+    if args.passes < 1:
+        parser.error("--passes must be positive")
     device = Device(args.serial)
-    result = seed(device) if args.action == "seed" else measure(device, args.action == "cold", args.rounds)
-    print(json.dumps(result, ensure_ascii=False))
+    if args.action == "seed":
+        print(json.dumps(seed(device), ensure_ascii=False))
+    else:
+        for turn in range(args.passes):
+            result = measure(device, args.action == "cold" and turn == 0, args.rounds, restart=turn == 0)
+            print(json.dumps(dict(result, process_pass=turn + 1), ensure_ascii=False), flush=True)

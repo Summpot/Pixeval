@@ -124,6 +124,9 @@ fn open_exported_novel_follow_spine_and_cache_local_illustration() {
     reopened.wait_for("主题 · 护眼").unwrap();
     reopened.wait_for("20").unwrap();
     reopened.press("取消").unwrap();
+    reopened
+        .wait_for_gone("主题 · 护眼", std::time::Duration::from_secs(3))
+        .unwrap();
     reopened.press("上一页").unwrap();
     reopened.wait_for("第 1 页正文").unwrap();
     reopened.back().unwrap();
