@@ -18,6 +18,15 @@ fn guest_can_change_discovery_sources_and_return_from_login() {
     app.choose_menu_item("私密关注").unwrap();
     app.wait_for("私密关注").unwrap();
     app.press("作品来源").unwrap();
+    app.choose_menu_item("我的收藏").unwrap();
+    app.wait_for("公开收藏").unwrap();
+    app.press("收藏可见性").unwrap();
+    app.choose_menu_item("私密收藏").unwrap();
+    app.wait_for("私密收藏").unwrap();
+    app.press("收藏标签").unwrap();
+    app.choose_menu_item("未分类").unwrap();
+    app.wait_for("未分类").unwrap();
+    app.press("作品来源").unwrap();
     app.choose_menu_item("排行榜").unwrap();
     app.wait_for("应用日期").unwrap();
     app.press("榜单模式 · 日榜").unwrap();

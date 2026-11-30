@@ -8,7 +8,7 @@ use std::sync::Arc;
 pub(crate) struct AccountRequest {
     pub(crate) client: Arc<MakoClient>,
     pub(crate) session: Arc<pixeval_native::app::mobile::MobileRuntime>,
-    uid: i64,
+    pub(crate) uid: i64,
     generation: u64,
     changes: tokio::sync::watch::Receiver<u64>,
 }

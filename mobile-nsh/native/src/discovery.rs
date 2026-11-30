@@ -13,6 +13,7 @@ pub struct FeedOptions {
     pub rank: String,
     pub date: String,
     pub private: bool,
+    pub bookmark_tag: String,
 }
 
 #[derive(Clone, Debug, PartialEq, JsObject)]
@@ -73,18 +74,22 @@ fn ranking_date(value: &str, maximum: &str) -> Result<Option<QueryDate>, String>
     Ok(Some(date))
 }
 
-fn open_feed(client: &MakoClient, input: FeedOptions) -> Result<Arc<WorkFeed>, String> {
+fn open_feed(client: &MakoClient, owner: i64, input: FeedOptions) -> Result<Arc<WorkFeed>, String> {
     let kind = kind(&input.kind)?;
+    let privacy = if input.private {
+        PrivacyRestrict::Private
+    } else {
+        PrivacyRestrict::Public
+    };
     Ok(match input.source.as_str() {
         "recommend" => client.work_recommended_unified(kind),
         "new" => client.work_new_unified(kind),
-        "following" => client.work_following_unified(
+        "following" => client.work_following_unified(kind.into(), privacy),
+        "bookmarks" => client.work_bookmarks_unified(
             kind.into(),
-            if input.private {
-                PrivacyRestrict::Private
-            } else {
-                PrivacyRestrict::Public
-            },
+            owner,
+            privacy,
+            (!input.bookmark_tag.is_empty()).then_some(input.bookmark_tag),
         ),
         "mypixiv" => client.work_mypixiv_unified(kind.into()),
         "ranking" => {
@@ -263,8 +268,33 @@ impl Discovery {
     /// Opens the selected source with an independent page cursor.
     pub async fn open(uid: String, options: FeedOptions) -> Result<u32, String> {
         let request = AccountRequest::start(&uid).await?;
-        let feed = open_feed(&request.client, options)?;
+        let feed = open_feed(&request.client, request.uid, options)?;
         register(Results::Works(feed))
+    }
+
+    /// Gets all bookmark tags for this work type and visibility.
+    pub async fn bookmark_tags(
+        uid: String,
+        work_kind: String,
+        private: bool,
+    ) -> Result<Vec<String>, String> {
+        let auth = AccountRequest::start(&uid).await?;
+        let privacy = if private {
+            PrivacyRestrict::Private
+        } else {
+            PrivacyRestrict::Public
+        };
+        Ok(auth
+            .complete(auth.client.work_bookmark_tags_unified(
+                kind(&work_kind)?.into(),
+                auth.uid,
+                privacy,
+            ))
+            .await?
+            .into_iter()
+            .map(|tag| tag.name)
+            .filter(|name| !name.is_empty() && name != "未分類")
+            .collect())
     }
     /// Reads one page and retains its cursor for retry on failure.
     pub async fn next(uid: String, id: u32) -> Result<DiscoveryPage, String> {

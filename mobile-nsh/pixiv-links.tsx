@@ -2,6 +2,7 @@ import { cleanup, Clipboard, Scroll, signal, Text } from "nsh";
 import { Button, Input, NavPage } from "nsh/base";
 import { MobileAccounts, PixivLinks, WorkActivity } from "pixeval/reader";
 import { type Accounts } from "./accounts";
+import { RelationEditor } from "./relations";
 
 export type LinkTarget = Awaited<ReturnType<typeof PixivLinks.parse>>;
 type Detail = Awaited<ReturnType<typeof PixivLinks.detail>>;
@@ -26,7 +27,7 @@ export function LinkInput(props: { initial?: string; open: (target: LinkTarget) 
     finally { if (active) busy.set(false); }
   }
   return <NavPage title="打开 Pixiv 链接">
-    <Scroll class="flex-1" contentClass="gap-3 p-4">
+    <Scroll class="flex-1" contentClass="gap-3 p-4" keyboardShouldPersistTaps="handled">
       <Input testID="pixiv-link" value={input()} onChange={({ value }) => input.set(value)} autoCapitalize="none" autoCorrect={false}
         accessibilityLabel="Pixiv 链接" placeholder="粘贴作品、用户或系列链接" />
       <Button class="min-h-11 justify-center" disabled={busy() || !input().trim()} onPress={open}><Text>打开链接</Text></Button>
@@ -84,7 +85,7 @@ export function LinkedItem(props: {
   }
   void load();
   return <NavPage title={kindNames[props.target.kind]}>
-    <Scroll class="flex-1" contentClass="gap-3 p-4">
+    <Scroll class="flex-1" contentClass="gap-3 p-4" keyboardShouldPersistTaps="handled">
       <Text>{`ID · ${props.target.id}`}</Text>
       <Button class="min-h-11 justify-center" onPress={copyId}><Text>复制 ID</Text></Button>
       <If when={feedback()}><Text>{feedback()}</Text></If>
@@ -96,6 +97,9 @@ export function LinkedItem(props: {
       <If when={detail()}>
         <Text class="text-xl font-semibold">{detail()!.title}</Text>
         <Text>{detail()!.summary}</Text>
+        <If when={uid() && (["artwork", "novel"].includes(props.target.kind) || (props.target.kind === "user" && props.target.id !== uid()))}>
+          <RelationEditor uid={uid()} target={props.target} />
+        </If>
         <If when={saved() !== null}><Button class="min-h-11 justify-center" disabled={changing()} onPress={toggleLater}>
           <Text>{saved() ? "从稍后再看移除" : "加入稍后再看"}</Text></Button></If>
         <Each of={detail()!.tags}>{tag => <Button class="min-h-11 justify-center" onPress={() => props.search(props.target.kind, tag())}>

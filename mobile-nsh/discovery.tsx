@@ -4,12 +4,14 @@ import { Discovery, DiscoveryCover, MobileAccounts, PixivSearch } from "pixeval/
 import { type Accounts } from "./accounts";
 import { type LinkTarget } from "./pixiv-links";
 import { type SearchQuery } from "./search";
+import { onBookmarkChange } from "./relations";
 
 type Options = Parameters<typeof Discovery.open>[1];
 type Card = Awaited<ReturnType<typeof Discovery.next>>["items"][number];
 const sources = [
   { id: "recommend", label: "推荐" }, { id: "ranking", label: "排行榜" }, { id: "new", label: "发现新作" },
   { id: "following", label: "关注新作" }, { id: "mypixiv", label: "好 P 友作品" },
+  { id: "bookmarks", label: "我的收藏" },
 ];
 const kinds = [{ id: "illust", label: "插画" }, { id: "manga", label: "漫画" }, { id: "novel", label: "小说" }];
 const rankNames: Record<string, string> = {
@@ -19,9 +21,9 @@ const rankNames: Record<string, string> = {
   week_r18: "R-18 周榜", week_r18g: "R-18G 周榜", day_ai: "AI 日榜", day_r18_ai: "AI R-18 日榜",
   week_ai: "AI 周榜", week_ai_r18: "AI R-18 周榜",
 };
-const initial: Options = { source: "recommend", kind: "illust", rank: "day", date: "", private: false };
+const initial: Options = { source: "recommend", kind: "illust", rank: "day", date: "", private: false, bookmarkTag: "" };
 const cardKey = (item: Card) => item.kind + ":" + item.id;
-const grouped = (source: string) => ["ranking", "following", "mypixiv"].includes(source);
+const grouped = (source: string) => ["ranking", "following", "mypixiv", "bookmarks"].includes(source);
 
 export function DiscoverWorks(props: { query?: SearchQuery; open: (target: LinkTarget) => void; login: (changed: (next: Accounts) => void) => void }) {
   const options = signal<Options>(initial);
@@ -34,12 +36,15 @@ export function DiscoverWorks(props: { query?: SearchQuery; open: (target: LinkT
   const error = signal("");
   const end = signal(false);
   const defaultRank = signal("");
+  const bookmarkTags = signal<string[]>([]), tagError = signal("");
   const popular = signal<Card[]>([]), previewError = signal("");
   let handle: number | undefined, generation = 0, active = true;
   function close() {
     if (handle !== undefined) { Discovery.close(handle); handle = undefined; }
   }
   cleanup(() => { active = false; ++generation; close(); });
+  const unsubscribe = onBookmarkChange(() => { if (active && options().source === "bookmarks") void restart(); });
+  cleanup(unsubscribe);
   const current = (version: number) => active && version === generation;
   const choices = () => grouped(options().source) ? [{ id: "illust", label: "插画与漫画" }, kinds[2]] : kinds;
   function failed(version: number, failure: unknown) {
@@ -53,6 +58,13 @@ export function DiscoverWorks(props: { query?: SearchQuery; open: (target: LinkT
       const items = await PixivSearch.popular(uid, query.kind, query.word, query.filters);
       if (current(version)) popular.set(items);
     } catch (failure) { if (current(version)) previewError.set(String(failure)); }
+  }
+  async function loadTags(version: number, uid: string, options: Options) {
+    tagError.set(""); bookmarkTags.set([]);
+    try {
+      const tags = await Discovery.bookmarkTags(uid, options.kind, options.private);
+      if (current(version)) bookmarkTags.set([...new Set(tags)]);
+    } catch (e) { if (current(version)) tagError.set(String(e)); }
   }
   async function page(version: number, id: number, uid: string) {
     const result = await Discovery.next(uid, id);
@@ -68,6 +80,8 @@ export function DiscoverWorks(props: { query?: SearchQuery; open: (target: LinkT
   async function restart(next: Options = options(), nextAccount?: Accounts) {
     const version = ++generation;
     const useDefault = !!nextAccount || next.source !== options().source || next.kind !== options().kind;
+    if (next.source !== options().source) next = { ...next, private: false };
+    if (useDefault || next.private !== options().private) next = { ...next, bookmarkTag: "" };
     if (grouped(next.source) && next.kind === "manga") next = { ...next, kind: "illust" };
     close(); options.set(next); cards.set([]); popular.set([]); previewError.set(""); error.set(""); busy.set(true); end.set(false);
     try {
@@ -81,6 +95,7 @@ export function DiscoverWorks(props: { query?: SearchQuery; open: (target: LinkT
         if (useDefault || !modes.includes(next.rank)) { next = { ...next, rank: preferred }; options.set(next); }
       }
       if (!list.activeUid) return;
+      if (next.source === "bookmarks") void loadTags(version, list.activeUid, next);
       const opened = props.query ? await PixivSearch.open(list.activeUid, props.query.kind, props.query.word, props.query.filters) : await Discovery.open(list.activeUid, next);
       if (!current(version)) { Discovery.close(opened); return; }
       handle = opened;
@@ -145,6 +160,20 @@ export function DiscoverWorks(props: { query?: SearchQuery; open: (target: LinkT
           items={[{ id: "public", label: "公开关注", checked: !options().private }, { id: "private", label: "私密关注", checked: options().private }]}
           onSelect={({ id }) => restart({ ...options(), private: id === "private" })}>
           <Text>{options().private ? "私密关注" : "公开关注"}</Text></MenuButton>
+      </If>
+      <If when={options().source === "bookmarks"}>
+        <View class="flex-row gap-2">
+          <MenuButton class="min-h-11 flex-1 justify-center" accessibilityLabel="收藏可见性"
+            items={[{id:"public",label:"公开收藏",checked:!options().private},{id:"private",label:"私密收藏",checked:options().private}]}
+            onSelect={({id}) => restart({...options(),private:id === "private"})}><Text>{options().private ? "私密收藏" : "公开收藏"}</Text></MenuButton>
+          <MenuButton class="min-h-11 flex-1 justify-center" accessibilityLabel="收藏标签"
+            items={[{id:"all",label:"全部标签",checked:!options().bookmarkTag},{id:"uncategorized",label:"未分类",checked:options().bookmarkTag === "未分類"},
+              ...bookmarkTags().map(tag => ({id:"tag:"+tag,label:tag,checked:options().bookmarkTag === tag}))]}
+            onSelect={({id}) => restart({...options(),bookmarkTag:id === "all" ? "" : id === "uncategorized" ? "未分類" : id.slice(4)})}>
+            <Text>{options().bookmarkTag === "未分類" ? "未分类" : options().bookmarkTag || "全部标签"}</Text></MenuButton>
+        </View>
+        <If when={tagError() && accounts()?.activeUid}><Button class="min-h-11" onPress={() => loadTags(generation, accounts()!.activeUid!, options())}>
+          <Text>{"重试收藏标签 · " + tagError()}</Text></Button></If>
       </If>
       <If when={accounts() && !accounts()!.activeUid}>
         <Button class="min-h-11 justify-center" onPress={() => props.login(next => { void restart(options(), next); })}>
