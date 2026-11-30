@@ -48,6 +48,8 @@ API 26 和 API 37 上，`python mobile-nsh/tests/tablet_details.py SERIAL` 向�
 
 API 37 的 Google APIs 模拟器上，启用 TalkBack 17.0.0.889642762 和触摸探索，使用保留辅助服务的 Android instrumentation 取得“普通下载”按钮的无障碍焦点、激活队列，再执行系统返回回到首页。同一读屏服务在 1180×820、160 dpi 平板编辑器中取得推荐入口和「下移」的无障碍焦点，激活后核对行位置确已变化。系统返回再进入后，行位置恢复到原值。两项均核对节点状态和页面结果；语音内容未采样。平板列表在两台模拟器上复验了右栏按返回后仍保留左栏。主机以 Android 紧凑布局运行稍后再看，并串行打开两个独立小说资料，累计 77 项 NSH Rust 测试通过。[读屏回归](../mobile-nsh/tests/talkback.py)
 
+API 26 和 37 均在 390×844、160 dpi、2 倍系统字号下完成搜索排序与重置、队列设置及路径宏、导航编辑菜单及帮助页的返回路径。脚本退出后恢复原窗口和字号。[窄屏大字体回归](../mobile-nsh/tests/text_scale.py)
+
 两台模拟器从帮助页依次切换 English、Français、Русский、简体中文，每次强制重启后直接核对系统无障碍树中搜索导航按钮和更多入口的实际文字。导航 APK SHA-256 为 `8185263e4f513e408da6ff8e34fdb9d124e45578ab66fb136667587fe3d5c41a`。API 26 另在 `261fdeaff4e183a481a4a8f7513e5141b8ac6dcc95c90943bb55f8b6be213daa` 核对了四语的首页下载队列和设置页下载设置；同一资料原有的语言选择在测试结束后恢复。[语言回归](../mobile-nsh/tests/navigation_language.py)
 
 ### 从其他应用粘贴图片
