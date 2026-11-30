@@ -19,6 +19,13 @@ SHELL = {
     "简体中文": ("普通下载", "下载设置"),
 }
 
+FILES = {
+    "English": "Download path pattern",
+    "Français": "Modèle du chemin de téléchargement",
+    "Русский": "Шаблон пути загрузки",
+    "简体中文": "下载路径宏",
+}
+
 
 def check(d):
     if not d.serial.startswith("emulator-") or d.shell("getprop", "ro.kernel.qemu") != "1":
@@ -33,6 +40,10 @@ def check(d):
             settings = SHELL[language][1]
             reveal(d, settings)
             assert settings in raw_labels()
+            d.choose(settings)
+            reveal(d, FILES[language])
+            assert FILES[language] in raw_labels()
+            d.shell("input", "keyevent", "4")
         d.tap(reveal(d, "使用帮助"))
         return reveal(d, *LANGUAGES, *(labels[0] for labels in LANGUAGES.values()))
 

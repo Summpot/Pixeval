@@ -22,12 +22,12 @@ fn preview_import_export_cancel_and_reset_portable_fields_in_one_profile() {
         &[json!({"action":"dismissed"})],
     )
     .unwrap();
-    app.wait_for_within("更多", Duration::from_secs(30))
+    app.wait_for_within("Plus", Duration::from_secs(30))
         .unwrap();
-    app.press("更多").unwrap();
-    app.wait_for("导航 · 设置").unwrap();
-    app.press("导航 · 设置").unwrap();
-    app.press("设置迁移").unwrap();
+    app.press("Plus").unwrap();
+    app.wait_for("Aller à la rubrique « Paramètres »").unwrap();
+    app.press("Aller à la rubrique « Paramètres »").unwrap();
+    app.press("Transférer les paramètres").unwrap();
     let file = |yaml: &'static str| {
         vec![PickedFile::new(
             "settings.yaml",

@@ -1,3 +1,4 @@
+import { t } from "nsh/i18n";
 import { cleanup, platform, signal, Text, View, type ViewRef } from "nsh";
 import { AlertDialog, Button } from "nsh/base";
 import { Share } from "nsh-extra";
@@ -26,33 +27,33 @@ export function ShareFile(props: { title: string; file: () => string | Promise<s
       }
       if (action === "folder" && folder && props.saveToFolder) {
         const result = await props.saveToFolder(folder.profile);
-        if (active) notice.set(result.written ? `已保存到 ${folder.name} · ${result.name}` : `已保留同名文件 · ${result.name}`);
+        if (active) notice.set(result.written ? t("files.SavedFile",{folder:folder.name,name:result.name}) : t("files.KeptFile",{name:result.name}));
         return;
       }
       const file = await props.file();
       if (!active) return;
       if(action==="folder" && folder){
         const name=await ExportFolder.append(folder.profile,file);
-        if(active)notice.set(`已保存到 ${folder.name} · ${name}`);
+        if(active)notice.set(t("files.SavedFile",{folder:folder.name,name}));
       } else if(action==="album"){
         await DocumentExport.album(file);
-        if(active)notice.set("已保存到 Pictures/Pixeval");
+        if(active)notice.set(t("files.AlbumSaved"));
       } else if(action==="copy"){
         await DocumentExport.copyImage(file);
-        if(active)notice.set("已请求复制图片");
+        if(active)notice.set(t("files.CopyRequested"));
       } else if (action==="save") {
         const written = await DocumentExport.save(file);
         Diagnostics.event(written?"file-saved":"file-save-cancelled");
-        if (active && written) notice.set("已保存到所选位置");
+        if (active && written) notice.set(t("files.LocationSaved"));
       } else await Share.show({ title, files: [file], anchor });
     } catch (failure) {
       Diagnostics.event("file-action-failed");
       if (active) await AlertDialog.show({
-        title: action==="copy" ? "无法复制图片" : action==="album" ? "无法存入相册" : action==="folder"||action==="save" ? "无法保存文件" : "无法分享文件",
+        title: action==="copy" ? t("files.CopyError") : action==="album" ? t("files.AlbumError") : action==="folder"||action==="save" ? t("files.SaveError") : t("files.ShareError"),
         description: (failure as { code?: string })?.code === "ENOENT"
-          ? "作品文件已移除或移动"
+          ? t("files.Moved")
           : failure instanceof Error ? failure.message : String(failure),
-        actions: [{ id: "close", label: "关闭" }],
+        actions: [{ id: "close", label: t("files.Close") }],
       });
     } finally {
       if (active) busy.set(false);
@@ -62,16 +63,16 @@ export function ShareFile(props: { title: string; file: () => string | Promise<s
     <View class="gap-1">
       <View class="flex-row flex-wrap gap-1" ref={anchor}>
         <If when={available()}><Button class="min-h-11 min-w-20 items-center justify-center" disabled={busy()} onPress={()=>share()}>
-          <Text>{busy() ? "正在分享…" : props.label}</Text>
+          <Text>{busy() ? t("files.Sharing") : props.label}</Text>
         </Button></If>
         <If when={platform.os==="android"}><Button class="min-h-11" disabled={busy()} onPress={()=>share("save")}>
-          <Text>另存到文件</Text>
-        </Button><Button class="min-h-11" disabled={busy()} onPress={()=>share("folder")}><Text>存到授权目录</Text></Button></If>
+          <Text>{t("files.SaveAs")}</Text>
+        </Button><Button class="min-h-11" disabled={busy()} onPress={()=>share("folder")}><Text>{t("files.SaveFolder")}</Text></Button></If>
         <If when={props.image}><Button class="min-h-11" disabled={busy()} onPress={()=>share("copy")}>
-          <Text>复制图片</Text>
+          <Text>{t("files.Copy")}</Text>
         </Button></If>
         <If when={props.image && platform.os==="android"}><Button class="min-h-11" disabled={busy()} onPress={()=>share("album")}>
-          <Text>存入系统相册</Text>
+          <Text>{t("files.Album")}</Text>
         </Button></If>
       </View>
       <If when={notice()}><Text>{notice()}</Text></If>

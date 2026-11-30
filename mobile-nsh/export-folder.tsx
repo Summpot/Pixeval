@@ -1,3 +1,4 @@
+import { t } from "nsh/i18n";
 import {cleanup,effect,lifecycle,platform,signal,Text,View} from "nsh";
 import {AlertDialog,Button} from "nsh/base";
 import {ExportFolder} from "pixeval/reader";
@@ -37,10 +38,10 @@ export function FolderSettings(){
       const previous=folder();
       if (action === "automatic" && previous && !previous.automatic) {
         const answer = await AlertDialog.show({
-          title:"自动保存队列成品？",
-          description:`Pixeval 在前台时，会将已有和后续完成的普通下载及订阅下载保存到“${previous.name}”。同名文件按下载设置处理。`,
+          title:t("files.AutoPrompt"),
+          description:t("files.AutoDescription",{folder:previous.name}),
           closeOnEscape:true,
-          actions:[{id:"cancel",label:"取消",role:"cancel"},{id:"enable",label:"启用自动保存"}]
+          actions:[{id:"cancel",label:t("files.Cancel"),role:"cancel"},{id:"enable",label:t("files.Enable")}]
         });
         if (!active || answer.action !== "enable") return;
       }
@@ -54,17 +55,17 @@ export function FolderSettings(){
   }
   void update("read");
   return <View class="gap-1">
-    <Text>{folder()?.name ? `导出目录 · ${folder()!.name}${folder()!.writable?"":"（请重新授权）"}` : "尚未选择导出目录"}</Text>
+    <Text>{folder()?.name ? t(folder()!.writable ? "files.Folder" : "files.GrantAgain", {folder:folder()!.name}) : t("files.NoFolder")}</Text>
     <Button class="min-h-11" disabled={busy()} onPress={()=>update(folder()?"choose":"read")}>
-      <Text>{folder()?"选择授权目录":"读取目录授权"}</Text>
+      <Text>{folder()?t("files.Choose"):t("files.Read")}</Text>
     </Button>
     <If when={folder()?.name}><Button class="min-h-11" disabled={busy()} onPress={()=>update("forget")}>
-      <Text>解除此资料的目录授权</Text></Button></If>
+      <Text>{t("files.Forget")}</Text></Button></If>
     <If when={folder()?.writable || folder()?.automatic}><Button class="min-h-11" disabled={busy()} onPress={()=>update("automatic")}>
-      <Text>{folder()?.automatic ? "关闭队列自动保存" : "自动保存队列成品"}</Text>
+      <Text>{folder()?.automatic ? t("files.Disable") : t("files.AutoSave")}</Text>
     </Button></If>
     <If when={folder()?.automatic && publicationError()}><Text>{publicationError()}</Text>
-      <Button class="min-h-11" disabled={busy()} onPress={changed}><Text>重试自动保存</Text></Button>
+      <Button class="min-h-11" disabled={busy()} onPress={changed}><Text>{t("files.RetryAuto")}</Text></Button>
     </If>
     <If when={error()}><Text>{error()}</Text></If>
   </View>;

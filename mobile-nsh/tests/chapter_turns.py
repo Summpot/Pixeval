@@ -37,10 +37,12 @@ def navigation_aliases():
             if len(variables) > 1:
                 regex = "".join("(?P<" + part[2:-1] + ">.+?)" if i % 2 else re.escape(part)
                                 for i, part in enumerate(variables))
-                formats.append((re.compile(regex), translations["zh"]))
+                formats.append((sum(len(s) for s in variables[::2]), re.compile(regex), translations["zh"]))
             else:
                 plain[value] = translations["zh"]
-    return plain, formats
+    # Prefer "Folder · … (grant access again)" to the shorter "Folder · …".
+    formats.sort(key=lambda item: item[0], reverse=True)
+    return plain, [(expression, template) for _, expression, template in formats]
 
 
 _NAV_LABELS, _NAV_FORMATS = navigation_aliases()

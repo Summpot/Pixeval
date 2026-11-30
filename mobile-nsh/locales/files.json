@@ -1,0 +1,279 @@
+{
+  "_version": 2,
+  "files.Manga": {
+    "zh": "漫画格式",
+    "en": "Manga format",
+    "fr": "Format des mangas",
+    "ru": "Формат манги"
+  },
+  "files.Animation": {
+    "zh": "Ugoira 格式",
+    "en": "Ugoira format",
+    "fr": "Format des Ugoira",
+    "ru": "Формат Ugoira"
+  },
+  "files.Novel": {
+    "zh": "小说格式",
+    "en": "Novel format",
+    "fr": "Format des romans",
+    "ru": "Формат романов"
+  },
+  "files.Pages": {
+    "zh": "逐页原图",
+    "en": "Original page images",
+    "fr": "Images originales par page",
+    "ru": "Оригиналы страниц"
+  },
+  "files.Frames": {
+    "zh": "原始帧与时序",
+    "en": "Original frames and timing",
+    "fr": "Images originales et durées",
+    "ru": "Исходные кадры и длительности"
+  },
+  "files.FrameZip": {
+    "zh": "Pixiv ZIP 与时序 JSON",
+    "en": "Pixiv ZIP and timing JSON",
+    "fr": "ZIP Pixiv et durées en JSON",
+    "ru": "ZIP Pixiv и JSON с длительностями"
+  },
+  "files.Saved": {
+    "zh": "已保存下载设置",
+    "en": "Download settings saved",
+    "fr": "Paramètres des téléchargements enregistrés",
+    "ru": "Настройки загрузки сохранены"
+  },
+  "files.Pattern": {
+    "zh": "下载路径宏",
+    "en": "Download path pattern",
+    "fr": "Modèle du chemin de téléchargement",
+    "ru": "Шаблон пути загрузки"
+  },
+  "files.Concurrent": {
+    "zh": "同时下载 · %{count}",
+    "en": "Concurrent downloads · %{count}",
+    "fr": "Téléchargements simultanés · %{count}",
+    "ru": "Одновременные загрузки · %{count}"
+  },
+  "files.Number": {
+    "zh": "同时下载数量",
+    "en": "Number of simultaneous downloads",
+    "fr": "Nombre de téléchargements simultanés",
+    "ru": "Число одновременных загрузок"
+  },
+  "files.ReplaceName": {
+    "zh": "同名文件 · 覆盖",
+    "en": "Existing files · Replace",
+    "fr": "Fichiers existants · Remplacer",
+    "ru": "Существующие файлы · Заменять"
+  },
+  "files.KeepName": {
+    "zh": "同名文件 · 保留",
+    "en": "Existing files · Keep",
+    "fr": "Fichiers existants · Conserver",
+    "ru": "Существующие файлы · Сохранять"
+  },
+  "files.Keep": {
+    "zh": "保留已有文件",
+    "en": "Keep existing files",
+    "fr": "Conserver les fichiers existants",
+    "ru": "Сохранять существующие файлы"
+  },
+  "files.Replace": {
+    "zh": "覆盖已有文件",
+    "en": "Replace existing files",
+    "fr": "Remplacer les fichiers existants",
+    "ru": "Заменять существующие файлы"
+  },
+  "files.Preview": {
+    "zh": "预览四类路径",
+    "en": "Preview paths for all four work types",
+    "fr": "Aperçu des chemins pour les quatre types d’œuvres",
+    "ru": "Показать пути для четырёх типов работ"
+  },
+  "files.Save": {
+    "zh": "保存下载设置",
+    "en": "Save download settings",
+    "fr": "Enregistrer les paramètres de téléchargement",
+    "ru": "Сохранить настройки загрузки"
+  },
+  "files.Reload": {
+    "zh": "重新读取设置",
+    "en": "Reload settings",
+    "fr": "Recharger les paramètres",
+    "ru": "Перечитать настройки"
+  },
+  "files.Folder": {
+    "zh": "导出目录 · %{folder}",
+    "en": "Export folder · %{folder}",
+    "fr": "Dossier d’exportation · %{folder}",
+    "ru": "Папка экспорта · %{folder}"
+  },
+  "files.GrantAgain": {
+    "zh": "导出目录 · %{folder}（请重新授权）",
+    "en": "Export folder · %{folder} (grant access again)",
+    "fr": "Dossier d’exportation · %{folder} (autorisation à renouveler)",
+    "ru": "Папка экспорта · %{folder} (разрешите доступ ещё раз)"
+  },
+  "files.NoFolder": {
+    "zh": "尚未选择导出目录",
+    "en": "No export folder selected",
+    "fr": "Aucun dossier d’exportation sélectionné",
+    "ru": "Папка экспорта не выбрана"
+  },
+  "files.Choose": {
+    "zh": "选择授权目录",
+    "en": "Choose a folder",
+    "fr": "Choisir un dossier",
+    "ru": "Выбрать папку"
+  },
+  "files.Read": {
+    "zh": "读取目录授权",
+    "en": "Check folder access",
+    "fr": "Vérifier l’accès au dossier",
+    "ru": "Проверить доступ к папке"
+  },
+  "files.Forget": {
+    "zh": "解除此资料的目录授权",
+    "en": "Revoke folder access for this profile",
+    "fr": "Révoquer l’accès au dossier pour ce profil",
+    "ru": "Отозвать доступ к папке для этого профиля"
+  },
+  "files.AutoPrompt": {
+    "zh": "自动保存队列成品？",
+    "en": "Automatically save completed downloads?",
+    "fr": "Enregistrer automatiquement les téléchargements terminés ?",
+    "ru": "Автоматически сохранять завершённые загрузки?"
+  },
+  "files.AutoDescription": {
+    "zh": "Pixeval 在前台时，会将已有和后续完成的普通下载及订阅下载保存到“%{folder}”。同名文件按下载设置处理。",
+    "en": "While Pixeval is open, it will save existing and future completed downloads, including subscriptions, to “%{folder}”. Your download settings control how existing files are handled.",
+    "fr": "Quand Pixeval est au premier plan, les téléchargements déjà terminés et ceux à venir, abonnements compris, seront enregistrés dans « %{folder} ». Les paramètres de téléchargement déterminent le traitement des fichiers de même nom.",
+    "ru": "Пока Pixeval открыт, завершённые и новые загрузки, включая подписки, будут сохраняться в папку «%{folder}». Файлы с одинаковыми именами обрабатываются согласно настройкам загрузки."
+  },
+  "files.Enable": {
+    "zh": "启用自动保存",
+    "en": "Enable automatic saving",
+    "fr": "Activer l’enregistrement automatique",
+    "ru": "Включить автосохранение"
+  },
+  "files.Disable": {
+    "zh": "关闭队列自动保存",
+    "en": "Turn off automatic saving",
+    "fr": "Désactiver l’enregistrement automatique",
+    "ru": "Отключить автосохранение"
+  },
+  "files.AutoSave": {
+    "zh": "自动保存队列成品",
+    "en": "Automatically save completed downloads",
+    "fr": "Enregistrer automatiquement les téléchargements terminés",
+    "ru": "Автосохранение завершённых загрузок"
+  },
+  "files.RetryAuto": {
+    "zh": "重试自动保存",
+    "en": "Retry automatic saving",
+    "fr": "Réessayer l’enregistrement automatique",
+    "ru": "Повторить автосохранение"
+  },
+  "files.Cancel": {
+    "zh": "取消",
+    "en": "Cancel",
+    "fr": "Annuler",
+    "ru": "Отмена"
+  },
+  "files.Close": {
+    "zh": "关闭",
+    "en": "Close",
+    "fr": "Fermer",
+    "ru": "Закрыть"
+  },
+  "files.SavedFile": {
+    "zh": "已保存到 %{folder} · %{name}",
+    "en": "Saved to %{folder} · %{name}",
+    "fr": "Enregistré dans %{folder} · %{name}",
+    "ru": "Сохранено в %{folder} · %{name}"
+  },
+  "files.KeptFile": {
+    "zh": "已保留同名文件 · %{name}",
+    "en": "Kept existing file · %{name}",
+    "fr": "Fichier existant conservé · %{name}",
+    "ru": "Существующий файл сохранён · %{name}"
+  },
+  "files.AlbumSaved": {
+    "zh": "已保存到 Pictures/Pixeval",
+    "en": "Saved to Pictures/Pixeval",
+    "fr": "Enregistré dans Pictures/Pixeval",
+    "ru": "Сохранено в Pictures/Pixeval"
+  },
+  "files.CopyRequested": {
+    "zh": "已请求复制图片",
+    "en": "Requested image copy",
+    "fr": "Copie de l’image demandée",
+    "ru": "Отправлен запрос на копирование изображения"
+  },
+  "files.LocationSaved": {
+    "zh": "已保存到所选位置",
+    "en": "Saved to the selected location",
+    "fr": "Enregistré à l’emplacement choisi",
+    "ru": "Сохранено в выбранном месте"
+  },
+  "files.CopyError": {
+    "zh": "无法复制图片",
+    "en": "Could not copy the image",
+    "fr": "Impossible de copier l’image",
+    "ru": "Не удалось скопировать изображение"
+  },
+  "files.AlbumError": {
+    "zh": "无法存入相册",
+    "en": "Could not save to the gallery",
+    "fr": "Impossible d’enregistrer dans la galerie",
+    "ru": "Не удалось сохранить в галерею"
+  },
+  "files.SaveError": {
+    "zh": "无法保存文件",
+    "en": "Could not save the file",
+    "fr": "Impossible d’enregistrer le fichier",
+    "ru": "Не удалось сохранить файл"
+  },
+  "files.ShareError": {
+    "zh": "无法分享文件",
+    "en": "Could not share the file",
+    "fr": "Impossible de partager le fichier",
+    "ru": "Не удалось поделиться файлом"
+  },
+  "files.Moved": {
+    "zh": "作品文件已移除或移动",
+    "en": "The file was removed or moved",
+    "fr": "Le fichier a été supprimé ou déplacé",
+    "ru": "Файл был удалён или перемещён"
+  },
+  "files.Sharing": {
+    "zh": "正在分享…",
+    "en": "Sharing…",
+    "fr": "Partage en cours…",
+    "ru": "Отправка…"
+  },
+  "files.SaveAs": {
+    "zh": "另存到文件",
+    "en": "Save as a file",
+    "fr": "Enregistrer sous",
+    "ru": "Сохранить как файл"
+  },
+  "files.SaveFolder": {
+    "zh": "存到授权目录",
+    "en": "Save to the authorized folder",
+    "fr": "Enregistrer dans le dossier autorisé",
+    "ru": "Сохранить в разрешённую папку"
+  },
+  "files.Copy": {
+    "zh": "复制图片",
+    "en": "Copy image",
+    "fr": "Copier l’image",
+    "ru": "Копировать изображение"
+  },
+  "files.Album": {
+    "zh": "存入系统相册",
+    "en": "Save to gallery",
+    "fr": "Enregistrer dans la galerie",
+    "ru": "Сохранить в галерею"
+  }
+}
