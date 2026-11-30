@@ -67,7 +67,16 @@ def fixture(index):
     return "Illustration", "illust", "Original", name, [(name, picture((128, height), rgb, fmt))]
 
 
-def seed(device):
+def raw_animation_fixture(index):
+    frames = [("z.png", (200, 60, 90), 640), ("a.png", (40, 170, 150), 360)]
+    timing = json.dumps({"frames": [{"file": name, "delay": ms} for name, _, ms in frames]}).encode()
+    zipped = archive([(name, picture((144, 144), rgb)) for name, rgb, _ in reversed(frames)])
+    stem = str(index)
+    return "Illustration", "ugoira", "OriginalZip", stem + ".<ext>", [
+        (stem + ".zip", zipped), (stem + ".zip.ugoira.json", timing)]
+
+
+def seed(device, raw_zip=False):
     if not device.serial.startswith("emulator-") or device.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Fixture seeding requires an isolated emulator")
     if device.shell("id", "-u") != "0":
@@ -83,26 +92,29 @@ def seed(device):
     def sql(query):
         return as_app(["sqlite3", "-bail", ROOT + "/profile/pixeval.db"], query.encode()).decode().strip()
 
-    count_query = f"SELECT count(*) FROM DownloadHistoryEntry WHERE Destination LIKE '{FOLDER}/%';"
+    folder = ROOT + "/downloads/raw-ugoira-v1" if raw_zip else FOLDER
+    indices = [9999] if raw_zip else range(COUNT)
+    marker_value = "raw-ugoira-v1" if raw_zip else "mixed-v1"
+    count_query = f"SELECT count(*) FROM DownloadHistoryEntry WHERE Destination LIKE '{folder}/%';"
     count = int(sql(count_query))
-    existing = device.shell("sh", "-c", f"'if test -e {FOLDER}; then echo yes; fi'") == "yes"
-    marker = FOLDER + "/.pixeval-m0-fixture"
-    owned = existing and device.shell("sh", "-c", f"'if test -f {marker}; then cat {marker}; fi'") == "mixed-v1"
-    if owned and count == COUNT:
-        device.shell("restorecon", "-RF", FOLDER)
+    existing = device.shell("sh", "-c", f"'if test -e {folder}; then echo yes; fi'") == "yes"
+    marker = folder + "/.pixeval-m0-fixture"
+    owned = existing and device.shell("sh", "-c", f"'if test -f {marker}; then cat {marker}; fi'") == marker_value
+    if owned and count == len(indices):
+        device.shell("restorecon", "-RF", folder)
         return {"existing_fixtures": count}
     if count or (existing and not owned):
         raise RuntimeError("The reserved fixture folder or its records already exist")
     device.shell("am", "force-stop", PACKAGE)
-    as_app(["mkdir", "-p", FOLDER], b"")
-    as_app(["chmod", "0700", FOLDER], b"")
-    as_app(["tee", marker], b"mixed-v1\n")
+    as_app(["mkdir", "-p", folder], b"")
+    as_app(["chmod", "0700", folder], b"")
+    as_app(["tee", marker], (marker_value + "\n").encode())
     tar = io.BytesIO()
     commands = ["BEGIN IMMEDIATE;"]
     with tarfile.open(fileobj=tar, mode="w") as out:
-        for index in range(COUNT):
-            model, kind, fmt, destination, files = fixture(index)
-            if kind == "ugoira":
+        for index in indices:
+            model, kind, fmt, destination, files = raw_animation_fixture(index) if raw_zip else fixture(index)
+            if kind == "ugoira" and fmt == "Original":
                 directory = tarfile.TarInfo(f"{index:04}/")
                 directory.type, directory.mode = tarfile.DIRTYPE, 0o700
                 directory.uid = directory.gid = int(uid)
@@ -117,7 +129,7 @@ def seed(device):
                 create_date="2024-01-01T00:00:00Z", page_count=30 if kind == "manga" else 1))
             commands.append(f"INSERT INTO ArtworkPayloadEntry(SerializedArtwork) VALUES('{payload}');")
             commands.append("INSERT INTO DownloadHistoryEntry(ArtworkPayloadEntryId,SerializeKey,Destination,State,FormatToken)"
-                            f" VALUES(last_insert_rowid(),'Mako.Model.{model}','{FOLDER}/{destination}',7,'{fmt}');")
+                            f" VALUES(last_insert_rowid(),'Mako.Model.{model}','{folder}/{destination}',7,'{fmt}');")
     remote = "/data/local/tmp/pixeval-mixed-" + uuid.uuid4().hex + ".tar"
     with tempfile.TemporaryDirectory() as directory:
         local = Path(directory) / "fixtures.tar"
@@ -125,15 +137,31 @@ def seed(device):
         try:
             device.adb("push", str(local), remote)
             device.shell("chmod", "0644", remote)
-            as_app(["tar", "-xf", remote, "-C", FOLDER], b"")
+            as_app(["tar", "-xf", remote, "-C", folder], b"")
         finally:
             device.shell("rm", "-f", remote)
     # Older userdebug images omit the app's SELinux categories when su runs tar.
-    device.shell("restorecon", "-RF", FOLDER)
+    device.shell("restorecon", "-RF", folder)
     sql("\n".join(commands + ["COMMIT;"]))
-    if int(sql(count_query)) != COUNT:
+    if int(sql(count_query)) != len(indices):
         raise RuntimeError("The fixture transaction did not complete")
-    return {"seeded_fixtures": COUNT}
+    return {"seeded_fixtures": len(indices)}
+
+
+def check_raw_animation(device):
+    device.shell("am", "start", "-S", "-W", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
+    device.choose("本地作品流")
+    device.choose("阅读《M0 9999》")
+    device.choose("暂停")
+    slider = device.wait("定位到帧")["定位到帧"]
+    left, top, right, bottom = slider
+    for n, x, rgb in [(1, left + 8, (200, 60, 90)), (2, right - 8, (40, 170, 150))]:
+        device.shell("input", "tap", str(x), str((top + bottom) // 2))
+        device.wait(f"第 {n} / 2 帧 · 共 1000 毫秒")
+        expect_pixels(device, [rgb])
+    device.shell("input", "keyevent", "4")
+    device.wait("阅读《M0 9999》")
+    return {"sdk": device.shell("getprop", "ro.build.version.sdk"), "frames_verified": 2, "duration_ms": 1000}
 
 
 def screen_image(device):
@@ -278,7 +306,7 @@ def measure(device, cold, rounds, restart=True):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("serial")
-    parser.add_argument("action", choices=["seed", "cold", "warm"])
+    parser.add_argument("action", choices=["seed", "cold", "warm", "seed-raw-zip", "check-raw-zip"])
     parser.add_argument("--rounds", type=int, default=20)
     parser.add_argument("--passes", type=int, default=1, help="repeat the same workload without restarting the process")
     args = parser.parse_args()
@@ -287,8 +315,10 @@ if __name__ == "__main__":
     if args.passes < 1:
         parser.error("--passes must be positive")
     device = Device(args.serial)
-    if args.action == "seed":
-        print(json.dumps(seed(device), ensure_ascii=False))
+    if args.action in ["seed", "seed-raw-zip"]:
+        print(json.dumps(seed(device, args.action == "seed-raw-zip"), ensure_ascii=False))
+    elif args.action == "check-raw-zip":
+        print(json.dumps(check_raw_animation(device), ensure_ascii=False))
     else:
         for turn in range(args.passes):
             result = measure(device, args.action == "cold" and turn == 0, args.rounds, restart=turn == 0)

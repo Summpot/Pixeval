@@ -97,7 +97,7 @@ export function ArtworkGallery(props: {
                   <If when={item.kind === "image"}><ArtworkImage file={item.file} thumbnail /></If>
                   <If when={item.kind !== "image"}>
                     <View class="flex-1 justify-center px-2">
-                      <Text>{item.kind === "animation" ? "Ugoira 动图" : item.kind === "novel" ? "EPUB 小说" : "CBZ 漫画"}</Text>
+                      <Text>{item.kind === "animation" ? "Ugoira 动图" : item.kind === "novel" ? "EPUB 小说" : item.file.toLowerCase().endsWith(".zip") ? "ZIP 漫画" : "CBZ 漫画"}</Text>
                       <Text>{item.author}</Text>
                     </View>
                   </If>

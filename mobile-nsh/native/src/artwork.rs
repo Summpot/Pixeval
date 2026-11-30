@@ -14,7 +14,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::UNIX_EPOCH;
 
 const EXTENSIONS: &[&str] = &["jpg", "jpeg", "png", "webp"];
-const MIXED_EXTENSIONS: &[&str] = &["jpg", "jpeg", "png", "webp", "cbz", "epub"];
+const MIXED_EXTENSIONS: &[&str] = &["jpg", "jpeg", "png", "webp", "cbz", "zip", "epub"];
 
 #[derive(Clone, Debug, PartialEq, JsObject)]
 pub struct ArtCard {
@@ -59,11 +59,13 @@ impl DownloadedArt {
                     .extension()
                     .and_then(|s| s.to_str())
                     .unwrap_or_default();
-                let (kind, ratio) = if path.is_dir() {
+                let zipped_animation = ext.eq_ignore_ascii_case("zip")
+                    && session.downloads().is_ugoira_zip(&item.key);
+                let (kind, ratio) = if path.is_dir() || zipped_animation {
                     ("animation", 1.0)
                 } else if ext.eq_ignore_ascii_case("epub") {
                     ("novel", 1.25)
-                } else if ext.eq_ignore_ascii_case("cbz") {
+                } else if ext.eq_ignore_ascii_case("cbz") || ext.eq_ignore_ascii_case("zip") {
                     ("comic", 1.25)
                 } else {
                     let Ok(input) = File::open(&path) else {
@@ -108,7 +110,7 @@ impl DownloadedArt {
         })
         .await
         .map_err(|e| e.to_string())??;
-        crate::ugoira::open_directory(path, downloads, title, || {
+        crate::ugoira::open_download(path, downloads, title, move || {
             scan.load(Ordering::Relaxed) == generation
         })
         .await

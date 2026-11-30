@@ -6,6 +6,7 @@ mod kinds;
 mod snapshot;
 mod tokens;
 mod transfer;
+mod ugoira_zip;
 mod works;
 
 pub use book::WorkBook;

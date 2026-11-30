@@ -27,6 +27,7 @@ pub enum AfterDownload {
     PackManga { format: MangaArchiveFormat, archive_path: String, staging: Option<String> },
     SynthesizeUgoira { format: UgoiraFormat, destination: String, folder: String },
     WriteDelayCsv { path: String },
+    SaveUgoiraZip { archive: String, metadata: String, frames: Vec<pixeval_mako::UgoiraFrame> },
     EncodeUgoira { extension: String, destination: String, folder: String },
     WriteNovel(NovelOutput),
 }
@@ -261,7 +262,15 @@ pub fn build_illustration(
 
     if is_gif {
         let ext = ugoira_extension(&format_token);
-        let (open_destination, _folder, after_kind) = ugoira_locations(&destination, ext.as_deref());
+        let (open_destination, after_kind) = if format_token == "OriginalZip" {
+            let mut archive = normalize_final_path(&change_extension_token(&destination, "zip"));
+            if !archive.to_ascii_lowercase().ends_with(".zip") { archive.push_str(".zip"); }
+            let metadata = format!("{archive}.ugoira.json");
+            (archive.clone(), AfterDownload::SaveUgoiraZip { archive, metadata, frames: Vec::new() })
+        } else {
+            let (path, _, after) = ugoira_locations(&destination, ext.as_deref());
+            (path, after)
+        };
         return WorkBlueprint {
             artwork_id: illust.id.to_string(),
             title: illust.title.clone(),
@@ -363,6 +372,12 @@ pub fn build_illustration(
 }
 
 pub fn fill_ugoira_frames(blueprint: &mut WorkBlueprint, original_url: &str, metadata: &UgoiraMetadata) {
+    if let AfterDownload::SaveUgoiraZip { archive, frames, .. } = &mut blueprint.after {
+        frames.clone_from(&metadata.frames);
+        blueprint.files = vec![PlannedFile { url: metadata.zip_urls.medium.clone(), destination: archive.clone() }];
+        blueprint.defer_ugoira = false;
+        return;
+    }
     let folder = match &blueprint.after {
         AfterDownload::SynthesizeUgoira { folder, .. }
         | AfterDownload::EncodeUgoira { folder, .. } => folder.clone(),
@@ -635,6 +650,7 @@ pub fn probe_paths(blueprint: &WorkBlueprint) -> Vec<String> {
         AfterDownload::SynthesizeUgoira { destination, .. }
         | AfterDownload::EncodeUgoira { destination, .. } => paths.push(destination.clone()),
         AfterDownload::WriteDelayCsv { path } => paths.push(path.clone()),
+        AfterDownload::SaveUgoiraZip { archive, metadata, .. } => paths.extend([archive.clone(), metadata.clone()]),
         AfterDownload::None | AfterDownload::EncodeEach { .. } => {
             if blueprint.files.is_empty() && !blueprint.open_destination.is_empty() {
                 paths.push(blueprint.open_destination.clone());

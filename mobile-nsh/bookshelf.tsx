@@ -43,7 +43,7 @@ export function DownloadedBooks(props: { read: (book: Book, novel: boolean) => v
     <NavPage title="已下载的书籍">
       <View class="flex-1 px-3">
         <View class="flex-row items-center justify-between">
-          <Text>本机 CBZ 漫画和 EPUB 小说</Text>
+          <Text>本机 ZIP／CBZ 漫画和 EPUB 小说</Text>
           <Button class="min-h-11 min-w-14 items-center justify-center" disabled={busy()} onPress={refresh}><Text>刷新</Text></Button>
         </View>
         <If when={busy()}><Text>正在读取…</Text></If>
@@ -53,7 +53,7 @@ export function DownloadedBooks(props: { read: (book: Book, novel: boolean) => v
           {(item) => (
             <Button class="min-h-16 justify-center py-2" disabled={busy()} onPress={() => open(item())}>
               <Text class="text-base font-semibold">{item().title}</Text>
-              <Text>{[item().novel ? "EPUB" : "CBZ", item().author].filter(Boolean).join(" · ")}</Text>
+              <Text>{[item().novel ? "EPUB" : "漫画归档", item().author].filter(Boolean).join(" · ")}</Text>
             </Button>
           )}
         </List>

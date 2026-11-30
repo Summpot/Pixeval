@@ -24,7 +24,7 @@ fn validate(value: &DownloadOptions, mp4: bool) -> Result<(), String> {
     if !matches!(value.manga.as_str(), "Original" | "Zip" | "Cbz")
         || !matches!(
             value.animation.as_str(),
-            "Original" | "Gif" | "Apng" | "Webp" | "Mp4"
+            "Original" | "OriginalZip" | "Gif" | "Apng" | "Webp" | "Mp4"
         )
         || !matches!(value.novel.as_str(), "OriginalTxt" | "Md" | "Html" | "Epub")
     {

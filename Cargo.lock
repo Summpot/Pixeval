@@ -1930,6 +1930,7 @@ dependencies = [
  "tokio",
  "tokio-util",
  "uniffi",
+ "zip",
 ]
 
 [[package]]

@@ -98,6 +98,14 @@ impl Metadata {
 impl Animation {
     fn open(metadata: Metadata, zip: &[u8], directory: &Path) -> Result<Self, String> {
         let archive = open_archive(zip, directory)?;
+        Self::from_archive(metadata, archive, hex::encode(Sha256::digest(zip)))
+    }
+
+    fn from_archive(
+        metadata: Metadata,
+        archive: ZipArchive<File>,
+        digest: String,
+    ) -> Result<Self, String> {
         for frame in &metadata.frames {
             if archive.index_for_name(&frame.file).is_none() {
                 return Err(format!("动图缺少帧：{}", frame.file));
@@ -110,7 +118,7 @@ impl Animation {
             metadata.frames,
             FrameSource::Archive {
                 zip: Mutex::new(archive),
-                digest: hex::encode(Sha256::digest(zip)),
+                digest,
             },
         )
     }
@@ -263,13 +271,44 @@ fn select(animation: Animation, title: String) -> AnimationInfo {
     info
 }
 
-pub(super) async fn open_directory(
+pub(super) fn zip_metadata(path: &Path) -> Option<std::path::PathBuf> {
+    if !path.extension()?.eq_ignore_ascii_case("zip") || !path.is_file() {
+        return None;
+    }
+    let mut name = path.as_os_str().to_owned();
+    name.push(".ugoira.json");
+    let sidecar = std::path::PathBuf::from(name);
+    std::fs::symlink_metadata(&sidecar)
+        .ok()?
+        .is_file()
+        .then_some(sidecar)
+}
+
+pub(super) async fn open_download(
     path: std::path::PathBuf,
     downloads: std::path::PathBuf,
     title: String,
-    current: impl Fn() -> bool,
+    current: impl Fn() -> bool + Clone + Send + 'static,
 ) -> Result<Option<AnimationInfo>, String> {
+    let still_open = current.clone();
     let animation = blocking(move || {
+        if let Some(sidecar) = zip_metadata(&path) {
+            use std::io::Read;
+            if !path.starts_with(&downloads) {
+                return Err("动图不在私有下载目录内".into());
+            }
+            let file = File::open(sidecar).map_err(|e| e.to_string())?;
+            let mut bytes = Vec::new();
+            file.take(MAX_METADATA_BYTES + 1)
+                .read_to_end(&mut bytes)
+                .map_err(|e| e.to_string())?;
+            if bytes.len() as u64 > MAX_METADATA_BYTES {
+                return Err("动图帧元数据过大".into());
+            }
+            let metadata = Metadata::parse(&bytes)?;
+            let (archive, digest) = crate::shelf::read_archive(&path, || !still_open())?;
+            return Animation::from_archive(metadata, archive, digest);
+        }
         let (folder, frames) = FrameDirectory::open(&path, &downloads)?;
         Animation::new(frames, FrameSource::Directory(folder))
     })

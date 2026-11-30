@@ -42,6 +42,14 @@ fn mixed_downloads_open_from_one_flow_and_return_to_the_selected_card() {
             "novel",
             "Epub",
         ),
+        (
+            14,
+            "ZIP 动图成品",
+            "downloads/14.<ext>",
+            "Illustration",
+            "ugoira",
+            "OriginalZip",
+        ),
     ] {
         let payload = json!({"id":id,"title":title,"type":kind,
             "user":{"id":9,"name":"作者","account":"artist"},
@@ -64,6 +72,21 @@ fn mixed_downloads_open_from_one_flow_and_return_to_the_selected_card() {
         .unwrap();
     let png = png.into_inner();
     fs::write(path("downloads/11.png"), &png).unwrap();
+    {
+        use std::io::Write;
+        let mut zip = zip::ZipWriter::new(fs::File::create(path("downloads/14.zip")).unwrap());
+        for name in ["二.png", "一.png"] {
+            zip.start_file(name, zip::write::SimpleFileOptions::default())
+                .unwrap();
+            zip.write_all(&png).unwrap();
+        }
+        zip.finish().unwrap();
+        fs::write(
+            path("downloads/14.zip.ugoira.json"),
+            r#"{"frames":[{"file":"一.png","delay":300},{"file":"二.png","delay":600}]}"#,
+        )
+        .unwrap();
+    }
     fs::create_dir(path("downloads/12")).unwrap();
     fs::write(
         path("downloads/12/intervals in milliseconds.csv"),
@@ -88,10 +111,11 @@ fn mixed_downloads_open_from_one_flow_and_return_to_the_selected_card() {
     let mut app = common::start(root.path());
     app.wait_for("本地作品流").unwrap();
     app.press("本地作品流").unwrap();
-    app.wait_for("共 3 件作品").unwrap();
+    app.wait_for("共 4 件作品").unwrap();
     for (title, reader) in [
         ("本地带图小说", "第 1 页正文"),
         ("帧目录成品", "暂停"),
+        ("ZIP 动图成品", "暂停"),
         ("长图成品", "适宽"),
     ] {
         let label = format!("阅读《{title}》");
@@ -99,7 +123,7 @@ fn mixed_downloads_open_from_one_flow_and_return_to_the_selected_card() {
         let anchor = app.screen().layout(&label).unwrap().unwrap().bounds;
         app.press(&label).unwrap();
         app.wait_for(reader).unwrap();
-        if title == "帧目录成品" {
+        if title == "帧目录成品" || title == "ZIP 动图成品" {
             app.press("暂停").unwrap();
             app.press("从头播放").unwrap();
             app.wait_for("第 1 / 2 帧 · 共 900 毫秒").unwrap();

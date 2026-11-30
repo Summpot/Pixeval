@@ -477,6 +477,11 @@ impl DownloadManager {
         self.restart_work(key, false)
     }
 
+    /// A raw animation archive requires its timing file to play as an animation.
+    pub fn is_ugoira_zip(&self, key: &DownloadTaskKey) -> bool {
+        self.book.read().works.get(key).is_some_and(|work| matches!(&work.blueprint.after, AfterDownload::SaveUgoiraZip { .. }))
+    }
+
     fn restart_work(&self, key: DownloadTaskKey, include_completed: bool) -> bool {
         let generation = {
             let mut book = self.book.write();
@@ -490,7 +495,7 @@ impl DownloadManager {
                 _ => return false,
             }
             let only_errors = state == DownloadState::Error;
-            delete_final_output(work);
+            if !matches!(work.blueprint.after, AfterDownload::SaveUgoiraZip { .. }) { delete_final_output(work); }
             work.control = Control::Run;
             work.token = CancellationToken::new();
             work.generation += 1;
@@ -985,6 +990,11 @@ async fn prepare(manager: &DownloadManager, key: &DownloadTaskKey, generation: u
         if work.generation != generation {
             return Ok(());
         }
+        if matches!(&work.blueprint.after, AfterDownload::SaveUgoiraZip { .. })
+            && (metadata.zip_urls.medium.trim().is_empty() || metadata.frames.is_empty())
+        {
+            return Err("Pixiv 未返回原始动图 ZIP 或帧时序".into());
+        }
         fill_ugoira_frames(&mut work.blueprint, &original, &metadata);
         work.children = children_from_blueprint(&work.blueprint);
     }
@@ -1392,6 +1402,7 @@ fn execute_after(
             }
         }
         AfterDownload::WriteDelayCsv { path } => write_delay_csv(&job.delays_ms, path),
+        AfterDownload::SaveUgoiraZip { archive, metadata, frames } => super::ugoira_zip::finish(archive,metadata,frames,overwrite),
         AfterDownload::EncodeUgoira { extension, destination, folder } => {
             encode_ugoira(&job, extension, destination, folder, overwrite, encoder.as_deref())
         }
@@ -1661,11 +1672,13 @@ fn delete_final_output(work: &WorkItem) -> bool {
             remove_path(destination)
         }
         AfterDownload::WriteDelayCsv { path } => remove_path(path),
+        AfterDownload::SaveUgoiraZip { archive, metadata, .. } => super::ugoira_zip::remove_files(archive,metadata),
         AfterDownload::None | AfterDownload::EncodeEach { .. } => true,
     }
 }
 
 fn delete_local_work(work: &WorkItem) -> bool {
+    if matches!(work.blueprint.after, AfterDownload::SaveUgoiraZip { .. }) { return delete_final_output(work); }
     let mut cleaned = true;
     for child in &work.children {
         cleaned &= remove_path(&child.destination);

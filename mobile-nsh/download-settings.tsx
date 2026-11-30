@@ -5,7 +5,7 @@ import { DownloadSettings } from "pixeval/reader";
 type Options = Awaited<ReturnType<typeof DownloadSettings.read>>;
 const formats = {
   manga: {name:"漫画格式", items:[["Original","逐页原图"],["Zip","ZIP"],["Cbz","CBZ"]]},
-  animation: {name:"Ugoira 格式", items:[["Original","原始帧与时序"],["Gif","GIF"],["Apng","APNG"],["Webp","WebP"],["Mp4","MP4"]]},
+  animation: {name:"Ugoira 格式", items:[["Original","原始帧与时序"],["OriginalZip","Pixiv ZIP 与时序 JSON"],["Gif","GIF"],["Apng","APNG"],["Webp","WebP"],["Mp4","MP4"]]},
   novel: {name:"小说格式", items:[["OriginalTxt","TXT"],["Md","Markdown"],["Html","HTML"],["Epub","EPUB"]]},
 };
 const kinds: (keyof typeof formats)[]=["manga","animation","novel"];

@@ -58,7 +58,16 @@ pub(super) fn private_outputs(
                     .iter()
                     .any(|allowed| ext.eq_ignore_ascii_case(allowed))
             });
-        if !accepted_file && !(include_frame_folders && path.is_dir()) {
+        let zipped_animation = path
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("zip"))
+            && runtime.downloads().is_ugoira_zip(&item.key);
+        if zipped_animation && crate::ugoira::zip_metadata(&path).is_none() {
+            continue;
+        }
+        if (!accepted_file && !(include_frame_folders && (path.is_dir() || zipped_animation)))
+            || (zipped_animation && !include_frame_folders)
+        {
             continue;
         }
         let Ok(path) = path.canonicalize() else {
@@ -69,8 +78,8 @@ pub(super) fn private_outputs(
         }
         let is_file = accepted_file && path.is_file();
         let is_animation = include_frame_folders
-            && path.is_dir()
-            && path.join(crate::ugoira_folder::INTERVALS).is_file();
+            && (zipped_animation
+                || (path.is_dir() && path.join(crate::ugoira_folder::INTERVALS).is_file()));
         if !(is_file || is_animation) || !seen.insert(path.clone()) {
             continue;
         }
@@ -80,24 +89,26 @@ pub(super) fn private_outputs(
 }
 
 fn completed(runtime: &MobileRuntime) -> Result<Vec<(ShelfItem, PathBuf)>, String> {
-    Ok(private_outputs(runtime, &["cbz", "epub"], false, || false)?
-        .into_iter()
-        .map(|(item, path)| {
-            let novel = std::path::Path::new(&item.open_destination)
-                .extension()
-                .is_some_and(|ext| ext.eq_ignore_ascii_case("epub"));
-            let id = hex::encode(Sha256::digest(path.as_os_str().as_encoded_bytes()));
-            (
-                ShelfItem {
-                    id,
-                    title: item.title,
-                    author: item.author,
-                    novel,
-                },
-                path,
-            )
-        })
-        .collect())
+    Ok(
+        private_outputs(runtime, &["zip", "cbz", "epub"], false, || false)?
+            .into_iter()
+            .map(|(item, path)| {
+                let novel = std::path::Path::new(&item.open_destination)
+                    .extension()
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("epub"));
+                let id = hex::encode(Sha256::digest(path.as_os_str().as_encoded_bytes()));
+                (
+                    ShelfItem {
+                        id,
+                        title: item.title,
+                        author: item.author,
+                        novel,
+                    },
+                    path,
+                )
+            })
+            .collect(),
+    )
 }
 
 enum Opened {
@@ -110,6 +121,21 @@ fn read_book(
     path: PathBuf,
     cancelled: impl Fn() -> bool,
 ) -> Result<Opened, String> {
+    let (archive, digest) = read_archive(&path, cancelled)?;
+    if item.novel {
+        Epub::from_archive(archive, digest, item.title).map(Opened::Novel)
+    } else {
+        Ok(Opened::Comic(
+            Comic::from_archive(archive, digest)?,
+            item.title,
+        ))
+    }
+}
+
+pub(super) fn read_archive(
+    path: &std::path::Path,
+    cancelled: impl Fn() -> bool,
+) -> Result<(ZipArchive<File>, String), String> {
     let mut file = File::open(path).map_err(|e| format!("无法打开成品：{e}"))?;
     // Private downloads already have a file handle. Stream the content key
     // without imposing the system picker's in-memory import limit.
@@ -128,14 +154,7 @@ fn read_book(
     file.rewind().map_err(|e| e.to_string())?;
     let archive = ZipArchive::new(file).map_err(|_| "无法读取书籍归档")?;
     let digest = hex::encode(hash.finalize());
-    if item.novel {
-        Epub::from_archive(archive, digest, item.title).map(Opened::Novel)
-    } else {
-        Ok(Opened::Comic(
-            Comic::from_archive(archive, digest)?,
-            item.title,
-        ))
-    }
+    Ok((archive, digest))
 }
 
 #[derive(Clone, Default)]
