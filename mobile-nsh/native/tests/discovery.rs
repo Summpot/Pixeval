@@ -4,9 +4,8 @@ mod common;
 fn online_work_grid_appends_sorts_and_preserves_the_visible_work_on_resize() {
     use nsh_core::{geometry::Size, prelude::px};
     let profile = tempfile::tempdir().unwrap();
-    let mut app = common::start_entry(profile.path(), "../tests/fixtures/WorkGrid.tsx");
-    app.set_environment("menus", |env| env.os = nsh_core::platform::Os::Windows)
-        .unwrap();
+    let mut app = common::start_entry_on(profile.path(), "../tests/fixtures/WorkGrid.tsx",
+        Some(nsh_core::platform::Os::Windows));
     app.set_viewport(Size::new(px(390.0), px(740.0))).unwrap();
     app.wait_for("作品 1").unwrap();
     let bounds = |app: &nsh_testing::Headless, name: &str| {

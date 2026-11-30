@@ -7,6 +7,10 @@ pub fn start(profile: &Path) -> Headless {
 }
 
 pub fn start_entry(profile: &Path, path: &str) -> Headless {
+    start_entry_on(profile, path, None)
+}
+
+pub fn start_entry_on(profile: &Path, path: &str, os: Option<nsh_core::platform::Os>) -> Headless {
     let sets = vec![
         nsh_base::registry(),
         nsh_extra::registry(),
@@ -22,12 +26,12 @@ pub fn start_entry(profile: &Path, path: &str) -> Headless {
     let mut config = EngineConfig::new(bundle);
     config.ui_sets = sets;
     config.data_dir = Some(profile.to_owned());
-    let mut app = Headless::start(config).unwrap();
-    app.set_environment("test interface language", |env| {
-        env.locale = nsh_core::platform::Locale::parse("zh-Hans").unwrap();
-        env.locale_settings.languages = nsh_core::platform::Languages::parse(["zh-Hans"]).unwrap();
-    }).unwrap();
-    app
+    if let Some(os) = os {
+        config.environment.os = os;
+    }
+    config.environment.locale = nsh_core::platform::Locale::parse("zh-Hans").unwrap();
+    config.environment.locale_settings.languages = nsh_core::platform::Languages::parse(["zh-Hans"]).unwrap();
+    Headless::start(config).unwrap()
 }
 
 // A test executable models one mobile process and can own only one profile at a time.
