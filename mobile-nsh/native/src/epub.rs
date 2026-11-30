@@ -13,7 +13,7 @@ use std::sync::Mutex;
 use zip::ZipArchive;
 
 const MAX_TEXT: u64 = 2 * 1024 * 1024;
-const MAX_IMAGE_BYTES_PER_PAGE: usize = 6 * 1024 * 1024;
+pub(super) const MAX_IMAGE_BYTES_PER_PAGE: usize = 6 * 1024 * 1024;
 const MAX_IMAGE_PIXELS_PER_PAGE: u64 = 16_000_000;
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, Serialize)]
@@ -35,6 +35,8 @@ pub struct Epub {
     pub pages: Vec<String>,
     pub chapter_titles: Vec<String>,
     images: HashSet<String>,
+    pub(super) online_images: HashMap<String, String>,
+    pub(super) offline: bool,
     pub digest: String,
 }
 
@@ -218,6 +220,8 @@ impl Epub {
             chapter_titles,
             title,
             images,
+            online_images: HashMap::new(),
+            offline: false,
             digest,
         })
     }
@@ -225,6 +229,25 @@ impl Epub {
     fn read(&self, path: &str, limit: u64) -> Result<Vec<u8>, String> {
         let mut archive = self.archive.lock().map_err(|_| "EPUB 读取已中断")?;
         read_entry(&mut archive, path, limit)
+    }
+
+    pub(super) fn chapter_images(&self, page: u32) -> Result<Vec<String>, String> {
+        let path = self.pages.get(page as usize).ok_or("章节超出范围")?;
+        let bytes = self.read(path, MAX_TEXT)?;
+        let doc = xml(&bytes)?;
+        let mut urls = Vec::new();
+        for image in doc.descendants().filter(|n| n.has_tag_name("img")) {
+            let url = image
+                .attribute("src")
+                .and_then(|src| member(path, src))
+                .and_then(|member| self.online_images.get(&member));
+            if let Some(url) = url {
+                if !urls.contains(url) {
+                    urls.push(url.clone());
+                }
+            }
+        }
+        Ok(urls)
     }
 
     pub fn render(
@@ -344,17 +367,24 @@ impl Page<'_> {
             escape(&mut self.html, alt);
             self.html.push_str("\">");
         } else {
-            self.html.push_str("<p>无法显示本地插图（");
+            self.html.push_str(if self.book.online_images.is_empty() {
+                "<p>无法显示本地插图（"
+            } else {
+                "<p>无法显示插图（"
+            });
             escape(&mut self.html, alt);
             self.html.push_str("）</p>");
         }
     }
 
     fn load_image(&mut self, path: &str) -> Option<(&'static str, Vec<u8>)> {
-        let key = format!("epub:{}:{path}", self.book.digest);
+        let online = self.book.online_images.get(path);
+        let key = online
+            .cloned()
+            .unwrap_or_else(|| format!("epub:{}:{path}", self.book.digest));
         let cache = self.runtime.cache();
         let cached = cache.get(key.clone());
-        let store = cached.is_none();
+        let store = online.is_none() && cached.is_none();
         let bytes = cached.or_else(|| self.book.read(path, self.bytes_left as u64).ok())?;
         if bytes.len() > self.bytes_left {
             return None;

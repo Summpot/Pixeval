@@ -206,6 +206,25 @@ pub fn NovelPage(props: NovelPageProps, cx: Scope<NovelPageEvent>) -> impl IntoE
             ))
         },
         |(book, runtime, page, anchor, next, style), _| async move {
+            if !book.online_images.is_empty() && !book.offline {
+                let source = book.clone();
+                let urls = blocking(move || source.chapter_images(page))
+                    .await
+                    .map_err(|e| e.to_string())??;
+                let cache = runtime.cache();
+                let mut received = 0usize;
+                for url in urls {
+                    if received >= crate::epub::MAX_IMAGE_BYTES_PER_PAGE {
+                        break;
+                    }
+                    if let Ok(bytes) = cache
+                        .get_or_fetch(url, Some("https://www.pixiv.net/".into()), None)
+                        .await
+                    {
+                        received = received.saturating_add(bytes.len());
+                    }
+                }
+            }
             blocking(move || {
                 let html = book.render(page, &runtime, anchor, next, &style)?;
                 Ok::<_, String>((html, book, page))

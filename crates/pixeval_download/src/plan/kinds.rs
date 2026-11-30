@@ -493,11 +493,20 @@ pub fn fill_novel_images(blueprint: &mut WorkBlueprint, content: &NovelContent) 
     let AfterDownload::WriteNovel(output) = blueprint.after.clone() else {
         return;
     };
+    blueprint.files = novel_image_files(content, &output.image_folder);
+    blueprint.defer_novel = false;
+    if blueprint.title.is_empty() {
+        blueprint.title = content.title.clone();
+    }
+}
+
+/// Names used by the Pixeval EPUB exporter for the cover, uploads and referenced illustrations.
+pub fn novel_image_files(content: &NovelContent, folder: &str) -> Vec<PlannedFile> {
     let mut files = Vec::new();
     let (cover_url, cover_name) = cover_file(&content.cover_url);
     files.push(PlannedFile {
         url: cover_url,
-        destination: join_path(&output.image_folder, &cover_name),
+        destination: join_path(folder, &cover_name),
     });
     for image in &content.images {
         let ext = url_extension(&image.urls.original);
@@ -508,7 +517,7 @@ pub fn fill_novel_images(blueprint: &mut WorkBlueprint, content: &NovelContent) 
         };
         files.push(PlannedFile {
             url: image.urls.original.clone(),
-            destination: join_path(&output.image_folder, &name),
+            destination: join_path(folder, &name),
         });
     }
     for illust in &content.illusts {
@@ -518,16 +527,10 @@ pub fn fill_novel_images(blueprint: &mut WorkBlueprint, content: &NovelContent) 
         let name = if ext.is_empty() { stem } else { format!("{stem}.{ext}") };
         files.push(PlannedFile {
             url,
-            destination: join_path(&output.image_folder, &name),
+            destination: join_path(folder, &name),
         });
     }
-    blueprint.files = files;
-    blueprint.defer_novel = false;
-    if content.title.is_empty() {
-        // keep the novel record title
-    } else if blueprint.title.is_empty() {
-        blueprint.title = content.title.clone();
-    }
+    files
 }
 
 fn cover_file(url: &str) -> (String, String) {

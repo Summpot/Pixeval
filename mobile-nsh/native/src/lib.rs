@@ -10,6 +10,7 @@ mod download_settings;
 mod epub;
 mod image_cache;
 mod novel;
+mod online_novel;
 mod novel_style;
 mod queue;
 mod request_settings;
@@ -349,6 +350,7 @@ fn reader(registry: &mut Registry) {
         .module::<Manga>()
         .register::<ComicPage>()
         .module::<novel::Novel>()
+        .module::<online_novel::OnlineNovel>()
         .register::<novel::NovelPage>()
         .module::<ugoira::Ugoira>()
         .register::<ugoira::UgoiraPlayer>();

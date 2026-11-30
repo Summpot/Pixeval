@@ -270,6 +270,7 @@ mount(() => {
           case "api-settings": return <ApiSettings />;
           case "links": return <LinkInput initial={route.input} open={openLinkedItem} />;
           case "linked-item": return <LinkedItem target={route.target}
+            readNovel={book => readBook(book, true)}
             comments={(uid,work) => nav.push({name:"comments",comment:{uid,thread:{work,parent:null},title:"作品评论"}})}
             collection={collection => nav.push({name:"discover",collection})}
             search={(kind, word) => nav.push({ name: "discover", query: { kind: kind === "novel" ? "novel" : "illust", word, filters: { ...defaults, target: "exact" } } })}

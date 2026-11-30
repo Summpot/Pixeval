@@ -1,6 +1,6 @@
 import { cleanup, Clipboard, Scroll, signal, Text } from "nsh";
 import { Button, Input, NavPage } from "nsh/base";
-import { MobileAccounts, PixivCollections, PixivLinks, WorkActivity } from "pixeval/reader";
+import { MobileAccounts, OnlineNovel, PixivCollections, PixivLinks, WorkActivity } from "pixeval/reader";
 import { type Accounts } from "./accounts";
 import { RelationEditor, watchlist } from "./relations";
 import { DownloadPages } from "./download-pages";
@@ -43,6 +43,7 @@ export function LinkedItem(props: {
   search: (kind: string, tag: string) => void;
   collection: (list: Collection) => void;
   comments: (uid: string, work: LinkTarget) => void;
+  readNovel: (book: NonNullable<Awaited<ReturnType<typeof OnlineNovel.open>>>) => void;
 }) {
   const detail = signal<Detail | null>(null);
   const busy = signal(false);
@@ -51,8 +52,9 @@ export function LinkedItem(props: {
   const uid = signal(""), saved = signal<boolean | null>(null), changing = signal(false), feedback = signal("");
   const queueing = signal(false);
   const updatingWatch = signal(false);
+  const opening = signal(false);
   let active = true, sequence = 0;
-  cleanup(() => { active = false; });
+  cleanup(() => { active = false; if (opening()) OnlineNovel.cancel(); });
   async function load(account?: Accounts) {
     const current = ++sequence;
     busy.set(true); error.set(""); detail.set(null); guest.set(false);
@@ -62,9 +64,10 @@ export function LinkedItem(props: {
       const accounts = account ?? await MobileAccounts.list();
       if (!live()) return;
       if (!accounts.activeUid) { guest.set(true); return; }
+      uid.set(accounts.activeUid);
       const result = await PixivLinks.detail(accounts.activeUid, props.target);
       if (!live()) return;
-      uid.set(accounts.activeUid); detail.set(result);
+      detail.set(result);
       if (result.storageError) feedback.set(result.storageError);
       if (["artwork", "novel"].includes(props.target.kind)) {
         const keep = await WorkActivity.isSaved(accounts.activeUid, props.target);
@@ -78,6 +81,16 @@ export function LinkedItem(props: {
       const result = await Clipboard.writeText(props.target.id);
       if (active) feedback.set(result === "written" ? "已复制 ID" : result === "requested" ? "已请求复制 ID" : "复制失败");
     } catch (e) { if (active) feedback.set(message(e)); }
+  }
+  async function readNovel(offline: boolean) {
+    if (!uid() || opening()) return;
+    const version = sequence;
+    opening.set(true); feedback.set("");
+    try {
+      const book = await OnlineNovel.open(uid(), props.target.id, offline);
+      if (active && sequence === version && book) props.readNovel(book);
+    } catch (e) { if (active && sequence === version) feedback.set(message(e)); }
+    finally { if (active) opening.set(false); }
   }
   async function download() {
     if (!uid() || queueing()) return;
@@ -124,6 +137,11 @@ export function LinkedItem(props: {
         <Text>登录以查看此条目</Text></Button></If>
       <If when={error()}><Text>{error()}</Text>
         <Button class="min-h-11 justify-center" disabled={busy()} onPress={() => load()}><Text>重试</Text></Button></If>
+      <If when={props.target.kind === "novel" && uid()}>
+        <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => readNovel(false)}><Text>在线阅读小说</Text></Button>
+        <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => readNovel(true)}><Text>阅读缓存正文</Text></Button>
+        <If when={opening()}><Text>正在打开小说…</Text></If>
+      </If>
       <If when={detail()}>
         <Text class="text-xl font-semibold">{detail()!.title}</Text>
         <Text>{detail()!.summary}</Text>
