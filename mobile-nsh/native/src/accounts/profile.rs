@@ -5,15 +5,15 @@ use pixeval_mako::{MakoClient, MakoError, SingleUserResponse};
 use std::num::NonZeroU64;
 use std::sync::Arc;
 
-struct AccountRequest {
-    client: Arc<MakoClient>,
+pub(crate) struct AccountRequest {
+    pub(crate) client: Arc<MakoClient>,
     uid: i64,
     generation: u64,
     changes: tokio::sync::watch::Receiver<u64>,
 }
 
 impl AccountRequest {
-    async fn start(uid: &str) -> Result<Self, String> {
+    pub(crate) async fn start(uid: &str) -> Result<Self, String> {
         let generation = epoch();
         let session = runtime().await?;
         let uid: NonZeroU64 = uid.parse().map_err(|_| "账号 UID 无效")?;
@@ -28,7 +28,7 @@ impl AccountRequest {
         })
     }
 
-    async fn complete<T>(
+    pub(crate) async fn complete<T>(
         &self,
         request: impl Future<Output = Result<T, MakoError>>,
     ) -> Result<T, String> {

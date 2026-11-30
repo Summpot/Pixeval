@@ -1,0 +1,78 @@
+import { cleanup, Scroll, signal, Text } from "nsh";
+import { Button, Input, NavPage } from "nsh/base";
+import { MobileAccounts, PixivLinks } from "pixeval/reader";
+import { type Accounts } from "./accounts";
+
+export type LinkTarget = Awaited<ReturnType<typeof PixivLinks.parse>>;
+type Detail = Awaited<ReturnType<typeof PixivLinks.detail>>;
+const kindNames: Record<string, string> = {
+  artwork: "插画与漫画", novel: "小说", user: "用户", "manga-series": "漫画系列", "novel-series": "小说系列",
+};
+function message(error: unknown) { return error instanceof Error ? error.message : String(error); }
+
+export function LinkInput(props: { initial?: string; open: (target: LinkTarget) => void }) {
+  const input = signal(props.initial ?? "");
+  const error = signal(props.initial ? "无法识别此 Pixiv 作品、用户或系列链接" : "");
+  const busy = signal(false);
+  let active = true;
+  cleanup(() => { active = false; });
+  async function open() {
+    if (busy() || !input().trim()) return;
+    busy.set(true); error.set("");
+    try {
+      const target = await PixivLinks.parse(input().trim());
+      if (active) props.open(target);
+    } catch (failure) { if (active) error.set(message(failure)); }
+    finally { if (active) busy.set(false); }
+  }
+  return <NavPage title="打开 Pixiv 链接">
+    <Scroll class="flex-1" contentClass="gap-3 p-4">
+      <Input testID="pixiv-link" value={input()} onChange={({ value }) => input.set(value)} autoCapitalize="none" autoCorrect={false}
+        accessibilityLabel="Pixiv 链接" placeholder="粘贴作品、用户或系列链接" />
+      <Button class="min-h-11 justify-center" disabled={busy() || !input().trim()} onPress={open}><Text>打开链接</Text></Button>
+      <If when={error()}><Text>{error()}</Text></If>
+    </Scroll>
+  </NavPage>;
+}
+
+export function LinkedItem(props: {
+  target: LinkTarget; open: (target: LinkTarget) => void; login: (changed: (next: Accounts) => void) => void;
+}) {
+  const detail = signal<Detail | null>(null);
+  const busy = signal(false);
+  const guest = signal(false);
+  const error = signal("");
+  let active = true, sequence = 0;
+  cleanup(() => { active = false; });
+  async function load(account?: Accounts) {
+    const current = ++sequence;
+    busy.set(true); error.set(""); detail.set(null); guest.set(false);
+    const live = () => active && current === sequence;
+    try {
+      const accounts = account ?? await MobileAccounts.list();
+      if (!live()) return;
+      if (!accounts.activeUid) { guest.set(true); return; }
+      const result = await PixivLinks.detail(accounts.activeUid, props.target);
+      if (live()) detail.set(result);
+    } catch (failure) { if (live()) error.set(message(failure)); }
+    finally { if (live()) busy.set(false); }
+  }
+  void load();
+  return <NavPage title={kindNames[props.target.kind]}>
+    <Scroll class="flex-1" contentClass="gap-3 p-4">
+      <Text>{`ID · ${props.target.id}`}</Text>
+      <If when={busy()}><Text>正在读取…</Text></If>
+      <If when={guest()}><Button class="min-h-11 justify-center" onPress={() => props.login((next) => { void load(next); })}>
+        <Text>登录以查看此条目</Text></Button></If>
+      <If when={error()}><Text>{error()}</Text>
+        <Button class="min-h-11 justify-center" disabled={busy()} onPress={() => load()}><Text>重试</Text></Button></If>
+      <If when={detail()}>
+        <Text class="text-xl font-semibold">{detail()!.title}</Text>
+        <Text>{detail()!.summary}</Text>
+        <If when={detail()!.tags.length > 0}><Text>{detail()!.tags.map(tag => `#${tag}`).join("  ")}</Text></If>
+        <Each of={detail()!.links}>{(link) =>
+          <Button class="min-h-11 justify-center" onPress={() => props.open(link().target)}><Text>{link().title}</Text></Button>}</Each>
+      </If>
+    </Scroll>
+  </NavPage>;
+}

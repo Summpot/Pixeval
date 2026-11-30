@@ -1,6 +1,7 @@
 {
   "name": "Pixeval",
   "id": "io.github.pixeval.nativeshell",
+  "schemes": ["pixeval"],
   "rust": "native",
   "dependencies": {
     "nsh-extra": { "version": "=0.7.2", "features": ["share"] }

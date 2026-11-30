@@ -1,4 +1,4 @@
-import { cleanup, effect, lifecycle, mount, Scroll, signal, Text, View } from "nsh";
+import { cleanup, effect, lifecycle, mount, Scroll, signal, Text, UrlScheme, View } from "nsh";
 import { Button, createNavStack, NavPage, NavStack, Slider } from "nsh/base";
 import { Window } from "nsh/desktop";
 import { Bookshelf, Manga, MobileSession, Novel, NovelPage, Ugoira, UgoiraPlayer } from "pixeval/reader";
@@ -10,9 +10,10 @@ import { NovelContents } from "./novel-contents";
 import { NovelAppearanceSettings } from "./novel-appearance";
 import { CacheSettings } from "./cache-settings";
 import { ApiSettings } from "./request-settings";
-import { MobileAccounts } from "pixeval/reader";
+import { MobileAccounts, PixivLinks } from "pixeval/reader";
 import { AccountSettings, profileName, type Accounts } from "./accounts";
 import { OwnProfile } from "./account-profile";
+import { LinkInput, LinkedItem, type LinkTarget } from "./pixiv-links";
 import { ArtworkGallery, ArtworkReader, type ArtworkSelection } from "./artwork-gallery";
 
 type Route =
@@ -22,6 +23,8 @@ type Route =
   | { name: "cache" }
   | { name: "api-settings" }
   | { name: "accounts"; changed: (next: Accounts) => void }
+  | { name: "links"; input?: string }
+  | { name: "linked-item"; target: LinkTarget }
   | { name: "own-profile"; uid: string }
   | { name: "artworks"; mixed: boolean }
   | { name: "artwork"; selection: ArtworkSelection }
@@ -31,6 +34,15 @@ type Route =
   | { name: "reader"; title: string; pages: number; start: number };
 
 const nav = createNavStack<Route>([{ name: "library" }]);
+const homeProfile = signal("本地访客");
+
+function openLinkedItem(target: LinkTarget) {
+  const stack = nav.routes();
+  let top = stack[stack.length - 1];
+  if (top.name === "accounts" && stack.length > 1) top = stack[stack.length - 2];
+  if (top.name === "linked-item" && target.id === top.target.id && target.kind === top.target.kind) return;
+  nav.push({ name: "linked-item", target });
+}
 
 function readBook(book: NonNullable<Awaited<ReturnType<typeof Bookshelf.open>>>, novel: boolean) {
   if (novel) nav.push({ name: "novel", ...book });
@@ -40,14 +52,13 @@ function readBook(book: NonNullable<Awaited<ReturnType<typeof Bookshelf.open>>>,
 function Library() {
   const ready = signal(false);
   const startupError = signal("");
-  const profile = signal("本地访客");
   const opening = signal(false);
   const error = signal("");
   async function startSession() {
     startupError.set("");
     try {
       await MobileSession.start();
-      profile.set(profileName(await MobileAccounts.list()));
+      homeProfile.set(profileName(await MobileAccounts.list()));
       ready.set(true);
     } catch (failure) {
       startupError.set(failure instanceof Error ? failure.message : String(failure));
@@ -119,9 +130,10 @@ function Library() {
         </If>
         <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({
           name: "accounts", changed: (next) => {
-            profile.set(profileName(next)); ready.set(true); startupError.set("");
+            homeProfile.set(profileName(next)); ready.set(true); startupError.set("");
           },
-        })}><Text>{`账号 · ${profile()}`}</Text></Button>
+        })}><Text>{`账号 · ${homeProfile()}`}</Text></Button>
+        <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "links" })}><Text>打开 Pixiv 链接</Text></Button>
       </Scroll>
     </NavPage>
   );
@@ -197,7 +209,18 @@ function Pages(props: { title: string; pages: number }) {
   );
 }
 
-mount(() => (
+mount(() => {
+  let pending = Promise.resolve();
+  UrlScheme.on("open", ({ url }) => {
+    pending = pending.then(async () => {
+      try { openLinkedItem(await PixivLinks.parse(url)); }
+      catch {
+        const top = nav.routes()[nav.routes().length - 1];
+        if (top.name !== "links" || top.input !== url) nav.push({ name: "links", input: url });
+      }
+    });
+  });
+  return (
   <Window id="main">
     <NavStack state={nav} style={{ flex: 1 }}>
       {(route) => {
@@ -206,7 +229,11 @@ mount(() => (
           case "queue": return <OrdinaryDownloads />;
           case "cache": return <CacheSettings />;
           case "api-settings": return <ApiSettings />;
-          case "accounts": return <AccountSettings changed={route.changed} close={() => nav.popToRoot()}
+          case "links": return <LinkInput initial={route.input} open={openLinkedItem} />;
+          case "linked-item": return <LinkedItem target={route.target}
+            login={(resume) => nav.push({ name: "accounts", changed: (next) => { homeProfile.set(profileName(next)); resume(next); } })}
+            open={openLinkedItem} />;
+          case "accounts": return <AccountSettings changed={route.changed} close={() => nav.pop()}
             showProfile={(uid) => nav.push({ name: "own-profile", uid })} />;
           case "own-profile": return <OwnProfile uid={route.uid} />;
           case "artworks": return <ArtworkGallery mixed={route.mixed} readBook={readBook}
@@ -222,4 +249,5 @@ mount(() => (
       }}
     </NavStack>
   </Window>
-));
+  );
+});
