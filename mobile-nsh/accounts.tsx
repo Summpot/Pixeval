@@ -18,12 +18,16 @@ export function AccountSettings(props: { changed: (next: Accounts) => void; clos
   let active = true;
   cleanup(() => { active = false; token.set(""); MobileAccounts.cancelLogin(); });
 
-  async function run(action: () => Promise<Accounts>, changed = false) {
+  async function run(action: () => Promise<Accounts | null | undefined>, changed = false) {
     if (busy()) return;
     busy.set(true);
     error.set("");
     try {
       const next = await action();
+      if (!next) {
+        if (active) error.set("授权已取消或浏览器未返回结果，可重试或使用 Refresh Token 登录");
+        return;
+      }
       if (changed) props.changed(next);
       if (active) {
         list.set(next);
@@ -61,6 +65,9 @@ export function AccountSettings(props: { changed: (next: Accounts) => void; clos
             <Button class="min-h-11 justify-center" disabled={busy()} onPress={logout}><Text>退出此账号</Text></Button>
           </If>
         </If>
+        <Button class="min-h-11 justify-center" disabled={busy()} onPress={() => run(() => MobileAccounts.loginBrowser(), true)}>
+          <Text>使用浏览器登录 Pixiv</Text>
+        </Button>
         <Input class="min-h-11" masked autoComplete="off" autoCorrect={false} autoCapitalize="none"
           placeholder="Refresh Token" accessibilityLabel="Refresh Token" value={token()}
           onChange={({ value }) => token.set(value)} />

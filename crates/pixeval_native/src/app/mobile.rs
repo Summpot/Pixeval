@@ -253,6 +253,23 @@ impl MobileRuntime {
         })
     }
 
+    /// Exchanges this login's verifier without modifying the active profile.
+    pub async fn verify_authorization_code(
+        &self,
+        code: String,
+        verifier: String,
+    ) -> Result<pixeval_mako::TokenResponse, String> {
+        let config = self.preferences.lock().configuration();
+        let client = MakoClient::new(config).map_err(|_| "无法创建认证客户端")?;
+        client
+            .exchange_code(code, verifier)
+            .await
+            .map_err(|error| match error {
+                pixeval_mako::MakoError::Network { .. } => "网络连接失败，请重新开始登录".into(),
+                _ => "授权码交换失败，请重新开始登录".into(),
+            })
+    }
+
     /// Changes only the named fields under the same lock as full preference updates.
     pub fn edit_preferences(
         &self,
@@ -356,12 +373,23 @@ pub fn mobile_oauth_code(url: String) -> Option<String> {
             || (uri.scheme() == "https"
                 && uri.host_str() == Some("app-api.pixiv.net")
                 && uri.path() == "/web/v1/users/auth/pixiv/callback");
-    if !valid {
+    if !valid
+        || !uri.username().is_empty()
+        || uri.password().is_some()
+        || uri.port().is_some()
+        || uri.fragment().is_some()
+    {
         return None;
     }
-    uri.query_pairs()
-        .find(|(key, value)| key == "code" && !value.is_empty())
-        .map(|(_, value)| value.into_owned())
+    let mut codes = uri
+        .query_pairs()
+        .filter(|(key, _)| key == "code")
+        .map(|(_, value)| value);
+    let code = codes.next()?;
+    if code.is_empty() || codes.next().is_some() {
+        return None;
+    }
+    Some(code.into_owned())
 }
 
 /// A deterministic FFI diagnostic using the actual application callback types.
@@ -448,5 +476,13 @@ mod tests {
         );
         assert!(mobile_oauth_code("https://example.com/?code=secret".into()).is_none());
         assert!(mobile_oauth_code("pixiv://account/login?code=".into()).is_none());
+        for invalid in [
+            "pixiv://account/login?code=a&code=b",
+            "pixiv://user@account/login?code=a",
+            "https://app-api.pixiv.net:8443/web/v1/users/auth/pixiv/callback?code=a",
+            "pixiv://account/login?code=a#unexpected",
+        ] {
+            assert!(mobile_oauth_code(invalid.into()).is_none());
+        }
     }
 }

@@ -90,7 +90,7 @@ def build(folder, nsh, abi):
         '[package]\nname="vault-probe"\nversion="0.1.0"\nedition="2024"\n[workspace]\n[dependencies]\n'
         f'nsh-core={{ git="{core["git"]}", rev="{core["rev"]}" }}\n'
         + """[target.'cfg(target_os = "android")'.dependencies]\n"""
-        + "".join(f'{name}="{version}"\n' for name, version in android.items()))
+        + "".join(f'{name}="{android[name]}"\n' for name in ["android-native-keyring-store", "keyring-core"]))
     output = folder / "apk"
     subprocess.run([nsh, "package", "--target", "android", "--abi", abi, "--out", str(output)], cwd=folder, check=True)
     return next(output.glob("*.apk"))

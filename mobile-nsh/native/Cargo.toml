@@ -27,10 +27,12 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
 [target.'cfg(target_os = "android")'.dependencies]
+nsh-platform-android = { git = "https://github.com/longbridge/nsh", rev = "c02c43209181896d7925e28ff43a4e43aba0d8eb", default-features = false }
 android-native-keyring-store = "1.0.0"
 keyring-core = "1"
 
 [target.'cfg(target_os = "ios")'.dependencies]
+nsh-oauth2 = { git = "https://github.com/longbridge/nsh-oauth2", rev = "bbfa1fc8333c65de190bacea82ddf5742285b9ad" }
 security-framework = "3"
 security-framework-sys = "2"
 
@@ -40,3 +42,8 @@ pixeval_novel = { path = "../../crates/pixeval_novel" }
 nsh-base = { git = "https://github.com/longbridge/nsh", rev = "c02c43209181896d7925e28ff43a4e43aba0d8eb" }
 nsh-engine = { git = "https://github.com/longbridge/nsh", rev = "c02c43209181896d7925e28ff43a4e43aba0d8eb" }
 nsh-testing = { git = "https://github.com/longbridge/nsh", rev = "c02c43209181896d7925e28ff43a4e43aba0d8eb", features = ["bundle"] }
+
+[patch.crates-io]
+nsh-core = { git = "https://github.com/longbridge/nsh", rev = "c02c43209181896d7925e28ff43a4e43aba0d8eb" }
+nsh-platform-ios = { git = "https://github.com/longbridge/nsh", rev = "c02c43209181896d7925e28ff43a4e43aba0d8eb" }
+nsh-platform-android = { git = "https://github.com/longbridge/nsh", rev = "c02c43209181896d7925e28ff43a4e43aba0d8eb" }

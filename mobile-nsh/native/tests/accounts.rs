@@ -13,6 +13,8 @@ fn a_failed_saved_login_leaves_the_guest_library_available() {
     app.press("账号 · 本地访客").unwrap();
     app.wait_for("当前资料 · 本地访客").unwrap();
     app.wait_for("使用 Refresh Token 登录").unwrap();
+    app.press("使用浏览器登录 Pixiv").unwrap();
+    app.wait_for("此宿主未提供移动系统授权会话").unwrap();
     app.press("First · 31").unwrap();
     app.wait_for("此宿主未提供移动系统凭据存储").unwrap();
     app.wait_for("Second · 42").unwrap();

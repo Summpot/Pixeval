@@ -1,4 +1,5 @@
 mod binding;
+mod browser;
 mod catalog;
 pub(super) mod profile;
 #[cfg(test)]
@@ -173,6 +174,7 @@ async fn change(action: Action) -> Result<AccountList, String> {
             return Err("登录已取消".into());
         }
     } else {
+        browser::cancel();
         attempts.fetch_add(1, Ordering::SeqCst);
     }
     let root = root()?;
@@ -270,6 +272,26 @@ async fn change(action: Action) -> Result<AccountList, String> {
     }
 }
 
+async fn finish_login(
+    response: pixeval_mako::TokenResponse,
+    generation: u64,
+) -> Result<AccountList, String> {
+    let user = response.user.ok_or("认证响应缺少账号信息")?;
+    let uid = user.id.parse().map_err(|_| "账号 UID 无效")?;
+    if response.refresh_token.is_empty() {
+        return Err("认证响应缺少刷新凭据".into());
+    }
+    change(Action::Login(
+        Account {
+            uid,
+            name: user.name,
+        },
+        response.refresh_token,
+        generation,
+    ))
+    .await
+}
+
 /// Manages saved Pixiv profiles and their system-protected refresh credentials.
 #[module]
 pub struct MobileAccounts;
@@ -291,25 +313,40 @@ impl MobileAccounts {
         }
         let attempts = global::<LoginAttempt>().get_untracked().0;
         let generation = attempts.fetch_add(1, Ordering::SeqCst).wrapping_add(1);
+        browser::cancel();
         let response =
             async_compat::Compat::new(runtime().await?.verify_refresh_token(token.into())).await?;
-        let user = response.user.ok_or("认证响应缺少账号信息")?;
-        let uid = user.id.parse().map_err(|_| "账号 UID 无效")?;
-        if response.refresh_token.is_empty() {
-            return Err("认证响应缺少刷新凭据".into());
+        finish_login(response, generation).await
+    }
+
+    /// Opens one OS-scoped sign-in session, then exchanges its callback with the original verifier.
+    pub async fn login_browser() -> Result<Option<AccountList>, String> {
+        let attempts = global::<LoginAttempt>().get_untracked().0;
+        let generation = attempts.fetch_add(1, Ordering::SeqCst).wrapping_add(1);
+        browser::cancel();
+        let challenge = pixeval_native::app::api::auth::create_pkce_auth_params()?;
+        let Some(callback) = browser::open(challenge.auth_url).await? else {
+            return Ok(None);
+        };
+        if attempts.load(Ordering::SeqCst) != generation {
+            return Ok(None);
         }
-        change(Action::Login(
-            Account {
-                uid,
-                name: user.name,
-            },
-            response.refresh_token,
-            generation,
-        ))
-        .await
+        let code = pixeval_native::app::mobile::mobile_oauth_code(callback)
+            .ok_or("授权回调无效，请重新开始登录")?;
+        let session = runtime().await?;
+        if attempts.load(Ordering::SeqCst) != generation {
+            return Ok(None);
+        }
+        let response = async_compat::Compat::new(
+            session.verify_authorization_code(code, challenge.code_verifier),
+        )
+        .await?;
+        drop(session);
+        finish_login(response, generation).await.map(Some)
     }
     /// Discards an authentication response after the account page is dismissed.
     pub fn cancel_login(_cx: &mut ModuleCx) {
+        browser::cancel();
         global::<LoginAttempt>()
             .get_untracked()
             .0
