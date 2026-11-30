@@ -173,7 +173,7 @@ function Library() {
           <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "artworks", mixed: false })}>
             <Text>已下载的插画</Text>
           </Button>
-          <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "queue" })}>
+          <Button testID="library-ordinary-queue" class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "queue" })}>
             <Text>普通下载</Text>
           </Button>
           <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "subscriptions" })}>

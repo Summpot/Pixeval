@@ -24,3 +24,10 @@ pub fn start_entry(profile: &Path, path: &str) -> Headless {
     config.data_dir = Some(profile.to_owned());
     Headless::start(config).unwrap()
 }
+
+// A test executable models one mobile process and can own only one profile at a time.
+#[allow(dead_code)]
+pub fn exclusive_runtime() -> std::sync::MutexGuard<'static, ()> {
+    static RUNTIME: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    RUNTIME.lock().unwrap_or_else(|e| e.into_inner())
+}

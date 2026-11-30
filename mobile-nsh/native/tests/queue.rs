@@ -83,7 +83,7 @@ fn pause_resume_and_retry_a_restored_task_from_the_queue() {
     })
     .unwrap();
     app.wait_for("普通下载").unwrap();
-    app.press("普通下载").unwrap();
+    app.press("id:library-ordinary-queue").unwrap();
     app.wait_for("河边").unwrap();
     app.wait_for("已暂停").unwrap();
     app.type_text("id:queue-search", " bLuE ").unwrap();
@@ -116,7 +116,7 @@ fn pause_resume_and_retry_a_restored_task_from_the_queue() {
         3
     );
     app.back().unwrap();
-    app.press("普通下载").unwrap();
+    app.press("id:library-ordinary-queue").unwrap();
     app.wait_for("恢复").unwrap();
     app.type_text("id:queue-search", "42").unwrap();
     app.press("《河边》的更多操作").unwrap();

@@ -62,6 +62,28 @@ export function Subscriptions(props:{initial?:SubscriptionSpec}) {
       if(active) {editor.set(null); notice.set("订阅已保存");}
     });
   }
+  const groupCommands=[
+    {id:"pause",label:"暂停整组",states:["queued","running"]},
+    {id:"resume",label:"恢复整组",states:["paused"]},
+    {id:"cancel",label:"取消整组下载",states:["queued","running","pending","paused"]},
+    {id:"reset",label:"重置整组下载",states:["error","cancelled","completed"]},
+  ];
+  async function changeFolder(folder:Folder,command:string){
+    const action=groupCommands.find(c=>c.id===command);
+    if(!action)return;
+    const ids=folder.items.filter(i=>action.states.includes(i.state)).map(i=>i.id);
+    const profile=state()!.profile;
+    await update(async()=>{
+      if(command==="cancel"||command==="reset"){
+        const answer=await AlertDialog.show({title:action.label+"？",closeOnEscape:true,
+          description:command==="reset"?"将重新下载 "+ids.length+" 项。已有成品可能被移除后重建。":"将停止此文件夹中的 "+ids.length+" 个传输。",
+          actions:[{id:"keep",label:"返回",role:"cancel"},{id:"confirm",label:action.label,role:"destructive"}]});
+        if(!active||answer.action!=="confirm")return;
+      }
+      const count=await MobileSubscriptions.changeFolder(profile,folder.row,ids,command);
+      if(active)notice.set("已处理 "+count+" 项，跳过 "+(ids.length-count)+" 项");
+    });
+  }
   async function sync(row:string|null) {
     await update(async()=>{
       const added=await MobileSubscriptions.sync(state()!.profile,row);
@@ -105,6 +127,9 @@ export function Subscriptions(props:{initial?:SubscriptionSpec}) {
             <Button class="min-h-11" disabled={busy() || !state()!.signedIn} onPress={()=>sync(folder().row)}><Text>同步此项</Text></Button>
             <Button class="min-h-11" disabled={busy()} onPress={()=>editor.set({row:folder().row,target:folder().target,source:folder().source,kind:folder().kind})}><Text>编辑来源</Text></Button>
             <Button class="min-h-11" disabled={busy()} onPress={()=>remove(folder())}><Text>取消订阅</Text></Button></View></If>
+          <If when={expanded()===folder().row && folder().items.length}><MenuButton class="min-h-11" disabled={busy()}
+            accessibilityLabel="文件夹下载操作" items={groupCommands.filter(c=>folder().items.some(i=>c.states.includes(i.state))).map(({id,label})=>({id,label}))}
+            onSelect={({id})=>changeFolder(folder(),id)}><Text>整组操作</Text></MenuButton></If>
           <If when={expanded()===folder().row}><Each of={folder().items} key={item=>item.id}>{item=><View>
             <Text>{`${item().title} · ${transfers[item().state]} · ${item().progress}%`}</Text>
             <If when={item().error}><Text>{item().error}</Text></If>

@@ -5,6 +5,7 @@ use std::{fs, time::Duration};
 
 #[test]
 fn restored_tasks_cannot_remove_shared_or_out_of_library_files() {
+    let _profile = common::exclusive_runtime();
     let root = tempfile::tempdir().unwrap();
     let path = |name: &str| root.path().join(name).display().to_string();
     let dirs = MobileDirectories {
@@ -36,6 +37,7 @@ fn restored_tasks_cannot_remove_shared_or_out_of_library_files() {
     assert_eq!(items.len(), 3);
     for item in items {
         let paths = manager.completed_output_files(&item.key, library).unwrap();
+        assert!(!manager.reset_work_in_library(item.key.clone(), library));
         if item.title == "44" {
             assert!(paths.is_empty());
         } else {
@@ -54,6 +56,7 @@ fn restored_tasks_cannot_remove_shared_or_out_of_library_files() {
 
 #[test]
 fn deleting_one_confirmed_output_preserves_the_shared_copy_other_files_and_history() {
+    let _profile = common::exclusive_runtime();
     let root = tempfile::tempdir().unwrap();
     let path = |name: &str| root.path().join(name).display().to_string();
     let runtime = MobileRuntime::open(MobileDirectories {
@@ -82,7 +85,7 @@ fn deleting_one_confirmed_output_preserves_the_shared_copy_other_files_and_histo
     })
     .unwrap();
     app.wait_for("普通下载").unwrap();
-    app.press("普通下载").unwrap();
+    app.press("id:library-ordinary-queue").unwrap();
     app.wait_for("已下载").unwrap();
     app.press("《已下载》的更多操作").unwrap();
     app.choose_menu_item("查看下载文件").unwrap();

@@ -10,7 +10,7 @@ fn policies_preview_real_paths_and_invalid_edits_do_not_replace_the_saved_profil
         })
         .unwrap();
         app.wait_for("普通下载").unwrap();
-        app.press("普通下载").unwrap();
+        app.press("id:library-ordinary-queue").unwrap();
         app.wait_for("下载设置").unwrap();
         app.press("下载设置").unwrap();
         app.wait_for("预览四类路径").unwrap();

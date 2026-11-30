@@ -410,8 +410,9 @@ impl DownloadManager {
     }
 
     pub fn reset_work(&self, key: DownloadTaskKey) -> bool {
-        self.restart_work(key, true)
+        self.restart_work(key, true, None)
     }
+
 
     pub fn remove_work(&self, key: DownloadTaskKey, delete_local_files: bool) -> bool {
         self.remove_work_with_cleanup(key, delete_local_files).is_some()
@@ -462,8 +463,13 @@ impl DownloadManager {
 
 impl DownloadManager {
     /// Retry a failed or cancelled task without restarting a completed output.
+    /// Resets only files confined to this private library and not in use by another task.
+    pub fn reset_work_in_library(&self, key: DownloadTaskKey, root: &std::path::Path) -> bool {
+        self.restart_work(key, true, Some(root))
+    }
+
     pub fn retry_failed_work(&self, key: DownloadTaskKey) -> bool {
-        self.restart_work(key, false)
+        self.restart_work(key, false, None)
     }
 
     /// A raw animation archive requires its timing file to play as an animation.
@@ -471,9 +477,17 @@ impl DownloadManager {
         self.book.read().works.get(key).is_some_and(|work| matches!(&work.blueprint.after, AfterDownload::SaveUgoiraZip { .. }))
     }
 
-    fn restart_work(&self, key: DownloadTaskKey, include_completed: bool) -> bool {
+    fn restart_work(
+        &self,
+        key: DownloadTaskKey,
+        include_completed: bool,
+        root: Option<&std::path::Path>,
+    ) -> bool {
         let generation = {
             let mut book = self.book.write();
+            if root.is_some_and(|root| !super::outputs::reset_allowed(&book, &key, root)) {
+                return false;
+            }
             let Some(work) = book.works.get_mut(&key) else {
                 return false;
             };

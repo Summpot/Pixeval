@@ -35,7 +35,7 @@ fn batch_controls_apply_only_to_visible_selected_and_eligible_downloads() {
     })
     .unwrap();
     app.wait_for("普通下载").unwrap();
-    app.press("普通下载").unwrap();
+    app.press("id:library-ordinary-queue").unwrap();
     app.wait_for("Pair A").unwrap();
     app.press("多选").unwrap();
     app.press("全选").unwrap();

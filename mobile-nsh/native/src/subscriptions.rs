@@ -186,6 +186,46 @@ impl MobileSubscriptions {
         })
         .await
     }
+    /// Applies an action to the exact tasks shown when the user chose the group.
+    pub async fn change_folder(
+        profile: String,
+        row: String,
+        ids: Vec<String>,
+        command: String,
+    ) -> Result<u32, String> {
+        if !matches!(command.as_str(), "pause" | "resume" | "cancel" | "reset") {
+            return Err("未知文件夹操作".into());
+        }
+        let row = number(&row)?;
+        let wanted: std::collections::HashSet<_> = ids.into_iter().collect();
+        edit_profile(revision(&profile)?, move |rt| {
+            let folder = rt
+                .download_snapshot_with_subscriptions()?
+                .folders
+                .into_iter()
+                .find(|f| f.subscription_id == row)
+                .ok_or("文件夹已移除")?;
+            let manager = rt.downloads();
+            let library = std::path::PathBuf::from(rt.directories().downloads);
+            let mut count = 0;
+            for item in folder
+                .items
+                .into_iter()
+                .filter(|i| wanted.contains(&crate::queue::item_id(i)))
+            {
+                let changed = if command == "reset" {
+                    manager.reset_work_in_library(item.key, &library)
+                } else {
+                    crate::queue::apply(&manager, item, &command)
+                };
+                if changed {
+                    count += 1;
+                }
+            }
+            Ok(count)
+        })
+        .await
+    }
     /// Applies a queue command only to an item currently in the identified folder.
     pub async fn change_task(
         profile: String,

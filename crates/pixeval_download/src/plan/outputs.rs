@@ -49,6 +49,63 @@ fn existing(root: &Path, path: &str) -> Option<PathBuf> {
     path.strip_prefix(root).ok()?;
     Some(path)
 }
+
+// A legacy record can point outside the active library. A reset may remove
+// both published output and staging files before it starts a replacement.
+pub(super) fn reset_allowed(
+    book: &super::book::WorkBook,
+    key: &DownloadTaskKey,
+    root: &Path,
+) -> bool {
+    let Some(work) = book.works.get(key) else {
+        return false;
+    };
+    let Ok(root) = root.canonicalize() else {
+        return false;
+    };
+    let mut occupied = std::collections::HashSet::new();
+    let paths = |w: &WorkItem| {
+        let mut result = planned(w)
+            .into_iter()
+            .map(PathBuf::from)
+            .collect::<Vec<_>>();
+        result.extend(w.children.iter().map(|c| PathBuf::from(&c.destination)));
+        result
+    };
+    let destination = Path::new(&work.blueprint.destination);
+    let within = |p: &Path| {
+        p.is_absolute()
+            && !p.components().any(|c| c == std::path::Component::ParentDir)
+            && p.ancestors()
+                .find(|a| a.symlink_metadata().is_ok())
+                .and_then(|a| a.canonicalize().ok())
+                .is_some_and(|p| p.starts_with(&root))
+    };
+    if !within(destination) {
+        return false;
+    }
+    for path in paths(work) {
+        if !within(&path) {
+            return false;
+        }
+        if let Ok(meta) = path.symlink_metadata() {
+            if !meta.file_type().is_file() {
+                return false;
+            }
+            let Ok(canonical) = path.canonicalize() else {
+                return false;
+            };
+            occupied.insert(canonical);
+        }
+    }
+    occupied.is_empty()
+        || !book.works.iter().any(|(other, work)| {
+            other != key
+                && paths(work)
+                    .into_iter()
+                    .any(|p| p.canonicalize().is_ok_and(|p| occupied.contains(&p)))
+        })
+}
 impl DownloadManager {
     /// Returns existing finished files owned by this task inside this library.
     pub fn completed_output_files(
