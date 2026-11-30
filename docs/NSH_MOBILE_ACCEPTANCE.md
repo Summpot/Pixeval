@@ -4,7 +4,7 @@
 
 | 阶段 | 已可运行的路径 | 尚需实施或取得的证据 |
 |---|---|---|
-| M0 | 锁定 NSH 修订，启动单个 Rust runtime。本地混合流可进入长图、帧目录 Ugoira、CBZ 和带图 EPUB。Android API 26、37 x86_64 各完成 1,000 件样本的冷、热缓存 20 轮往返。另有重启后下载恢复测试。 | 约定 Android 模拟器上的 M0 验收通过。签名包的目录、100 次热往返及追加 60 次同进程往返结果见下文；长期原生堆增长继续跟踪。 |
+| M0 | 锁定 NSH 修订，启动单个 Rust runtime。本地混合流可进入长图、帧目录 Ugoira、CBZ 和带图 EPUB。Android API 26、37 x86_64 各完成 1,000 件样本的冷、热缓存 20 轮往返。另有重启后下载恢复测试。 | 约定 Android 模拟器上的 M0 验收通过。目录回归及两代签名包分别完成的 180 次混合往返见下文。两项 Ugoira 修复后的八个热组首尾原生堆差为 +1,416 KiB。 |
 | M1 · F01、F02、F17 | 系统浏览器 PKCE 和 Refresh Token 登录、按 UID 保存资料、快速切换和退出。账号页可复制 UID、进入个人主页、读写 Pixiv 账号的 AI 显示偏好。粘贴、应用链接和 Android 文本分享可打开作品、用户及系列。另有图片缓存管理、API 冷却、目标平台和图片镜像设置。账号 Cookie 独立存入系统凭据库，两个测试 UID 已在 API 26、37 验证重启、更新与移除隔离。Android 的系统、直连及自定义 HTTP 代理按资料保存，自定义代理已通过订阅文件下载回归。搜索、发现和个人作品列表支持宽屏分栏；稍后再看的单栏与双栏均在两台模拟器上复验。 | 真实账号的授权回调、令牌轮换和 AI 设置，真实账号携带 Cookie 的访问、带账号的跨页分栏导航和各页面的四语覆盖。Android 系统代理同进程切换已通过，iOS 已接 CFNetwork，未运行。 |
 | M2 · F03–F08 | 五种发现来源、分类默认榜单、三类搜索及高级条件、热门标签及预览、ID 与标签直达、分资料的历史与稍后再看、个人收藏可见性和标签、关注作者、批量收藏和下载。作者页可打开投稿、收藏和关系，作品页可打开相关作品和系列。漫画和小说均有追更入口。本地和在线作品流支持网格、瀑布流、密度和滚动锚点。在线列表支持本地排序、筛选语言和作者及标签屏蔽。特辑可按类别浏览，评论入口支持线程、草稿、表情和贴纸。 | 用真实账号逐个检验第二页、空榜、访问受限和搜索权限。收藏、关系、系列、评论、作品筛选及批量操作继续按 F05–F08 验收。 |
 | M3 · F09–F11 | 在线插画与漫画可切换预览和原图，本地和在线图集支持逐页、连续阅读与原图分享。在线小说与已缓存正文复用 EPUB 阅读器；在线与离线 Ugoira 按元数据定位和播放。逐页阅读支持旋转、镜像、点按显隐工具栏和页边翻页；图集可设置播放间隔与顺序，退后台后停止。EPUB 支持目录、段落续读、注音、内嵌插图、内置 Noto Sans SC 和本机排版偏好。阅读器可切换系列或作品流中的相邻小说，并导出 EPUB、HTML、Markdown、TXT。无界面回归覆盖取消编辑、应用主题与字号、重启后恢复。 | 真实账号的系列跳转、云端书签与跨设备回读，已登录作品流的上下篇往返。iOS 字体及真机画质和时序按用户范围记为未测。 |
@@ -165,6 +165,73 @@ API 37 另在 TalkBack 开启且触摸探索生效时，逐项聚焦复制链接
 
 同一 PID 接着执行三个热组，共再完成 60 次往返。每组的错图和锚点偏移均为 0；返回首页时均为 1 个 Activity、1 个窗口根、77 个 View、0 个 WebView。三组首页 PSS 分别为 189,079、188,932、190,015 KiB，极差 1,083 KiB；原生堆分别为 55,040、54,840、55,764 KiB。180 次总样本（20 冷、160 热）已满足约定模拟器上的 M0 功能、目录帧和定位／PSS 门槛。原生堆在后八个热组的净增长仍有 5,624 KiB，作为长期保留内存问题继续诊断。扩展期间 Android 的 uiautomator 辅助进程退出过一次，脚本读树重试成功；应用 PID 全程相同。
 
+### 两项 Ugoira 修复后的签名包复测
+
+复测使用 `ef897ec2` 登记的内部签名 APK，SHA-256 为 `7c057f8d1a6991524d8dd9edeeaa21d14a7e28a808e6370d78f5454484c4eae7`。API 26、37 模拟器上已安装的 base.apk 均与存档逐字节校验一致。混合长测沿用 API 37 的 `Pixeval_Perf_37_GPU`、宿主 GPU、2 个 vCPU、1344×2992、480 dpi 和 60 Hz。启动参数为 2,048 MiB，客体实际报告 MemTotal 为 4,009,368 KiB。
+
+在相同的 1,000 件离线作品中，每组按 0996、0991 至 0901 的顺序打开同一批 20 件作品，逐件核对画面及返回的卡片坐标。六类素材为带图 EPUB、双帧 Ugoira、30 页 CBZ、长 PNG、JPEG 和 WebP。冷组从界面清理图片缓存。随后启动一个新进程，在同一 PID 完成八个热组。每组回首页 10 秒时记录 PSS。原约定的门槛为热组 3–5 的首页 PSS 极差 ≤4,096 KiB。热组 6–8 的极差、热组 1 到 8 的变化以及各组帧时另列。历史数据从原始冷组、热组和续跑日志按同一脚本重新计算。[设备脚本](../mobile-nsh/tests/mixed_flow.py) · [汇总脚本](../mobile-nsh/tests/mixed_summary.py)
+
+原始证据目录为 `%LOCALAPPDATA%\PixevalNshValidation\evidence\mixed-180-7c057f8d`。其中保留签名 APK、系统镜像指纹、原始读数和 x86_64 符号。APK 内 `libnsh.so` 的 SHA-256 为 `5d3fd135164499f39ac135f1e7a02132f269729fa5573bd3fc12f5f85f6a1722`。带函数符号的 ELF 为 `0ad081e302da0d88d9e55efde6d3022815ff6f6cd834d1284500684b7d97f68f`，以 NDK 28.2 的 `llvm-strip --strip-unneeded` 处理后与包内 ELF 全文件相同。两个 ELF 均未写入 GNU Build ID。保留的符号可定位函数，缺少 DWARF 源代码行信息。
+
+| 组（每组 20 次） | 首页 PSS（KiB） | 其中原生堆（KiB） | 阅读器 PSS 采样峰值（KiB） | 应用帧 p95（ms） | 超过截止时间 / 采到的帧 |
+|---|---:|---:|---:|---:|---:|
+| 冷 | 180,003 | 50,232 | 190,018 | 21.56 | 189 / 3,361 |
+| 热 1 | 179,935 | 49,840 | 189,604 | 19.90 | 176 / 3,356 |
+| 热 2 | 181,890 | 51,296 | 191,708 | 22.22 | 180 / 3,239 |
+| 热 3 | 182,595 | 51,460 | 192,053 | 19.49 | 161 / 3,248 |
+| 热 4 | 182,700 | 51,704 | 192,619 | 19.75 | 167 / 3,241 |
+| 热 5 | 182,513 | 51,460 | 192,798 | 19.75 | 177 / 3,239 |
+| 热 6 | 182,817 | 51,240 | 192,471 | 19.75 | 177 / 3,241 |
+| 热 7 | 183,100 | 51,644 | 193,043 | 19.48 | 173 / 3,243 |
+| 热 8 | 183,217 | 51,256 | 192,914 | 20.16 | 172 / 3,243 |
+
+180 次均通过逐件像素核对，返回卡片的最大坐标差为 0 px。冷组 PID 为 30880，八个热组始终为 2013。九组回首页时均有 1 个 Activity、1 个窗口根、77 个 View、0 个 WebView。热组 3–5 的首页 PSS 极差为 **187 KiB**，通过 4,096 KiB 门槛；热组 6–8 的极差为 400 KiB。旧包同口径分别为 2,291 和 1,083 KiB。热组 1 至 8 首页 PSS 的首尾差从旧包的 +8,109 降到 **+3,282 KiB**，其中原生堆 PSS 从 +5,624 降到 **+1,416 KiB**。两者在这段观测期内仍有净增长。九组共观察到 29,411 帧，1,572 帧超过各自截止时间；旧包为 2,476 / 28,329。混合负载帧时未预登记绝对门槛。
+
+180 次结束后，在原热进程接着跑 40 次相同的混合阅读，以 heapprofd 每 64 KiB 采样、每 10 秒抓取快照。47 个快照里，全进程原生分配的净存活估计为 **196,608 B**。归入 `com.longbridge.nsh.Images.decode` 的分配样本数为 0。三条正净值调用栈各为一个 64 KiB 采样单位，分别经过 Android RenderNode 绘制、文字字形绘制和 NSH 滚动事件的消息发送。应用 ELF 还原了最后一条栈中 `EngineControl::scroll` 的调用，5 个由追踪记录命名的 JNI 地址也与 ELF 给出的函数名一致。历史包在 180 次后追加 40 次的估计为全进程 1,654,784 B、解码栈 1,327,104 B。只做过第一项修复的候选在预热 20 次后采样，分别为 393,216 和 196,608 B。三条追踪的历史起点见各自记录。新样本中的两个混合组均通过画面、坐标和同进程检查，追踪未报告缺包、未完成快照或其他数据丢失。以上数值来自间隔采样；进程 PSS 和应用帧时采用上表的无追踪数据。[采样及分析脚本](../mobile-nsh/tests/mixed_heap.py)
+
+另起 PID 28301，只打开编号 0991 的 144×144 双帧 Ugoira，预热 3 次后连续采样 12 次，每次实际核对两种帧色和返回位置。32 KiB 间隔的 21 个快照中，全进程净存活估计为 **425,984 B**。解码栈估算分配 65,536 B、释放 32,768 B，净值为 **32,768 B**。旧包和第一项修复包在各自的 12 次对照中，该栈净值分别为 2,023,424 B 和 0 B。本次独立复测仍有一个采样单位的正净值。返回首页时原生堆 PSS 较采样起点增加 984 KiB，p95 为 19.40 ms，73 / 819 帧超过截止时间。无错图、返回偏移、追踪缺包或数据丢失。两项采样的调用栈、APK 内 892 和 505 个原生 PC 的函数对照、九个系统／厂商库路径的 x86_64 Build ID 与 SHA-256 均在证据目录。双帧结果只适用于此输入和采样窗口。
+
+复跑时用已初始化的专用 userdebug AVD，安装上述签名包，保持屏幕解锁。以下命令从仓库根目录在 PowerShell 7 运行。`$tp` 指向本机的 Perfetto `trace_processor_shell`。两次分配采样分别接续前一命令留下的 PID。
+
+```powershell
+$s = 'emulator-5572'
+$out = Join-Path $env:LOCALAPPDATA ("PixevalNshValidation/evidence/mixed-" + (Get-Date -Format yyyyMMdd-HHmmss))
+New-Item -ItemType Directory -Path $out | Out-Null
+$tp = (Get-ChildItem "$env:USERPROFILE/.local/share/perfetto/prebuilts/trace_processor_shell*.exe" | Select-Object -First 1).FullName
+adb -s $s root
+adb -s $s wait-for-device
+python -X utf8 mobile-nsh/tests/mixed_flow.py $s seed
+python -X utf8 -u mobile-nsh/tests/mixed_flow.py $s cold --rounds 20 *> "$out/cold-20.log"
+python -X utf8 -u mobile-nsh/tests/mixed_flow.py $s warm --rounds 20 --passes 8 *> "$out/warm-160.log"
+python -X utf8 mobile-nsh/tests/mixed_summary.py "$out/cold-20.log" "$out/warm-160.log" > "$out/summary.json"
+$warm = (Get-Content -Raw "$out/summary.json" | ConvertFrom-Json).warm_pid
+python -X utf8 -u mobile-nsh/tests/mixed_heap.py $s $warm "$out/mixed-40-heap" $tp
+python -X utf8 -u mobile-nsh/tests/mixed_flow.py $s warm --repeat-ugoira --rounds 3 *> "$out/short-warm.log"
+$short = (Get-Content "$out/short-warm.log" | Where-Object { $_.StartsWith('{') } | ConvertFrom-Json).pid
+python -X utf8 -u mobile-nsh/tests/mixed_heap.py $s $short "$out/short-12-heap" $tp --repeat-ugoira
+```
+
+**240 帧 PNG 与损坏帧恢复。** 同一签名包在 API 26、37 各连续打开 3 次 512×512、32 秒的动画，每次退后台、返回并在暂停状态下定位到后半段，验证对应帧的像素。API 26 的三次均为第 201 帧，回首页 10 秒后的 PSS 依次为 99,538、99,715、100,044 KiB（首尾 +506）。API 37 的三次均为第 199 帧，首页为 100,960、101,350、101,377 KiB（+417）。API 37 此前一次也完成了相同的三次内存测量（+343 KiB），随后错误恢复用例点在滑块边缘，未选中第二帧。改用轨道内四分之一和四分之三的位置后，两台模拟器均通过缺少 ZIP 成员、第二帧无法解码和同进程重开有效动图的回归，并核对了恢复后两帧的颜色。API 26 首次选包时曾误开目录抽屉，该次未产生有效测量。大样本使用静态 PNG 帧；混合 180 次只含 36 次双帧 Ugoira 访问。[大动画与错误恢复脚本](../mobile-nsh/tests/ugoira_large.py)
+
+**图集自动播放。** API 26、37 在独立 CBZ 中启动循环，核对第二页的颜色，按 Home 后等待超过设定的 5 秒，再返回时仍停在第二页。回到前台再等一个间隔，页码和像素也保持一致。重新开始播放并离开阅读器，再打开第一页等待超过一个间隔，仍是原来四个色块。两端各自在同一 PID 中完成。[设备脚本](../mobile-nsh/tests/page_gestures.py)
+
+**窄屏 EPUB 工具栏。** 在 390×844、160 dpi、系统字号 2.0× 的窗口中，签名包在 API 26 法语和 API 37 英语都无法通过页底「下一页」直接翻页。API 37 第 11 章的无障碍树中，「上一页」占 x=12–120，目录占 x=120–342，排版只显示到屏幕右侧 x=390。树中没有「下一页」。两端仍可通过目录往返章节、打开排版面板、选择内置字体后取消。回归分别对直接翻页报错，两台 AVD 已恢复原分辨率、密度与 1.0× 字号。`10c80c14` 将小说工具栏改为宽度不足时换行，源码通过 TypeScript 7.0.2 检查和现有 20 项 Node 测试。该改动晚于此签名包。修复后安卓包的真界面回归尚待打包，用 `text_scale.py SERIAL --reader-controls` 单独复验。[窄屏设备回归](../mobile-nsh/tests/text_scale.py)
+
+| 本轮矩阵状态 | 范围 |
+|---|---|
+| 模拟器已通过 | M0 签名包的混合 180 次功能及预登记 PSS 门槛。F09 自动播放退后台／关闭后停止。F10 的双帧、240 帧静态 PNG、缺帧／坏帧提示和有效输入恢复。F11/F17 窄屏目录、字体选择与取消。各自的内存趋势和取样边界见上文。 |
+| 签名包未通过 | F11/F17 在 2 倍字号窄屏点击「下一页」。已提交源码修复，签名修复包的 API 26、37 结果待补。 |
+| 未测／免验 | 按本轮范围免验的 ARM64 真机、iOS／iPadOS，以及本次样本以外的动图格式、分辨率和更长时间的内存变化。 |
+| 尚待真实服务 | F01–F08 的授权、会员／普通账号差异、隐私及写操作回读；F09–F11 的在线相邻作品和跨客户端书签；F13–F14、F16 的实网素材、订阅增量和登录后首页来源；F15 的真实 SauceNAO 结果、额度和来源站异常；F17 的登录后读屏与多语写操作。F12、F18 之前取得的模拟器证据见逐项记录。 |
+
+```powershell
+foreach ($s in 'emulator-5594','emulator-5572') {
+    python -X utf8 -u mobile-nsh/tests/ugoira_large.py $s --visits 3 --check-errors
+    python -X utf8 -u mobile-nsh/tests/page_gestures.py $s --autoplay
+    python -X utf8 -u mobile-nsh/tests/text_scale.py $s --large-controls
+}
+```
+
 ### 历史窗口内面板测试
 
 **下一轮签名包的性能复核目标。** API 37 在 1344×2992、480 dpi、60 Hz 下，对同一份 75 章 EPUB 运行 20 次目录操作。以早期的 65.25 ms 和 121/446（27.1%）为对照目标，同时记录打开、选择、取消与系统绘制阶段。下一次混合流复核使用既有的 1,000 条离线样本，同进程连续五组、每组 20 次，逐组记录慢帧。每组要求零错图、零崩溃、原作品不变、边界偏移最多 4 px。最后三组回首页 10 秒的 PSS 极差以 4 MiB 为初始工程目标，另列各内存区与逐组增量。该目标用于判断当前模拟器的保留内存，不能据此推断其他设备。
@@ -238,9 +305,9 @@ Android MP4 验证包 SHA-256 为 `24756a9706a633859e0c58678d79d12bc3fffd8302a86
 | F06 | [系列页](../src/Pixeval/Views/Works/SeriesPage.axaml) · [移动端](../mobile-nsh/collections.tsx) | 主页、系列追更、特辑分类 → 作品 | API 37 访客进入教程分类；主机验证链接解析 | 真实追更、最新一话、关系和受限收藏 |
 | F07 | [评论回复](../src/Pixeval/Views/Comments/PixivReplyBar.axaml) · [移动端](../mobile-nsh/comments.tsx) | 作品 → 评论线程、回复、贴纸及草稿 | 主机及 JS 验证线程隔离、重复发送保护与内置表情对照 | 线上回复分页、发表、删除及权限拒绝回读 |
 | F08 | [列表筛选](../src/Pixeval/Views/Works/WorkContainerFilterCoordinator.cs) · [移动端](../mobile-nsh/work-grid.tsx) | 作品列表 → 网格／瀑布流、排序与筛选 | 两台模拟器验证屏蔽作者；1,000 件本地混合流共 80 次往返无错图和锚点偏移；Android 另用固定分页样本复验追加、屏蔽、排序与旋转 | 真实账号返回的在线页 |
-| F09 | [图集阅读器](../src/Pixeval/Views/Viewers/IllustrationViewerPage.axaml) · [移动端](../mobile-nsh/artwork-gallery.tsx) | 图集 → 逐页、连续、原图、方向、自动播放 | 两台模拟器用四个色块核对旋转、镜像，验证边缘翻页与点按工具栏；主机检查退后台停止自动播放 | 真实账号下相邻作品切换。模拟器已核对原尺寸像素，真机画质和 iOS 单页另存免验。 |
-| F10 | [动图编码](../src/Pixeval/Download/UgoiraDownloadFormatToken.cs) · [移动端](../mobile-nsh/native/src/ugoira.rs) | 详情／本地作品流 → Ugoira | 两台模拟器按像素比对乱序 ZIP 与不等长末帧；主机覆盖在线清单与损坏条目 | 240 帧样本已验证定位、画面和退后台暂停；静态 PNG 连续重开三次的返回内存对照见下文 |
-| F11 | [小说阅读器](../src/Pixeval/Views/Viewers/NovelViewerPage.axaml) · [移动端](../mobile-nsh/reader.tsx) | 详情／EPUB → 小说目录、主题、段落续读 | API 26、37 的段落恢复误差均在 4 px 内，四种格式已系统另存并回读；主机覆盖系列和作品流上下篇 | 真实账号的系列与作品流往返、跨客户端云书签回读。模拟器帧耗时见 M0，真机免验。 |
+| F09 | [图集阅读器](../src/Pixeval/Views/Viewers/IllustrationViewerPage.axaml) · [移动端](../mobile-nsh/artwork-gallery.tsx) | 图集 → 逐页、连续、原图、方向、自动播放 | 两台模拟器核对旋转、镜像、边缘翻页及点按工具栏。签名包循环自动翻到第二页后，退后台再返回仍停在同一页；播放中关闭，再打开第一页也保持静止 | 真实账号下相邻作品切换。模拟器已核对原尺寸像素，真机画质和 iOS 单页另存免验。 |
+| F10 | [动图编码](../src/Pixeval/Download/UgoiraDownloadFormatToken.cs) · [移动端](../mobile-nsh/native/src/ugoira.rs) | 详情／本地作品流 → Ugoira | 两台模拟器核对乱序 ZIP、帧时长、缺少成员、第二帧无法解码的提示，以及同进程重开正确动图后的两帧像素。主机另测在线清单 | 240 帧样本已验证定位、画面和退后台暂停；静态 PNG 连续重开三次的返回内存对照见下文 |
+| F11 | [小说阅读器](../src/Pixeval/Views/Viewers/NovelViewerPage.axaml) · [移动端](../mobile-nsh/reader.tsx) | 详情／EPUB → 小说目录、主题、段落续读 | API 26、37 的段落恢复误差均在 4 px 内，四种格式已系统另存并回读；主机覆盖系列和作品流上下篇 | 签名包在 2 倍字号窄屏缺少「下一页」，源码修复待新包复验。另待真实账号系列／作品流往返和跨客户端云书签回读。模拟器帧耗时见 M0，真机免验。 |
 | F12 | [下载任务](../src/Pixeval/ViewModels/Download/DownloadPageViewModel.cs) · [移动端](../mobile-nsh/download-queue.tsx) | 普通队列与订阅目录 → 选页、筛选和批量控制 | 主机回环 HTTP 核对选页、去重及恢复；两台模拟器从回环 HTTP 恢复整组、取消和确认重置，核对 PNG 字节、重启状态及相邻订阅；两台模拟器从队列取消／确认单文件删除，核对相邻文件、任务历史与原作品入口 | API 26、37 已在传输中切换网络并重取中断页，授权目录与私有下载卷均已在两台模拟器验证写满、保留旧文件与恢复 |
 | F13 | [下载选项](../src/Pixeval/ViewModels/Settings/SettingsPageViewModel.cs) · [移动端](../mobile-nsh/download-settings.tsx) | 下载设置 → 路径预览、覆盖策略和格式 | API 26、37 上的漫画 ZIP/CBZ 和四种小说导出已独立回读。移动 Rust 队列生成的 GIF、APNG、WebP 和原始 Ugoira ZIP 在两台模拟器上均经 Pillow 解码，系统编码的 MP4 经 FFmpeg 验证。授权目录故障恢复和同名策略见下文。 | 实网作品素材；ARM64 和 iOS 运行免验。 |
 | F14 | [订阅类型](../src/Pixeval/Config/Options/WorkSubscriptionType.cs) · [移动端](../mobile-nsh/subscriptions.tsx) | 订阅下载 → 新建、修改、同步、移除 | 两台模拟器核对创建、重启、取消确认及移除。主机分别订阅作者与漫画系列，在第一页入队后中断，再同步两次，分别新增 2 和 0 件作品；重启后两组各有 3 个成品。Android API 26、37 系统冷启动同步已验证队列隔离、失败时间戳和关闭调度。 | 实网账号下的作者与系列更新。 |
