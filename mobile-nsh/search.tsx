@@ -1,0 +1,142 @@
+import { cleanup, Clipboard, Scroll, signal, Text, View } from "nsh";
+import { Button, Input, MenuButton, NavPage } from "nsh/base";
+import { DiscoveryCover, MobileAccounts, PixivLinks, PixivSearch } from "pixeval/reader";
+import { type Accounts } from "./accounts";
+import { type LinkTarget } from "./pixiv-links";
+
+export type SearchQuery = { kind: string; word: string };
+type Local = Awaited<ReturnType<typeof PixivSearch.local>>;
+type Tag = Awaited<ReturnType<typeof PixivSearch.suggest>>[number];
+const kinds = [{ id: "illust", label: "插画与漫画" }, { id: "novel", label: "小说" }, { id: "user", label: "用户" }];
+const label = (kind: string) => kinds.find(item => item.id === kind)?.label ?? "";
+
+export function SearchInput(props: {
+  open: (target: LinkTarget) => void; results: (query: SearchQuery) => void;
+  login: (changed: (next: Accounts) => void) => void;
+}) {
+  const input = signal(""), kind = signal("illust"), status = signal(""), busy = signal(false);
+  const local = signal<Local | null>(null), uid = signal("");
+  const suggestions = signal<Tag[]>([]), trending = signal<Tag[]>([]), trendKind = signal("illust");
+  let active = true, hints = 0, trends = 0, timer = 0, locals = 0, sessions = 0;
+  cleanup(() => { active = false; clearTimeout(timer); });
+  const failure = (e: unknown) => { if (active) status.set(e instanceof Error ? e.message : String(e)); };
+  async function readLocal(first = false) {
+    const rev = ++locals;
+    const value = await PixivSearch.local(input().trim());
+    if (!active || rev !== locals) return;
+    local.set(value);
+    if (first) kind.set(value.defaultType);
+  }
+  async function load(account?: Accounts) {
+    const rev = ++sessions;
+    ++hints; ++trends; clearTimeout(timer);
+    local.set(null); uid.set(""); suggestions.set([]); trending.set([]); status.set("");
+    try {
+      await readLocal(true);
+      const auth = account ?? await MobileAccounts.list();
+      if (!active || rev !== sessions) return;
+      uid.set(auth.activeUid ?? "");
+      if (uid()) void loadTrends(trendKind());
+    } catch (e) { if (rev === sessions) failure(e); }
+  }
+  async function loadTrends(type: string) {
+    const rev = ++trends;
+    trendKind.set(type); trending.set([]);
+    try {
+      const tags = await PixivSearch.trending(uid(), type);
+      if (active && rev === trends) trending.set(tags);
+    } catch (e) { if (rev === trends) failure(e); }
+  }
+  function change(text: string) {
+    input.set(text); status.set(""); suggestions.set([]);
+    clearTimeout(timer);
+    const rev = ++hints;
+    timer = setTimeout(async () => {
+      if (!active || rev !== hints) return;
+      try {
+        await readLocal();
+        if (!active || rev !== hints || !uid() || !text.trim()) return;
+        const result = await PixivSearch.suggest(uid(), text.trim());
+        if (active && rev === hints) suggestions.set(result);
+      } catch (e) { if (rev === hints) failure(e); }
+    }, 300);
+  }
+  async function submit(text: string, direct = false) {
+    const word = text.trim(), selected = kind();
+    if (!word || busy()) return;
+    busy.set(true); status.set("");
+    try {
+      const target = direct ? await PixivLinks.parse("pixeval://" + selected + "/" + word) : null;
+      await PixivSearch.remember(word, new Date().toISOString());
+      await readLocal();
+      if (active) {
+        if (target) props.open(target);
+        else props.results({ kind: selected, word });
+      }
+    } catch (e) { failure(e); }
+    finally { if (active) busy.set(false); }
+  }
+  async function edit(action: string, word: string) {
+    try {
+      if (action === "copy") {
+        const result = await Clipboard.writeText(word);
+        if (active) status.set(result === "written" ? "已复制搜索词" : result === "requested" ? "已请求复制" : "复制失败");
+      } else {
+        if (action === "delete") await PixivSearch.forget(word);
+        else await PixivSearch.pin(word, action === "pin");
+        await readLocal();
+      }
+    } catch (e) { failure(e); }
+  }
+  async function saveType() {
+    try {
+      await PixivSearch.setDefault(kind()); await readLocal();
+      if (active) status.set("已保存默认搜索类型");
+    }
+    catch (e) { failure(e); }
+  }
+  function tagRow(tag: () => Tag) {
+    return <Button class="min-h-11 flex-row items-center gap-2" onPress={() => submit(tag().name)}>
+      <If when={tag().cover}><View class="w-11 h-11"><DiscoveryCover url={tag().cover!} /></View></If>
+      <Text>{tag().translation ? tag().name + " · " + tag().translation : tag().name}</Text>
+    </Button>;
+  }
+  function entry(word: () => string, pinned: boolean) {
+    return <View class="flex-row gap-2">
+      <Button class="min-h-11 flex-1 justify-center" onPress={() => submit(word())}><Text>{word()}</Text></Button>
+      <MenuButton class="min-h-11 justify-center" accessibilityLabel={"管理 · " + word()}
+        items={[{ id: "copy", label: "复制" }, ...(pinned ? [{ id: "unpin", label: "取消置顶" }] :
+          [{ id: "pin", label: "置顶" }, { id: "delete", label: "删除历史" }])]}
+        onSelect={({ id }) => edit(id, word())}><Text>管理</Text></MenuButton>
+    </View>;
+  }
+  void load();
+  return <NavPage title="搜索">
+    <Scroll class="flex-1" contentClass="gap-2 p-3">
+      <Input class="min-h-11" testID="search-words" accessibilityLabel="关键词或 ID" value={input()}
+        placeholder="关键词、标签或数字 ID" onChange={({ value }) => change(value)} />
+      <View class="flex-row gap-2">
+        <MenuButton class="min-h-11 flex-1 justify-center" accessibilityLabel={"搜索类型 · " + label(kind())}
+          items={kinds.map(item => ({ ...item, checked: item.id === kind() }))} onSelect={({ id }) => kind.set(id)}>
+          <Text>{label(kind())}</Text></MenuButton>
+        <Button class="min-h-11 flex-1 justify-center" disabled={!input().trim() || busy()} onPress={() => submit(input())}><Text>搜索关键词</Text></Button>
+      </View>
+      <If when={local() && kind() !== local()!.defaultType}><Button class="min-h-11 justify-center" onPress={saveType}><Text>设为默认搜索类型</Text></Button></If>
+      <If when={/^\d+$/.test(input().trim())}><Button class="min-h-11 justify-center" disabled={busy()} onPress={() => submit(input(), true)}>
+        <Text>{label(kind()) + " ID 直达"}</Text></Button></If>
+      <If when={status()}><Text>{status()}</Text></If>
+      <If when={suggestions().length}><Text class="font-semibold">标签联想</Text><Each of={suggestions()}>{tag => tagRow(tag)}</Each></If>
+      <If when={local()?.pins.length}><Text class="font-semibold">置顶标签</Text><Each of={local()!.pins}>{word => entry(word, true)}</Each></If>
+      <If when={local()?.history.some(word => !local()!.pins.includes(word))}><Text class="font-semibold">搜索历史</Text>
+        <Each of={local()!.history.filter(word => !local()!.pins.includes(word))}>{word => entry(word, false)}</Each></If>
+      <If when={uid()}>
+        <MenuButton class="min-h-11 justify-center" accessibilityLabel="热门标签类型"
+          items={kinds.slice(0, 2).map(item => ({ ...item, checked: item.id === trendKind() }))} onSelect={({ id }) => loadTrends(id)}>
+          <Text>{"热门标签 · " + label(trendKind())}</Text></MenuButton>
+        <Each of={trending()}>{tag => tagRow(tag)}</Each>
+      </If>
+      <If when={local() && !uid()}><Button class="min-h-11 justify-center" onPress={() => props.login(next => { void load(next); })}>
+        <Text>登录以查看热门标签和联想</Text></Button></If>
+    </Scroll>
+  </NavPage>;
+}

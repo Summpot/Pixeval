@@ -341,16 +341,18 @@ impl HistoryRepository {
         translated_name: Option<String>,
         time: String,
     ) -> Result<SearchHistoryRecord, StorageError> {
-        let conn = self.conn.lock();
-        conn.execute(
+        let mut conn = self.conn.lock();
+        let tx = conn.transaction()?;
+        tx.execute(
             "DELETE FROM SearchHistoryEntry WHERE Value = ?1",
             params![value],
         )?;
-        conn.execute(
+        tx.execute(
             "INSERT INTO SearchHistoryEntry (Value, TranslatedName, Time) VALUES (?1, ?2, ?3)",
             params![value, translated_name, time],
         )?;
-        let id = conn.last_insert_rowid();
+        let id = tx.last_insert_rowid();
+        tx.commit()?;
         drop(conn);
 
         notify_observers(&self.observers, |o| o.on_search_history_changed());

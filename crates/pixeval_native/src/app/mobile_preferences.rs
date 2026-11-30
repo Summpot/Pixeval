@@ -11,6 +11,8 @@ pub struct MobilePreferences {
     pub target_filter: String,
     pub illustration_rank_mode: String,
     pub novel_rank_mode: String,
+    pub search_default_type: String,
+    pub pinned_tags: Vec<String>,
     pub domain_fronting_enabled: bool,
     pub split_delay_ms: u64,
     pub proxy_url: Option<String>,
@@ -36,6 +38,8 @@ impl Default for MobilePreferences {
             target_filter: config.target_filter.unwrap_or_else(|| "for_android".into()),
             illustration_rank_mode: "day".into(),
             novel_rank_mode: "day".into(),
+            search_default_type: "illust".into(),
+            pinned_tags: Vec::new(),
             domain_fronting_enabled: config.domain_fronting_enabled,
             split_delay_ms: config.split_delay_ms,
             proxy_url: config.proxy_url,
@@ -68,6 +72,12 @@ impl MobilePreferences {
     }
     pub(super) fn validate(&self) -> Result<(), String> {
         use pixeval_mako::{RankMode, SimpleWorkKind};
+        if !matches!(
+            self.search_default_type.as_str(),
+            "illust" | "novel" | "user"
+        ) {
+            return Err("Unknown default search type".into());
+        }
         for (kind, mode) in [
             (SimpleWorkKind::Illustration, &self.illustration_rank_mode),
             (SimpleWorkKind::Novel, &self.novel_rank_mode),

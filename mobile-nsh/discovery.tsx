@@ -1,8 +1,9 @@
 import { cleanup, List, signal, Text, View } from "nsh";
 import { Button, Input, MenuButton, NavPage } from "nsh/base";
-import { Discovery, DiscoveryCover, MobileAccounts } from "pixeval/reader";
+import { Discovery, DiscoveryCover, MobileAccounts, PixivSearch } from "pixeval/reader";
 import { type Accounts } from "./accounts";
 import { type LinkTarget } from "./pixiv-links";
+import { type SearchQuery } from "./search";
 
 type Options = Parameters<typeof Discovery.open>[1];
 type Card = Awaited<ReturnType<typeof Discovery.next>>["items"][number];
@@ -22,7 +23,7 @@ const initial: Options = { source: "recommend", kind: "illust", rank: "day", dat
 const cardKey = (item: Card) => item.kind + ":" + item.id;
 const grouped = (source: string) => ["ranking", "following", "mypixiv"].includes(source);
 
-export function DiscoverWorks(props: { open: (target: LinkTarget) => void; login: (changed: (next: Accounts) => void) => void }) {
+export function DiscoverWorks(props: { query?: SearchQuery; open: (target: LinkTarget) => void; login: (changed: (next: Accounts) => void) => void }) {
   const options = signal<Options>(initial);
   const accounts = signal<Accounts | null>(null);
   const cards = signal<Card[]>([]);
@@ -33,6 +34,7 @@ export function DiscoverWorks(props: { open: (target: LinkTarget) => void; login
   const error = signal("");
   const end = signal(false);
   const defaultRank = signal("");
+  const popular = signal<Card[]>([]), previewError = signal("");
   let handle: number | undefined, generation = 0, active = true;
   function close() {
     if (handle !== undefined) { Discovery.close(handle); handle = undefined; }
@@ -42,6 +44,15 @@ export function DiscoverWorks(props: { open: (target: LinkTarget) => void; login
   const choices = () => grouped(options().source) ? [{ id: "illust", label: "插画与漫画" }, kinds[2]] : kinds;
   function failed(version: number, failure: unknown) {
     if (current(version)) error.set(failure instanceof Error ? failure.message : String(failure));
+  }
+  async function loadPreview(version: number, uid: string) {
+    const query = props.query;
+    if (!query || query.kind === "user") return;
+    previewError.set("");
+    try {
+      const items = await PixivSearch.popular(uid, query.kind, query.word);
+      if (current(version)) popular.set(items);
+    } catch (failure) { if (current(version)) previewError.set(String(failure)); }
   }
   async function page(version: number, id: number, uid: string) {
     const result = await Discovery.next(uid, id);
@@ -58,7 +69,7 @@ export function DiscoverWorks(props: { open: (target: LinkTarget) => void; login
     const version = ++generation;
     const useDefault = !!nextAccount || next.source !== options().source || next.kind !== options().kind;
     if (grouped(next.source) && next.kind === "manga") next = { ...next, kind: "illust" };
-    close(); options.set(next); cards.set([]); error.set(""); busy.set(true); end.set(false);
+    close(); options.set(next); cards.set([]); popular.set([]); previewError.set(""); error.set(""); busy.set(true); end.set(false);
     try {
       const list = nextAccount ?? await MobileAccounts.list();
       if (!current(version)) return;
@@ -70,7 +81,8 @@ export function DiscoverWorks(props: { open: (target: LinkTarget) => void; login
         if (useDefault || !modes.includes(next.rank)) { next = { ...next, rank: preferred }; options.set(next); }
       }
       if (!list.activeUid) return;
-      const opened = await Discovery.open(list.activeUid, next);
+      void loadPreview(version, list.activeUid);
+      const opened = props.query ? await PixivSearch.open(list.activeUid, props.query.kind, props.query.word) : await Discovery.open(list.activeUid, next);
       if (!current(version)) { Discovery.close(opened); return; }
       handle = opened;
       await page(version, opened, list.activeUid);
@@ -94,9 +106,10 @@ export function DiscoverWorks(props: { open: (target: LinkTarget) => void; login
     } catch (failure) { failed(version, failure); }
   }
   void restart();
-  return <NavPage title="发现作品">
+  return <NavPage title={props.query ? "搜索结果" : "发现作品"}>
     <View class="flex-1 gap-2 p-3">
-      <View class="flex-row gap-2">
+      <If when={props.query}><Text>{props.query?.word}</Text></If>
+      <If when={!props.query}><View class="flex-row gap-2">
         <MenuButton class="min-h-11 flex-1 justify-center" accessibilityLabel="作品来源"
           items={sources.map(item => ({ ...item, checked: item.id === options().source }))}
           onSelect={({ id }) => restart({ ...options(), source: id })}>
@@ -105,7 +118,17 @@ export function DiscoverWorks(props: { open: (target: LinkTarget) => void; login
           items={choices().map(item => ({ ...item, checked: item.id === options().kind }))}
           onSelect={({ id }) => restart({ ...options(), kind: id })}>
           <Text>{choices().find(item => item.id === options().kind)?.label}</Text></MenuButton>
-      </View>
+      </View></If>
+      <If when={popular().length}>
+        <Text class="font-semibold">热门预览</Text>
+        <List horizontal each={popular()} keyExtractor={cardKey} estimatedItemSize={100} style={{ height: 96 }}>
+          {(item) => <Button class="w-24 items-center" onPress={() => props.open({ kind: item().kind, id: item().id })}>
+            <If when={item().cover}><View class="w-14 h-14"><DiscoveryCover url={item().cover!} /></View></If>
+            <Text>{item().title}</Text></Button>}
+        </List>
+      </If>
+      <If when={previewError()}><Button class="min-h-11" onPress={() => loadPreview(generation, accounts()!.activeUid!)}>
+        <Text>{"重试热门预览 · " + previewError()}</Text></Button></If>
       <If when={options().source === "ranking"}>
         <MenuButton class="min-h-11 justify-center" accessibilityLabel={`榜单模式 · ${rankNames[options().rank] ?? options().rank}`}
           items={rankModes().map(id => ({ id, label: rankNames[id] ?? id, checked: id === options().rank }))}
@@ -129,7 +152,7 @@ export function DiscoverWorks(props: { open: (target: LinkTarget) => void; login
       </If>
       <If when={error()}><Text>{error()}</Text></If>
       <If when={busy()}><Text>正在读取作品…</Text></If>
-      <If when={!busy() && !error() && end() && !cards().length}><Text>{options().source === "ranking" ? "该日期的榜单为空" : "暂无作品"}</Text></If>
+      <If when={!busy() && !error() && end() && !cards().length}><Text>{props.query ? "没有搜索结果" : options().source === "ranking" ? "该日期的榜单为空" : "暂无作品"}</Text></If>
       <List each={cards()} keyExtractor={cardKey} estimatedItemSize={88} style={{ flex: 1 }}>
         {(item) => <Button class="min-h-20 flex-row items-center gap-3" onPress={() => props.open({ kind: item().kind, id: item().id })}>
           <If when={item().cover}><View class="w-16 h-16"><DiscoveryCover url={item().cover!} /></View></If>

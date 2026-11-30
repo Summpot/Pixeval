@@ -30,7 +30,7 @@ pub struct DiscoveryPage {
     pub exhausted: bool,
 }
 
-fn card(entry: WorkEntry) -> DiscoveryCard {
+pub(super) fn card(entry: WorkEntry) -> DiscoveryCard {
     let (id, kind, title, author, urls) = match entry {
         WorkEntry::Illust { illustration: i } => {
             (i.id, "artwork", i.title, i.user.name, i.image_urls)
@@ -49,7 +49,7 @@ fn card(entry: WorkEntry) -> DiscoveryCard {
     }
 }
 
-fn preview_url(url: &str) -> bool {
+pub(super) fn preview_url(url: &str) -> bool {
     url.starts_with("https://i.pximg.net/") || url.starts_with("https://s.pximg.net/")
 }
 
@@ -111,15 +111,61 @@ fn open_feed(client: &MakoClient, input: FeedOptions) -> Result<Arc<WorkFeed>, S
     })
 }
 
+pub(super) enum Results {
+    Works(Arc<WorkFeed>),
+    Users(Arc<pixeval_mako::UserFeed>),
+}
+
+impl Results {
+    fn cancel(&self) {
+        match self {
+            Self::Works(feed) => feed.cancel(),
+            Self::Users(feed) => feed.cancel(),
+        }
+    }
+
+    async fn next(&self) -> Result<DiscoveryPage, pixeval_mako::MakoError> {
+        Ok(match self {
+            Self::Works(feed) => {
+                let page = feed.next_page_once().await?;
+                DiscoveryPage {
+                    items: page.items.into_iter().map(card).collect(),
+                    exhausted: page.exhausted,
+                }
+            }
+            Self::Users(feed) => {
+                let page = feed.next_page_once().await?;
+                DiscoveryPage {
+                    items: page
+                        .items
+                        .into_iter()
+                        .map(|user| DiscoveryCard {
+                            id: user.id.to_string(),
+                            kind: "user".into(),
+                            title: user.name,
+                            author: user.account,
+                            cover: user
+                                .profile_image_urls
+                                .medium
+                                .filter(|url| preview_url(url)),
+                        })
+                        .collect(),
+                    exhausted: page.exhausted,
+                }
+            }
+        })
+    }
+}
+
 struct Cursor {
     generation: u64,
-    feed: Arc<WorkFeed>,
+    feed: Results,
     cancelled: tokio::sync::watch::Sender<bool>,
     paging: tokio::sync::Mutex<()>,
 }
 
 impl Cursor {
-    fn new(generation: u64, feed: Arc<WorkFeed>) -> Self {
+    fn new(generation: u64, feed: Results) -> Self {
         Self {
             generation,
             feed,
@@ -133,7 +179,7 @@ impl Cursor {
         self.feed.cancel();
     }
 
-    async fn page(&self) -> Result<pixeval_mako::stream::WorkFeedPage, pixeval_mako::MakoError> {
+    async fn page(&self) -> Result<DiscoveryPage, pixeval_mako::MakoError> {
         let mut stop = self.cancelled.subscribe();
         let closed = || pixeval_mako::MakoError::InvalidParameter {
             message: "作品流已关闭".into(),
@@ -146,7 +192,7 @@ impl Cursor {
             _ = stop.changed() => Err(closed()),
             result = async {
                 let _guard = self.paging.lock().await;
-                self.feed.next_page_once().await
+                self.feed.next().await
             } => result,
         }
     }
@@ -160,6 +206,15 @@ struct Registry {
 
 #[derive(Clone, Default)]
 struct Feeds(Arc<Mutex<Registry>>);
+
+pub(super) fn register(feed: Results) -> Result<u32, String> {
+    let feeds = global::<Feeds>().get_untracked();
+    let mut store = feeds.0.lock().unwrap();
+    let id = store.last.checked_add(1).ok_or("请重新启动应用")?;
+    store.last = id;
+    store.feeds.insert(id, Arc::new(Cursor::new(epoch(), feed)));
+    Ok(id)
+}
 
 pub(super) fn reset_account() {
     let feeds = global::<Feeds>().get_untracked();
@@ -218,12 +273,7 @@ impl Discovery {
     pub async fn open(uid: String, options: FeedOptions) -> Result<u32, String> {
         let request = AccountRequest::start(&uid).await?;
         let feed = open_feed(&request.client, options)?;
-        let feeds = global::<Feeds>().get_untracked();
-        let mut store = feeds.0.lock().unwrap();
-        let id = store.last.checked_add(1).ok_or("请重新启动应用")?;
-        store.last = id;
-        store.feeds.insert(id, Arc::new(Cursor::new(epoch(), feed)));
-        Ok(id)
+        register(Results::Works(feed))
     }
     /// Reads one page and retains its cursor for retry on failure.
     pub async fn next(uid: String, id: u32) -> Result<DiscoveryPage, String> {
@@ -238,11 +288,7 @@ impl Discovery {
             .filter(|cursor| cursor.generation == epoch())
             .cloned()
             .ok_or("作品流已关闭")?;
-        let page = request.complete(feed.page()).await?;
-        Ok(DiscoveryPage {
-            items: page.items.into_iter().map(card).collect(),
-            exhausted: page.exhausted,
-        })
+        request.complete(feed.page()).await
     }
     /// Cancels in-flight requests and releases the page cursor.
     pub fn close(id: u32, _cx: &mut ModuleCx) {
@@ -365,10 +411,10 @@ mod cursor_tests {
     fn cursor(pages: Arc<Pages>, first: &str) -> Cursor {
         Cursor::new(
             1,
-            Arc::new(WorkFeed::new(Arc::new(MakoFeed::new(
+            Results::Works(Arc::new(WorkFeed::new(Arc::new(MakoFeed::new(
                 pages,
                 Some(first.into()),
-            )))),
+            ))))),
         )
     }
 
@@ -380,8 +426,8 @@ mod cursor_tests {
         let (a, b) = tokio::join!(biased; cursor.page(), cursor.page());
         let (a, b) = (a.unwrap(), b.unwrap());
         assert!(!a.exhausted && b.exhausted);
-        assert_eq!(card(a.items.into_iter().next().unwrap()).id, "1");
-        assert_eq!(card(b.items.into_iter().next().unwrap()).id, "2");
+        assert_eq!(a.items[0].id, "1");
+        assert_eq!(b.items[0].id, "2");
         assert!(cursor.page().await.unwrap().items.is_empty());
         assert_eq!(pages.calls.load(Ordering::SeqCst), 3);
     }

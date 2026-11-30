@@ -9,6 +9,7 @@ mod novel_style;
 mod queue;
 mod request_settings;
 mod routes;
+mod search;
 mod shared_page;
 mod shelf;
 mod thumbnail;
@@ -327,6 +328,7 @@ fn reader(registry: &mut Registry) {
         .module::<queue::DownloadQueue>()
         .module::<request_settings::RequestSettings>()
         .module::<routes::PixivLinks>()
+        .module::<search::PixivSearch>()
         .module::<artwork::DownloadedArt>()
         .register::<artwork::ArtworkImage>()
         .module::<shelf::Bookshelf>()
