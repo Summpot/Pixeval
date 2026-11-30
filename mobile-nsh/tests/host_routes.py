@@ -4,10 +4,51 @@ from contextlib import ExitStack
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import threading
+import time
+from urllib.request import Request, urlopen
 
 from chapter_turns import Device, PACKAGE, reveal
 from folder_downloads import proxy_mode, select_proxy
 from mixed_flow import ROOT
+
+
+def fetch_notes(d):
+    d.shell("am", "start", "-S", "-W", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
+    d.choose("更多")
+    d.tap(reveal(d, "导航 · 设置"))
+    d.tap(reveal(d, "关于与反馈"))
+    d.choose("版本说明")
+    d.tap(reveal(d, "读取 GitHub 最新版本说明"))
+
+
+def public_notes(d):
+    assert d.serial.startswith("emulator-") and d.shell("getprop", "ro.kernel.qemu") == "1"
+    request = Request("https://api.github.com/repos/Pixeval/Pixeval/releases",
+                      headers={"User-Agent": "Pixeval-acceptance", "Accept": "application/vnd.github+json"})
+    with urlopen(request, timeout=25) as response:
+        releases = json.load(response)
+    expected = {}
+    for item in releases:
+        if not item["draft"] and not item["prerelease"]:
+            tag = item["tag_name"]
+            title = item["name"] or tag
+            expected[tag] = " ".join((tag + " · " + title + " " + (item["body"] or "")).split())
+    assert expected
+    fetch_notes(d)
+    width, height = d.screenshot().size
+    deadline = time.monotonic() + 40
+    while time.monotonic() < deadline:
+        labels = [" ".join(label.split()) for label in d.screen()]
+        for tag, note in expected.items():
+            if note in labels:
+                print(d.serial, "public GitHub release title and complete notes matched", tag)
+                return
+        error = next((label for label in labels if label.startswith("Error:")), None)
+        if error:
+            raise AssertionError(error)
+        d.shell("input", "swipe", str(width // 2), str(height * 3 // 4),
+                str(width // 2), str(height // 2), "320")
+    raise AssertionError("The public release body did not match an independently fetched published release")
 
 
 def check(d):
@@ -42,14 +83,6 @@ def check(d):
     def save():
         d.tap(reveal(d, "保存主机设置"))
         reveal(d, "已保存主机设置")
-
-    def fetch_notes():
-        d.shell("am", "start", "-S", "-W", "-n", activity)
-        d.choose("更多")
-        d.tap(reveal(d, "导航 · 设置"))
-        d.tap(reveal(d, "关于与反馈"))
-        d.choose("版本说明")
-        d.tap(reveal(d, "读取 GitHub 最新版本说明"))
 
     original_mode = proxy_mode(d)
     assert original_mode in ("代理模式 · 系统代理", "代理模式 · 直连")
@@ -96,7 +129,7 @@ def check(d):
                         select_proxy(d, mode, original_mode.removeprefix("代理模式 · "))
                 cleanup.callback(restore_proxy)
                 select_proxy(d, proxy_mode(d), "自定义 HTTP 代理", str(proxy.server_port), host="10.0.2.2")
-                fetch_notes()
+                fetch_notes(d)
                 assert hit.wait(25), "No request for GitHub release information reached the chosen proxy"
             finally:
                 proxy.shutdown()
@@ -106,4 +139,6 @@ def check(d):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("serial")
-    check(Device(parser.parse_args().serial))
+    parser.add_argument("--public", action="store_true", help="also requires Internet access from the host and Android emulator")
+    args = parser.parse_args()
+    (public_notes if args.public else check)(Device(args.serial))
