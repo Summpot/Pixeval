@@ -38,6 +38,7 @@ fn series_and_list_navigation_preserve_source_account_work_id_and_offline_mode()
 
 #[test]
 fn reader_exports_the_selected_book_in_each_format() {
+    let _runtime = common::exclusive_runtime();
     use pixeval_novel::{build_epub_from_text, NovelEpubMetadataDto};
     use serde_json::json;
     let mut png = Cursor::new(Vec::new());
@@ -88,6 +89,7 @@ fn reader_exports_the_selected_book_in_each_format() {
 
 #[test]
 fn open_exported_novel_follow_spine_and_cache_local_illustration() {
+    let _runtime = common::exclusive_runtime();
     use pixeval_novel::{NovelEpubMetadataDto, build_epub_from_text};
     let mut png = Cursor::new(Vec::new());
     image::RgbImage::from_pixel(80, 48, image::Rgb([35, 141, 73]))
