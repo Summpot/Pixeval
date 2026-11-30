@@ -99,7 +99,38 @@ def check_original_scale(device):
     print(device.serial,"3600-pixel original rendered four physical pixels per band; pan, fit, edge page turn and 180-pixel original verified")
 
 
-def check(device, export=False, clipboard=False, album=False, zoom=False, orientation_labels=None):
+def check_autoplay(device):
+    from mixed_flow import expect_pixels
+
+    device.choose("自动播放")
+    device.choose("播放顺序")
+    device.choose("循环播放")
+    device.choose("开始自动播放")
+    device.wait("停止自动播放", "2 / 2")
+    expect_pixels(device, [(245, 16, 35)])
+    pid = device.shell("pidof", device.package)
+    device.shell("input", "keyevent", "3")
+    time.sleep(6)  # Longer than the default five-second interval.
+    device.shell("am", "start", "-W", "-n", device.package + "/com.longbridge.nsh.AppActivity")
+    device.wait("自动播放", "2 / 2")
+    time.sleep(6)
+    device.wait("自动播放", "2 / 2")
+    expect_pixels(device, [(245, 16, 35)])
+    # Leave with the timer running and verify the newly opened reader stays still.
+    device.choose("自动播放")
+    device.choose("开始自动播放")
+    device.wait("停止自动播放")
+    device.shell("input", "keyevent", "4")
+    device.choose("阅读第 1 页")
+    device.wait("自动播放", "1 / 2")
+    time.sleep(6)
+    device.wait("自动播放", "1 / 2")
+    layout(device, [0, 1, 2, 3])
+    assert device.shell("pidof", device.package) == pid
+    print(device.serial, "loop advanced to page 2, stopped in background and after closing the reader; same PID", pid)
+
+
+def check(device, export=False, clipboard=False, album=False, zoom=False, orientation_labels=None, autoplay=False):
     if not device.serial.startswith("emulator-") or device.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Use an isolated Android emulator")
     legacy_album = album and int(device.shell("getprop","ro.build.version.sdk")) <= 28
@@ -131,7 +162,7 @@ def check(device, export=False, clipboard=False, album=False, zoom=False, orient
         image.save(output, "PNG")
         with zipfile.ZipFile(file, "w") as archive:
             archive.writestr("1.png", output.getvalue())
-            if zoom:
+            if zoom or autoplay:
                 small=io.BytesIO()
                 Image.new("RGB",(180,100),(245,16,35)).save(small,"PNG")
                 archive.writestr("2.png",small.getvalue())
@@ -155,6 +186,9 @@ def check(device, export=False, clipboard=False, album=False, zoom=False, orient
                 device.tap(target)
                 break
         device.choose("阅读第 1 页")
+        if autoplay:
+            check_autoplay(device)
+            return
         if zoom:
             check_original_scale(device)
             return
@@ -304,9 +338,10 @@ if __name__ == "__main__":
     mode.add_argument("--clipboard",action="store_true")
     mode.add_argument("--album",action="store_true")
     mode.add_argument("--zoom",action="store_true")
+    mode.add_argument("--autoplay", action="store_true")
     mode.add_argument("--settings-revoke-apk", help="test system-side revocation in an isolated Android 8 application")
     args = parser.parse_args()
     if args.settings_revoke_apk:
         settings_revocation(args.serial, args.settings_revoke_apk)
     else:
-        check(Device(args.serial), args.export,args.clipboard,args.album,args.zoom)
+        check(Device(args.serial), args.export,args.clipboard,args.album,args.zoom, autoplay=args.autoplay)

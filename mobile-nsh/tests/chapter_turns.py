@@ -125,6 +125,11 @@ class Device:
         data = subprocess.check_output(["adb", "-s", self.serial, "exec-out", "screencap", "-p"], timeout=30)
         return Image.open(io.BytesIO(data)).convert("L")
 
+    def input_size(self):
+        # Android 8 can capture physical pixels while input uses an overridden logical size.
+        current = re.search(r"\bcur=(\d+)x(\d+)", self.shell("dumpsys", "window", "displays"))
+        return tuple(map(int, current.groups())) if current else self.screenshot().size
+
     def article(self):
         image = self.screenshot()
         # Omit native chrome, including the footer's changing page number.
@@ -160,7 +165,7 @@ def frames(output, stages=None):
 
 
 def reveal(device, *labels):
-    width, height = device.screenshot().size
+    width, height = device.input_size()
     # The picker button can be above a restored scroll position, or appear
     # while the home cards are loading. Search both directions using short swipes.
     for begin, end in ((.72, .45), (.45, .72)):
@@ -180,14 +185,45 @@ def reveal(device, *labels):
     raise RuntimeError(f"Missing {labels} in {list(screen)}")
 
 
-def open_epub(device):
+def downloads(d):
+    screen = d.wait("Show roots")
+    drawer_open = "Open from" in screen or "Save to" in screen
+    if "Downloads" in screen and not drawer_open:
+        return
+    if not drawer_open:
+        d.tap(screen["Show roots"])
+    end = time.monotonic() + 20
+    while time.monotonic() < end:
+        screen = d.screen()
+        if "Downloads" not in screen:
+            continue
+        root = ET.fromstring(d.adb("exec-out", "cat", "/data/local/tmp/pixeval-chapter-window.xml"))
+        for tree in root.iter("node"):
+            if tree.get("resource-id", "").endswith("/roots_list"):
+                for node in tree.iter("node"):
+                    if node.get("text") == "Downloads":
+                        d.tap(tuple(map(int, re.findall(r"\d+", node.get("bounds", "")))))
+                        return
+        if "Recent" in screen:
+            d.tap(screen["Downloads"])
+            return
+    raise RuntimeError("Downloads was missing from the system drawer")
+
+
+def open_epub(device, name=BOOK.name):
     device.shell("am", "start", "-S", "-W", "-f", "0x10008000", "-n",
                  PACKAGE + "/com.longbridge.nsh.AppActivity")
-    device.tap(reveal(device, "选择小说文件"))
-    if BOOK.name not in device.wait("Show roots"):
-        device.choose("Show roots")
-        device.choose("Downloads")
-    device.choose(BOOK.name)
+    screen = device.wait("本地作品流")
+    button = screen.get("选择小说文件")
+    if not button or button[3] - button[1] < 16:
+        # At 2x text scale this action can be clipped by the navigation bar.
+        width, height = device.input_size()
+        device.shell("input", "swipe", str(width // 2), str(height * 2 // 3),
+                     str(width // 2), str(height // 3), "420")
+        button = reveal(device, "选择小说文件")
+    device.tap(button)
+    downloads(device)
+    device.tap(reveal(device, name))
     device.wait("打开小说目录")
 
 

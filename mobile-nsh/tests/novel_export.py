@@ -6,35 +6,9 @@ import tempfile
 import time
 import uuid
 import zipfile
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from chapter_turns import BOOK, Device, PACKAGE, reveal
-
-
-def downloads(d):
-    screen = d.wait("Show roots")
-    drawer_open = "Open from" in screen or "Save to" in screen
-    if "Downloads" in screen and not drawer_open:
-        return
-    if not drawer_open:
-        d.tap(screen["Show roots"])
-    end = time.monotonic() + 20
-    while time.monotonic() < end:
-        screen = d.screen()
-        if "Downloads" not in screen:
-            continue
-        root = ET.fromstring(d.adb("exec-out", "cat", "/data/local/tmp/pixeval-chapter-window.xml"))
-        for tree in root.iter("node"):
-            if tree.get("resource-id", "").endswith("/roots_list"):
-                for node in tree.iter("node"):
-                    if node.get("text") == "Downloads":
-                        d.tap(tuple(map(int, re.findall(r"\d+", node.get("bounds", "")))))
-                        return
-        if "Recent" in screen:
-            d.tap(screen["Downloads"])
-            return
-    raise RuntimeError("Downloads was missing from the system drawer")
+from chapter_turns import BOOK, Device, PACKAGE, downloads, reveal
 
 
 def check(d, link_only=False, render=False):
