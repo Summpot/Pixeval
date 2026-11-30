@@ -2,6 +2,22 @@
   "name": "Pixeval",
   "id": "io.github.pixeval.nativeshell",
   "schemes": ["pixeval"],
+  "ios": {
+    "infoPlist": {
+      "NSPhotoLibraryAddUsageDescription": "Save the image you selected in Pixeval to Photos."
+    },
+    "infoPlistStrings": {
+      "zh-Hans": {
+        "NSPhotoLibraryAddUsageDescription": "将你在 Pixeval 中选定的图片存入照片。"
+      },
+      "fr": {
+        "NSPhotoLibraryAddUsageDescription": "Enregistrer l’image choisie dans Pixeval dans votre photothèque."
+      },
+      "ru": {
+        "NSPhotoLibraryAddUsageDescription": "Сохранение выбранного в Pixeval изображения в медиатеку."
+      }
+    }
+  },
   "android": {
     "libraries": [".nsh/android/pixeval-mobile.aar"],
     "application": [
