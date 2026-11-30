@@ -204,12 +204,8 @@ impl OnlineNovel {
         let book = novel::opened(&identity)?;
         let origin = account_for(&book)?;
         let auth = AccountRequest::start(&origin.uid).await?;
-        let markers = auth.complete(auth.client.get_novel_markers()).await?;
-        Ok(markers
-            .marked_novels
-            .iter()
-            .find(|m| m.novel.id == origin.work)
-            .and_then(|m| marker_index(m.novel_marker.page, book.pages.len())))
+        let page = auth.complete(auth.client.novel_marker_page(origin.work)).await?;
+        Ok(page.and_then(|p| marker_index(p, book.pages.len())))
     }
 
     /// Sends one-based Pixiv progress only for the active account and reader.

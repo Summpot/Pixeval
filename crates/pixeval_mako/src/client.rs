@@ -171,6 +171,9 @@ type TokenPersistence = Arc<dyn Fn(&TokenResponse) -> Result<(), String> + Send 
 #[cfg(test)]
 #[path = "series_tests.rs"]
 mod series_tests;
+#[cfg(test)]
+#[path = "marker_tests.rs"]
+mod marker_tests;
 
 #[derive(uniffi::Object, Clone)]
 pub struct MakoClient {
@@ -200,6 +203,26 @@ impl Drop for MakoClient {
 }
 
 impl MakoClient {
+    /// Find a novel's one-based reading position across the account's marker pages.
+    pub async fn novel_marker_page(&self, novel_id: i64) -> Result<Option<i32>, MakoError> {
+        let endpoint = format!("{APP_API_BASE_URL}/v2/novel/markers");
+        let mut visited = std::collections::HashSet::from([endpoint.clone()]);
+        let mut page = self.get_novel_markers().await?;
+        loop {
+            if let Some(entry) = page.marked_novels.iter().find(|entry| entry.novel.id == novel_id) {
+                return Ok(Some(entry.novel_marker.page));
+            }
+            let Some(next) = page.next_url else { return Ok(None) };
+            let url = url::Url::parse(&next).ok().filter(|url| {
+                url.query().is_some() && url.fragment().is_none() &&
+                    url[..url::Position::AfterPath] == endpoint
+            }).ok_or_else(|| MakoError::InvalidParameter { message: "Invalid novel marker continuation".into() })?;
+            if !visited.insert(url.as_str().to_owned()) {
+                return Err(MakoError::InvalidParameter { message: "Repeated novel marker continuation".into() });
+            }
+            page = self.request_get(url.as_str()).await?.json().await?;
+        }
+    }
     /// Mobile profile secrets are independent of the portable network configuration.
     pub fn set_profile_cookie(&self, cookie: Option<String>) {
         *self.profile_cookie.write() = cookie;
