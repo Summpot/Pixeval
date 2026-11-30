@@ -66,6 +66,19 @@ impl Default for MobilePreferences {
     }
 }
 impl MobilePreferences {
+    pub fn custom_proxy(address: &str) -> Result<String, String> {
+        let address = address.trim();
+        let invalid = || "代理地址须为 HTTP 主机和端口".to_owned();
+        if address.is_empty() || address.bytes().any(|b| b.is_ascii_whitespace()) ||
+            address.contains(['@', '?', '#', '\\']) { return Err(invalid()); }
+        let raw = if address.contains("://") { address.to_owned() } else { format!("http://{address}") };
+        let url = url::Url::parse(&raw).map_err(|_| invalid())?;
+        if url.scheme() != "http" || url.host().is_none() || url.path() != "/" || url.port() == Some(0) {
+            return Err(invalid());
+        }
+        Ok(url.origin().ascii_serialization())
+    }
+
     pub fn image_mirror(&self) -> Result<Option<pixeval_maho::ImageMirror>, String> {
         pixeval_maho::ImageMirror::parse(self.mirror_host.as_deref())
     }
@@ -74,9 +87,10 @@ impl MobilePreferences {
         MakoConfigurationDto {
             cooldown_ms: self.cooldown_ms,
             target_filter: Some(self.target_filter.clone()),
-            domain_fronting_enabled: self.domain_fronting_enabled,
+            domain_fronting_enabled: self.domain_fronting_enabled && self.proxy_url.as_deref().unwrap_or("").is_empty(),
             split_delay_ms: self.split_delay_ms,
-            proxy_url: self.proxy_url.clone(),
+            proxy_url: self.proxy_url.clone().or_else(|| pixeval_maho::system_proxy::has_system_proxy_selector()
+                .then(|| pixeval_maho::system_proxy::SYSTEM_PROXY.to_owned())),
             // Mobile mirrors serve i.pximg.net assets. Authenticated API and
             // OAuth traffic retain the configured Pixiv endpoints.
             mirror_host: None,
@@ -131,6 +145,17 @@ impl MobilePreferences {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn proxy_accepts_http_authorities_and_never_returns_embedded_secrets() {
+        for (address, expected) in [("127.0.0.1:8080", "http://127.0.0.1:8080"),
+            ("HTTP://Proxy.Example:80/", "http://proxy.example"), ("[::1]:3128", "http://[::1]:3128")] {
+            assert_eq!(MobilePreferences::custom_proxy(address).unwrap(), expected);
+        }
+        for invalid in ["", "https://proxy", "socks5://proxy", "user:secret@host:99", "http://a/b",
+            "host/?token=secret", "host#secret", "a:0", "a:65536", "a\\b"] {
+            assert!(MobilePreferences::custom_proxy(invalid).is_err());
+        }
+    }
     #[test]
     fn defaults_and_persisted_settings_are_valid() {
         let prefs = MobilePreferences::default();

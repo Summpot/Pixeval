@@ -1,6 +1,7 @@
 //! An explicitly owned mobile session. It never opens the legacy APP_STATE's
 //! temporary database or shares the Avalonia desktop profile.
 pub use super::mobile_preferences::MobilePreferences;
+pub use pixeval_maho::system_proxy::{register_system_proxy, has_system_proxy_selector};
 mod credentials;
 pub use credentials::MobileCredentials;
 use parking_lot::Mutex;
@@ -216,7 +217,7 @@ impl MobileRuntime {
             None,
             Some(DownloadNetworkOptions {
                 proxy_url: config.proxy_url,
-                static_domain_ips: config.host_ips,
+                static_domain_ips: if config.domain_fronting_enabled { config.host_ips } else { Default::default() },
             }),
         );
         cache.set_image_mirror(mirror.clone());
@@ -332,19 +333,20 @@ impl MobileRuntime {
             let _ = self.client.update_configuration(previous.configuration());
             return Err(error);
         }
+        let network = preferences.configuration();
         self.cache.update_network_options(
-            preferences.domain_fronting_enabled,
-            preferences.split_delay_ms,
-            preferences.host_ips.clone(),
-            preferences.proxy_url.clone(),
+            network.domain_fronting_enabled,
+            network.split_delay_ms,
+            network.host_ips.clone(),
+            network.proxy_url.clone(),
         );
         self.cache.set_image_mirror(mirror.clone());
         self.downloads.set_image_mirror(mirror);
         self.downloads.set_concurrency(preferences.download_concurrency);
         self.downloads
             .update_network_options(Some(DownloadNetworkOptions {
-                proxy_url: preferences.proxy_url.clone(),
-                static_domain_ips: preferences.host_ips.clone(),
+                proxy_url: network.proxy_url,
+                static_domain_ips: if network.domain_fronting_enabled { network.host_ips } else { Default::default() },
             }));
         self.downloads
             .set_download_policy(pixeval_download::plan::DownloadPolicy {

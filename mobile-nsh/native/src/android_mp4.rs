@@ -1,38 +1,17 @@
+use crate::android_host::app_class;
 use nsh::{
     self as android,
-    jni::{
-        JNIEnv,
-        errors::Result as JniResult,
-        objects::{JClass, JObject, JString, JValue},
-    },
+    jni::objects::{JObject, JString, JValue},
 };
 use pixeval_download::plan::DownloadFormatEncoder;
 use pixeval_native::app::mobile::MobileRuntime;
 use std::sync::OnceLock;
 
-fn helper<'a>(env: &mut JNIEnv<'a>) -> JniResult<JClass<'a>> {
-    // Rust download workers use the application's class loader on their attached JVM thread.
-    let ctx = unsafe { JObject::from_raw(ndk_context::android_context().context().cast()) };
-    let loader = env
-        .call_method(&ctx, "getClassLoader", "()Ljava/lang/ClassLoader;", &[])?
-        .l()?;
-    let name = env.new_string("io.github.pixeval.mobile.PixevalMp4")?;
-    let class = env
-        .call_method(
-            loader,
-            "loadClass",
-            "(Ljava/lang/String;)Ljava/lang/Class;",
-            &[JValue::Object(&name)],
-        )?
-        .l()?;
-    Ok(JClass::from(class))
-}
-
 pub(super) fn configure(runtime: &MobileRuntime) {
     static AVAILABLE: OnceLock<bool> = OnceLock::new();
     if *AVAILABLE.get_or_init(|| {
         android::with_env(|env| {
-            let class = helper(env)?;
+            let class = app_class(env, "io.github.pixeval.mobile.PixevalMp4")?;
             env.call_static_method(class, "available", "()Z", &[])?.z()
         })
         .unwrap_or(false)
@@ -60,7 +39,7 @@ impl DownloadFormatEncoder for Mp4 {
             return "帧数与时长不匹配".into();
         }
         android::with_env(|env| {
-            let class = helper(env)?;
+            let class = app_class(env, "io.github.pixeval.mobile.PixevalMp4")?;
             let files = env.new_object_array(count, "java/lang/String", JObject::null())?;
             for (i, path) in frames.iter().enumerate() {
                 let string = env.auto_local(env.new_string(path)?);

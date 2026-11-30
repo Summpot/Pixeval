@@ -1,6 +1,7 @@
 import { cleanup, Scroll, signal, Text } from "nsh";
 import { Button, Input, MenuButton, NavPage, Slider } from "nsh/base";
 import { RequestSettings } from "pixeval/reader";
+import { ProxyPanel } from "./proxy-settings";
 
 const targets = [{ id: "for_android", label: "Android" }, { id: "for_ios", label: "iOS" }];
 
@@ -79,6 +80,7 @@ export function ApiSettings() {
             <If when={value()!.cookieSaved}><Button class="min-h-11" disabled={busy()} onPress={() => changeCookie(true)}><Text>移除账号 Cookie</Text></Button></If>
           </If>
         </If>
+        <ProxyPanel />
         <If when={busy()}><Text>正在处理…</Text></If>
         <If when={message()}><Text>{message()}</Text></If>
         <If when={!busy() && !value()}><Button class="min-h-11" onPress={load}><Text>重试</Text></Button></If>

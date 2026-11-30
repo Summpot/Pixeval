@@ -10,6 +10,7 @@ pub mod fragmentation;
 pub mod locator;
 pub mod state_machine;
 pub mod stream;
+pub mod system_proxy;
 
 pub use client::*;
 pub use config::*;

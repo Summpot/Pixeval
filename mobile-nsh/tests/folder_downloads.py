@@ -8,6 +8,7 @@ import subprocess
 import threading
 import time
 import uuid
+from contextlib import ExitStack
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from PIL import Image
 
@@ -15,7 +16,27 @@ from chapter_turns import Device, PACKAGE, reveal
 from mixed_flow import ROOT
 
 
-def check(d):
+def proxy_mode(d):
+    d.shell("am", "start", "-S", "-W", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
+    d.tap(reveal(d, "API 请求设置"))
+    labels = ["代理模式 · " + mode for mode in ["系统代理", "直连", "自定义 HTTP 代理"]]
+    reveal(d, *labels)
+    return next(label for label in d.screen() if label in labels)
+
+
+def select_proxy(d, previous, mode, port=None):
+    d.tap(reveal(d, previous))
+    d.choose(mode)
+    if port:
+        d.tap(reveal(d, "HTTP 代理地址"))
+        d.shell("input", "text", "127.0.0.1:" + port)
+        d.shell("input", "keyevent", "4")
+    d.tap(reveal(d, "保存代理设置"))
+    reveal(d, "已保存代理设置")
+    assert proxy_mode(d) == "代理模式 · " + mode
+
+
+def check(d, use_proxy=False):
     if not d.serial.startswith("emulator-") or d.shell("getprop", "ro.kernel.qemu") != "1" or d.shell("id", "-u") != "0":
         raise RuntimeError("Use a rooted, isolated Android test emulator")
     activity = PACKAGE + "/com.longbridge.nsh.AppActivity"
@@ -43,6 +64,7 @@ def check(d):
     assert sql(f"SELECT count(*) FROM SubscriptionDownloadHistoryEntry WHERE ArtworkId IN ({keys});") == "0"
     data = {}
     requests = []
+    origin = "http://group-" + str(first) + ".invalid" if use_proxy else ""
 
     def png(color):
         encoded = io.BytesIO()
@@ -53,11 +75,13 @@ def check(d):
 
     class Source(BaseHTTPRequestHandler):
         def do_GET(self):
-            content = data.get(self.path)
+            # A real HTTP proxy receives the absolute request target.
+            name = self.path.removeprefix(origin) if origin and self.path.startswith(origin + "/") else self.path
+            content = data.get(name) if not origin or self.path.startswith(origin + "/") else None
             if content is None:
                 self.send_error(404)
                 return
-            requests.append(self.path)
+            requests.append(name)
             self.send_response(200)
             self.send_header("Content-Length", str(len(content)))
             self.end_headers()
@@ -89,12 +113,25 @@ def check(d):
         state = sql(f"SELECT State,ErrorMessage FROM SubscriptionDownloadHistoryEntry WHERE Destination='{path}';")
         raise RuntimeError(f"Expected {digest}, saw {observed[:1]}, state {state}, requests {requests}")
 
-    with ThreadingHTTPServer(("127.0.0.1", 0), Source) as server:
+    with ThreadingHTTPServer(("127.0.0.1", 0), Source) as server, ExitStack() as cleanup:
         port = d.adb("reverse", "tcp:0", "tcp:" + str(server.server_port)).strip()
         assert port.isdigit()
         threading.Thread(target=server.serve_forever, daemon=True).start()
+        cleanup.callback(server.shutdown)
+        cleanup.callback(d.adb, "reverse", "--remove", "tcp:" + port)
+        if use_proxy:
+            original = proxy_mode(d)
+            if original not in ["代理模式 · 系统代理", "代理模式 · 直连"]:
+                raise RuntimeError("Use a test profile without an existing custom proxy")
+            def restore_proxy():
+                current = proxy_mode(d)
+                if original != current:
+                    select_proxy(d, current, original.removeprefix("代理模式 · "))
+            cleanup.callback(restore_proxy)
+            select_proxy(d, original, "自定义 HTTP 代理", port)
+            d.shell("am", "force-stop", PACKAGE)
+        as_app(["mkdir", folder])
         try:
-            as_app(["mkdir", folder])
             as_app(["sh", "-c", "'base64 -d > " + paths[1] + "'"], base64.b64encode(first_version))
             d.shell("restorecon", "-RF", folder)
             statements = ["BEGIN IMMEDIATE;"]
@@ -105,7 +142,7 @@ def check(d):
                 data[name] = png(["red", "green", "blue"][i])
                 art = dict(id=work, title="Group " + str(work), type="illust", page_count=1, image_urls={},
                            user=dict(id=9, name="Fixture", account="fixture"), create_date="2024-01-01T00:00:00Z",
-                           meta_single_page=dict(original_image_url=f"http://127.0.0.1:{port}{name}"))
+                           meta_single_page=dict(original_image_url=(origin or f"http://127.0.0.1:{port}") + name))
                 source = first if i < 2 else other
                 statements.append("INSERT INTO ArtworkPayloadEntry(SerializedArtwork) VALUES('" + json.dumps(art) + "');")
                 statements.append("INSERT INTO SubscriptionDownloadHistoryEntry(ArtworkPayloadEntryId,SerializeKey,Destination,"
@@ -138,11 +175,11 @@ def check(d):
                 f"DELETE FROM WorkSubscriptionEntry WHERE Id IN ({first},{other}); COMMIT;")
             as_app(["rm", "-f", *paths])
             as_app(["rmdir", folder])
-            d.adb("reverse", "--remove", "tcp:" + port)
-            server.shutdown()
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("serial")
-    check(Device(parser.parse_args().serial))
+    parser.add_argument("--proxy", action="store_true", help="require each download to use the in-app custom HTTP proxy")
+    args = parser.parse_args()
+    check(Device(args.serial), args.proxy)

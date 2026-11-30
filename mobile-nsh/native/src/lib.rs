@@ -1,4 +1,6 @@
 #[cfg(target_os = "android")]
+mod android_host;
+#[cfg(target_os = "android")]
 mod android_mp4;
 mod accounts;
 mod archive;
@@ -22,6 +24,7 @@ mod queue;
 mod subscriptions;
 mod relations;
 mod request_settings;
+mod proxy_settings;
 mod routes;
 mod search;
 mod search_filters;
@@ -436,6 +439,7 @@ fn reader(registry: &mut Registry) {
         .module::<image_cache::ReaderImageCache>()
         .module::<queue::DownloadQueue>()
         .module::<request_settings::RequestSettings>()
+        .module::<proxy_settings::ProxySettings>()
         .module::<routes::PixivLinks>()
         .module::<relations::PixivRelations>()
         .module::<search::PixivSearch>()

@@ -10,7 +10,11 @@ use std::path::Path;
 
 // The left side is the desktop settings.yaml field. Only portable settings
 // enter the preview or export. Credentials and directory grants live separately.
+const PROXY_MODE: &str = "NetworkSettings.ProxySettings.ProxyType";
+const PROXY_ADDRESS: &str = "NetworkSettings.ProxySettings.Proxy";
 const FIELDS: &[(&str, &str)] = &[
+    (PROXY_MODE, "proxy_url"),
+    (PROXY_ADDRESS, "proxy_url"),
     ("ApplicationSettings.CultureName", "language"),
     ("NetworkSettings.ApiRequestCooldown", "cooldown_ms"),
     ("NetworkSettings.MirrorHost", "mirror_host"),
@@ -82,7 +86,17 @@ fn export(p: &MobilePreferences) -> Result<Value, String> {
     let mut result = json!({});
     for &(path, field) in FIELDS {
         let mut value = source[field].clone();
-        if path == "NetworkSettings.MirrorHost" {
+        if matches!(path, PROXY_MODE | PROXY_ADDRESS) {
+            let (mode, address) = match p.proxy_url.as_deref() {
+                None => ("System", String::new()),
+                Some("") => ("None", String::new()),
+                Some(raw) => match MobilePreferences::custom_proxy(raw) {
+                    Ok(addr) => ("Custom", addr),
+                    Err(_) => continue,
+                },
+            };
+            value = if path == PROXY_MODE { json!(mode) } else { json!(address) };
+        } else if path == "NetworkSettings.MirrorHost" {
             // Older profiles could store arbitrary text here. Export only a valid authority.
             if p.image_mirror().is_err() {
                 continue;
@@ -111,6 +125,28 @@ fn revision(p: &MobilePreferences) -> Result<String, String> {
 #[cfg(test)]
 mod mirror_tests {
     use super::*;
+
+    #[test]
+    fn transfers_proxy_modes_and_rejects_sensitive_addresses_before_preview() {
+        let previous = MobilePreferences::default();
+        let mut patch = json!({});
+        put(&mut patch, PROXY_MODE, json!("Custom"));
+        assert!(import(&patch, &previous).is_err());
+        put(&mut patch, PROXY_ADDRESS, json!("127.0.0.1:8080"));
+        let (prefs, names) = import(&patch, &previous).unwrap();
+        assert_eq!(names, [PROXY_MODE, PROXY_ADDRESS]);
+        let saved = export(&prefs).unwrap();
+        assert_eq!(get(&saved, PROXY_ADDRESS), Some(&json!("http://127.0.0.1:8080")));
+        for (mode, expected) in [("None", Some("")), ("System", None)] {
+            put(&mut patch, PROXY_MODE, json!(mode));
+            assert_eq!(import(&patch, &prefs).unwrap().0.proxy_url.as_deref(), expected);
+        }
+        put(&mut patch, PROXY_ADDRESS, json!("http://user:fixture@localhost:80"));
+        assert!(import(&patch, &prefs).is_err());
+        let mut legacy = previous;
+        legacy.proxy_url = Some("http://user:fixture@localhost:80".into());
+        assert!(get(&export(&legacy).unwrap(), PROXY_ADDRESS).is_none());
+    }
 
     #[test]
     fn transfers_only_valid_image_mirrors_and_supports_clearing() {
@@ -143,10 +179,32 @@ fn import(
     }
     let mut output = serde_json::to_value(previous).map_err(|_| "无法读取设置")?;
     let mut applied = Vec::new();
+    if get(value, PROXY_MODE).is_some() || get(value, PROXY_ADDRESS).is_some() {
+        let mode = get(value, PROXY_MODE).map(|v| v.as_str().ok_or("代理模式无效")).transpose()?;
+        let address = get(value, PROXY_ADDRESS).map(|v| v.as_str().ok_or("代理地址无效")).transpose()?;
+        let parsed = address.filter(|s| !s.trim().is_empty()).map(MobilePreferences::custom_proxy).transpose()?;
+        output["proxy_url"] = match mode {
+            Some("System") => Value::Null,
+            Some("None") => json!(""),
+            Some("Custom") => {
+                let addr = match address {
+                    Some(_) => parsed,
+                    None => previous.proxy_url.as_deref().and_then(|s| MobilePreferences::custom_proxy(s).ok()),
+                };
+                json!(addr.ok_or("自定义代理缺少地址")?)
+            }
+            None => json!(parsed.unwrap_or_default()),
+            _ => return Err("代理模式无效".into()),
+        };
+    }
     for &(path, field) in FIELDS {
         let Some(source) = get(value, path) else {
             continue;
         };
+        if matches!(path, PROXY_MODE | PROXY_ADDRESS) {
+            applied.push(path.into());
+            continue;
+        }
         let val = match path {
             "NetworkSettings.MirrorHost" => {
                 let host = source.as_str().ok_or("图片镜像主机格式无效")?.trim();

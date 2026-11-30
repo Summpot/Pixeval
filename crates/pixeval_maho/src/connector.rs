@@ -71,6 +71,7 @@ impl AsyncWrite for MahoRawStream {
 pub enum MahoStream {
     Tls(tokio_rustls::client::TlsStream<MahoRawStream>),
     Plain(TcpStream),
+    HttpProxy(TcpStream),
 }
 
 impl AsyncRead for MahoStream {
@@ -81,7 +82,7 @@ impl AsyncRead for MahoStream {
     ) -> Poll<io::Result<()>> {
         match self.get_mut() {
             MahoStream::Tls(s) => Pin::new(s).poll_read(cx, buf),
-            MahoStream::Plain(s) => Pin::new(s).poll_read(cx, buf),
+            MahoStream::Plain(s) | MahoStream::HttpProxy(s) => Pin::new(s).poll_read(cx, buf),
         }
     }
 }
@@ -94,28 +95,28 @@ impl AsyncWrite for MahoStream {
     ) -> Poll<io::Result<usize>> {
         match self.get_mut() {
             MahoStream::Tls(s) => Pin::new(s).poll_write(cx, buf),
-            MahoStream::Plain(s) => Pin::new(s).poll_write(cx, buf),
+            MahoStream::Plain(s) | MahoStream::HttpProxy(s) => Pin::new(s).poll_write(cx, buf),
         }
     }
 
     fn poll_flush(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
         match self.get_mut() {
             MahoStream::Tls(s) => Pin::new(s).poll_flush(cx),
-            MahoStream::Plain(s) => Pin::new(s).poll_flush(cx),
+            MahoStream::Plain(s) | MahoStream::HttpProxy(s) => Pin::new(s).poll_flush(cx),
         }
     }
 
     fn poll_shutdown(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
         match self.get_mut() {
             MahoStream::Tls(s) => Pin::new(s).poll_shutdown(cx),
-            MahoStream::Plain(s) => Pin::new(s).poll_shutdown(cx),
+            MahoStream::Plain(s) | MahoStream::HttpProxy(s) => Pin::new(s).poll_shutdown(cx),
         }
     }
 }
 
 impl Connection for MahoStream {
     fn connected(&self) -> Connected {
-        Connected::new()
+        Connected::new().proxy(matches!(self, Self::HttpProxy(_)))
     }
 }
 
@@ -161,7 +162,11 @@ impl MahoConnector {
                 .get_static_ips(host)
                 .is_some_and(|ips| !ips.is_empty());
 
-        if !is_domain_fronted {
+        if self.proxy_url.as_deref() == Some(crate::system_proxy::SYSTEM_PROXY) {
+            if let Some(proxy) = crate::system_proxy::resolve(uri.to_string()).await? {
+                return self.connect_via_http_proxy(&proxy, host, port, scheme == "https").await;
+            }
+        } else if !is_domain_fronted {
             if let Some(ref proxy) = self.proxy_url {
                 let proxy_str = proxy.trim();
                 if !proxy_str.is_empty() {
@@ -267,10 +272,10 @@ impl MahoConnector {
 
         let client = tokio::time::timeout(
             Duration::from_secs(5),
-            TcpStream::connect((proxy_host, proxy_port)),
+            TcpStream::connect((proxy_host.trim_start_matches('[').trim_end_matches(']'), proxy_port)),
         )
         .await
-        .map_err(|_| io::Error::new(io::ErrorKind::TimedOut, format!("Proxy connect timed out for {proxy_str}")))?
+        .map_err(|_| io::Error::new(io::ErrorKind::TimedOut, "Proxy connection timed out"))?
         .map_err(|e| io::Error::new(io::ErrorKind::NotConnected, format!("Proxy connect failed: {e}")))?;
 
         let mut client = client;
@@ -309,7 +314,7 @@ impl MahoConnector {
             if !resp_str.starts_with("HTTP/1.1 200") && !resp_str.starts_with("HTTP/1.0 200") {
                 return Err(io::Error::new(
                     io::ErrorKind::ConnectionRefused,
-                    format!("Proxy CONNECT returned error: {resp_str}"),
+                    "Proxy refused the CONNECT request",
                 ));
             }
 
@@ -327,7 +332,7 @@ impl MahoConnector {
 
             Ok(TokioIo::new(MahoStream::Tls(tls_stream)))
         } else {
-            Ok(TokioIo::new(MahoStream::Plain(client)))
+            Ok(TokioIo::new(MahoStream::HttpProxy(client)))
         }
     }
 }
