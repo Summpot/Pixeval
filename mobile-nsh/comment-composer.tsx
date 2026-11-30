@@ -40,7 +40,14 @@ export function CommentComposer(props: {route: CommentRoute; posted: () => void}
     try {
       await PixivComments.send(uid, thread, selected == null ? sent : "", selected);
     } catch (e) {
-      if (active) { uncertain.set(true); busy.set(false); status.set("尚未确认发送，请刷新并核对评论 · "+String(e)); }
+      if (active) {
+        let unresolved = true;
+        try { unresolved = await PixivComments.pending(uid, thread); } catch { /* Keep editing locked if the journal is unavailable. */ }
+        if (active) {
+          uncertain.set(unresolved); busy.set(false);
+          status.set(unresolved ? "尚未确认发送，请刷新并核对评论 · "+String(e) : String(e));
+        }
+      }
       return;
     }
     if (active) {

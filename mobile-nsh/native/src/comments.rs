@@ -2,7 +2,10 @@ use crate::accounts::profile::AccountRequest;
 use crate::discovery::preview_url;
 use crate::routes::LinkTarget;
 use nsh_core::prelude::*;
-use pixeval_mako::CommentRecord;
+use pixeval_mako::{CommentRecord, MakoError};
+
+#[cfg(test)]
+mod submission_tests;
 
 #[derive(Clone, Debug, PartialEq, JsObject)]
 pub struct Thread {
@@ -92,6 +95,57 @@ pub struct Page {
     pub next: Option<String>,
 }
 
+enum Submission {
+    Accepted(Option<CommentRecord>),
+    Rejected(String),
+}
+
+impl Submission {
+    fn from_response(
+        response: Result<Option<CommentRecord>, MakoError>,
+    ) -> Result<Self, MakoError> {
+        match response {
+            Ok(row) => Ok(Self::Accepted(row)),
+            Err(MakoError::Unauthorized) => Ok(Self::Rejected("登录已失效，请重新登录".into())),
+            Err(MakoError::ApiStatus { code: 403, .. }) => {
+                Ok(Self::Rejected("当前账号无权在此发表评论".into()))
+            }
+            Err(MakoError::ApiStatus {
+                code: 400 | 404 | 422,
+                ..
+            }) => Ok(Self::Rejected(
+                "Pixiv 拒绝了此评论，请检查内容和回复对象".into(),
+            )),
+            Err(MakoError::RateLimited { retry_after_secs }) => Ok(Self::Rejected(format!(
+                "请求过于频繁，请在 {retry_after_secs} 秒后重试"
+            ))),
+            Err(other) => Err(other),
+        }
+    }
+
+    fn finish(
+        self,
+        dir: &std::path::Path,
+        thread: &Thread,
+        sent_text: Option<&str>,
+        guard: std::fs::File,
+    ) -> Result<Option<CommentRecord>, String> {
+        use crate::comment_drafts;
+        if matches!(self, Self::Accepted(_))
+            && let Some(sent) = sent_text
+            && comment_drafts::read(dir, thread)? == sent
+        {
+            comment_drafts::write(dir, thread, "")?;
+        }
+        drop(guard);
+        comment_drafts::finish(dir, thread)?;
+        match self {
+            Self::Accepted(row) => Ok(row),
+            Self::Rejected(reason) => Err(reason),
+        }
+    }
+}
+
 /// Reads comments and replies under the active Pixiv account.
 #[module]
 pub struct PixivComments;
@@ -167,24 +221,25 @@ impl PixivComments {
                 )
             })
             .await?;
-        let row = request
-            .complete(request.client.add_work_comment(
-                novel,
-                work,
-                text.clone(),
-                parent,
-                stamp.map(i64::from),
-            ))
+        let posting = request.client.add_work_comment(
+            novel,
+            work,
+            text.clone(),
+            parent,
+            stamp.map(i64::from),
+        );
+        let outcome = request
+            .complete(async { Submission::from_response(posting.await) })
             .await?;
-        request
+        let row = request
             .local(move |s| {
                 let dir = s.directories().data;
-                let dir = std::path::Path::new(&dir);
-                if stamp.is_none() && crate::comment_drafts::read(dir, &thread)? == text {
-                    crate::comment_drafts::write(dir, &thread, "")?;
-                }
-                drop(guard);
-                crate::comment_drafts::finish(dir, &thread)
+                outcome.finish(
+                    std::path::Path::new(&dir),
+                    &thread,
+                    stamp.is_none().then_some(text.as_str()),
+                    guard,
+                )
             })
             .await?;
         Ok(row
