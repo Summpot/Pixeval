@@ -165,7 +165,7 @@ pub(super) fn cancel_scan() {
         .fetch_add(1, Ordering::Relaxed);
 }
 
-fn image_path(root: &Path, relative: &Path, missing: &str) -> Result<std::path::PathBuf, String> {
+pub(super) fn image_path(root: &Path, relative: &Path, missing: &str) -> Result<std::path::PathBuf, String> {
     if !relative
         .components()
         .all(|part| matches!(part, Component::Normal(_)))

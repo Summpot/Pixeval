@@ -12,6 +12,7 @@ pixeval_mako.workspace = true
 pixeval_media.workspace = true
 pixeval_novel.workspace = true
 pixeval_storage.workspace = true
+pixeval_booru.workspace = true
 futures-util = { workspace = true, default-features = false, features = ["std"] }
 thiserror.workspace = true
 serde.workspace = true
@@ -24,5 +25,4 @@ tempfile.workspace = true
 zip.workspace = true
 
 [dev-dependencies]
-pixeval_booru.workspace = true
 tokio = { workspace = true, features = ["full"] }

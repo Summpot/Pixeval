@@ -1,0 +1,239 @@
+use crate::accounts::{epoch, observe_epoch};
+use async_compat::Compat;
+use base64::{Engine, engine::general_purpose::STANDARD};
+use nsh_core::{
+    file_dialog::FileFilter,
+    picker::{FilePickRequest, PickedStatus},
+    prelude::*,
+};
+use pixeval_booru::{BooruClient, BooruPlatform};
+use pixeval_saucenao::{SauceNaoClient, SauceNaoError, SauceNaoItem};
+use std::{path::Path, sync::Arc};
+
+const MAX_IMAGE: usize = 16 << 20;
+#[derive(Default, Clone)]
+struct Selection(Option<(u64, Arc<Vec<u8>>)>);
+#[derive(Default, Clone)]
+struct Resolved(Option<(u64, Arc<pixeval_booru::BooruPost>)>);
+#[derive(Clone)]
+struct SearchRun(tokio::sync::watch::Sender<u64>);
+impl Default for SearchRun {
+    fn default() -> Self {
+        Self(tokio::sync::watch::channel(0).0)
+    }
+}
+
+fn select(owner: u64, bytes: Vec<u8>, name: String) -> Result<String, String> {
+    if owner != epoch() {
+        return Err("资料已切换".into());
+    }
+    if bytes.len() > MAX_IMAGE {
+        return Err("图片超过 16 MiB".into());
+    }
+    if !matches!(
+        image::guess_format(&bytes),
+        Ok(image::ImageFormat::Jpeg | image::ImageFormat::Png | image::ImageFormat::WebP)
+    ) {
+        return Err("请选择 JPEG、PNG 或 WebP 图片".into());
+    }
+    global::<Selection>().set(Selection(Some((owner, Arc::new(bytes)))));
+    Ok(name)
+}
+
+#[derive(Clone, Debug, PartialEq, JsObject)]
+pub struct MatchCard {
+    pub title: String,
+    pub author: String,
+    pub similarity: String,
+    pub platform: String,
+    pub id: Option<String>,
+}
+fn card(item: SauceNaoItem) -> MatchCard {
+    let id = item.artwork_id.filter(|id| valid_id(&item.platform, id));
+    MatchCard {
+        title: item.title,
+        author: item.author_name,
+        similarity: format!("{:.2}%", item.similarity),
+        platform: item.platform,
+        id,
+    }
+}
+fn valid_id(platform: &str, id: &str) -> bool {
+    if platform == "sankaku" {
+        return !id.is_empty()
+            && id.len() <= 64
+            && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
+    }
+    (platform == "pixiv" || BooruPlatform::from_str_name(platform).is_some())
+        && !id.is_empty()
+        && id.bytes().all(|b| b.is_ascii_digit())
+        && id.parse::<u64>().is_ok_and(|v| v > 0)
+}
+fn search_error(error: SauceNaoError) -> String {
+    match error {
+        SauceNaoError::InvalidApiKey => "SauceNAO 密钥无效，请重新填写".into(),
+        SauceNaoError::RateLimited { wait_seconds } => {
+            format!("SauceNAO 额度暂不可用，请在 {wait_seconds} 秒后重试")
+        }
+        SauceNaoError::ParseError { .. } => "无法解析 SauceNAO 返回的数据".into(),
+        SauceNaoError::NetworkError { .. } => "无法连接 SauceNAO，请检查网络".into(),
+        SauceNaoError::ApiError { status, .. } => format!("SauceNAO 未能完成检索（{status}）"),
+    }
+}
+#[derive(Clone, Debug, PartialEq, JsObject)]
+pub struct SourcePost {
+    pub id: String,
+    pub author: String,
+    pub tags: Vec<String>,
+    pub original: Option<String>,
+    pub restricted: bool,
+}
+
+/// Selects a local image and submits it only when a user requests a SauceNAO search.
+#[module]
+pub struct ImageSearch;
+#[module]
+impl ImageSearch {
+    /// Select an image with the system picker without uploading it.
+    pub async fn pick() -> Result<Option<String>, String> {
+        let owner = epoch();
+        let active = global::<SearchRun>().get_untracked().0.subscribe();
+        let request = FilePickRequest::default()
+            .max_size(MAX_IMAGE as u64)
+            .filter(FileFilter::new("图片", ["jpg", "jpeg", "png", "webp"]));
+        let Some(file) = pick_files(request).await.into_iter().next() else {
+            return Ok(None);
+        };
+        if active.has_changed().unwrap_or(true) {
+            return Ok(None);
+        }
+        if file.status != PickedStatus::Read {
+            return Err("无法读取图片或图片超过 16 MiB".into());
+        }
+        select(owner, file.data.bytes().to_vec(), file.name).map(Some)
+    }
+    /// Accepts only encoded clipboard image data returned by the system clipboard.
+    pub async fn pasted(url: String) -> Result<String, String> {
+        let (header, data) = url.split_once(',').ok_or("剪贴板没有可读取的图片")?;
+        if !matches!(
+            header,
+            "data:image/png;base64" | "data:image/jpeg;base64" | "data:image/webp;base64"
+        ) || data.len() > MAX_IMAGE.div_ceil(3) * 4
+        {
+            return Err("剪贴板图片格式或大小不受支持".into());
+        }
+        select(
+            epoch(),
+            STANDARD.decode(data).map_err(|_| "剪贴板图片损坏")?,
+            "剪贴板图片".into(),
+        )
+    }
+    /// Selects a finished original inside the current profile's private library.
+    pub async fn artwork(file: String) -> Result<String, String> {
+        let owner = epoch();
+        let active = global::<SearchRun>().get_untracked().0.subscribe();
+        let root = crate::runtime().await?.directories().downloads;
+        let (data, name) = blocking(move || {
+            use std::io::Read;
+            let path =
+                crate::artwork::image_path(Path::new(&root), Path::new(&file), "作品原图不存在")?;
+            let name = path
+                .file_name()
+                .ok_or("文件名无效")?
+                .to_string_lossy()
+                .into_owned();
+            let mut data = Vec::new();
+            std::fs::File::open(path)
+                .and_then(|f| f.take(MAX_IMAGE as u64 + 1).read_to_end(&mut data))
+                .map_err(|_| "无法读取作品原图")?;
+            Ok::<_, String>((data, name))
+        })
+        .await
+        .map_err(|e| e.to_string())??;
+        if active.has_changed().unwrap_or(true) {
+            return Err("已取消".into());
+        }
+        select(owner, data, name)
+    }
+    /// Sends one request. A retry must originate from the search button.
+    pub async fn search(key: String) -> Result<Vec<MatchCard>, String> {
+        if key.trim().is_empty() {
+            return Err("请填写 SauceNAO API 密钥".into());
+        }
+        let (owner, image) = global::<Selection>()
+            .get_untracked()
+            .0
+            .ok_or("请先选择图片")?;
+        let signal = global::<SearchRun>().get_untracked().0;
+        signal.send_modify(|v| *v = v.wrapping_add(1));
+        let mut cancel = signal.subscribe();
+        let mut profile = observe_epoch();
+        let prefs = crate::runtime().await?.preferences();
+        if owner != epoch() {
+            return Err("资料已切换".into());
+        }
+        let client = SauceNaoClient::new(key, prefs.proxy_url);
+        tokio::select! {biased;_=cancel.changed()=>Err("已取消检索".into()),_=profile.changed()=>Err("资料已切换".into()),
+        result=Compat::new(client.search_once(image.as_ref().clone()))=>result.map(|items|items.into_iter().map(card).collect()).map_err(search_error)}
+    }
+    /// Reads the result's source post using the same Booru parser as the desktop app.
+    pub async fn source(platform: String, id: String) -> Result<SourcePost, String> {
+        if !valid_id(&platform, &id) {
+            return Err("无效的来源作品 ID".into());
+        }
+        let site = BooruPlatform::from_str_name(&platform).ok_or("无法解析此来源站")?;
+        let owner = epoch();
+        let mut changes = observe_epoch();
+        let mut cancel = global::<SearchRun>().get_untracked().0.subscribe();
+        let client = BooruClient::new(crate::runtime().await?.preferences().proxy_url);
+        let post = tokio::select! {biased;_=cancel.changed()=>return Err("已取消".into()),_=changes.changed()=>return Err("资料已切换".into()),
+        result=Compat::new(client.get_post(site,id.clone()))=>result.map_err(|_|"来源站当前不可用或作品已移除")?};
+        if owner != epoch() || post.id != id || post.platform != site {
+            return Err("来源站返回了不同的作品".into());
+        }
+        let restricted = post.is_banned || post.is_deleted;
+        global::<Resolved>().set(Resolved(Some((owner, Arc::new(post.clone())))));
+        let original =
+            (!restricted && post.original_url.starts_with("https://")).then_some(post.original_url);
+        Ok(SourcePost {
+            id,
+            author: post.uploader_name,
+            original,
+            restricted,
+            tags: post
+                .tags
+                .into_iter()
+                .map(|t| format!("{} · {}", t.tag_type, t.name))
+                .collect(),
+        })
+    }
+    /// Enqueues the displayed original with the profile's ordinary download settings.
+    pub async fn download(platform: String, id: String) -> Result<bool, String> {
+        let (owner, post) = global::<Resolved>()
+            .get_untracked()
+            .0
+            .ok_or("请先打开来源作品")?;
+        if post.platform.as_str() != platform || post.id != id {
+            return Err("来源作品已变化".into());
+        }
+        crate::accounts::edit_profile(owner, move |rt| {
+            rt.downloads().enqueue_mobile_booru(
+                (*post).clone(),
+                rt.preferences().download_path_macro,
+                rt.directories().downloads,
+            )
+        })
+        .await
+    }
+    /// Stops outstanding requests and clears private data when the page closes.
+    pub fn cancel(clear: bool, _cx: &mut ModuleCx) {
+        global::<SearchRun>()
+            .get_untracked()
+            .0
+            .send_modify(|v| *v = v.wrapping_add(1));
+        if clear {
+            global::<Selection>().set(Selection(None));
+            global::<Resolved>().set(Resolved(None));
+        }
+    }
+}

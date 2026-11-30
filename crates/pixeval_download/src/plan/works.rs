@@ -192,44 +192,8 @@ impl DownloadManager {
                 work_subscription_id,
                 subscription_type,
             ),
-            ArtworkPayload::Booru { post } => {
-                let Ok((serialize_key, payload_json)) = serialize(&ArtworkPayload::Booru { post: post.clone() }) else { return String::new(); };
-                let original_url = if post.original_url.is_empty() {
-                    post.sample_url.clone().or(post.preview_url.clone()).unwrap_or_default()
-                } else {
-                    post.original_url.clone()
-                };
-                let rating = post.rating.to_ascii_lowercase();
-                let website_uri = match post.platform.as_str() {
-                    "gelbooru" => format!("https://gelbooru.com/index.php?page=post&s=view&id={}", post.id),
-                    "sankaku" => format!("https://chan.sankakucomplex.com/posts/show/{}", post.id),
-                    "yandere" => format!("https://yande.re/post/show/{}", post.id),
-                    "rule34" => format!("https://rule34.xxx/index.php?page=post&s=view&id={}", post.id),
-                    _ => format!("https://danbooru.donmai.us/posts/{}", post.id),
-                };
-                self.enqueue_external_image(ExternalImageRequest {
-                    artwork_id: post.id.clone(),
-                    title: post.source.clone().unwrap_or_default(),
-                    author: post.uploader_name.clone(),
-                    thumbnail_url: post
-                        .preview_url
-                        .clone()
-                        .or(post.sample_url.clone())
-                        .unwrap_or_else(|| post.original_url.clone()),
-                    website_uri,
-                    app_uri: format!("pixeval://{}/{}", post.platform.as_str(), post.id),
-                    original_url,
-                    path_macro,
-                    base_dir,
-                    payload_json,
-                    serialize_key,
-                    work_subscription_id,
-                    subscription_type,
-                    is_r18: rating == "explicit" || rating == "e",
-                    is_r18g: false,
-                    create_date: post.created_at,
-                })
-            }
+            ArtworkPayload::Booru { post } => booru_request(post, path_macro, base_dir, work_subscription_id, subscription_type)
+                .map(|request| self.enqueue_external_image(request)).unwrap_or_default(),
             ArtworkPayload::SauceNao { item } => {
                 let Ok((serialize_key, payload_json)) =
                     serialize(&ArtworkPayload::SauceNao { item: item.clone() }) else { return String::new(); };
@@ -272,6 +236,26 @@ impl DownloadManager {
                 })
             }
         }
+    }
+
+    /// Enqueues a resolved source post using the profile's output macro and private destination.
+    pub fn enqueue_mobile_booru(&self, post: pixeval_booru::BooruPost, path_macro: String, base_dir: String) -> Result<bool, String> {
+        if post.is_banned || post.is_deleted || !post.original_url.starts_with("https://") {
+            return Err("来源站未提供可下载的原图".into());
+        }
+        let request = booru_request(post, path_macro, base_dir, 0, String::new())?;
+        let blueprint = plan_external(&request, &self.policy.read())?;
+        let valid = |path: &str| Path::new(path).strip_prefix(&request.base_dir).is_ok_and(|relative|
+            !relative.as_os_str().is_empty() && relative.components().all(|p| matches!(p, std::path::Component::Normal(_))));
+        if !valid(&blueprint.destination) || !probe_paths(&blueprint).iter().all(|p| valid(p)) {
+            return Err("下载路径必须位于当前资料的目录内".into());
+        }
+        for item in self.current_page_snapshot().ordinary_items {
+            if item.key.destination == blueprint.destination && matches!(item.state, DownloadState::Queued | DownloadState::Running | DownloadState::Paused | DownloadState::Pending) {
+                return if item.app_uri == request.app_uri { Ok(false) } else { Err("已有其他作品写入此路径".into()) };
+            }
+        }
+        Ok(!self.install(blueprint, 0, true).is_empty())
     }
 
     pub fn enqueue_external_image(&self, request: ExternalImageRequest) -> String {
@@ -864,6 +848,45 @@ fn work_key(destination: &str, artwork_id: &str, subscription_id: i64) -> Downlo
         work_subscription_id: if subscription_id == 0 { 0 } else { subscription_id as i32 },
         artwork_id: Some(artwork_id.to_string()),
     }
+}
+
+fn booru_request(post: pixeval_booru::BooruPost, path_macro: String, base_dir: String, work_subscription_id: i64, subscription_type: String) -> Result<ExternalImageRequest, String> {
+    let (serialize_key, payload_json) = serialize(&ArtworkPayload::Booru { post: post.clone() }).map_err(|e| e.to_string())?;
+    let original_url = if post.original_url.is_empty() {
+        post.sample_url.clone().or(post.preview_url.clone()).unwrap_or_default()
+    } else {
+        post.original_url.clone()
+    };
+    let rating = post.rating.to_ascii_lowercase();
+    let website_uri = match post.platform.as_str() {
+        "gelbooru" => format!("https://gelbooru.com/index.php?page=post&s=view&id={}", post.id),
+        "sankaku" => format!("https://chan.sankakucomplex.com/posts/show/{}", post.id),
+        "yandere" => format!("https://yande.re/post/show/{}", post.id),
+        "rule34" => format!("https://rule34.xxx/index.php?page=post&s=view&id={}", post.id),
+        _ => format!("https://danbooru.donmai.us/posts/{}", post.id),
+    };
+    Ok(ExternalImageRequest {
+        artwork_id: post.id.clone(),
+        title: post.source.clone().unwrap_or_default(),
+        author: post.uploader_name.clone(),
+        thumbnail_url: post
+            .preview_url
+            .clone()
+            .or(post.sample_url.clone())
+            .unwrap_or_else(|| post.original_url.clone()),
+        website_uri,
+        app_uri: format!("pixeval://{}/{}", post.platform.as_str(), post.id),
+        original_url,
+        path_macro,
+        base_dir,
+        payload_json,
+        serialize_key,
+        work_subscription_id,
+        subscription_type,
+        is_r18: rating == "explicit" || rating == "e",
+        is_r18g: false,
+        create_date: post.created_at,
+    })
 }
 
 fn plan_external(request: &ExternalImageRequest, policy: &DownloadPolicy) -> Result<WorkBlueprint, String> {
@@ -1840,6 +1863,21 @@ mod tests {
             "{}/{stem}.@{{ext}}",
             dir.to_string_lossy().replace('\\', "/")
         )
+    }
+
+    #[test]
+    fn mobile_booru_rejects_restricted_media_and_outside_destinations_before_enqueue() {
+        let dir = tempfile::tempdir().unwrap();
+        let base = dir.path().join("downloads").display().to_string();
+        let manager = DownloadManager::new(1, None, None);
+        let mut post = pixeval_booru::BooruPost {
+            id: "42".into(), original_url:"https://example.test/original.webp".into(),
+            is_deleted:true, ..Default::default()
+        };
+        assert!(manager.enqueue_mobile_booru(post.clone(), "@{id}.@{ext}".into(), base.clone()).is_err());
+        post.is_deleted = false;
+        assert!(manager.enqueue_mobile_booru(post, macro_file(dir.path(),"outside"), base).is_err());
+        assert!(manager.current_page_snapshot().ordinary_items.is_empty());
     }
 
     fn wait_completed(manager: &DownloadManager, count: usize) -> DownloadPageSnapshot {

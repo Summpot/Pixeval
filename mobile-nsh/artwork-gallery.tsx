@@ -111,7 +111,7 @@ export function ArtworkGallery(props: {
   );
 }
 
-export function ArtworkReader(props: ArtworkSelection) {
+export function ArtworkReader(props: ArtworkSelection & {imageSearch:(file:string)=>void}) {
   const index = signal(props.start);
   const current = () => props.items[index()];
   const width = signal(0);
@@ -147,6 +147,7 @@ export function ArtworkReader(props: ArtworkSelection) {
       </View>
       <View class="flex-row items-center justify-between px-3">
         <Text class="flex-1 truncate">{current().author}</Text>
+        <Button class="min-h-11" onPress={()=>props.imageSearch(current().file)}><Text>以图搜图</Text></Button>
         <Each of={[current().file]}>
           {(file) => <ShareFile label="分享原图" title={current().title} file={() => DownloadedArt.shareFile(file())} />}
         </Each>

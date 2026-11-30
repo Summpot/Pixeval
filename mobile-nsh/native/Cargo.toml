@@ -13,6 +13,8 @@ pixeval_mako = { path = "../../crates/pixeval_mako" }
 pixeval_cache = { path = "../../crates/pixeval_cache" }
 pixeval_download = { path = "../../crates/pixeval_download" }
 pixeval_filters = { path = "../../crates/pixeval_filters" }
+pixeval_saucenao = { path = "../../crates/pixeval_saucenao" }
+pixeval_booru = { path = "../../crates/pixeval_booru" }
 chrono = { version = "0.4", default-features = false, features = ["std"] }
 pixeval_novel = { path = "../../crates/pixeval_novel" }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }

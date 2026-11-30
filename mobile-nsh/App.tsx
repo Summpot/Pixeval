@@ -11,6 +11,7 @@ import { NovelContents } from "./novel-contents";
 import { NovelAppearanceSettings } from "./novel-appearance";
 import { CacheSettings } from "./cache-settings";
 import { BlockedArtists } from "./blocked-users";
+import { ReverseImageSearch } from "./image-search";
 import { Subscriptions, type SubscriptionSpec } from "./subscriptions";
 import { MobileSubscriptions } from "pixeval/reader";
 import { ApiSettings } from "./request-settings";
@@ -34,6 +35,7 @@ type Route =
   | { name: "article"; title: string; url: string }
   | { name: "comments"; comment: CommentRoute }
   | { name: "activity"; later: boolean }
+  | { name: "image-search"; file?: string }
   | { name: "downloads" }
   | { name: "queue" }
   | { name: "subscriptions"; initial?: SubscriptionSpec }
@@ -163,6 +165,7 @@ function Library() {
         <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "discover", collection: {source:"recommended", id:"0"} })}><Text>推荐画师</Text></Button>
         <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "discover", collection: {source:"spotlight-all", id:"0"} })}><Text>Pixiv 特辑</Text></Button>
         <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "search" })}><Text>搜索 Pixiv</Text></Button>
+        <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "image-search" })}><Text>以图搜图</Text></Button>
         <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "activity", later: true })}><Text>稍后再看</Text></Button>
         <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "activity", later: false })}><Text>浏览历史</Text></Button>
       </Scroll>
@@ -298,7 +301,8 @@ mount(() => {
           case "artworks": return <ArtworkGallery mixed={route.mixed} readBook={readBook}
             play={(animation) => nav.push({ name: "animation", ...animation })}
             read={(selection) => nav.push({ name: "artwork", selection })} />;
-          case "artwork": return <ArtworkReader {...route.selection} />;
+          case "artwork": return <ArtworkReader {...route.selection} imageSearch={file=>nav.push({name:"image-search",file})} />;
+          case "image-search": return <ReverseImageSearch file={route.file} open={openLinkedItem}/>;
           case "downloads": return <DownloadedBooks read={readBook} />;
           case "pages": return <Pages {...route} />;
           case "novel": return <NovelReader {...route} />;
