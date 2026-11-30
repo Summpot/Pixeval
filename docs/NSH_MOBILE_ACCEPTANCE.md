@@ -418,6 +418,8 @@ API 37 保留缓存连续运行 `mixed_flow.py SERIAL warm --passes 3`。本次�
 
 ## 下载的后台执行与收藏增量同步
 
+F17 的主机回归在同一移动端运行时先后选用两个回环 HTTP 代理。每个代理分别收到登录端点的 CONNECT、预览图 GET、限量原图 GET 和普通下载 GET。两次预览、原图和最终落盘文件的字节分别来自当次选中的代理。代理在 TLS 握手前拒绝登录连接，未进行任何线上授权。[代理切换回归](../crates/pixeval_native/tests/mobile_proxy_changes.rs)
+
 两台 Android 模拟器安装了含本地提交 `2cc5e247` 前台服务的内部签名包，SHA-256 为 `da97095ad16ca82a9f756b02ffdb90b7c03dbfcbf70538ad52631401cf8672b4`。在普通队列点恢复，等待源站收到请求并确认系统已将服务设为前台，再按 Home。API 26 和 37 均在后台完成三页 ZIP 与 CBZ，核对了各页原始字节、顺序、独立阅读器渲染和服务自行停止。API 37 另将测试 AVD 的 dataSync 配额设为 8 秒，观察系统超时后队列持久化为暂停、服务停止，回应用手动恢复后 CBZ 完整。脚本结束恢复原系统配置。[回归脚本](../mobile-nsh/tests/manga_archive.py)
 
 API 26 新建空资料，运行 `export_folder.py SERIAL --queue --automatic`。普通和订阅队列成品均自动写入系统目录。用户已编辑的目标文件重启后保留，重新生成的页面按覆盖规则替换。目录移动后通过系统选择器重新授权，三次导出的设置内容一致。API 37 另在 `ec9210b3` 签名包复核自定义代理订阅文件及 MP4 末帧；独立解码确认 80/140/270 毫秒共 490 毫秒。[目录回归](../mobile-nsh/tests/export_folder.py) · [动图回归](../mobile-nsh/tests/ugoira_mp4.py)
