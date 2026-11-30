@@ -1,8 +1,9 @@
 use crate::{
-    ComicInfo, OpenBook,
+    OpenBook,
     accounts::{epoch, profile::AccountRequest},
     archive::Comic,
     discovery::preview_url,
+    ugoira::{self, AnimationInfo},
 };
 use nsh_core::prelude::*;
 use pixeval_mako::{Illustration, ImageUrls};
@@ -146,12 +147,20 @@ impl Default for Opening {
 }
 
 /// Opens Pixiv illustrations and manga in the paged and continuous readers.
+#[derive(Clone, Debug, PartialEq, JsObject)]
+pub struct OnlineWork {
+    pub title: String,
+    pub pages: u32,
+    pub animation: Option<AnimationInfo>,
+}
+
+/// Opens the reader or animation player for a Pixiv artwork.
 #[module]
 pub struct OnlineArt;
 #[module]
 impl OnlineArt {
     /// Reads the ordered page manifest. Pixel requests start when each page becomes visible.
-    pub async fn open(uid: String, id: String) -> Result<Option<ComicInfo>, String> {
+    pub async fn open(uid: String, id: String) -> Result<Option<OnlineWork>, String> {
         let signal = global::<Opening>().get_untracked().0;
         signal.send_modify(|v| *v = v.wrapping_add(1));
         let mut cancel = signal.subscribe();
@@ -166,10 +175,33 @@ impl OnlineArt {
         if i.id != id {
             return Err("返回的作品 ID 不匹配".into());
         }
+        if i.illust_type.is_ugoira() {
+            let mut changes = crate::accounts::observe_epoch();
+            let animation = tokio::select! {
+                biased;
+                _ = cancel.changed() => return Ok(None),
+                _ = changes.changed() => return Ok(None),
+                result = async {
+                    let metadata = auth.complete(auth.client.get_ugoira_metadata(id)).await?;
+                    let (cache, directory) = auth.local(|rt| Ok((rt.cache(), rt.directories().cache))).await?;
+                    ugoira::fetch_online(metadata, cache, directory).await
+                } => result?
+            };
+            if revision != epoch() || cancel.has_changed().unwrap_or(true) {
+                return Ok(None);
+            }
+            let info = ugoira::select(animation, i.title.clone());
+            return Ok(Some(OnlineWork {
+                title: i.title,
+                pages: 0,
+                animation: Some(info),
+            }));
+        }
         let b = PixivArt::new(&i)?;
-        let info = ComicInfo {
+        let info = OnlineWork {
             title: i.title,
             pages: b.pages.len() as u32,
+            animation: None,
         };
         if revision != epoch() || cancel.has_changed().unwrap_or(true) {
             return Ok(None);

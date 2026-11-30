@@ -284,7 +284,9 @@ mount(() => {
           case "links": return <LinkInput initial={route.input} open={openLinkedItem} />;
           case "linked-item": return <LinkedItem target={route.target}
             readNovel={book => readBook(book, true)}
-            readArt={book => nav.push({name:"pages",title:book.title,pages:book.pages,online:true})}
+            readArt={book => book.animation
+              ? nav.push({name:"animation",...book.animation})
+              : nav.push({name:"pages",title:book.title,pages:book.pages,online:true})}
             comments={(uid,work) => nav.push({name:"comments",comment:{uid,thread:{work,parent:null},title:"作品评论"}})}
             collection={collection => nav.push({name:"discover",collection})}
             search={(kind, word) => nav.push({ name: "discover", query: { kind: kind === "novel" ? "novel" : "illust", word, filters: { ...defaults, target: "exact" } } })}

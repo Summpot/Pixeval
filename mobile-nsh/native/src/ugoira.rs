@@ -67,7 +67,7 @@ enum MetadataFile {
     Metadata(Metadata),
 }
 
-struct Animation {
+pub(super) struct Animation {
     frames: Vec<Frame>,
     total_ms: u32,
     source: FrameSource,
@@ -261,7 +261,7 @@ pub(super) fn release() {
     global::<OpenAnimation>().set(None);
 }
 
-fn select(animation: Animation, title: String) -> AnimationInfo {
+pub(super) fn select(animation: Animation, title: String) -> AnimationInfo {
     let info = AnimationInfo {
         title,
         frames: animation.frames.len() as u32,
@@ -282,6 +282,41 @@ pub(super) fn zip_metadata(path: &Path) -> Option<std::path::PathBuf> {
         .ok()?
         .is_file()
         .then_some(sidecar)
+}
+
+/// Uses the returned ZIP and named frame table from the same Pixiv metadata response.
+pub(super) async fn fetch_online(
+    metadata: pixeval_mako::UgoiraMetadata,
+    cache: Arc<ImageCache>,
+    directory: String,
+) -> Result<Animation, String> {
+    let url = metadata.zip_urls.medium;
+    if !crate::discovery::preview_url(&url) || metadata.frames.is_empty() {
+        return Err("Pixiv 未返回可播放的动图 ZIP 或帧时序".into());
+    }
+    let frames = metadata
+        .frames
+        .into_iter()
+        .map(|frame| {
+            if frame.file.is_empty() || frame.delay <= 0 {
+                return Err("Pixiv 返回了无效的动图帧或延迟");
+            }
+            Ok(Frame {
+                file: frame.file,
+                delay: frame.delay as u32,
+            })
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let bytes = cache
+        .get_or_fetch_bounded(url, "https://www.pixiv.net/".into(), MAX_ARCHIVE_BYTES)
+        .await
+        .map_err(|error| match error {
+            pixeval_cache::CacheError::ItemTooLarge { .. } => "动图文件超过 64 MiB",
+            _ => "无法下载动图 ZIP，请检查网络后重试",
+        })?;
+    blocking(move || Animation::open(Metadata { frames }, &bytes, Path::new(&directory)))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 pub(super) async fn open_download(
@@ -414,6 +449,48 @@ mod tests {
     use super::*;
     use std::io::{Cursor, Write};
     use zip::write::SimpleFileOptions;
+
+    #[test]
+    fn online_metadata_uses_the_requested_zip_and_validates_named_frames() {
+        use pixeval_mako::{UgoiraFrame, UgoiraMetadata, UgoiraZipUrls};
+        let dir = tempfile::tempdir().unwrap();
+        let directory = dir.path().display().to_string();
+        let cache = ImageCache::new(directory.clone(), Some(32 << 20)).unwrap();
+        let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        for name in ["b.png", "unused.png", "a.png"] {
+            zip.start_file(name, SimpleFileOptions::default()).unwrap();
+        }
+        let url = "https://i.pximg.net/zip/fixture.zip";
+        cache
+            .put(url.into(), zip.finish().unwrap().into_inner())
+            .unwrap();
+        let executor = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        let open = |url: &str, names: &[(&str, i32)]| {
+            let metadata = UgoiraMetadata {
+                zip_urls: UgoiraZipUrls { medium: url.into() },
+                frames: names
+                    .iter()
+                    .map(|(file, delay)| UgoiraFrame {
+                        file: (*file).into(),
+                        delay: *delay,
+                    })
+                    .collect(),
+            };
+            executor.block_on(fetch_online(metadata, cache.clone(), directory.clone()))
+        };
+        let anim = open(url, &[("a.png", 150), ("b.png", 850)]).unwrap();
+        assert_eq!(anim.total_ms, 1000);
+        assert_eq!(
+            (&anim.frames[0].file, anim.frames[0].delay),
+            (&"a.png".to_string(), 150)
+        );
+        assert!(open(url, &[("missing.png", 90)]).is_err());
+        assert!(open(url, &[("b.png", -1)]).is_err());
+        assert!(open("file:///unused", &[("a.png", 150)]).is_err());
+    }
 
     #[test]
     fn replay_keeps_the_same_native_source_only_while_the_loop_fits() {
