@@ -1,12 +1,63 @@
 """Check that Android's system text scale changes rendered type and preserves navigation."""
 import argparse
 import re
+import tempfile
+import uuid
+from pathlib import Path
+from zipfile import ZipFile
 
-from chapter_turns import Device, PACKAGE, reveal
+from chapter_turns import BOOK, Device, PACKAGE, open_epub, reveal
 from navigation_language import LANGUAGES
 
 
-def check_large_controls(d, activity):
+def large_reader(d):
+    name = "Pixeval-Type-" + uuid.uuid4().hex[:12] + ".epub"
+    remote = "/sdcard/Download/" + name
+    # The reader keys progress by content. Give this copy its own identity.
+    with tempfile.TemporaryDirectory() as folder:
+        fixture = Path(folder) / name
+        fixture.write_bytes(BOOK.read_bytes())
+        with ZipFile(fixture, "a") as epub:
+            epub.comment = name.encode()
+        d.adb("push", str(fixture), remote)
+    try:
+        open_epub(d, name)
+        screen = d.wait("打开小说目录")
+        chapter = next(int(m[1]) for label in screen if (m := re.fullmatch(r"目录 · (\d+) / 75", label)))
+        step = 1 if chapter < 75 else -1
+        navigation_errors = []
+        def turn_to(target, label):
+            screen = d.wait("打开小说目录")
+            if label in screen:
+                d.tap(screen[label])
+            else:
+                navigation_errors.append(label)
+                print(d.serial, "EPUB toolbar action unavailable:", label, flush=True)
+                d.tap(screen["打开小说目录"])
+                d.tap(reveal(d, f"第 {target} 页 · Chapter {target:02d}"))
+            d.wait(f"目录 · {target} / 75")
+
+        turn_to(chapter + step, "下一页" if step == 1 else "上一页")
+        selected = f"目录 · {chapter + step} / 75"
+        d.wait(selected)
+        d.choose("打开小说目录")
+        d.wait(f"第 {chapter + step} 页 · Chapter {chapter + step:02d}")
+        d.shell("input", "keyevent", "4")
+        d.wait(selected)
+        d.choose("打开小说排版")
+        d.tap(reveal(d, "选择正文字体"))
+        d.tap(reveal(d, "内置 Noto Sans SC"))
+        d.tap(reveal(d, "取消"))
+        d.wait(selected)
+        turn_to(chapter, "上一页" if step == 1 else "下一页")
+        if navigation_errors:
+            raise AssertionError(f"Contents navigation and type controls worked; missing toolbar actions: {navigation_errors}")
+        print(d.serial, "390x844 at 2.0x: EPUB page turn, contents and type controls passed", flush=True)
+    finally:
+        d.shell("rm", "-f", remote)
+
+
+def check_large_controls(d, activity, reader_only=False):
     def override(key):
         found = re.search(r"Override [^:]+:\s*(\S+)", d.shell("wm", key))
         return found[1] if found else "reset"
@@ -16,6 +67,9 @@ def check_large_controls(d, activity):
         d.shell("wm", "density", "160")
         d.shell("wm", "size", "390x844")
         d.shell("settings", "put", "system", "font_scale", "2.0")
+        if reader_only:
+            large_reader(d)
+            return
         d.shell("am", "start", "-S", "-W", "-n", activity)
         d.tap(reveal(d, "导航 · 搜索"))
         previous = None
@@ -53,18 +107,22 @@ def check_large_controls(d, activity):
         d.tap(reveal(d, "使用帮助"))
         reveal(d, *LANGUAGES, *(labels[0] for labels in LANGUAGES.values()))
         print(d.serial, "390x844 at 2.0x: search sort/reset, queue settings, navigation editor and help", flush=True)
+        large_reader(d)
     finally:
         d.shell("wm", "size", size)
         d.shell("wm", "density", density)
 
 
-def check(d, large_controls=False):
+def check(d, large_controls=False, reader_only=False):
     if not d.serial.startswith("emulator-") or d.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Use an isolated emulator")
     original = d.shell("settings", "get", "system", "font_scale")
     activity = PACKAGE + "/com.longbridge.nsh.AppActivity"
     ink = []
     try:
+        if reader_only:
+            check_large_controls(d, activity, reader_only=True)
+            return
         for scale in ["1.0", "1.5"]:
             d.shell("settings", "put", "system", "font_scale", scale)
             d.shell("am", "start", "-S", "-W", "-n", activity)
@@ -98,6 +156,8 @@ def check(d, large_controls=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("serial")
-    parser.add_argument("--large-controls", action="store_true", help="also exercise search, queue, editor and help on a narrow screen at 2.0x")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--large-controls", action="store_true", help="exercise search, queue, editor, help and EPUB controls on a narrow screen at 2.0x")
+    mode.add_argument("--reader-controls", action="store_true", help="check only the 2.0x EPUB toolbar, contents and font picker")
     args = parser.parse_args()
-    check(Device(args.serial), args.large_controls)
+    check(Device(args.serial), args.large_controls, args.reader_controls)

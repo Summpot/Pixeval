@@ -393,14 +393,14 @@ function NovelReader(props: NovelRoute) {
               if (live) message.set(result.opened ? "" : t("reader.NoBrowser"));
             } catch (error) { if (live) message.set(String(error)); }
           }} />
-        <View class="flex-row items-center justify-between p-3">
-          <Button disabled={page() === 0} onPress={() => go(page() - 1)}><Text>{t("reader.PrevPage")}</Text></Button>
+        <View class="flex-row flex-wrap items-center justify-between gap-y-1 p-3">
+          <Button class="min-h-11" disabled={page() === 0} onPress={() => go(page() - 1)}><Text>{t("reader.PrevPage")}</Text></Button>
           <NovelContents page={page()} titles={book().chapterTitles} choose={go}
             identity={book().identity} title={book().title} />
           <If when={entries.length > 0}><NovelNeighbours entries={entries} busy={busy()}
             choose={item => void change(item.uid, item.work, item.offline)} /></If>
           <NovelAppearanceSettings />
-          <Button disabled={page() + 1 === book().pages} onPress={() => go(page() + 1)}><Text>{t("reader.NextPage")}</Text></Button>
+          <Button class="min-h-11" disabled={page() + 1 === book().pages} onPress={() => go(page() + 1)}><Text>{t("reader.NextPage")}</Text></Button>
         </View>
         <If when={markerError()}><View class="px-3"><Text>{t("reader.Progress", {error: markerError()})}</Text>
           <Button class="min-h-11" onPress={()=>{markerError.set("");if(touched)writer.change(page());else void restoreMarker();}}>
