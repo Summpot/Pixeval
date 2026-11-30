@@ -409,6 +409,21 @@ impl ImageCache {
         referer: Option<String>,
         callback: Option<Box<dyn CachePreviewCallback>>,
     ) -> Result<Vec<u8>, CacheError> {
+        self.fetch_with_limit(url, referer, callback, None).await
+    }
+}
+
+impl ImageCache {
+    /// Stops a mobile reader's transfer as soon as its encoded byte budget is exceeded.
+    pub async fn get_or_fetch_bounded(&self, url: String, referer: String, limit: u64) -> Result<Vec<u8>, CacheError> {
+        self.fetch_with_limit(url, Some(referer), None, Some(limit)).await
+    }
+
+    async fn fetch_with_limit(&self, url: String, referer: Option<String>, callback: Option<Box<dyn CachePreviewCallback>>, limit: Option<u64>) -> Result<Vec<u8>, CacheError> {
+        let check = |size: u64| match limit {
+            Some(limit) if size > limit => Err(CacheError::ItemTooLarge { size, limit }),
+            _ => Ok(()),
+        };
         async_compat::Compat::new(async move {
             if url.trim().is_empty() {
                 return Err(CacheError::Io {
@@ -417,6 +432,7 @@ impl ImageCache {
             }
 
         if let Some(data) = self.get(url.clone()) {
+            check(data.len() as u64)?;
             if let Some(cb) = &callback {
                 cb.on_progress(data.len() as u64, data.len() as u64);
             }
@@ -431,9 +447,13 @@ impl ImageCache {
             } else {
                 &url
             };
+            if limit.is_some() {
+                check(fs::metadata(path_str).map_err(|e| CacheError::Io { message: e.to_string() })?.len())?;
+            }
             let bytes = fs::read(path_str).map_err(|e| CacheError::Io {
                 message: e.to_string(),
             })?;
+            check(bytes.len() as u64)?;
             if let Some(cb) = &callback {
                 cb.on_progress(bytes.len() as u64, bytes.len() as u64);
             }
@@ -464,6 +484,7 @@ impl ImageCache {
         }
 
         let total_bytes = resp.content_length().unwrap_or(0);
+        check(total_bytes)?;
         let mut stream = resp.bytes_stream();
         let mut buffer = Vec::new();
         let mut progressive_decoder = crate::progressive::ProgressiveDecoder::new(None);
@@ -474,6 +495,7 @@ impl ImageCache {
             let chunk = chunk_res.map_err(|e| CacheError::Network {
                 message: e.to_string(),
             })?;
+            check((buffer.len() as u64).saturating_add(chunk.len() as u64))?;
             buffer.extend_from_slice(&chunk);
 
             if let Some(cb) = &callback {

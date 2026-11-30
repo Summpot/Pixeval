@@ -47,10 +47,10 @@ type Route =
   | { name: "own-profile"; uid: string }
   | { name: "artworks"; mixed: boolean }
   | { name: "artwork"; selection: ArtworkSelection }
-  | { name: "pages"; title: string; pages: number }
+  | { name: "pages"; title: string; pages: number; online?: boolean }
   | { name: "novel"; title: string; chapterTitles: string[]; pages: number; start: number }
   | { name: "animation"; title: string; frames: number; durationMs: number }
-  | { name: "reader"; title: string; pages: number; start: number };
+  | { name: "reader"; title: string; pages: number; start: number; online?: boolean };
 
 const nav = createNavStack<Route>([{ name: "library" }]);
 const homeProfile = signal("本地访客");
@@ -230,12 +230,12 @@ function NovelReader(props: { title: string; pages: number; chapterTitles: strin
   );
 }
 
-function Pages(props: { title: string; pages: number }) {
+function Pages(props: { title: string; pages: number; online?: boolean }) {
   cleanup(() => Manga.close());
   return (
     <NavPage title={props.title}>
       <ComicGallery pages={props.pages} open={(page) =>
-        nav.push({ name: "reader", title: props.title, pages: props.pages, start: page })} />
+        nav.push({ name: "reader", title: props.title, pages: props.pages, start: page, online:props.online })} />
     </NavPage>
   );
 }
@@ -284,6 +284,7 @@ mount(() => {
           case "links": return <LinkInput initial={route.input} open={openLinkedItem} />;
           case "linked-item": return <LinkedItem target={route.target}
             readNovel={book => readBook(book, true)}
+            readArt={book => nav.push({name:"pages",title:book.title,pages:book.pages,online:true})}
             comments={(uid,work) => nav.push({name:"comments",comment:{uid,thread:{work,parent:null},title:"作品评论"}})}
             collection={collection => nav.push({name:"discover",collection})}
             search={(kind, word) => nav.push({ name: "discover", query: { kind: kind === "novel" ? "novel" : "illust", word, filters: { ...defaults, target: "exact" } } })}
@@ -297,7 +298,7 @@ mount(() => {
             read={(selection) => nav.push({ name: "artwork", selection })} />;
           case "artwork": return <ArtworkReader {...route.selection} />;
           case "downloads": return <DownloadedBooks read={readBook} />;
-          case "pages": return <Pages title={route.title} pages={route.pages} />;
+          case "pages": return <Pages {...route} />;
           case "novel": return <NovelReader {...route} />;
           case "animation": return <AnimationReader title={route.title} frames={route.frames} durationMs={route.durationMs} />;
           case "reader": return <Reader title={route.title} pages={route.pages} start={route.start} />;

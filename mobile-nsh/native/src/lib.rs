@@ -2,29 +2,30 @@ mod accounts;
 mod archive;
 mod artwork;
 mod collections;
-mod comments;
 mod comment_drafts;
+mod comments;
 mod discovery;
 mod blocked_users;
 mod download_settings;
 mod epub;
 mod image_cache;
 mod novel;
-mod online_novel;
 mod novel_style;
+mod online_art;
+mod online_novel;
 mod queue;
 mod subscriptions;
+mod relations;
 mod request_settings;
 mod routes;
-mod relations;
 mod search;
 mod search_filters;
-mod work_activity;
 mod shared_page;
 mod shelf;
 mod thumbnail;
 mod ugoira;
 mod ugoira_folder;
+mod work_activity;
 
 use archive::{Comic, MAX_ARCHIVE_BYTES, decode_page};
 use base64::{Engine, engine::general_purpose::STANDARD};
@@ -41,7 +42,8 @@ use std::path::Path;
 use std::sync::Arc;
 use tokio::sync::Semaphore;
 
-type OpenBook = Option<Arc<Comic>>;
+use online_art::ReaderBook;
+type OpenBook = Option<Arc<ReaderBook>>;
 type Session = Option<Arc<MobileRuntime>>;
 #[cfg(test)]
 static RUNTIME_TEST: std::sync::Mutex<()> = std::sync::Mutex::new(());
@@ -100,25 +102,41 @@ impl Manga {
             return Ok(None);
         }
         let pages = book.page_count();
-        global::<OpenBook>().set(Some(Arc::new(book)));
+        global::<OpenBook>().set(Some(Arc::new(ReaderBook::Archive(book))));
         Ok(Some(ComicInfo { title, pages }))
     }
 
     /// Reads page height/width ratios for the gallery without decoding pixels.
     pub async fn page_ratios() -> Result<Vec<f64>, String> {
         let book = global::<OpenBook>().get_untracked().ok_or("漫画已关闭")?;
-        blocking(move || book.page_ratios())
+        blocking(move || book.ratios())
             .await
             .map_err(|e| e.to_string())?
     }
 
     /// Prepares the original archive entry for the native share sheet.
     pub async fn share_file(page: u32) -> Result<String, String> {
+        let profile = accounts::epoch();
         let book = global::<OpenBook>().get_untracked().ok_or("漫画已关闭")?;
         let root = accounts::share_root()?;
-        blocking(move || shared_page::prepare(&book, page, &root))
-            .await
-            .map_err(|e| e.to_string())?
+        let remote = if let ReaderBook::Pixiv(art) = &*book {
+            let session = runtime().await?;
+            if accounts::epoch() != profile {
+                return Err("资料已切换".into());
+            }
+            Some(online_art::bytes(&session.cache(), art.url(page, true)?).await?)
+        } else {
+            None
+        };
+        blocking(move || match (&*book, remote) {
+            (ReaderBook::Archive(book), _) => shared_page::prepare(book, page, &root),
+            (ReaderBook::Pixiv(art), Some(data)) => {
+                shared_page::prepare_bytes(&art.digest, page, &root, &data)
+            }
+            _ => Err("原图读取失败".into()),
+        })
+        .await
+        .map_err(|e| e.to_string())?
     }
 
     /// Releases the current archive when leaving its gallery.
@@ -148,6 +166,9 @@ pub struct ComicPageProps {
     /// Decode at gallery resolution.
     #[prop(default = false)]
     pub thumbnail: Prop<bool>,
+    /// Requests original Pixiv pixels for the reader. Gallery thumbnails always use previews.
+    #[prop(default = false)]
+    pub original: Prop<bool>,
     /// Available width in layout points for vertically scrolling a full page.
     #[prop(default = 0)]
     pub reading_width: Prop<u32>,
@@ -228,6 +249,7 @@ fn render_page(bytes: &[u8], width: u32) -> Result<PageImage, String> {
 /// Displays a cached page from the current archive at gallery or reader resolution.
 #[component]
 pub fn ComicPage(props: ComicPageProps) -> impl IntoElement {
+    let preview = signal(None::<(u64, String, u32, u32, PageImage)>);
     let result = resource(
         move || {
             Some((
@@ -235,13 +257,41 @@ pub fn ComicPage(props: ComicPageProps) -> impl IntoElement {
                 global::<Session>().get()?,
                 props.page.get(),
                 props.thumbnail.get(),
+                props.original.get(),
                 props.reading_width.get(),
             ))
         },
-        |(book, runtime, page, thumbnail, reading_width), _| async move {
+        move |(book, runtime, page, thumbnail, original_quality, reading_width), _| async move {
+            let cache = runtime.cache();
+            if let ReaderBook::Pixiv(art) = &*book {
+                let identity = (accounts::epoch(), art.digest.clone(), page, reading_width);
+                let url = art.url(page, original_quality && !thumbnail)?.to_owned();
+                let data = online_art::bytes(&cache, &url).await?;
+                art.remember_ratio(page, &data);
+                let permit = DECODERS.acquire().await.map_err(|e| e.to_string())?;
+                let rendered = blocking(move || {
+                    let _permit = permit;
+                    load_page_image(&cache, &url, thumbnail, reading_width, || Ok(data))
+                })
+                .await
+                .map_err(|e| e.to_string())??;
+                if !thumbnail && !original_quality {
+                    preview.set(Some((
+                        identity.0,
+                        identity.1,
+                        identity.2,
+                        identity.3,
+                        rendered.clone(),
+                    )));
+                }
+                return Ok(rendered);
+            }
             let permit = DECODERS.acquire().await.map_err(|e| e.to_string())?;
             blocking(move || {
                 let _permit = permit;
+                let ReaderBook::Archive(book) = &*book else {
+                    unreachable!()
+                };
                 let key = format!("comic:{}:{page}", book.digest);
                 let cache = runtime.cache();
                 let original = || -> Result<Vec<u8>, String> {
@@ -261,14 +311,33 @@ pub fn ComicPage(props: ComicPageProps) -> impl IntoElement {
             .map_err(|e| e.to_string())?
         },
     );
-    display_page(result, props.reading_width, move || {
-        let kind = if props.thumbnail.get() {
-            "thumbnail"
-        } else {
-            "page"
-        };
-        format!("{kind}-{}", props.page.get())
-    })
+    display_page(
+        result,
+        props.reading_width,
+        move || {
+            if !props.original.get() {
+                return None;
+            }
+            let current = global::<OpenBook>().get()?;
+            let ReaderBook::Pixiv(art) = &*current else {
+                return None;
+            };
+            let (owner, digest, page, width, image) = preview.get()?;
+            (owner == accounts::epoch()
+                && art.digest == digest
+                && props.page.get() == page
+                && props.reading_width.get() == width)
+                .then_some(image)
+        },
+        move || {
+            let kind = if props.thumbnail.get() {
+                "thumbnail"
+            } else {
+                "page"
+            };
+            format!("{kind}-{}", props.page.get())
+        },
+    )
 }
 
 fn load_page_image(
@@ -290,16 +359,21 @@ fn load_page_image(
 fn display_page(
     result: Resource<PageImage, String>,
     reading_width: Prop<u32>,
+    preview: impl Fn() -> Option<PageImage> + 'static,
     test_id: impl Fn() -> String + 'static,
 ) -> impl IntoElement {
     let body = dynamic(move || {
-        if result.loading() {
-            return text("载入中…").into_element();
-        }
-        if let Some(error) = result.error() {
+        let page = if result.loading() {
+            let Some(fallback) = preview() else {
+                return text("载入中…").into_element();
+            };
+            Some(fallback)
+        } else if let Some(error) = result.error() {
             return text(error).into_element();
-        }
-        match result.get() {
+        } else {
+            result.get()
+        };
+        match page {
             Some(PageImage::Whole(src)) => image(src)
                 .test_id(&test_id())
                 .object_fit(ResizeMode::Contain)
@@ -353,6 +427,7 @@ fn reader(registry: &mut Registry) {
         .register::<ComicPage>()
         .module::<novel::Novel>()
         .module::<online_novel::OnlineNovel>()
+        .module::<online_art::OnlineArt>()
         .register::<novel::NovelPage>()
         .module::<ugoira::Ugoira>()
         .register::<ugoira::UgoiraPlayer>();

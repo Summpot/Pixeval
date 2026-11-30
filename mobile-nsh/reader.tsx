@@ -6,7 +6,8 @@ import { PagePicker } from "./page-picker";
 import { VirtualPages } from "./virtual-pages";
 import { ShareFile } from "./share-file";
 
-export function Reader(props: { title: string; pages: number; start: number }) {
+export function Reader(props: { title: string; pages: number; start: number; online?:boolean }) {
+  const original = signal(false);
   const page = signal(props.start);
   const fitWidth = signal(false);
   const continuous = signal(false);
@@ -56,7 +57,7 @@ export function Reader(props: { title: string; pages: number; start: number }) {
           <VirtualPages testID="continuous-reader" alignLastPage
             layout={(w) => continuousLayout(ratios, w)} anchor={anchor} remember={remember}
             onJumpReady={(fn) => { jump = fn; }}
-            render={(card) => <ComicPage page={card.page} readingWidth={Math.max(1, Math.round(card.width))} />} />
+            render={(card) => <ComicPage page={card.page} original={original()} readingWidth={Math.max(1, Math.round(card.width))} />} />
         </If>
         <If when={!continuous()}>
           <Each of={[page()]}>
@@ -67,7 +68,7 @@ export function Reader(props: { title: string; pages: number; start: number }) {
                 <View class="flex-1">
                   <If when={!fitWidth()}>
                     <Scroll maximumZoomScale={4} centerContent class="flex-1">
-                      <View style={{ width: width(), height: height() }}><ComicPage page={current()} /></View>
+                      <View style={{ width: width(), height: height() }}><ComicPage page={current()} original={original()} /></View>
                     </Scroll>
                   </If>
                   <If when={fitWidth()}>
@@ -77,7 +78,7 @@ export function Reader(props: { title: string; pages: number; start: number }) {
                           anchor = { page: current(), fraction: Math.max(0, Math.min(1, offset.y / contentSize.height)) };
                       }}>
                       <View style={{ minHeight: scaledHeight() }}>
-                        <ComicPage page={current()} readingWidth={Math.max(1, Math.round(width()))} />
+                        <ComicPage page={current()} original={original()} readingWidth={Math.max(1, Math.round(width()))} />
                       </View>
                     </Scroll>
                   </If>
@@ -97,6 +98,8 @@ export function Reader(props: { title: string; pages: number; start: number }) {
         </View>
         <View class="flex-row items-center justify-center gap-6">
           <ShareFile label="分享本页" title={`${props.title} · 第 ${page() + 1} 页`} file={() => Manga.shareFile(page())} />
+           <If when={props.online}><Button class="min-h-11" onPress={()=>original.set(!original())}>
+             <Text>{original()?"使用预览图":"查看原图"}</Text></Button></If>
           <If when={!continuous()}>
             <Button class="min-h-11 justify-center" onPress={() => {
               anchor = { page: page(), fraction: 0 };

@@ -11,7 +11,16 @@ const RETENTION: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 
 pub fn prepare(book: &Comic, page: u32, root: &Path) -> Result<String, String> {
     let bytes = book.read_page(page)?;
-    let extension = match image::guess_format(&bytes) {
+    prepare_bytes(&book.digest, page, root, &bytes)
+}
+
+pub(super) fn prepare_bytes(
+    digest: &str,
+    page: u32,
+    root: &Path,
+    bytes: &[u8],
+) -> Result<String, String> {
+    let extension = match image::guess_format(bytes) {
         Ok(ImageFormat::Jpeg) => "jpg",
         Ok(ImageFormat::Png) => "png",
         Ok(ImageFormat::WebP) => "webp",
@@ -19,9 +28,9 @@ pub fn prepare(book: &Comic, page: u32, root: &Path) -> Result<String, String> {
     };
     publish(
         root,
-        &book.digest,
+        digest,
         &format!("第{:04}页.{extension}", page + 1),
-        &bytes,
+        bytes,
     )
 }
 

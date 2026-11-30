@@ -58,6 +58,27 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn bounded_fetch_rejects_oversize_chunked_and_cached_media() {
+        use std::io::{Read, Write};
+        let dir = create_test_dir();
+        let cache = ImageCache::new(dir.path().display().to_string(), Some(64 * 1024)).unwrap();
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/image", listener.local_addr().unwrap());
+        let server = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            stream.read(&mut [0u8; 4096]).unwrap();
+            stream.write_all(b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n3\r\nabc\r\n3\r\ndef\r\n0\r\n\r\n").unwrap();
+        });
+        assert!(matches!(cache.get_or_fetch_bounded(url.clone(), "https://www.pixiv.net/".into(), 5).await,
+            Err(CacheError::ItemTooLarge {size: 6, limit: 5})));
+        server.join().unwrap();
+        assert!(cache.get(url.clone()).is_none());
+        cache.put(url.clone(), vec![0; 6]).unwrap();
+        assert!(matches!(cache.get_or_fetch_bounded(url.clone(), "".into(), 5).await, Err(CacheError::ItemTooLarge { .. })));
+        assert_eq!(cache.get_or_fetch_bounded(url, "".into(), 6).await.unwrap().len(), 6);
+    }
+
+    #[tokio::test]
     async fn clear_and_release_cache_from_async_callback() {
         let dir = create_test_dir();
         let cache = ImageCache::new(dir.path().display().to_string(), Some(64 * 1024)).unwrap();

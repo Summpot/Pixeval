@@ -198,7 +198,7 @@ impl Bookshelf {
             Opened::Novel(book) => novel::select(book),
             Opened::Comic(book, title) => {
                 let pages = book.page_count();
-                global::<OpenBook>().set(Some(Arc::new(book)));
+                global::<OpenBook>().set(Some(Arc::new(crate::ReaderBook::Archive(book))));
                 NovelInfo {
                     title,
                     chapter_titles: Vec::new(),

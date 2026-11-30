@@ -1,6 +1,6 @@
 import { cleanup, Clipboard, Scroll, signal, Text } from "nsh";
 import { Button, Input, NavPage } from "nsh/base";
-import { MobileAccounts, OnlineNovel, PixivCollections, PixivLinks, WorkActivity } from "pixeval/reader";
+import { MobileAccounts, OnlineArt, OnlineNovel, PixivCollections, PixivLinks, WorkActivity } from "pixeval/reader";
 import { type Accounts } from "./accounts";
 import { RelationEditor, watchlist } from "./relations";
 import { DownloadPages } from "./download-pages";
@@ -44,6 +44,7 @@ export function LinkedItem(props: {
   collection: (list: Collection) => void;
   comments: (uid: string, work: LinkTarget) => void;
   readNovel: (book: NonNullable<Awaited<ReturnType<typeof OnlineNovel.open>>>) => void;
+  readArt: (book: NonNullable<Awaited<ReturnType<typeof OnlineArt.open>>>) => void;
 }) {
   const detail = signal<Detail | null>(null);
   const busy = signal(false);
@@ -54,7 +55,7 @@ export function LinkedItem(props: {
   const updatingWatch = signal(false);
   const opening = signal(false);
   let active = true, sequence = 0;
-  cleanup(() => { active = false; if (opening()) OnlineNovel.cancel(); });
+  cleanup(() => { active = false; if (opening()) { if (props.target.kind === "novel") OnlineNovel.cancel(); else OnlineArt.cancel(); } });
   async function load(account?: Accounts) {
     const current = ++sequence;
     busy.set(true); error.set(""); detail.set(null); guest.set(false);
@@ -89,6 +90,16 @@ export function LinkedItem(props: {
     try {
       const book = await OnlineNovel.open(uid(), props.target.id, offline);
       if (active && sequence === version && book) props.readNovel(book);
+    } catch (e) { if (active && sequence === version) feedback.set(message(e)); }
+    finally { if (active) opening.set(false); }
+  }
+  async function readArt() {
+    if (!uid() || opening()) return;
+    const version = sequence;
+    opening.set(true); feedback.set("");
+    try {
+      const book = await OnlineArt.open(uid(),props.target.id);
+      if (active && sequence === version && book) props.readArt(book);
     } catch (e) { if (active && sequence === version) feedback.set(message(e)); }
     finally { if (active) opening.set(false); }
   }
@@ -144,6 +155,8 @@ export function LinkedItem(props: {
       </If>
       <If when={detail()}>
         <Text class="text-xl font-semibold">{detail()!.title}</Text>
+        <If when={props.target.kind === "artwork"}><Button class="min-h-11 justify-center" disabled={opening()} onPress={readArt}>
+          <Text>{opening()?"正在打开作品…":"在线查看作品"}</Text></Button></If>
         <Text>{detail()!.summary}</Text>
         <If when={detail()!.about}><Biography text={detail()!.about!} /></If>
         <CollectionLinks uid={uid()} target={props.target} open={props.collection} />
