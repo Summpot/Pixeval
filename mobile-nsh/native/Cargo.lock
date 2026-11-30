@@ -5053,6 +5053,7 @@ version = "0.1.0"
 dependencies = [
  "android-native-keyring-store",
  "async-compat",
+ "async-trait",
  "base64 0.22.1",
  "chrono",
  "hex",
@@ -5073,6 +5074,7 @@ dependencies = [
  "pixeval_config",
  "pixeval_download",
  "pixeval_filters",
+ "pixeval_maho",
  "pixeval_mako",
  "pixeval_native",
  "pixeval_novel",

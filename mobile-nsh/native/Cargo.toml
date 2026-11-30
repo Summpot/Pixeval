@@ -46,6 +46,8 @@ security-framework = "3"
 security-framework-sys = "2"
 
 [dev-dependencies]
+async-trait = "0.1"
+pixeval_maho = { path = "../../crates/pixeval_maho" }
 nsh-extra = { git = "https://github.com/longbridge/nsh", rev = "c02c43209181896d7925e28ff43a4e43aba0d8eb", features = ["share"] }
 nsh-base = { git = "https://github.com/longbridge/nsh", rev = "c02c43209181896d7925e28ff43a4e43aba0d8eb" }
 nsh-engine = { git = "https://github.com/longbridge/nsh", rev = "c02c43209181896d7925e28ff43a4e43aba0d8eb" }

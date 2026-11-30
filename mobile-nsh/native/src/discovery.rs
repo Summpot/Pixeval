@@ -6,6 +6,8 @@ use pixeval_mako::{
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 mod filters;
+#[cfg(test)]
+mod feed_tests;
 
 pub(super) fn validate_saved_expression(text:&str)->Result<(),String>{
     filters::Index::default().validate(text)
