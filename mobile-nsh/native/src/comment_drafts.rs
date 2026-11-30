@@ -15,12 +15,12 @@ pub(crate) fn pending(root: &Path, thread: &Thread) -> Result<bool, String> {
     path(root, thread)?
         .with_extension("sending")
         .try_exists()
-        .map_err(|_| "无法读取发送状态".into())
+        .map_err(|_| "comments.ReadStatus".into())
 }
 
 pub(crate) fn begin(root: &Path, thread: &Thread) -> Result<std::fs::File, String> {
     let dest = path(root, thread)?.with_extension("sending");
-    std::fs::create_dir_all(dest.parent().unwrap()).map_err(|_| "无法保存发送状态")?;
+    std::fs::create_dir_all(dest.parent().unwrap()).map_err(|_| "comments.SaveStatus")?;
     let file = std::fs::OpenOptions::new()
         .read(true)
         .write(true)
@@ -28,12 +28,12 @@ pub(crate) fn begin(root: &Path, thread: &Thread) -> Result<std::fs::File, Strin
         .open(dest)
         .map_err(|e| {
             if e.kind() == ErrorKind::AlreadyExists {
-                "上次发送尚未核对"
+                "comments.Unchecked"
             } else {
-                "无法保存发送状态"
+                "comments.SaveStatus"
             }
         })?;
-    file.try_lock().map_err(|_| "无法锁定发送状态")?;
+    file.try_lock().map_err(|_| "comments.LockStatus")?;
     Ok(file)
 }
 
@@ -46,18 +46,18 @@ pub(crate) fn finish(root: &Path, thread: &Thread) -> Result<(), String> {
     {
         Ok(file) => file,
         Err(e) if e.kind() == ErrorKind::NotFound => return Ok(()),
-        Err(_) => return Err("无法读取发送状态".into()),
+        Err(_) => return Err("comments.ReadStatus".into()),
     };
-    file.try_lock().map_err(|_| "上一条评论仍在发送")?;
+    file.try_lock().map_err(|_| "comments.StillSending")?;
     drop(file);
-    std::fs::remove_file(dest).map_err(|_| "无法清除发送状态".into())
+    std::fs::remove_file(dest).map_err(|_| "comments.ClearStatus".into())
 }
 
 pub(crate) fn read(root: &Path, thread: &Thread) -> Result<String, String> {
     match std::fs::read_to_string(path(root, thread)?) {
         Ok(text) => Ok(text),
         Err(e) if e.kind() == ErrorKind::NotFound => Ok(String::new()),
-        Err(_) => Err("无法读取此对话的草稿".into()),
+        Err(_) => Err("comments.ReadDraft".into()),
     }
 }
 
@@ -67,7 +67,7 @@ pub(crate) fn write(root: &Path, thread: &Thread, text: &str) -> Result<(), Stri
         return match std::fs::remove_file(dest) {
             Ok(()) => Ok(()),
             Err(e) if e.kind() == ErrorKind::NotFound => Ok(()),
-            Err(_) => Err("无法清除草稿".into()),
+            Err(_) => Err("comments.ClearDraft".into()),
         };
     }
     let dir = dest.parent().unwrap();
@@ -78,7 +78,7 @@ pub(crate) fn write(root: &Path, thread: &Thread, text: &str) -> Result<(), Stri
         file.persist(&dest)?;
         Ok(())
     };
-    store().map_err(|_| "无法保存此对话的草稿".into())
+    store().map_err(|_| "comments.SaveDraft".into())
 }
 
 #[test]

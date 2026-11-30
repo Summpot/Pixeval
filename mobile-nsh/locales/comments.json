@@ -1,0 +1,291 @@
+{
+  "_version": 2,
+  "comments.Hide": {
+    "zh": "收起编辑器",
+    "en": "Close editor",
+    "fr": "Fermer l’éditeur",
+    "ru": "Закрыть редактор"
+  },
+  "comments.WriteReply": {
+    "zh": "写回复",
+    "en": "Write a reply",
+    "fr": "Écrire une réponse",
+    "ru": "Написать ответ"
+  },
+  "comments.WriteComment": {
+    "zh": "写评论",
+    "en": "Write a comment",
+    "fr": "Écrire un commentaire",
+    "ru": "Написать комментарий"
+  },
+  "comments.Loading": {
+    "zh": "正在读取评论…",
+    "en": "Loading comments…",
+    "fr": "Chargement des commentaires…",
+    "ru": "Загрузка комментариев…"
+  },
+  "comments.NoReplies": {
+    "zh": "暂无回复",
+    "en": "No replies yet",
+    "fr": "Aucune réponse",
+    "ru": "Ответов пока нет"
+  },
+  "comments.NoComments": {
+    "zh": "暂无评论",
+    "en": "No comments yet",
+    "fr": "Aucun commentaire",
+    "ru": "Комментариев пока нет"
+  },
+  "comments.PixivStamp": {
+    "zh": "Pixiv 贴纸",
+    "en": "Pixiv sticker",
+    "fr": "Autocollant Pixiv",
+    "ru": "Стикер Pixiv"
+  },
+  "comments.Thread": {
+    "zh": "%{name} 的回复",
+    "en": "Replies to %{name}",
+    "fr": "Réponses à %{name}",
+    "ru": "Ответы для %{name}"
+  },
+  "comments.ViewReplies": {
+    "zh": "查看回复",
+    "en": "View replies",
+    "fr": "Voir les réponses",
+    "ru": "Посмотреть ответы"
+  },
+  "comments.Reply": {
+    "zh": "回复",
+    "en": "Reply",
+    "fr": "Répondre",
+    "ru": "Ответить"
+  },
+  "comments.DeleteMine": {
+    "zh": "删除我的评论",
+    "en": "Delete my comment",
+    "fr": "Supprimer mon commentaire",
+    "ru": "Удалить мой комментарий"
+  },
+  "comments.DeletePrompt": {
+    "zh": "删除自己发表的这条评论？",
+    "en": "Delete your comment?",
+    "fr": "Supprimer votre commentaire ?",
+    "ru": "Удалить ваш комментарий?"
+  },
+  "comments.Keep": {
+    "zh": "保留评论",
+    "en": "Keep comment",
+    "fr": "Conserver le commentaire",
+    "ru": "Оставить комментарий"
+  },
+  "comments.Delete": {
+    "zh": "确认删除评论",
+    "en": "Confirm deletion",
+    "fr": "Confirmer la suppression",
+    "ru": "Подтвердить удаление"
+  },
+  "comments.Refresh": {
+    "zh": "刷新评论",
+    "en": "Refresh comments",
+    "fr": "Actualiser les commentaires",
+    "ru": "Обновить комментарии"
+  },
+  "comments.More": {
+    "zh": "更多评论",
+    "en": "More comments",
+    "fr": "Plus de commentaires",
+    "ru": "Ещё комментарии"
+  },
+  "comments.CheckDelete": {
+    "zh": "尚未确认删除，请刷新核对 · %{error}",
+    "en": "Deletion unconfirmed. Refresh to check · %{error}",
+    "fr": "Suppression non confirmée. Actualisez pour vérifier · %{error}",
+    "ru": "Удаление не подтверждено. Обновите список · %{error}"
+  },
+  "comments.DraftError": {
+    "zh": "草稿保存失败 · %{error}",
+    "en": "Could not save draft · %{error}",
+    "fr": "Impossible d’enregistrer le brouillon · %{error}",
+    "ru": "Не удалось сохранить черновик · %{error}"
+  },
+  "comments.CheckPrevious": {
+    "zh": "上次发送尚未确认，请刷新并核对评论",
+    "en": "Previous submission unconfirmed. Refresh and check the comments.",
+    "fr": "Envoi précédent non confirmé. Actualisez et vérifiez les commentaires.",
+    "ru": "Предыдущая отправка не подтверждена. Обновите и проверьте комментарии."
+  },
+  "comments.CheckSend": {
+    "zh": "尚未确认发送，请刷新并核对评论 · %{error}",
+    "en": "Submission unconfirmed. Refresh and check the comments · %{error}",
+    "fr": "Envoi non confirmé. Actualisez et vérifiez les commentaires · %{error}",
+    "ru": "Отправка не подтверждена. Обновите и проверьте комментарии · %{error}"
+  },
+  "comments.Sent": {
+    "zh": "已发送",
+    "en": "Sent",
+    "fr": "Envoyé",
+    "ru": "Отправлено"
+  },
+  "comments.Draft": {
+    "zh": "评论草稿",
+    "en": "Comment draft",
+    "fr": "Brouillon du commentaire",
+    "ru": "Черновик комментария"
+  },
+  "comments.Enter": {
+    "zh": "输入评论",
+    "en": "Enter a comment",
+    "fr": "Saisissez un commentaire",
+    "ru": "Введите комментарий"
+  },
+  "comments.Emoji": {
+    "zh": "表情",
+    "en": "Emoji",
+    "fr": "Émojis",
+    "ru": "Эмодзи"
+  },
+  "comments.Stickers": {
+    "zh": "贴纸",
+    "en": "Stickers",
+    "fr": "Autocollants",
+    "ru": "Стикеры"
+  },
+  "comments.Stamp": {
+    "zh": "贴纸 %{id}",
+    "en": "Sticker %{id}",
+    "fr": "Autocollant %{id}",
+    "ru": "Стикер %{id}"
+  },
+  "comments.ClearStamp": {
+    "zh": "取消所选贴纸 %{id}",
+    "en": "Deselect sticker %{id}",
+    "fr": "Désélectionner l’autocollant %{id}",
+    "ru": "Отменить выбор стикера %{id}"
+  },
+  "comments.Sending": {
+    "zh": "正在发送…",
+    "en": "Sending…",
+    "fr": "Envoi en cours…",
+    "ru": "Отправка…"
+  },
+  "comments.Send": {
+    "zh": "发送评论",
+    "en": "Send comment",
+    "fr": "Envoyer le commentaire",
+    "ru": "Отправить комментарий"
+  },
+  "comments.SendStamp": {
+    "zh": "发送所选贴纸",
+    "en": "Send selected sticker",
+    "fr": "Envoyer l’autocollant sélectionné",
+    "ru": "Отправить выбранный стикер"
+  },
+  "comments.Resume": {
+    "zh": "已核对，返回编辑",
+    "en": "Checked comments, return to editing",
+    "fr": "Commentaires vérifiés, reprendre la rédaction",
+    "ru": "Комментарии проверены, вернуться к редактированию"
+  },
+  "comments.ReloadDraft": {
+    "zh": "重新读取草稿",
+    "en": "Reload draft",
+    "fr": "Recharger le brouillon",
+    "ru": "Загрузить черновик снова"
+  },
+  "comments.InvalidId": {
+    "zh": "无效的条目 ID",
+    "en": "Invalid item ID",
+    "fr": "ID d’élément non valide",
+    "ru": "Недействительный ID записи"
+  },
+  "comments.NoThread": {
+    "zh": "此条目没有作品评论",
+    "en": "This item has no comment thread",
+    "fr": "Cet élément n’a pas de fil de commentaires",
+    "ru": "У этой записи нет обсуждения"
+  },
+  "comments.NextPage": {
+    "zh": "无法识别评论下一页的位置",
+    "en": "Could not locate the next page of comments",
+    "fr": "Impossible de trouver la page de commentaires suivante",
+    "ru": "Не удалось определить следующую страницу комментариев"
+  },
+  "comments.Forbidden": {
+    "zh": "当前账号无权在此发表评论",
+    "en": "This account cannot comment here",
+    "fr": "Ce compte ne peut pas commenter ici",
+    "ru": "Этот аккаунт не может оставлять здесь комментарии"
+  },
+  "comments.Rejected": {
+    "zh": "Pixiv 拒绝了此评论，请检查内容和回复对象",
+    "en": "Pixiv rejected the comment. Check the text and reply target.",
+    "fr": "Pixiv a refusé le commentaire. Vérifiez le texte et le destinataire de la réponse.",
+    "ru": "Pixiv отклонил комментарий. Проверьте текст и комментарий, на который отвечаете."
+  },
+  "comments.ContentError": {
+    "zh": "请选择一张贴纸或输入 1 至 140 字",
+    "en": "Select one sticker or enter 1–140 characters",
+    "fr": "Choisissez un autocollant ou saisissez entre 1 et 140 caractères",
+    "ru": "Выберите стикер или введите от 1 до 140 символов"
+  },
+  "comments.DeleteUnconfirmed": {
+    "zh": "Pixiv 未确认删除",
+    "en": "Pixiv has not confirmed deletion",
+    "fr": "Pixiv n’a pas confirmé la suppression",
+    "ru": "Pixiv не подтвердил удаление"
+  },
+  "comments.ReadStatus": {
+    "zh": "无法读取发送状态",
+    "en": "Could not read submission status",
+    "fr": "Impossible de lire l’état de l’envoi",
+    "ru": "Не удалось прочитать статус отправки"
+  },
+  "comments.SaveStatus": {
+    "zh": "无法保存发送状态",
+    "en": "Could not save submission status",
+    "fr": "Impossible d’enregistrer l’état de l’envoi",
+    "ru": "Не удалось сохранить статус отправки"
+  },
+  "comments.Unchecked": {
+    "zh": "上次发送尚未核对",
+    "en": "The previous submission still needs to be checked",
+    "fr": "L’envoi précédent reste à vérifier",
+    "ru": "Предыдущую отправку ещё нужно проверить"
+  },
+  "comments.LockStatus": {
+    "zh": "无法锁定发送状态",
+    "en": "Could not lock the submission record",
+    "fr": "Impossible de verrouiller le suivi de l’envoi",
+    "ru": "Не удалось заблокировать запись об отправке"
+  },
+  "comments.StillSending": {
+    "zh": "上一条评论仍在发送",
+    "en": "The previous comment is still being sent",
+    "fr": "L’envoi du commentaire précédent est en cours",
+    "ru": "Предыдущий комментарий ещё отправляется"
+  },
+  "comments.ClearStatus": {
+    "zh": "无法清除发送状态",
+    "en": "Could not clear the submission record",
+    "fr": "Impossible d’effacer l’état de l’envoi",
+    "ru": "Не удалось очистить запись об отправке"
+  },
+  "comments.ReadDraft": {
+    "zh": "无法读取此对话的草稿",
+    "en": "Could not read this thread’s draft",
+    "fr": "Impossible de lire le brouillon de cette discussion",
+    "ru": "Не удалось прочитать черновик этого обсуждения"
+  },
+  "comments.ClearDraft": {
+    "zh": "无法清除草稿",
+    "en": "Could not clear the draft",
+    "fr": "Impossible d’effacer le brouillon",
+    "ru": "Не удалось удалить черновик"
+  },
+  "comments.SaveDraft": {
+    "zh": "无法保存此对话的草稿",
+    "en": "Could not save this thread’s draft",
+    "fr": "Impossible d’enregistrer le brouillon de cette discussion",
+    "ru": "Не удалось сохранить черновик этого обсуждения"
+  }
+}

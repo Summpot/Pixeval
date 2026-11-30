@@ -137,5 +137,59 @@
     "en": "Loading profile…",
     "fr": "Chargement du profil…",
     "ru": "Загрузка профиля…"
+  },
+  "account.InvalidUid": {
+    "zh": "账号 UID 无效",
+    "en": "Invalid account UID",
+    "fr": "UID de compte non valide",
+    "ru": "Недействительный UID аккаунта"
+  },
+  "account.Changed": {
+    "zh": "账号已切换，请重新打开此页",
+    "en": "Account changed. Reopen this page.",
+    "fr": "Le compte a changé. Rouvrez cette page.",
+    "ru": "Аккаунт изменился. Заново откройте страницу."
+  },
+  "account.NoAccess": {
+    "zh": "当前账号无权查看此内容",
+    "en": "This account cannot access this content",
+    "fr": "Ce compte n’a pas accès à ce contenu",
+    "ru": "У этого аккаунта нет доступа к содержимому"
+  },
+  "account.AuthFailure": {
+    "zh": "认证请求失败，请重试或重新登录",
+    "en": "Authentication failed. Try again or sign in again.",
+    "fr": "Échec de l’authentification. Réessayez ou reconnectez-vous.",
+    "ru": "Не удалось пройти проверку. Повторите попытку или войдите снова."
+  },
+  "account.StatusError": {
+    "zh": "Pixiv 返回 %{code}，请稍后重试",
+    "en": "Pixiv returned status %{code}. Try again later.",
+    "fr": "Pixiv a renvoyé le code %{code}. Réessayez plus tard.",
+    "ru": "Pixiv вернул код %{code}. Повторите позже."
+  },
+  "account.Offline": {
+    "zh": "无法连接 Pixiv，请检查网络后重试",
+    "en": "Could not connect to Pixiv. Check the connection and try again.",
+    "fr": "Connexion à Pixiv impossible. Vérifiez le réseau et réessayez.",
+    "ru": "Не удалось подключиться к Pixiv. Проверьте сеть и повторите попытку."
+  },
+  "account.ResponseError": {
+    "zh": "无法读取 Pixiv 响应",
+    "en": "Could not read the Pixiv response",
+    "fr": "Impossible de lire la réponse de Pixiv",
+    "ru": "Не удалось прочитать ответ Pixiv"
+  },
+  "account.AuthExpired": {
+    "zh": "登录已失效，请重新登录",
+    "en": "Session expired. Sign in again.",
+    "fr": "Votre session a expiré. Reconnectez-vous.",
+    "ru": "Срок действия сеанса истёк. Войдите снова."
+  },
+  "account.RateLimited": {
+    "zh": "请求过于频繁，请在 %{seconds} 秒后重试",
+    "en": "Too many requests. Try again in %{seconds} seconds.",
+    "fr": "Trop de requêtes. Réessayez dans %{seconds} secondes.",
+    "ru": "Слишком много запросов. Повторите через %{seconds} с."
   }
 }

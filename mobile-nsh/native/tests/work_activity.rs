@@ -186,3 +186,40 @@ fn relation_and_batch_controls_use_the_current_language_without_changing_targets
         app.press(exit).unwrap();
     }
 }
+
+#[test]
+fn closing_an_unconfirmed_submission_refreshes_the_list_and_keeps_the_draft_locked() {
+    let profile = tempfile::tempdir().unwrap();
+    let mut app = common::start_entry_on(
+        profile.path(),
+        "../tests/fixtures/CommentEditor.tsx",
+        Some(nsh_core::platform::Os::Windows),
+    );
+    app.wait_for("Open editor fixture").unwrap();
+    app.press("Open editor fixture").unwrap();
+    app.wait_for("评论草稿").unwrap();
+    app.type_text("评论草稿", "海").unwrap();
+    app.press("发送评论").unwrap();
+    app.wait_for("Lose reply").unwrap();
+    app.press("Close editor fixture").unwrap();
+    app.press("Lose reply").unwrap();
+    app.wait_for("List 海 · Writes 1 · Reads 1").unwrap();
+    for (locale, acknowledge) in [
+        ("en", "Checked comments, return to editing"),
+        ("fr", "Commentaires vérifiés, reprendre la rédaction"),
+        ("ru", "Комментарии проверены, вернуться к редактированию"),
+        ("zh", "已核对，返回编辑"),
+    ] {
+        app.press("Fixture language").unwrap();
+        app.choose_menu_item(locale).unwrap();
+        app.press("Open editor fixture").unwrap();
+        app.wait_for(acknowledge).unwrap();
+        app.wait_for("海").unwrap();
+        app.press("Close editor fixture").unwrap();
+    }
+    app.press("Open editor fixture").unwrap();
+    app.wait_for("已核对，返回编辑").unwrap();
+    app.press("已核对，返回编辑").unwrap();
+    app.wait_for("评论草稿").unwrap();
+    app.wait_for("List 海 · Writes 1 · Reads 1").unwrap();
+}

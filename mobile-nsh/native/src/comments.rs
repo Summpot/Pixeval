@@ -18,7 +18,7 @@ fn id(value: &str) -> Result<i64, String> {
         .parse::<i64>()
         .ok()
         .filter(|n| *n > 0)
-        .ok_or_else(|| "无效的条目 ID".into())
+        .ok_or_else(|| "comments.InvalidId".into())
 }
 
 impl Thread {
@@ -26,7 +26,7 @@ impl Thread {
         let novel = match self.work.kind.as_str() {
             "novel" => true,
             "artwork" => false,
-            _ => return Err("此条目没有作品评论".into()),
+            _ => return Err("comments.NoThread".into()),
         };
         Ok((
             novel,
@@ -85,7 +85,7 @@ fn next_offset(url: Option<String>, previous: i64) -> Result<Option<String>, Str
             })
         })
         .filter(|n| *n > previous)
-        .ok_or("无法识别评论下一页的位置")?;
+        .ok_or("comments.NextPage")?;
     Ok(Some(next.to_string()))
 }
 
@@ -106,18 +106,18 @@ impl Submission {
     ) -> Result<Self, MakoError> {
         match response {
             Ok(row) => Ok(Self::Accepted(row)),
-            Err(MakoError::Unauthorized) => Ok(Self::Rejected("登录已失效，请重新登录".into())),
+            Err(MakoError::Unauthorized) => Ok(Self::Rejected("account.AuthExpired".into())),
             Err(MakoError::ApiStatus { code: 403, .. }) => {
-                Ok(Self::Rejected("当前账号无权在此发表评论".into()))
+                Ok(Self::Rejected("comments.Forbidden".into()))
             }
             Err(MakoError::ApiStatus {
                 code: 400 | 404 | 422,
                 ..
             }) => Ok(Self::Rejected(
-                "Pixiv 拒绝了此评论，请检查内容和回复对象".into(),
+                "comments.Rejected".into(),
             )),
             Err(MakoError::RateLimited { retry_after_secs }) => Ok(Self::Rejected(format!(
-                "请求过于频繁，请在 {retry_after_secs} 秒后重试"
+                "account.RateLimited:{retry_after_secs}"
             ))),
             Err(other) => Err(other),
         }
@@ -210,7 +210,7 @@ impl PixivComments {
             || (stamp.is_some() && !text.is_empty())
             || (stamp.is_none() && (text.trim().is_empty() || text.chars().count() > 140))
         {
-            return Err("请选择一张贴纸或输入 1 至 140 字".into());
+            return Err("comments.ContentError".into());
         }
         let pending_thread = thread.clone();
         let guard = request
@@ -258,7 +258,7 @@ impl PixivComments {
         {
             Ok(())
         } else {
-            Err("Pixiv 未确认删除".into())
+            Err("comments.DeleteUnconfirmed".into())
         }
     }
     /// A retry uses the same offset and never forwards a server-provided URL.
