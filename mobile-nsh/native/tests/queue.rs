@@ -56,7 +56,7 @@ fn pause_resume_and_retry_a_restored_task_from_the_queue() {
 
     let (release, gate) = mpsc::channel();
     let server = std::thread::spawn(move || {
-        for attempt in 0..3 {
+        for attempt in 0..4 {
             let (mut socket, _) = listener.accept().unwrap();
             let mut lines = BufReader::new(&socket).lines();
             assert!(lines.next().unwrap().unwrap().starts_with("GET /42.png "));
@@ -71,6 +71,9 @@ fn pause_resume_and_retry_a_restored_task_from_the_queue() {
                     gate.recv_timeout(Duration::from_secs(20)).unwrap();
                 }
                 1 => socket.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").unwrap(),
+                // The first response after the explicit retry breaks mid-body.
+                // The worker must discard its prefix and fetch the whole file.
+                2 => socket.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 8\r\nConnection: close\r\n\r\ncut").unwrap(),
                 _ => socket.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 8\r\nConnection: close\r\n\r\nart data").unwrap(),
             }
         }
@@ -135,6 +138,7 @@ fn pause_resume_and_retry_a_restored_task_from_the_queue() {
     assert!(!app.screen().matches("重试下载").unwrap());
     server.join().unwrap();
     assert_eq!(fs::read(&output).unwrap(), b"art data");
+    assert!(!std::path::Path::new(&format!("{output}.pixevaldownloading")).exists());
     app.on_dialog(|_| nsh_testing::DialogAnswer::Dismiss);
     app.press("《河边》的更多操作").unwrap();
     app.choose_menu_item("移除记录").unwrap();

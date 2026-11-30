@@ -7,6 +7,7 @@ mod outputs;
 mod snapshot;
 mod tokens;
 mod transfer;
+pub(crate) use transfer::finish_download;
 mod ugoira_zip;
 mod works;
 

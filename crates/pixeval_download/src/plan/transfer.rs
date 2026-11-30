@@ -1,7 +1,9 @@
 // Copyright (c) Pixeval.
 // Licensed under the GPL-3.0 License.
 
+use std::io::{self, Write};
 use std::path::Path;
+use tempfile::{NamedTempFile, TempPath};
 
 use futures_util::StreamExt;
 use pixeval_maho::MahoHttpClient;
@@ -76,7 +78,10 @@ pub async fn download_file(
         let send_future = client
             .get(url)
             .header("Referer", "https://app-api.pixiv.net/")
-            .header("User-Agent", "PixivAndroidApp/6.199.0 (Android 15.0; Pixel 8)")
+            .header(
+                "User-Agent",
+                "PixivAndroidApp/6.199.0 (Android 15.0; Pixel 8)",
+            )
             .send();
         let response = tokio::select! {
             result = send_future => result,
@@ -125,6 +130,7 @@ pub async fn download_file(
                 None => break,
                 Some(Ok(bytes)) => {
                     if let Err(err) = file.write_all(&bytes).await {
+                        drop(file);
                         let _ = fs::remove_file(&temp_dest).await;
                         return TransferOutcome::Failed(format!("Write error: {err}"));
                     }
@@ -152,38 +158,85 @@ pub async fn download_file(
         }
         drop(file);
 
-        if Path::new(destination).exists() {
-            if !overwrite {
-                let _ = fs::remove_file(&temp_dest).await;
-                on_progress(100.0);
-                return TransferOutcome::Completed { skipped: true };
-            }
-            let _ = fs::remove_file(destination).await;
-        }
-        if let Err(err) = fs::rename(&temp_dest, destination).await {
-            let _ = fs::remove_file(&temp_dest).await;
-            return TransferOutcome::Failed(format!("Rename error: {err}"));
-        }
+        let skipped = match finish_download(&temp_dest, destination, overwrite).await {
+            Ok(skipped) => skipped,
+            Err(err) => return TransferOutcome::Failed(err),
+        };
         on_progress(100.0);
-        return TransferOutcome::Completed { skipped: false };
+        return TransferOutcome::Completed { skipped };
     }
 
     let _ = fs::remove_file(&temp_dest).await;
-    TransferOutcome::Failed(last_error.unwrap_or_else(|| "Download failed after multiple attempts".to_string()))
+    TransferOutcome::Failed(
+        last_error.unwrap_or_else(|| "Download failed after multiple attempts".to_string()),
+    )
+}
+
+fn publish(temporary: TempPath, destination: &Path, overwrite: bool) -> io::Result<bool> {
+    if !overwrite && destination.is_file() {
+        return Ok(true);
+    }
+    let result = if overwrite {
+        temporary.persist(destination)
+    } else {
+        temporary.persist_noclobber(destination)
+    };
+    match result {
+        Ok(()) => Ok(false),
+        Err(err)
+            if !overwrite
+                && err.error.kind() == io::ErrorKind::AlreadyExists
+                && destination.is_file() =>
+        {
+            Ok(true)
+        }
+        Err(err) => Err(err.error),
+    }
+}
+
+fn commit_existing(temporary: &str, destination: &str, overwrite: bool) -> Result<bool, String> {
+    let path = Path::new(destination);
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| format!("Create directory error: {e}"))?;
+    }
+    let file = TempPath::try_from_path(temporary).map_err(|e| e.to_string())?;
+    publish(file, path, overwrite).map_err(|e| format!("Rename error: {e}"))
+}
+
+pub(crate) async fn finish_download(
+    temporary: &str,
+    destination: &str,
+    overwrite: bool,
+) -> Result<bool, String> {
+    let temporary = temporary.to_owned();
+    let destination = destination.to_owned();
+    tokio::task::spawn_blocking(move || commit_existing(&temporary, &destination, overwrite))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 pub fn commit_file(temporary: &str, destination: &str, overwrite: bool) -> Result<(), String> {
-    if let Some(parent) = Path::new(destination).parent() {
-        std::fs::create_dir_all(parent).map_err(|err| format!("Create directory error: {err}"))?;
-    }
-    if Path::new(destination).exists() {
-        if !overwrite {
-            let _ = std::fs::remove_file(temporary);
-            return Ok(());
-        }
-        let _ = std::fs::remove_file(destination);
-    }
-    std::fs::rename(temporary, destination).map_err(|err| format!("Rename error: {err}"))
+    commit_existing(temporary, destination, overwrite).map(|_| ())
+}
+
+pub(super) fn write_output(
+    destination: &Path,
+    overwrite: bool,
+    write: impl FnOnce(&mut std::fs::File) -> io::Result<()>,
+) -> Result<(), String> {
+    let parent = destination
+        .parent()
+        .filter(|path| !path.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    std::fs::create_dir_all(parent).map_err(|e| format!("Create directory error: {e}"))?;
+    let mut file = NamedTempFile::new_in(parent).map_err(|e| format!("File create error: {e}"))?;
+    write(file.as_file_mut())
+        .and_then(|_| file.flush())
+        .and_then(|_| file.as_file().sync_all())
+        .map_err(|e| format!("Write error: {e}"))?;
+    publish(file.into_temp_path(), destination, overwrite)
+        .map(|_| ())
+        .map_err(|e| format!("Rename error: {e}"))
 }
 
 pub fn remove_path(path: &str) -> bool {
@@ -203,6 +256,26 @@ pub fn remove_path(path: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::{commit_file, remove_path};
+
+    #[test]
+    fn failed_publication_keeps_the_previous_output_and_allows_retry() {
+        use std::io::{Error, ErrorKind, Write};
+        let dir = tempfile::tempdir().unwrap();
+        let output = dir.path().join("成品.epub");
+        std::fs::write(&output, b"previous").unwrap();
+        let missing = dir.path().join("missing.tmp");
+        assert!(commit_file(missing.to_str().unwrap(), output.to_str().unwrap(), true).is_err());
+        assert_eq!(std::fs::read(&output).unwrap(), b"previous");
+        let result = super::write_output(&output, true, |file| {
+            file.write_all(b"partial")?;
+            Err(Error::from(ErrorKind::StorageFull))
+        });
+        assert!(result.is_err());
+        assert_eq!(std::fs::read(&output).unwrap(), b"previous");
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+        super::write_output(&output, true, |file| file.write_all(b"complete")).unwrap();
+        assert_eq!(std::fs::read(output).unwrap(), b"complete");
+    }
 
     #[test]
     fn cleanup_reports_partial_failure_and_accepts_already_absent_files() {
@@ -228,12 +301,22 @@ mod tests {
         std::fs::write(&destination, "old").unwrap();
         std::fs::write(&temporary, "new").unwrap();
 
-        commit_file(temporary.to_str().unwrap(), destination.to_str().unwrap(), false).unwrap();
+        commit_file(
+            temporary.to_str().unwrap(),
+            destination.to_str().unwrap(),
+            false,
+        )
+        .unwrap();
         assert_eq!(std::fs::read_to_string(&destination).unwrap(), "old");
         assert!(!temporary.exists());
 
         std::fs::write(&temporary, "new").unwrap();
-        commit_file(temporary.to_str().unwrap(), destination.to_str().unwrap(), true).unwrap();
+        commit_file(
+            temporary.to_str().unwrap(),
+            destination.to_str().unwrap(),
+            true,
+        )
+        .unwrap();
         assert_eq!(std::fs::read_to_string(&destination).unwrap(), "new");
         assert!(!temporary.exists());
         let _ = std::fs::remove_dir_all(&dir);

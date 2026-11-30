@@ -1591,43 +1591,17 @@ fn write_novel(
     }
 
     let built_in = output.built_in.unwrap_or(NovelBuiltIn::Txt);
-    let body = match built_in {
-        NovelBuiltIn::Txt => job.novel.text.clone(),
-        NovelBuiltIn::Html => render_novel_html(job, &content),
-        NovelBuiltIn::Markdown => render_novel_markdown(job, &content),
-        NovelBuiltIn::Epub => {
-            let bytes = render_novel_epub(job, &content)?;
-            return commit_bytes(&bytes, &output.novel_file, overwrite, output.delete_images_after, job, &output.image_folder);
-        }
+    let bytes = match built_in {
+        NovelBuiltIn::Txt => job.novel.text.as_bytes().to_vec(),
+        NovelBuiltIn::Html => render_novel_html(job, &content).into_bytes(),
+        NovelBuiltIn::Markdown => render_novel_markdown(job, &content).into_bytes(),
+        NovelBuiltIn::Epub => render_novel_epub(job, &content)?,
     };
-    let temp = format!("{}.pixevaldownloading", output.novel_file);
-    if let Some(parent) = Path::new(&temp).parent() {
-        std::fs::create_dir_all(parent).map_err(|err| format!("Create directory error: {err}"))?;
-    }
-    std::fs::write(&temp, body).map_err(|err| format!("Write error: {err}"))?;
-    commit_file(&temp, &output.novel_file, overwrite)?;
+    super::transfer::write_output(Path::new(&output.novel_file), overwrite, |file| {
+        std::io::Write::write_all(file, &bytes)
+    })?;
     if output.delete_images_after {
         cleanup_frames(job, &output.image_folder);
-    }
-    Ok(())
-}
-
-fn commit_bytes(
-    bytes: &[u8],
-    destination: &str,
-    overwrite: bool,
-    delete_images: bool,
-    job: &AfterJob,
-    folder: &str,
-) -> Result<(), String> {
-    let temp = format!("{destination}.pixevaldownloading");
-    if let Some(parent) = Path::new(&temp).parent() {
-        std::fs::create_dir_all(parent).map_err(|err| format!("Create directory error: {err}"))?;
-    }
-    std::fs::write(&temp, bytes).map_err(|err| format!("Write error: {err}"))?;
-    commit_file(&temp, destination, overwrite)?;
-    if delete_images {
-        cleanup_frames(job, folder);
     }
     Ok(())
 }
@@ -1643,15 +1617,22 @@ fn render_novel_markdown(job: &AfterJob, content: &NovelContent) -> String {
 }
 
 fn render_novel_epub(job: &AfterJob, content: &NovelContent) -> Result<Vec<u8>, String> {
-    let (images, illusts, cover) = novel_names(job, content);
     let mut bytes = HashMap::new();
     for (path, _) in &job.children {
         if Path::new(path).is_file() {
-            if let Ok(data) = std::fs::read(path) {
-                bytes.insert(file_name(path), data);
+            let data = std::fs::read(path).map_err(|e| format!("Read novel image error: {e}"))?;
+            bytes.insert(file_name(path), data);
+        }
+    }
+    for asset in super::kinds::novel_image_files(content, "") {
+        if asset.url.starts_with("https://") || asset.url.starts_with("http://") {
+            let name = file_name(&asset.destination);
+            if bytes.get(&name).is_none_or(Vec::is_empty) {
+                return Err(format!("Missing novel image: {name}"));
             }
         }
     }
+    let cover = job.children.first().map(|(path, _)| file_name(path)).filter(|name| bytes.contains_key(name));
     let metadata = NovelEpubMetadataDto {
         id: job.novel_id,
         title: job.novel.title.clone(),
@@ -1660,12 +1641,7 @@ fn render_novel_epub(job: &AfterJob, content: &NovelContent) -> Result<Vec<u8>, 
         language: job.novel.language.clone(),
         cover_filename: cover,
     };
-    build_epub_from_text(metadata, content.text.clone(), bytes)
-        .map_err(|err| err.to_string())
-        .map(|data| {
-            let _ = (images, illusts);
-            data
-        })
+    build_epub_from_text(metadata, content.text.clone(), bytes).map_err(|err| err.to_string())
 }
 
 fn novel_names(
@@ -1845,6 +1821,43 @@ mod tests {
         write_novel(&job, &output, true, Some(&NovelEncoder { fail: false, write: true })).unwrap();
         assert_eq!(std::fs::read_to_string(&output.novel_file).unwrap(), "complete");
         assert!(!Path::new(&temp).exists());
+    }
+
+    #[test]
+    fn epub_output_can_embed_files_from_the_download_staging_directory() {
+        use std::io::Read;
+        let dir = tempfile::tempdir().unwrap();
+        let output = super::super::kinds::novel_output_paths(
+            &dir.path().join("有图.<ext>").to_string_lossy(), "Epub");
+        std::fs::create_dir_all(&output.image_folder).unwrap();
+        let asset = Path::new(&output.image_folder).join("42.png");
+        // One complete 1 x 1 PNG.
+        let image = b"\x89\x50\x4e\x47\x0d\x0a\x1a\x0a\x00\x00\x00\x0d\x49\x48\x44\x52\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90\x77\x53\xde\x00\x00\x00\x0c\x49\x44\x41\x54\x78\x9c\x63\x10\xd4\x8a\x04\x00\x00\xe4\x00\x95\x36\xc9\x1f\x6f\x00\x00\x00\x00\x49\x45\x4e\x44\xae\x42\x60\x82";
+        std::fs::write(&asset, image).unwrap();
+        let job = AfterJob {
+            after: AfterDownload::None, token: CancellationToken::new(),
+            children: vec![(Path::new(&output.image_folder).join("cover").display().to_string(), true),
+                (asset.to_string_lossy().into_owned(), false)], delays_ms: vec![], novel_id: 42,
+            novel: NovelAssets {
+                title: "星空".into(),
+                content: Some(NovelContent {text: "[uploadimage:42]".into(),
+                    images:vec![pixeval_mako::NovelImage {novel_image_id:42,
+                        urls:pixeval_mako::NovelImageUrls { original:"https://i.pximg.net/42.png".into(), ..Default::default() },
+                        ..Default::default()}], ..Default::default()}),
+                ..Default::default()
+            },
+        };
+        std::fs::write(&output.novel_file, b"previous book").unwrap();
+        std::fs::remove_file(&asset).unwrap();
+        assert!(write_novel(&job, &output, true, None).unwrap_err().contains("42.png"));
+        assert_eq!(std::fs::read(&output.novel_file).unwrap(), b"previous book");
+        std::fs::write(&asset, image).unwrap();
+        write_novel(&job, &output, true, None).unwrap();
+        let mut archive = zip::ZipArchive::new(std::fs::File::open(&output.novel_file).unwrap()).unwrap();
+        let mut embedded = Vec::new();
+        archive.by_name("OEBPS/images/42.png").unwrap().read_to_end(&mut embedded).unwrap();
+        assert_eq!(embedded, image);
+        assert!(!Path::new(&output.image_folder).exists());
     }
 
     fn request(path: &str, title: &str, artwork_id: &str, subscription_id: i64) -> ExternalImageRequest {

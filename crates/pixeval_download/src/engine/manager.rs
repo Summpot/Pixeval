@@ -284,6 +284,7 @@ impl DownloadManager {
                     match chunk_result {
                         Ok(chunk) => {
                             if let Err(e) = file.write_all(&chunk).await {
+                                drop(file);
                                 let err_msg = format!("Write error: {e}");
                                 Self::handle_error(
                                     &tasks,
@@ -339,25 +340,9 @@ impl DownloadManager {
                 }
                 drop(file);
 
-                if Path::new(&destination).exists() && !overwrite {
-                    let _ = fs::remove_file(&temp_dest).await;
-                } else {
-                    if Path::new(&destination).exists() {
-                        let _ = fs::remove_file(&destination).await;
-                    }
-                    if let Err(e) = fs::rename(&temp_dest, &destination).await {
-                        let err_msg = format!("Rename error: {e}");
-                        Self::handle_error(
-                            &tasks,
-                            &cancel_tokens,
-                            &key,
-                            &temp_dest,
-                            &err_msg,
-                            callback.as_deref(),
-                        )
-                        .await;
-                        return;
-                    }
+                if let Err(err) = crate::plan::finish_download(&temp_dest, &destination, overwrite).await {
+                    Self::handle_error(&tasks, &cancel_tokens, &key, &temp_dest, &err, callback.as_deref()).await;
+                    return;
                 }
 
                 {
