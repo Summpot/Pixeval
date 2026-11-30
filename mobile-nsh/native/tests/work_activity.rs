@@ -54,6 +54,13 @@ fn history_and_watch_later_preserve_types_order_and_profile_across_restarts() {
     assert!(end.is_none());
     drop(session);
     let mut app = common::start(root.path());
+    // Headless models the Android split columns. The default iOS backend
+    // requires UIKit to hide the inactive column in compact windows.
+    app.set_environment("Android phone navigation", |env| {
+        env.os = nsh_core::platform::Os::Android;
+        env.idiom = nsh_core::platform::Idiom::Phone;
+    })
+    .unwrap();
     app.wait_for("稍后再看").unwrap();
     app.press("稍后再看").unwrap();
     app.wait_for("Novel 42").unwrap();
