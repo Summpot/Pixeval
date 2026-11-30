@@ -2,6 +2,36 @@ mod common;
 use nsh_core::{ImageData, picker::PickedFile};
 
 #[test]
+fn cards_reflow_in_reading_order_across_phone_and_tablet_sizes() {
+    use nsh_core::{geometry::Size, prelude::px};
+    let root = tempfile::tempdir().unwrap();
+    let mut app = common::start(root.path());
+    app.set_viewport(Size::new(px(390.0), px(844.0))).unwrap();
+    app.wait_for("首页卡片").unwrap();
+    app.press("首页卡片").unwrap();
+    app.wait_for("id:home-preview-2").unwrap();
+    let arrange = |app: &mut nsh_testing::Headless, width, height| {
+        app.set_viewport(Size::new(px(width), px(height))).unwrap();
+        app.idle(std::time::Duration::from_millis(120)).unwrap();
+        [0, 1, 2].map(|i| app.screen().layout(&format!("id:home-preview-{i}")).unwrap().unwrap().bounds)
+    };
+    for (width, height) in [(390.0, 844.0), (844.0, 390.0)] {
+        let [a,b,c] = arrange(&mut app, width, height);
+        assert_eq!(a.origin.x, b.origin.x);
+        assert_eq!(b.origin.x, c.origin.x);
+        assert!(a.origin.y < b.origin.y && b.origin.y < c.origin.y);
+    }
+    let [a,b,c] = arrange(&mut app, 768.0, 1024.0);
+    assert_eq!(a.origin.y, b.origin.y);
+    assert!(a.origin.x < b.origin.x && a.origin.y < c.origin.y);
+    assert_eq!(a.origin.x, c.origin.x);
+    let [a,b,c] = arrange(&mut app, 1180.0, 820.0);
+    assert!(a.origin.x < b.origin.x && b.origin.x < c.origin.x);
+    assert_eq!(a.origin.y, c.origin.y);
+    assert_eq!(a.size.width, c.size.width);
+}
+
+#[test]
 fn desktop_cards_keep_parameters_and_order_after_edit_and_reopen() {
     let root = tempfile::tempdir().unwrap();
     let mut app = common::start(root.path());

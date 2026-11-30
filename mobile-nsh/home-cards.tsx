@@ -50,6 +50,15 @@ function CardPreview(props:Open & {card:HomeCard;uid:string;initial:boolean}){
 
 export function HomeFeed(props:Open & {edit:()=>void;profile:string}){
   const data=signal<Saved|null>(null),uid=signal(""),failure=signal("");
+  const availableWidth = signal(0);
+  function cardWidth(): number | "100%" {
+    const {width, height} = windowSize();
+    if (Math.min(width, height) < 600) return "100%";
+    const available = availableWidth();
+    const gap = 8;
+    const columns = Math.max(1, Math.floor((available + gap) / (320 + gap)));
+    return columns === 1 ? "100%" : Math.floor((available - (columns - 1) * gap) / columns);
+  }
   let version=0;cleanup(()=>{++version;});
   effect(()=>{changes();props.profile;const run=++version;data.set(null);failure.set("");
     void Promise.all([HomeCards.list(),MobileAccounts.list()]).then(([value,accounts])=>{
@@ -58,8 +67,9 @@ export function HomeFeed(props:Open & {edit:()=>void;profile:string}){
   return <View class="gap-2"><Button class="min-h-11" onPress={props.edit}><Text>编辑首页卡片</Text></Button>
     <If when={failure()}><Text>{failure()}</Text></If>
     <If when={data()&&!uid()}><Text>登录后可加载卡片预览</Text></If>
-    <View class="flex-row flex-wrap gap-2"><Each of={data()?.layout.cards??[]}>{(card,index)=>
-      <View style={{width:windowSize().width>=720?Math.floor((windowSize().width-64)/2):"100%"}}>
+    <View class="flex-row flex-wrap gap-2" onLayout={({bounds}) => availableWidth.set(bounds.size.width)}>
+      <Each of={data()?.layout.cards??[]}>{(card,index)=>
+      <View testID={`home-preview-${index()}`} style={{width:cardWidth()}}>
         <CardPreview {...props} card={card()} uid={uid()} initial={index()<3}/>
       </View>}</Each></View>
   </View>;
