@@ -152,6 +152,12 @@ final class TreePublication {
                 if (out == null) throw new IOException("Cannot open the staging file");
                 checksum = transfer(in, out);
             }
+            // Providers may acknowledge writes that never reach the document.
+            // Verify the closed staging file before moving an existing copy.
+            try (InputStream saved = resolver.openInputStream(staged)) {
+                if (!checksum.equals(transfer(saved, null)))
+                    throw new IOException("The provider did not retain the complete file");
+            }
             persist(journal.edit().putString(key+"digest", checksum));
             if (previous != null) rename(previous, backup, "backup");
             rename(staged, title, "stage");

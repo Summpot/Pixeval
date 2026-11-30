@@ -14,7 +14,7 @@ from chapter_turns import Device, PACKAGE, reveal
 RECEIVER = "io.github.pixeval.tests.sharereader"
 
 
-def build(tmp, fixture_name="share-reader"):
+def build(tmp, fixture_name="share-reader", extra_sources=()):
     sdk = Path(os.environ.get("ANDROID_HOME") or os.environ["ANDROID_SDK_ROOT"])
     fixture = Path(__file__).parent / "fixtures" / fixture_name
     build_tools = max((p for p in (sdk / "build-tools").iterdir() if p.name.replace(".", "").isdigit()),
@@ -30,7 +30,7 @@ def build(tmp, fixture_name="share-reader"):
 
     classes = tmp / "classes"
     classes.mkdir()
-    run("javac", "--release", "8", "-classpath", android, "-d", classes, *sorted(fixture.resolve().glob("*.java")))
+    run("javac", "--release", "8", "-classpath", android, "-d", classes, *sorted(fixture.resolve().glob("*.java")), *extra_sources)
     run("jar", "cf", "reader.jar", "-C", classes, ".")
     run("d8", "--min-api", "26", "--lib", android, "--output", tmp, "reader.jar")
     run("aapt2", "link", "-I", android, "--manifest", fixture.resolve() / "AndroidManifest.xml", "-o", "unsigned.apk")

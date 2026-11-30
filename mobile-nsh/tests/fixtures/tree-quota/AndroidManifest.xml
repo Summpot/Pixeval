@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.pixeval.tests.treequota">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35" />
+    <instrumentation android:name="io.github.pixeval.mobile.CheckQuota" android:targetPackage="io.github.pixeval.tests.treequota"/>
+    <application android:label="Pixeval quota fixture">
+        <provider android:name="io.github.pixeval.mobile.QuotaProvider" android:authorities="io.github.pixeval.tests.treequota.docs"
+            android:exported="true" android:grantUriPermissions="true" android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter><action android:name="android.content.action.DOCUMENTS_PROVIDER"/></intent-filter>
+        </provider>
+    </application>
+</manifest>
