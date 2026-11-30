@@ -88,6 +88,8 @@ fn load(
     };
     #[cfg(target_os = "android")]
     crate::android_mp4::configure(&loaded.0);
+    #[cfg(target_os = "ios")]
+    crate::ios_mp4::configure(&loaded.0);
     Ok(loaded)
 }
 

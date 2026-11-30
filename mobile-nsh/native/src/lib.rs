@@ -2,6 +2,8 @@
 mod android_host;
 #[cfg(target_os = "android")]
 mod android_mp4;
+#[cfg(target_os = "ios")]
+mod ios_mp4;
 mod accounts;
 mod archive;
 mod document_export;
