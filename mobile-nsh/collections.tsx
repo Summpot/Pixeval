@@ -9,9 +9,10 @@ const names = {
   "related-users": "相关用户", "related-art": "相关作品", "related-novels": "相关小说",
   "manga-series": "系列漫画", "novel-series": "系列小说",
   "watching-manga": "我追更的漫画", "watching-novels": "我追更的小说",
+  "spotlight-all": "全部特辑", "spotlight-spotlight": "特辑精选", "spotlight-tutorial": "教程", "spotlight-inspiration": "灵感",
 };
 export type Collection = {source: keyof typeof names; id: string};
-export const collectionTitle = (list: Collection) => names[list.source];
+export const collectionTitle = (source: Collection["source"]) => names[source];
 
 export function Biography(props: {text: string}) {
   const expanded = signal(false);

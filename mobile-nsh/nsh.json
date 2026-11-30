@@ -15,7 +15,7 @@
   "capabilities": {
     "clipboard": true,
     "picker": true,
-    "webview": { "hosts": [] },
+    "webview": { "hosts": [], "runtimeOrigin": true },
     "share": true,
     "fs": { "read": ["${dataDir}/downloads", "${dataDir}/cache/shared-pages"] }
   }

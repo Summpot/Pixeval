@@ -15,6 +15,7 @@ import { AccountSettings, profileName, type Accounts } from "./accounts";
 import { OwnProfile } from "./account-profile";
 import { DiscoverWorks } from "./discovery";
 import { type Collection } from "./collections";
+import { Spotlight } from "./spotlight";
 import { SearchInput, type SearchQuery } from "./search";
 import { defaults } from "./search-filters";
 import { ActivityList } from "./work-activity";
@@ -25,6 +26,7 @@ type Route =
   | { name: "library" }
   | { name: "discover"; query?: SearchQuery; collection?: Collection }
   | { name: "search" }
+  | { name: "article"; title: string; url: string }
   | { name: "activity"; later: boolean }
   | { name: "downloads" }
   | { name: "queue" }
@@ -144,6 +146,7 @@ function Library() {
         <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "links" })}><Text>打开 Pixiv 链接</Text></Button>
         <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "discover" })}><Text>发现作品</Text></Button>
         <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "discover", collection: {source:"recommended", id:"0"} })}><Text>推荐画师</Text></Button>
+        <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "discover", collection: {source:"spotlight-all", id:"0"} })}><Text>Pixiv 特辑</Text></Button>
         <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "search" })}><Text>搜索 Pixiv</Text></Button>
         <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "activity", later: true })}><Text>稍后再看</Text></Button>
         <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "activity", later: false })}><Text>浏览历史</Text></Button>
@@ -247,8 +250,10 @@ mount(() => {
           case "search": return <SearchInput open={openLinkedItem} results={query => nav.push({ name: "discover", query })}
             login={(resume) => nav.push({ name: "accounts", changed: (next) => { homeProfile.set(profileName(next)); resume(next); } })} />;
           case "discover": return <DiscoverWorks open={openLinkedItem} query={route.query} collection={route.collection}
+            article={(title, url) => nav.push({name:"article",title,url})}
             login={(resume) => nav.push({ name: "accounts", changed: (next) => { homeProfile.set(profileName(next)); resume(next); } })} />;
           case "queue": return <OrdinaryDownloads />;
+          case "article": return <Spotlight title={route.title} url={route.url} open={openLinkedItem} />;
           case "cache": return <CacheSettings />;
           case "api-settings": return <ApiSettings />;
           case "links": return <LinkInput initial={route.input} open={openLinkedItem} />;

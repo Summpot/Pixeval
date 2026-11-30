@@ -7,6 +7,17 @@ fn feed(client: &MakoClient, viewer: i64, id: i64, source: &str) -> Result<Resul
     use PrivacyRestrict::{Private, Public};
     use Results::{Users, Works};
     use SimpleWorkKind::{Illustration, Novel};
+    if let Some(category) = source.strip_prefix("spotlight-") {
+        use pixeval_mako::SpotlightCategory;
+        let category = match category {
+            "all" => SpotlightCategory::All,
+            "spotlight" => SpotlightCategory::Spotlight,
+            "tutorial" => SpotlightCategory::Tutorial,
+            "inspiration" => SpotlightCategory::Inspiration,
+            _ => return Err("未知特辑分类".into()),
+        };
+        return Ok(Results::Spotlight(client.spotlight(category)));
+    }
     if matches!(source, "watching-manga" | "watching-novels") {
         if id != viewer {
             return Err("仅本人可浏览追更列表".into());

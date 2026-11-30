@@ -19,6 +19,7 @@ pub struct FeedOptions {
 #[derive(Clone, Debug, PartialEq, JsObject)]
 pub struct DiscoveryCard {
     pub id: String,
+    pub article: Option<String>,
     pub kind: String,
     pub title: String,
     pub author: String,
@@ -40,6 +41,7 @@ pub(super) fn card(entry: WorkEntry) -> DiscoveryCard {
     };
     DiscoveryCard {
         id: id.to_string(),
+        article: None,
         kind: kind.into(),
         title,
         author,
@@ -52,6 +54,44 @@ pub(super) fn card(entry: WorkEntry) -> DiscoveryCard {
 
 pub(super) fn preview_url(url: &str) -> bool {
     url.starts_with("https://i.pximg.net/") || url.starts_with("https://s.pximg.net/")
+}
+
+fn article_url(url: &str, id: i64) -> Option<String> {
+    let path = url
+        .strip_prefix("https://www.pixivision.net/")?
+        .split(['?', '#'])
+        .next()?;
+    let mut segments = path.trim_end_matches('/').rsplit('/');
+    let article = segments.next()?.parse::<i64>().ok()?;
+    if article != id || id <= 0 || segments.next()? != "a" {
+        return None;
+    }
+    let language = segments.next()?;
+    if !(2..=8).contains(&language.len())
+        || !language
+            .bytes()
+            .all(|b| b.is_ascii_alphabetic() || b == b'-')
+        || segments.next().is_some()
+    {
+        return None;
+    }
+    Some(format!("https://www.pixivision.net/{language}/a/{id}"))
+}
+
+#[cfg(test)]
+#[test]
+fn spotlight_links_match_the_listed_article_and_origin() {
+    assert_eq!(
+        article_url("https://www.pixivision.net/zh/a/42?ref=app", 42).as_deref(),
+        Some("https://www.pixivision.net/zh/a/42")
+    );
+    for url in [
+        "https://www.pixivision.net.evil.test/zh/a/42",
+        "https://www.pixivision.net/zh/a/24",
+        "https://www.pixivision.net/a/../zh/a/42",
+    ] {
+        assert!(article_url(url, 42).is_none());
+    }
 }
 
 fn kind(value: &str) -> Result<WorkKind, String> {
@@ -108,6 +148,7 @@ fn open_feed(client: &MakoClient, owner: i64, input: FeedOptions) -> Result<Arc<
 }
 
 pub(super) enum Results {
+    Spotlight(Arc<pixeval_mako::SpotlightFeed>),
     Works(Arc<WorkFeed>),
     Users(Arc<pixeval_mako::UserFeed>),
     Series(Arc<pixeval_mako::SeriesFeed>, bool),
@@ -116,6 +157,7 @@ pub(super) enum Results {
 impl Results {
     fn cancel(&self) {
         match self {
+            Self::Spotlight(feed) => feed.cancel(),
             Self::Works(feed) => feed.cancel(),
             Self::Users(feed) => feed.cancel(),
             Self::Series(feed, _) => feed.cancel(),
@@ -124,6 +166,28 @@ impl Results {
 
     async fn next(&self) -> Result<DiscoveryPage, pixeval_mako::MakoError> {
         Ok(match self {
+            Self::Spotlight(feed) => {
+                let page = feed.next_page_once().await?;
+                DiscoveryPage {
+                    items: page
+                        .items
+                        .into_iter()
+                        .map(|a| DiscoveryCard {
+                            id: a.id.to_string(),
+                            kind: "spotlight".into(),
+                            article: article_url(&a.article_url, a.id),
+                            title: a.title,
+                            author: [a.subcategory_label, a.publish_date]
+                                .into_iter()
+                                .filter(|s| !s.is_empty())
+                                .collect::<Vec<_>>()
+                                .join(" · "),
+                            cover: Some(a.thumbnail).filter(|url| preview_url(url)),
+                        })
+                        .collect(),
+                    exhausted: page.exhausted,
+                }
+            }
             Self::Series(feed, novel) => {
                 let page = feed.next_page_once().await?;
                 DiscoveryPage {
@@ -131,6 +195,7 @@ impl Results {
                         .items
                         .into_iter()
                         .map(|series| DiscoveryCard {
+                            article: None,
                             id: series.id.to_string(),
                             kind: if *novel {
                                 "novel-series"
@@ -160,6 +225,7 @@ impl Results {
                         .items
                         .into_iter()
                         .map(|user| DiscoveryCard {
+                            article: None,
                             id: user.id.to_string(),
                             kind: "user".into(),
                             title: user.name,

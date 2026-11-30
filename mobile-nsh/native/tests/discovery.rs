@@ -62,4 +62,11 @@ fn guest_can_change_discovery_sources_and_return_from_login() {
     reopened.wait_for("使用 Refresh Token 登录").unwrap();
     reopened.back().unwrap();
     reopened.wait_for("登录以浏览此列表").unwrap();
+    reopened.back().unwrap();
+    reopened.press("Pixiv 特辑").unwrap();
+    reopened.wait_for("特辑分类 · 全部特辑").unwrap();
+    reopened.press("特辑分类 · 全部特辑").unwrap();
+    reopened.choose_menu_item("教程").unwrap();
+    reopened.wait_for("特辑分类 · 教程").unwrap();
+    reopened.wait_for("登录以浏览此列表").unwrap();
 }

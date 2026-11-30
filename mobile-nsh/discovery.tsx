@@ -28,7 +28,10 @@ const initial: Options = { source: "recommend", kind: "illust", rank: "day", dat
 const cardKey = (item: Card) => item.kind + ":" + item.id;
 const grouped = (source: string) => ["ranking", "following", "mypixiv", "bookmarks"].includes(source);
 
-export function DiscoverWorks(props: { query?: SearchQuery; collection?: Collection; open: (target: LinkTarget) => void; login: (changed: (next: Accounts) => void) => void }) {
+export function DiscoverWorks(props: { query?: SearchQuery; collection?: Collection; article: (title: string, url: string) => void; open: (target: LinkTarget) => void; login: (changed: (next: Accounts) => void) => void }) {
+  const spotlight = props.collection?.source.startsWith("spotlight-");
+  const categories = ["spotlight-all", "spotlight-spotlight", "spotlight-tutorial", "spotlight-inspiration"] as const;
+  const category = signal<Collection["source"]>("spotlight-all");
   const options = signal<Options>(initial);
   const accounts = signal<Accounts | null>(null);
   const cards = signal<Card[]>([]);
@@ -59,6 +62,11 @@ export function DiscoverWorks(props: { query?: SearchQuery; collection?: Collect
   }));
   const current = (version: number) => active && version === generation;
   function pressItem(item: Card) {
+    if (item.kind === "spotlight") {
+      if (item.article) props.article(item.title, item.article);
+      else error.set("此特辑没有可打开的文章地址");
+      return;
+    }
     if (!multi()) { props.open({kind:item.kind,id:item.id}); return; }
     if (selectionLocked() || !selectable(item)) return;
     const key = workKey(item);
@@ -119,7 +127,7 @@ export function DiscoverWorks(props: { query?: SearchQuery; collection?: Collect
       }
       if (!list.activeUid) return;
       if (next.source === "bookmarks") void loadTags(version, list.activeUid, next);
-      const opened = props.collection ? await PixivCollections.open(list.activeUid, props.collection.source, props.collection.id) :
+      const opened = props.collection ? await PixivCollections.open(list.activeUid, spotlight ? category() : props.collection.source, props.collection.id) :
         props.query ? await PixivSearch.open(list.activeUid, props.query.kind, props.query.word, props.query.filters) : await Discovery.open(list.activeUid, next);
       if (!current(version)) { Discovery.close(opened); return; }
       handle = opened;
@@ -145,9 +153,13 @@ export function DiscoverWorks(props: { query?: SearchQuery; collection?: Collect
     } catch (failure) { failed(version, failure); }
   }
   void restart();
-  return <NavPage title={props.collection ? collectionTitle(props.collection) : props.query ? "搜索结果" : "发现作品"}>
+  return <NavPage title={spotlight ? "Pixiv 特辑" : props.collection ? collectionTitle(props.collection.source) : props.query ? "搜索结果" : "发现作品"}>
     <View class="flex-1 gap-2 p-3">
       <If when={!multi()}>
+      <If when={spotlight}><MenuButton class="min-h-11 justify-center" accessibilityLabel={`特辑分类 · ${collectionTitle(category())}`}
+        items={categories.map(source => ({id:source,label:collectionTitle(source),checked:source === category()}))}
+        onSelect={({id}) => { const next = categories.find(source => source === id); if (next) { category.set(next); void restart(); } }}>
+        <Text>{collectionTitle(category())}</Text></MenuButton></If>
       <If when={props.query}><Text>{props.query?.word}</Text></If>
       <If when={!props.query && !props.collection}><View class="flex-row gap-2">
         <MenuButton class="min-h-11 flex-1 justify-center" accessibilityLabel="作品来源"
