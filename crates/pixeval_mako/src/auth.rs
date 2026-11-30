@@ -23,6 +23,26 @@ pub enum AuthError {
     Json(#[from] serde_json::Error),
 }
 
+impl AuthError {
+    pub(crate) fn invalidates_credentials(&self) -> bool {
+        match self {
+            Self::NoRefreshToken => true,
+            Self::AuthFailed(status, _) => matches!(status.as_u16(), 400 | 401 | 403),
+            Self::Network(_) | Self::Json(_) => false,
+        }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn only_permanent_auth_rejections_invalidate_saved_credentials() {
+    for (status, invalid) in [(400, true), (401, true), (403, true), (408, false),
+                             (429, false), (500, false), (503, false)] {
+        let error = AuthError::AuthFailed(http::StatusCode::from_u16(status).unwrap(), String::new());
+        assert_eq!(error.invalidates_credentials(), invalid, "{status}");
+    }
+}
+
 #[derive(Clone, Debug)]
 struct TokenEntry {
     response: TokenResponse,

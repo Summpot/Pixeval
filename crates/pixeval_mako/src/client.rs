@@ -324,7 +324,7 @@ impl MakoClient {
                 Ok(resp)
             },
             Err(e) => {
-                if matches!(&e, crate::auth::AuthError::NoRefreshToken | crate::auth::AuthError::AuthFailed(..)) {
+                if e.invalidates_credentials() {
                     self.oauth.clear();
                     self.notify_auth_invalidated(&e.to_string());
                 }
@@ -1994,14 +1994,7 @@ impl MakoClient {
 
         if resp.status() == http::StatusCode::UNAUTHORIZED {
             self.oauth.invalidate_access_token();
-            let new_token = match self.refresh_token().await {
-                Ok(t) => t.access_token,
-                Err(e) => {
-                    self.oauth.clear();
-                    self.notify_auth_invalidated("refresh_token_failed");
-                    return Err(e);
-                }
-            };
+            let new_token = self.refresh_token().await?.access_token;
             let retry_req = apply_request_headers(client.get(&target_url), &new_token, &cookie);
             let retry_resp = retry_req.send().await?;
             if retry_resp.status() == http::StatusCode::UNAUTHORIZED {
@@ -2098,14 +2091,7 @@ impl MakoClient {
 
         if resp.status() == http::StatusCode::UNAUTHORIZED {
             self.oauth.invalidate_access_token();
-            let new_token = match self.refresh_token().await {
-                Ok(t) => t.access_token,
-                Err(e) => {
-                    self.oauth.clear();
-                    self.notify_auth_invalidated("refresh_token_failed");
-                    return Err(e);
-                }
-            };
+            let new_token = self.refresh_token().await?.access_token;
             let retry_req = apply_request_headers(client.post(&target_url).form(params), &new_token, &cookie);
             let retry_resp = retry_req.send().await?;
             if retry_resp.status() == http::StatusCode::UNAUTHORIZED {
@@ -2209,14 +2195,7 @@ impl MakoClient {
 
         if resp.status() == http::StatusCode::UNAUTHORIZED {
             self.oauth.invalidate_access_token();
-            let new_token = match self.refresh_token().await {
-                Ok(t) => t.access_token,
-                Err(e) => {
-                    self.oauth.clear();
-                    self.notify_auth_invalidated("refresh_token_failed");
-                    return Err(e);
-                }
-            };
+            let new_token = self.refresh_token().await?.access_token;
             let retry_req = apply_request_headers(
                 client
                     .post(&target_url)
