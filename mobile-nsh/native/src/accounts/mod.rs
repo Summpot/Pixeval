@@ -1,5 +1,6 @@
 mod binding;
 mod catalog;
+pub(super) mod profile;
 #[cfg(test)]
 mod tests;
 mod transition;
@@ -24,11 +25,21 @@ struct Gate(Arc<tokio::sync::Mutex<()>>);
 #[derive(Clone, Default)]
 struct LoginAttempt(Arc<AtomicU64>);
 
-#[derive(Clone, Default)]
-pub(super) struct Epoch(u64);
+#[derive(Clone)]
+struct Epoch(tokio::sync::watch::Sender<u64>);
+
+impl Default for Epoch {
+    fn default() -> Self {
+        Self(tokio::sync::watch::channel(0).0)
+    }
+}
+
+pub(super) fn observe_epoch() -> tokio::sync::watch::Receiver<u64> {
+    global::<Epoch>().get_untracked().0.subscribe()
+}
 
 pub(super) fn epoch() -> u64 {
-    global::<Epoch>().get_untracked().0
+    *global::<Epoch>().get_untracked().0.borrow()
 }
 
 pub(super) fn is_guest() -> bool {
@@ -184,10 +195,12 @@ async fn change(action: Action) -> Result<AccountList, String> {
             )
             .map_err(|_| "登录已取消")?;
     }
-    global::<Epoch>().set(Epoch(epoch().wrapping_add(1)));
+    global::<Epoch>()
+        .get_untracked()
+        .0
+        .send_modify(|generation| *generation = generation.wrapping_add(1));
     crate::shelf::cancel_selection();
     crate::artwork::cancel_scan();
-    crate::queue::stop_observers();
     session.set(None);
     let previous_uid = old_account.uid;
     let mut resume_after_failure = Vec::new();

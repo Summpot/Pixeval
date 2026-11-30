@@ -55,23 +55,6 @@ impl DownloadPageCallback for Changes {
 
 type Subscription = (Weak<DownloadManager>, watch::Receiver<()>);
 
-#[derive(Clone)]
-struct AccountChanges(watch::Sender<()>);
-
-impl Default for AccountChanges {
-    fn default() -> Self {
-        Self(watch::channel(()).0)
-    }
-}
-
-pub(super) fn stop_observers() {
-    global::<AccountChanges>()
-        .get_untracked()
-        .0
-        .send_replace(());
-    global::<Option<Subscription>>().set(None);
-}
-
 fn subscribe(manager: &Arc<DownloadManager>) -> watch::Receiver<()> {
     let shared = global::<Option<Subscription>>();
     let owner = Arc::downgrade(manager);
@@ -112,7 +95,7 @@ impl DownloadQueue {
             };
             let manager = session.downloads();
             drop(session);
-            let mut account = global::<AccountChanges>().get_untracked().0.subscribe();
+            let mut account = crate::accounts::observe_epoch();
             let mut changes = subscribe(&manager);
             loop {
                 changes.borrow_and_update();

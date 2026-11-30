@@ -6,6 +6,7 @@
     "nsh-extra": { "version": "=0.7.2", "features": ["share"] }
   },
   "capabilities": {
+    "clipboard": true,
     "picker": true,
     "webview": { "hosts": [] },
     "share": true,

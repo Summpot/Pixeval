@@ -12,6 +12,7 @@ import { CacheSettings } from "./cache-settings";
 import { ApiSettings } from "./request-settings";
 import { MobileAccounts } from "pixeval/reader";
 import { AccountSettings, profileName, type Accounts } from "./accounts";
+import { OwnProfile } from "./account-profile";
 import { ArtworkGallery, ArtworkReader, type ArtworkSelection } from "./artwork-gallery";
 
 type Route =
@@ -21,6 +22,7 @@ type Route =
   | { name: "cache" }
   | { name: "api-settings" }
   | { name: "accounts"; changed: (next: Accounts) => void }
+  | { name: "own-profile"; uid: string }
   | { name: "artworks"; mixed: boolean }
   | { name: "artwork"; selection: ArtworkSelection }
   | { name: "pages"; title: string; pages: number }
@@ -204,7 +206,9 @@ mount(() => (
           case "queue": return <OrdinaryDownloads />;
           case "cache": return <CacheSettings />;
           case "api-settings": return <ApiSettings />;
-          case "accounts": return <AccountSettings changed={route.changed} close={() => nav.popToRoot()} />;
+          case "accounts": return <AccountSettings changed={route.changed} close={() => nav.popToRoot()}
+            showProfile={(uid) => nav.push({ name: "own-profile", uid })} />;
+          case "own-profile": return <OwnProfile uid={route.uid} />;
           case "artworks": return <ArtworkGallery mixed={route.mixed} readBook={readBook}
             play={(animation) => nav.push({ name: "animation", ...animation })}
             read={(selection) => nav.push({ name: "artwork", selection })} />;

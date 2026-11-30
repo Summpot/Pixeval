@@ -1,6 +1,7 @@
 import { cleanup, Scroll, signal, Text } from "nsh";
 import { AlertDialog, Button, Input, NavPage } from "nsh/base";
 import { MobileAccounts } from "pixeval/reader";
+import { AccountControls } from "./account-profile";
 
 export type Accounts = Awaited<ReturnType<typeof MobileAccounts.list>>;
 
@@ -9,7 +10,7 @@ export function profileName(list: Accounts) {
   return current ? `${current.name} · ${current.uid}` : "本地访客";
 }
 
-export function AccountSettings(props: { changed: (next: Accounts) => void; close: () => void }) {
+export function AccountSettings(props: { changed: (next: Accounts) => void; close: () => void; showProfile: (uid: string) => void }) {
   const list = signal<Accounts | null>(null);
   const token = signal("");
   const busy = signal(false);
@@ -55,6 +56,7 @@ export function AccountSettings(props: { changed: (next: Accounts) => void; clos
             </Button>}
           </Each>
           <If when={list()!.activeUid}>
+            <AccountControls uid={list()!.activeUid!} showProfile={props.showProfile} />
             <Button class="min-h-11 justify-center" disabled={busy()} onPress={() => run(() => MobileAccounts.guest(), true)}><Text>使用本地访客资料</Text></Button>
             <Button class="min-h-11 justify-center" disabled={busy()} onPress={logout}><Text>退出此账号</Text></Button>
           </If>
