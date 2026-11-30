@@ -1,4 +1,4 @@
-import { List, signal, Text, View, windowSize } from "nsh";
+import { List, platform, signal, Text, View, windowSize } from "nsh";
 import { Button } from "nsh/base";
 import { Novel } from "pixeval/reader";
 import { ReaderSheet } from "./reader-sheet";
@@ -6,8 +6,7 @@ import { ShareFile } from "./share-file";
 
 export function NovelContents(props: { page: number; titles: string[]; choose: (page: number) => void; identity: string; title: string }) {
   const open = signal(false);
-  const inline = signal(false);
-  const mode = Novel.useActivityPanels();
+  const inline = platform.os === "android";
   const exporting = signal(false);
   const format = signal("epub");
   let pending: number | undefined;
@@ -18,10 +17,10 @@ export function NovelContents(props: { page: number; titles: string[]; choose: (
   return (
     <>
       <Button class="min-h-11 min-w-20 items-center justify-center" accessibilityLabel="打开小说目录"
-        accessibilityValue={{ text: label(props.page) }} onPress={async () => { inline.set(await mode); exporting.set(false); open.set(true); }}>
+        accessibilityValue={{ text: label(props.page) }} onPress={() => { exporting.set(false); open.set(true); }}>
         <Text>{`目录 · ${props.page + 1} / ${pages.length}`}</Text>
       </Button>
-      <ReaderSheet inline={inline()} open={open()} change={next => open.set(next)} name="小说目录" padding={12}
+      <ReaderSheet inline={inline} open={open()} change={next => open.set(next)} name="小说目录" padding={12}
         closed={() => {
           if (pending === undefined) return;
           const next = pending;
@@ -51,7 +50,7 @@ export function NovelContents(props: { page: number; titles: string[]; choose: (
             <Button class="h-12 justify-center px-2" accessibilityLabel={label(page())}
               accessibilityState={{ selected: page() === props.page }}
               onPress={() => {
-                if (inline()) { open.set(false); props.choose(page()); }
+                if (inline) { open.set(false); props.choose(page()); }
                 else { pending = page(); open.set(false); }
               }}>
               <Text class={page() === props.page ? "truncate font-bold" : "truncate"}>{label(page())}</Text>
