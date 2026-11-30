@@ -3,11 +3,12 @@ import argparse
 import hashlib
 import time
 import uuid
+import queue_files
 from chapter_turns import Device, PACKAGE
 from navigation import reveal
 
 
-def check(d):
+def check(d, queue=False):
     if not d.serial.startswith("emulator-") or d.shell("getprop","ro.kernel.qemu") != "1":
         raise RuntimeError("Use an isolated emulator")
     name = "pixeval-tree-" + uuid.uuid4().hex[:8]
@@ -88,6 +89,8 @@ def check(d):
     d.wait(f"已保存到 {name} · {second}")
     assert digest("settings.yaml")==hashlib.sha256(b"").hexdigest()
     assert digest(first)==digest(second)!=digest("settings.yaml")
+    if queue:
+        queue_files.check(d, (root, name))
     # Moving the test-owned directory outside Pixeval invalidates its provider
     # document ID. Confirm recovery without deleting or recreating the source.
     moved=name+"-moved"
@@ -122,4 +125,6 @@ def check(d):
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("serial")
-    check(Device(parser.parse_args().serial))
+    parser.add_argument("--queue", action="store_true", help="also export a completed task twice under its relative download path")
+    args = parser.parse_args()
+    check(Device(args.serial), args.queue)

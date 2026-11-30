@@ -1,6 +1,6 @@
 import { cleanup, computed, List, signal, Text, View } from "nsh";
 import { AlertDialog, Button, Checkbox, Input, MenuButton, NavPage } from "nsh/base";
-import { DownloadQueue } from "pixeval/reader";
+import { ExportFolder, DownloadQueue } from "pixeval/reader";
 import { ShareFile } from "./share-file";
 import { type LinkTarget } from "./pixiv-links";
 
@@ -107,7 +107,11 @@ function TaskRow(props: { item: Item; open:(target:LinkTarget)=>void }) {
         <If when={selectedFile()}><MenuButton class="min-h-11" accessibilityLabel="选择下载文件"
           items={outputs()!.files.map(file=>({id:file,label:file,checked:file===selectedFile()}))} onSelect={({id})=>selectedFile.set(id)}>
           <Text>{selectedFile()}</Text></MenuButton>
-          <ShareFile label="分享下载文件" title={props.item.title} file={()=>DownloadQueue.publishOutput(outputs()!.profile,props.item.id,selectedFile())}/>
+          <ShareFile label="分享下载文件" title={props.item.title}
+            saveToFolder={async profile => {
+              if (profile !== outputs()?.profile) throw new Error("资料已切换，请重新打开下载文件");
+              return ExportFolder.appendDownload(profile,props.item.id,selectedFile());
+            }} file={()=>DownloadQueue.publishOutput(outputs()!.profile,props.item.id,selectedFile())}/>
           <Button class="min-h-11" disabled={busy()} onPress={()=>change("delete-file")}><Text>删除所选文件</Text></Button>
         </If>
         <Button onPress={()=>{outputs.set(null);selectedFile.set("");}}><Text>收起文件</Text></Button>

@@ -3,7 +3,7 @@ import { AlertDialog, Button } from "nsh/base";
 import { Share } from "nsh-extra";
 import { Diagnostics, DocumentExport, ExportFolder } from "pixeval/reader";
 
-export function ShareFile(props: { title: string; file: () => string | Promise<string>; label: string; image?:boolean }) {
+export function ShareFile(props: { title: string; file: () => string | Promise<string>; label: string; image?:boolean; saveToFolder?: (profile: string) => Promise<string> }) {
   const available = signal(false);
   const busy = signal(false);
   const notice = signal("");
@@ -23,6 +23,11 @@ export function ShareFile(props: { title: string; file: () => string | Promise<s
         folder=await ExportFolder.read();
         if(!folder.writable && active)folder=await ExportFolder.choose(folder.profile);
         if(!folder.writable || !active)return;
+      }
+      if (action === "folder" && folder && props.saveToFolder) {
+        const name = await props.saveToFolder(folder.profile);
+        if (active) notice.set(`已保存到 ${folder.name} · ${name}`);
+        return;
       }
       const file = await props.file();
       if (!active) return;

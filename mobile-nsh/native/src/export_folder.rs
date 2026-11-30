@@ -61,6 +61,27 @@ impl ExportFolder {
         })
         .await
     }
+    /// Copies a completed queue output to its macro-generated path inside the selected tree.
+    pub async fn append_download(
+        profile: String,
+        id: String,
+        file: String,
+    ) -> Result<String, String> {
+        let owner = owner(profile)?;
+        let shared = share_root()?;
+        edit_profile(owner, move |rt| {
+            let path = crate::queue::completed_output(rt, &id, &file)?;
+            let root = std::path::PathBuf::from(rt.directories().downloads)
+                .canonicalize()
+                .map_err(|_| "下载目录不可用")?;
+            let relative = path.strip_prefix(&root).map_err(|_| "无效的下载路径")?;
+            let mut source = crate::document_export::open_source(&path, &root, &shared)?;
+            source.name = relative.to_str().ok_or("文件名无效")?.to_owned();
+            platform::append(&scope(rt), source)
+        })
+        .await
+    }
+
     /// Writes a new, uniquely named child from an active-profile file.
     pub async fn append(profile: String, path: String) -> Result<String, String> {
         let owner = owner(profile)?;

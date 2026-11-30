@@ -94,6 +94,22 @@ pub(super) fn apply(manager: &DownloadManager, item: DownloadItemSnapshot, comma
     }
 }
 
+pub(super) fn completed_output(
+    rt: &pixeval_native::app::mobile::MobileRuntime,
+    id: &str,
+    file: &str,
+) -> Result<std::path::PathBuf, String> {
+    let key = serde_json::from_str(id).map_err(|_| "无效的下载记录")?;
+    let root = std::path::PathBuf::from(rt.directories().downloads)
+        .canonicalize()
+        .map_err(|_| "下载目录不可用")?;
+    rt.downloads()
+        .completed_output_files(&key, &root)?
+        .into_iter()
+        .find(|p| p.strip_prefix(&root).ok() == Some(std::path::Path::new(file)))
+        .ok_or_else(|| "文件已移除或移动".to_string())
+}
+
 #[module]
 impl DownloadQueue {
     /// Lists only the completed task's files in the active profile.
@@ -130,16 +146,7 @@ impl DownloadQueue {
         let owner = profile.parse::<u64>().map_err(|_| "资料无效")?;
         let shared = crate::accounts::share_root()?;
         crate::accounts::edit_profile(owner, move |rt| {
-            let key = serde_json::from_str(&id).map_err(|_| "无效的下载记录")?;
-            let root = std::path::PathBuf::from(rt.directories().downloads)
-                .canonicalize()
-                .map_err(|_| "下载目录不可用")?;
-            let path = rt
-                .downloads()
-                .completed_output_files(&key, &root)?
-                .into_iter()
-                .find(|p| p.strip_prefix(&root).ok() == Some(std::path::Path::new(&file)))
-                .ok_or("文件已移除或移动")?;
+            let path = completed_output(rt, &id, &file)?;
             crate::shared_page::stage_file(&shared, &path)
         })
         .await

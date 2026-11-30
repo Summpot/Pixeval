@@ -80,14 +80,39 @@ public final class PixevalFolder {
         }
         return "-" + prefs.getString(profile + "-name", "");
     }
+    private static Uri directory(ContentResolver resolver, Uri tree, Uri parent, String segment) throws IOException {
+        String parentId = DocumentsContract.getDocumentId(parent);
+        Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentId);
+        String[] columns = {Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE};
+        try (Cursor c = resolver.query(children, columns, null, null, null)) {
+            if (c == null) throw new IOException("Cannot list destination folder");
+            while (c.moveToNext()) {
+                if (!segment.equals(c.getString(1))) continue;
+                if (!Document.MIME_TYPE_DIR.equals(c.getString(2))) throw new IOException("A file occupies the folder name");
+                return DocumentsContract.buildDocumentUriUsingTree(tree, c.getString(0));
+            }
+        }
+        Uri created = DocumentsContract.createDocument(resolver, parent, Document.MIME_TYPE_DIR, segment);
+        if (created == null || !segment.equals(name(resolver, created))) throw new IOException("Cannot create the requested folder");
+        return created;
+    }
+
     /** Adds a new child. A provider must never redirect this write onto an existing document. */
-    public static synchronized String append(Context context, String profile, int fd, String filename) throws IOException {
+    public static synchronized String append(Context context, String profile, int fd, String relative) throws IOException {
         String value = settings(context).getString(profile, null);
         if (value == null) throw new IOException("Folder not selected");
         Uri tree = Uri.parse(value);
         ContentResolver resolver = context.getContentResolver();
         if (!granted(resolver, tree)) throw new IOException("Folder grant expired");
-        String folder = DocumentsContract.getTreeDocumentId(tree);
+        String[] parts = relative.split("/", -1);
+        for (String part : parts) {
+            if (part.isEmpty() || part.equals(".") || part.equals("..") || part.indexOf('\\') >= 0)
+                throw new IOException("Invalid relative path");
+        }
+        Uri parent = root(tree);
+        for (int index = 0; index < parts.length - 1; index++) parent = directory(resolver, tree, parent, parts[index]);
+        String filename = parts[parts.length - 1];
+        String folder = DocumentsContract.getDocumentId(parent);
         Set<String> names = new HashSet<>(), ids = new HashSet<>();
         Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, folder);
         try (Cursor c = resolver.query(children, new String[]{Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME}, null, null, null)) {
@@ -100,7 +125,7 @@ public final class PixevalFolder {
         for (int i=2; names.contains(title.toLowerCase(Locale.ROOT)); ++i) title = base + " (" + i + ")" + ext;
         String mime = ".md".equalsIgnoreCase(ext) ? "text/markdown" :
             (dot > 0 ? MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext.substring(1).toLowerCase(Locale.ROOT)) : null);
-        Uri child = DocumentsContract.createDocument(resolver, root(tree), mime == null ? "application/octet-stream" : mime, title);
+        Uri child = DocumentsContract.createDocument(resolver, parent, mime == null ? "application/octet-stream" : mime, title);
         if (child == null || ids.contains(DocumentsContract.getDocumentId(child))) throw new IOException("Provider did not create a new file");
         boolean complete = false;
         try {
@@ -113,7 +138,7 @@ public final class PixevalFolder {
                 while ((count = in.read(buffer)) != -1) out.write(buffer, 0, count);
             }
             complete=true;
-            return actual;
+            return relative.substring(0, relative.length() - filename.length()) + actual;
         } finally {
             if (!complete) {
                 try { DocumentsContract.deleteDocument(resolver, child); } catch (Exception ignored) {}
