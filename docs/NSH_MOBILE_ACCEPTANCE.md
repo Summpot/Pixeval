@@ -18,7 +18,7 @@ Android API 26 和 API 37 的 x86_64 模拟器记录只能覆盖相应的交互�
 
 ## 多账号隔离的实现与验收约定
 
-当前 NSH 只打开一份本地资料。接账号之前需要同时覆盖以下边界。
+NSH 每次打开一份资料。已保存账号和本地访客可以切换，验收覆盖以下边界。
 
 | 边界 | 实现约定 | 可复现的验收 |
 |---|---|---|
@@ -56,6 +56,14 @@ python mobile-nsh/tests/chapter_turns.py SERIAL
 同一脚本的 `--check-position` 模式在第 2 章滚动正文，检查关闭目录、重选当前章、打开目录时横竖屏往返以及强制停止后重新打开的段落位置。API 26 与 37 x86_64 均通过，段落位置允许 4 px 的取整偏差。NSH 无界面回归另检查了跨章复用原生视图、拒收上一个 HTML 文档的跳页消息，以及当前文档链接可连续跳转。
 
 `--check-theme` 另在同一段落启用纯黑主题，强制停止并重新打开，检查黑色背景，再恢复系统主题。原先落在段落间距中的阅读位置被吸附到下一段开头，API 37 和 26 分别出现 27 px 和 6 px 偏差。保存段前留白中的相对位置后，两台 x86_64 模拟器均通过同一流程和上述 4 px 容差。此轮 APK SHA-256 为 `9bcf76b81ecc376ddbaa00f3a86b69ad2bfaf6e5ad3219777c9a83e700d6f86f`；`node --test mobile-nsh/tests/chapter_anchor.test.mjs` 可单独复测段前间距随排版变化的情况。
+
+### 切换主题时的章首回退
+
+使用同一 EPUB 和 `--check-theme` 重复测试后，API 37 又出现了一次整章位置丢失。只在测试 AVD 中旁路读取该书的进度键，观察到第 2 章的段落索引 8、偏移 −871 已写入。选择纯黑后，同一章被写为段落 0、偏移 0，此时尚未强制停止进程。单独等待视口获得最终高度仍能复现。
+
+新实现让正文保有自己的滚动容器，在当前文档内更新排版，并按段落和段内或段前间距的比例重新定位。文档编号校验仍用于排除上一章发来的消息。`node --test mobile-nsh/tests/chapter_anchor.test.mjs` 覆盖间距、视口高度变化和主题重排；无界面测试另检查改主题后原文档还能响应内部跳页。
+
+调试 APK SHA-256 为 `8932304de4e9efca9d877c63fd8969b1fdee35a3c7c688e16f5813293d3cbc5f`。API 37 x86_64 的三次完整回归均通过，容差仍为 4 px。API 26 x86_64 的四次尝试中三次通过。另一次在目录按系统返回时，Android 主线程在 `ViewRootImpl$AccessibilityInteractionConnectionManager.onAccessibilityStateChanged` 调用空视图的 `sendAccessibilityEvent`，应用进程退出。后两次重跑通过。API 26 的这次崩溃仍计入缺陷，需用持续连接的无障碍服务复验。
 
 ## 混合作品流冷、热缓存采样
 

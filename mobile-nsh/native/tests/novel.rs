@@ -104,6 +104,11 @@ fn open_exported_novel_follow_spine_and_cache_local_illustration() {
         .unwrap();
     app.wait_for("第 2 页正文").unwrap();
     assert_eq!(app.screen().id("id:novel-page").unwrap(), web_view);
+    // Changing the theme keeps the loaded document and its JS bridge alive.
+    jump(4, 0);
+    app.wait_for("第 1 页正文").unwrap();
+    app.press("下一页").unwrap();
+    app.wait_for("第 2 页正文").unwrap();
     app.back().unwrap();
     app.wait_for("选择小说文件").unwrap();
     drop(app);

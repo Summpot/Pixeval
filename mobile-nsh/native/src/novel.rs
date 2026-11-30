@@ -148,6 +148,7 @@ struct PageMessage {
 enum PageAction {
     Jump(u32),
     Anchor(ParagraphAnchor),
+    Ready(bool),
 }
 
 /// Displays one chapter, including ruby annotations and book-local images.
@@ -156,6 +157,17 @@ pub fn NovelPage(props: NovelPageProps, cx: Scope<NovelPageEvent>) -> impl IntoE
     let save_failed = signal(false);
     let web_error = signal(None::<String>);
     let document = stored(0_u32);
+    let web = element_ref();
+    let apply_appearance = move |style: NovelAppearance| {
+        web.post_message(
+            serde_json::json!({ "document": document.get(), "css": style.css() }).to_string(),
+        );
+    };
+    effect(move || {
+        if let Some(style) = global::<Option<NovelAppearance>>().get() {
+            apply_appearance(style);
+        }
+    });
     let page = props.page;
     let result = resource(
         move || {
@@ -176,7 +188,7 @@ pub fn NovelPage(props: NovelPageProps, cx: Scope<NovelPageEvent>) -> impl IntoE
                 position.anchor
             };
             let style = global::<Option<NovelAppearance>>()
-                .get()
+                .get_untracked()
                 .unwrap_or_else(NovelAppearance::load);
             Some((
                 book,
@@ -216,6 +228,7 @@ pub fn NovelPage(props: NovelPageProps, cx: Scope<NovelPageEvent>) -> impl IntoE
                 return text(message).into_element();
             }
             web_view_html(move || result.with(|r| r.unwrap().0.clone()), None)
+                .element_ref(&web)
                 .flex_1()
                 .zoomable(true)
                 .test_id("novel-page")
@@ -242,6 +255,14 @@ pub fn NovelPage(props: NovelPageProps, cx: Scope<NovelPageEvent>) -> impl IntoE
                             return;
                         }
                         match message.action {
+                            PageAction::Ready(true) => {
+                                // An edit may have arrived while this chapter was rendering.
+                                if let Some(style) =
+                                    global::<Option<NovelAppearance>>().get_untracked()
+                                {
+                                    apply_appearance(style);
+                                }
+                            }
                             PageAction::Jump(target) if (target as usize) < book.pages.len() => {
                                 cx.emit(NovelPageEvent::Jump(target));
                             }

@@ -4,7 +4,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'nonce-pixeval-reader'">
 <style>
   :root { color-scheme: light dark; }
-  body { margin: auto; overflow-wrap: anywhere; }
+  html { height: 100%; overflow: hidden; }
+  body { height: 100%; overflow-y: auto; box-sizing: border-box; margin: auto; overflow-wrap: anywhere; }
   p { margin: .6em 0; }
   img { display: block; max-width: 100%; height: auto; margin: 1em auto; }
   rt { font-size: .6em; }
@@ -21,30 +22,39 @@
     if (link) send({ jump: Number(link.dataset.page) });
   });
   window.addEventListener("load", function () {
-    const blocks = document.body.children;
+    // A chapter owns its scroller. History restoration in the outer WebView
+    // must not replace a persisted paragraph when the host loads new HTML.
+    const scroller = document.body;
+    const blocks = scroller.children;
     let anchor = { block: Number(document.body.dataset.block), offset: Number(document.body.dataset.offset) };
     let width = window.innerWidth;
+    let height = window.innerHeight;
+    let restoredAt;
     let timer;
 
     function precedingGap(index, top) {
-      return Math.max(0, index ? top - blocks[index - 1].getBoundingClientRect().bottom : top + window.scrollY);
+      return Math.max(0, index ? top - blocks[index - 1].getBoundingClientRect().bottom : top + scroller.scrollTop);
     }
 
     function restore() {
       const element = blocks[anchor.block];
       if (!element || (anchor.block === 0 && anchor.offset === 0)) {
-        window.scrollTo(0, 0);
-        return;
+        scroller.scrollTop = 0;
+      } else {
+        const bounds = element.getBoundingClientRect();
+        const span = anchor.offset < 0 ? precedingGap(anchor.block, bounds.top) : bounds.height;
+        scroller.scrollTop += bounds.top + span * anchor.offset / 1000;
       }
-      const bounds = element.getBoundingClientRect();
-      const span = anchor.offset < 0 ? precedingGap(anchor.block, bounds.top) : bounds.height;
-      window.scrollBy(0, bounds.top + span * anchor.offset / 1000);
+      // Android can clamp a scroll while the WebView is still acquiring its
+      // viewport. Keep the logical anchor until a different scroll is observed.
+      restoredAt = scroller.scrollTop;
     }
 
     function remember() {
       clearTimeout(timer);
       timer = undefined;
-      if (!blocks.length || window.innerWidth !== width) return;
+      if (!blocks.length || window.innerWidth !== width || window.innerHeight !== height ||
+          scroller.scrollTop === restoredAt) return;
       // Pixeval's chapters have their paragraphs in document order. Find the
       // first visible one without measuring every paragraph on every drag.
       let low = 0, high = blocks.length - 1;
@@ -56,20 +66,37 @@
       const bounds = blocks[low].getBoundingClientRect();
       const span = bounds.top > 0 ? precedingGap(low, bounds.top) : bounds.height;
       const fraction = span > 0 ? -bounds.top / span : 0;
-      anchor = window.scrollY <= 0 ? { block: 0, offset: 0 } :
+      anchor = scroller.scrollTop <= 0 ? { block: 0, offset: 0 } :
         { block: low, offset: Math.round(1000 * Math.max(-1, Math.min(1, fraction))) };
       send({ anchor: anchor });
     }
 
     restore();
-    window.addEventListener("scroll", function () {
+    window.addEventListener("message", function (event) {
+      let update;
+      try { update = JSON.parse(event.data); } catch (_) { return; }
+      if (!update || update.document !== Number(document.body.dataset.document) || typeof update.css !== "string") return;
+      const style = document.getElementById("reader-appearance");
+      if (style.textContent === update.css) return;
+      if (timer !== undefined) remember();
+      style.textContent = update.css;
+      restore();
+    });
+    send({ ready: true });
+    window.requestAnimationFrame(function () {
+      if (scroller.scrollTop === restoredAt) restore();
+    });
+    scroller.addEventListener("scroll", function () {
+      if (scroller.scrollTop === restoredAt) return;
+      restoredAt = undefined;
       if (timer === undefined) timer = setTimeout(remember, 100);
     }, { passive: true });
     window.addEventListener("resize", function () {
-      if (width === window.innerWidth) return;
+      if (width === window.innerWidth && height === window.innerHeight) return;
       clearTimeout(timer);
       timer = undefined;
       width = window.innerWidth;
+      height = window.innerHeight;
       restore();
     });
     document.addEventListener("visibilitychange", function () {

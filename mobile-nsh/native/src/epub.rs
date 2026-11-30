@@ -251,7 +251,7 @@ impl Epub {
             html: include_str!("novel-head.html").to_owned(),
         };
         page.html.push_str(&format!(
-            "<style>{}</style></head><body data-document=\"{document}\" data-block=\"{}\" data-offset=\"{}\">",
+            "<style id=\"reader-appearance\">{}</style></head><body data-document=\"{document}\" data-block=\"{}\" data-offset=\"{}\">",
             style.css(), anchor.block, anchor.offset
         ));
         page.write(body, 0)?;
