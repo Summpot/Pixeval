@@ -38,6 +38,8 @@ fn clearing_reader_images_preserves_profile_and_download_files() {
     app.wait_for("内存缓存 · 1 项").unwrap();
     app.on_dialog(|_| nsh_testing::DialogAnswer::Dismiss);
     app.press("清理图片缓存").unwrap();
+    app.wait_for_gone("正在处理…", std::time::Duration::from_secs(5))
+        .unwrap();
     app.wait_for("内存缓存 · 1 项").unwrap();
     assert_eq!(
         cache.get("chapter-illustration".into()),
@@ -45,7 +47,8 @@ fn clearing_reader_images_preserves_profile_and_download_files() {
     );
     app.on_dialog(|_| nsh_testing::DialogAnswer::Press("清理".into()));
     app.press("清理图片缓存").unwrap();
-    app.wait_for("已清理图片缓存").unwrap();
+    app.wait_for_within("已清理图片缓存", std::time::Duration::from_secs(30))
+        .unwrap();
     app.wait_for("内存缓存 · 0 项").unwrap();
     assert!(cache.get("chapter-illustration".into()).is_none());
     assert_eq!(

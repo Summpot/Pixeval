@@ -36,9 +36,14 @@ class Device:
 
     def screen(self):
         path = "/data/local/tmp/pixeval-chapter-window.xml"
-        if "dumped to" not in self.shell("uiautomator", "dump", path):
+        try:
+            if "dumped to" not in self.shell("uiautomator", "dump", path):
+                return {}
+            root = ET.fromstring(self.adb("exec-out", "cat", path))
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired, ET.ParseError):
+            # The accessibility root and the adb connection can disappear
+            # during recreation. wait() retries this read, never the input.
             return {}
-        root = ET.fromstring(self.adb("exec-out", "cat", path))
         labels = {}
         for node in root.iter("node"):
             bounds = tuple(map(int, re.findall(r"-?\d+", node.get("bounds", ""))))
