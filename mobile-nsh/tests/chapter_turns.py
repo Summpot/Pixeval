@@ -173,20 +173,37 @@ def first_chapter(device):
         screen = device.wait(f"目录 · {current} / 75")
 
 
+def frame_summary(timings):
+    values = sorted(duration for duration, _ in timings)
+    deadlines = [miss for _, miss in timings if miss is not None]
+    return {
+        "frames": len(values), "p95_ms": round(values[math.ceil(.95 * len(values)) - 1], 2) if values else None,
+        "over_16_67_ms": sum(value > 1000 / 60 for value in values),
+        "missed_deadlines": sum(deadlines) if deadlines else None, "frames_with_deadline": len(deadlines),
+    }
+
+
 def measure(device):
     first_chapter(device)
     current = 1
-    timings = {}
+    phases = {"open": [], "select": [], "dismiss": []}
     memory = []
     previous = device.article().tobytes()
     device.shell("dumpsys", "gfxinfo", PACKAGE, "reset")
-    initial = dict(frames(device.shell("dumpsys", "gfxinfo", PACKAGE, "framestats")))
+    seen = set(dict(frames(device.shell("dumpsys", "gfxinfo", PACKAGE, "framestats"))))
+
+    def capture(phase):
+        for frame, timing in frames(device.shell("dumpsys", "gfxinfo", PACKAGE, "framestats")):
+            if frame not in seen:
+                phases[phase].append(timing)
+                seen.add(frame)
+
     for cycle in range(20):
         device.choose("打开小说目录")
         other = current + 1
         target = f"第 {other} 页 · Chapter {other:02}"
         menu = device.wait("目录", target)
-        timings.update(frames(device.shell("dumpsys", "gfxinfo", PACKAGE, "framestats")))
+        capture("open")
         if cycle % 2 == 0:
             device.tap(menu[target])
             current = other
@@ -205,25 +222,21 @@ def measure(device):
         if (pixels == previous) != (cycle % 2 == 1):
             raise RuntimeError(f"Chapter pixels did not match the action at cycle {cycle + 1}")
         previous = pixels
-        timings.update(frames(device.shell("dumpsys", "gfxinfo", PACKAGE, "framestats")))
+        capture("select" if cycle % 2 == 0 else "dismiss")
         info = device.shell("dumpsys", "meminfo", PACKAGE)
         pss = re.search(r"TOTAL PSS:\s*(\d+)|^\s*TOTAL\s+(\d+)", info, re.M)
         if pss:
             memory.append(int(pss[1] or pss[2]))
-    for key in initial:
-        timings.pop(key, None)
-    values = sorted(t[0] for t in timings.values())
-    if not values:
+    summary = frame_summary([frame for group in phases.values() for frame in group])
+    if not summary["frames"]:
         raise RuntimeError("No valid frames")
-    deadlines = [miss for _, miss in timings.values() if miss is not None]
     return {
         "sdk": device.shell("getprop", "ro.build.version.sdk"),
         "abi": device.shell("getprop", "ro.product.cpu.abi"),
         "size": device.shell("wm", "size"), "density": device.shell("wm", "density"),
         "cycles": 20, "chapter_changes": 10, "dismissals": 10,
-        "frames": len(values), "p95_ms": round(values[math.ceil(.95 * len(values)) - 1], 2),
-        "missed_deadlines": sum(deadlines) if deadlines else None,
-        "frames_with_deadline": len(deadlines), "app_pss_kib": memory,
+        **summary, "phases": {name: frame_summary(group) for name, group in phases.items()},
+        "app_pss_kib": memory,
     }
 
 
