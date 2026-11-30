@@ -1,15 +1,15 @@
 import { cleanup, effect, lifecycle, mount, openUrl, platform, safeArea, Scroll, signal, Text, UrlScheme, View } from "nsh";
 import { Button, createNavStack, MenuButton, NavPage, NavStack, Slider } from "nsh/base";
 import { Window } from "nsh/desktop";
-import { Bookshelf, Manga, MobileSession, Novel, NovelPage, OnlineNovel, Ugoira, UgoiraPlayer } from "pixeval/reader";
+import { Bookshelf, Manga, MobileSession, Novel, NovelPage, OnlineArt, OnlineNovel, Ugoira, UgoiraPlayer } from "pixeval/reader";
 import { ComicGallery } from "./gallery";
-import { Reader } from "./reader";
+import { OnlinePageReader, Reader, type PagedWork } from "./reader";
 import { DownloadedBooks } from "./bookshelf";
 import { OrdinaryDownloads } from "./download-queue";
 import { QueueSettings } from "./download-settings";
 import { NovelContents } from "./novel-contents";
 import { markerWriter } from "./novel-marker";
-import { adjacentNovels, type NovelFlow } from "./novel-flow";
+import { adjacentWorks, type ReaderFlow } from "./reader-flow";
 import { NovelNeighbours } from "./novel-neighbours";
 import { NovelAppearanceSettings } from "./novel-appearance";
 import { CacheSettings } from "./cache-settings";
@@ -38,7 +38,7 @@ import { LinkInput, LinkedItem, type LinkTarget } from "./pixiv-links";
 import { ArtworkGallery, ArtworkReader, type ArtworkSelection } from "./artwork-gallery";
 
 type ReaderBook = NonNullable<Awaited<ReturnType<typeof Novel.open>>>;
-type NovelRoute = ReaderBook & {flow?: NovelFlow; work?: string; offline?: boolean};
+type NovelRoute = ReaderBook & {flow?: ReaderFlow; work?: string; offline?: boolean};
 type Route =
   | { name: "library" }
   | { name: "discover"; source?:string; homeCard?:HomeCard; query?: SearchQuery; collection?: Collection }
@@ -64,11 +64,12 @@ type Route =
   | { name: "settings-transfer" }
   | { name: "accounts"; changed: (next: Accounts) => void }
   | { name: "links"; input?: string }
-  | { name: "linked-item"; target: LinkTarget; flow?: NovelFlow }
+  | { name: "linked-item"; target: LinkTarget; flow?: ReaderFlow }
   | { name: "own-profile"; uid: string }
   | { name: "artworks"; mixed: boolean }
   | { name: "artwork"; selection: ArtworkSelection }
-  | { name: "pages"; title: string; pages: number; online?: boolean }
+  | { name: "pages"; title: string; pages: number; online?: boolean; work?: string; flow?: ReaderFlow }
+  | { name: "online-reader"; book: PagedWork; start: number; flow: ReaderFlow; changed: (book: PagedWork) => void }
   | ({ name: "novel" } & NovelRoute)
   | { name: "animation"; title: string; frames: number; durationMs: number }
   | { name: "reader"; title: string; pages: number; start: number; online?: boolean };
@@ -76,7 +77,7 @@ type Route =
 const nav = createNavStack<Route>([{ name: "library" }]);
 const homeProfile = signal("本地访客");
 
-function openLinkedItem(target: LinkTarget, flow?: NovelFlow) {
+function openLinkedItem(target: LinkTarget, flow?: ReaderFlow) {
   const stack = nav.routes();
   let top = stack[stack.length - 1];
   if (top.name === "accounts" && stack.length > 1) top = stack[stack.length - 2];
@@ -298,7 +299,7 @@ function NovelReader(props: NovelRoute) {
     <Each of={[current()]} key={book => book.identity}>{book => {
       const page = signal(book().start);
       const series = book().series;
-      const neighbours = adjacentNovels(props.flow, work);
+      const neighbours = adjacentWorks(props.flow, work);
       const markerError=signal("");
       let touched=false, live=true;
       const writer=markerWriter(p=>OnlineNovel.setMarker(book().identity,p),error=>markerError.set(error));
@@ -355,12 +356,15 @@ function NovelReader(props: NovelRoute) {
   </NavPage>;
 }
 
-function Pages(props: { title: string; pages: number; online?: boolean }) {
+function Pages(props: { title: string; pages: number; online?: boolean; work?: string; flow?: ReaderFlow }) {
+  const current = signal<PagedWork>({id:props.work ?? "", title:props.title, pages:props.pages});
   cleanup(() => Manga.close());
   return (
-    <NavPage title={props.title}>
-      <ComicGallery pages={props.pages} open={(page) =>
-        nav.push({ name: "reader", title: props.title, pages: props.pages, start: page, online:props.online })} />
+    <NavPage title={current().title}>
+      <Each of={[current()]} key={item => item.id}>{item => <ComicGallery pages={item().pages} open={page => {
+        if (props.flow) nav.push({name:"online-reader", book:item(), start:page, flow:props.flow, changed:book => current.set(book)});
+        else nav.push({ name:"reader", title:item().title, pages:item().pages, start:page, online:props.online });
+      }}/> }</Each>
     </NavPage>
   );
 }
@@ -438,9 +442,10 @@ mount(() => {
           case "linked-item": return <LinkedItem target={route.target}
             readNovel={(book, uid, offline) => nav.push({name:"novel", ...book, work:route.target.id, offline,
               flow:route.flow?.uid === uid ? route.flow : undefined})}
-            readArt={book => book.animation
+            readArt={(book, uid) => book.animation
               ? nav.push({name:"animation",...book.animation})
-              : nav.push({name:"pages",title:book.title,pages:book.pages,online:true})}
+              : nav.push({name:"pages",title:book.title,pages:book.pages,online:true,work:route.target.id,
+                flow:route.flow?.uid === uid ? route.flow : undefined})}
             comments={(uid,work) => nav.push({name:"comments",comment:{uid,thread:{work,parent:null},title:"作品评论"}})}
             collection={collection => nav.push({name:"discover",collection})}
             search={(kind, word) => nav.push({ name: "discover", query: { kind: kind === "novel" ? "novel" : "illust", word, filters: { ...defaults, target: "exact" } } })}
@@ -458,6 +463,7 @@ mount(() => {
           case "about": return <About/>;
           case "downloads": return <DownloadedBooks read={readBook} />;
           case "pages": return <Pages {...route} />;
+          case "online-reader": return <OnlinePageReader {...route} open={(uid, id) => OnlineArt.openPages(uid, id)} />;
           case "novel": return <NovelReader {...route} />;
           case "animation": return <AnimationReader title={route.title} frames={route.frames} durationMs={route.durationMs} />;
           case "reader": return <Reader {...route} />;

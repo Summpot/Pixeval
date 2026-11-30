@@ -32,6 +32,20 @@ fn comic() -> Vec<u8> {
 }
 
 #[test]
+fn adjacent_art_retries_without_losing_the_page_and_updates_the_gallery() {
+    let profile = tempfile::tempdir().unwrap();
+    let mut app = common::start_entry(profile.path(), "../tests/fixtures/AdjacentArtwork.tsx");
+    app.wait_for("3 / 3").unwrap();
+    app.press("下一作品 · 海").unwrap();
+    app.wait_for("Error: 请求暂时失败").unwrap();
+    app.wait_for("3 / 3").unwrap();
+    app.press("下一作品 · 海").unwrap();
+    app.wait_for("1 / 2").unwrap();
+    app.wait_for("上一作品 · 山").unwrap();
+    app.wait_for("缩略图 · 9007199254740993 · 2").unwrap();
+}
+
+#[test]
 fn open_comic_read_pages_and_return_to_the_grid() {
     let profile = tempfile::tempdir().unwrap();
     let mut app = start(profile.path());

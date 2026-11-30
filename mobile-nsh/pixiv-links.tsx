@@ -44,7 +44,7 @@ export function LinkedItem(props: {
   collection: (list: Collection) => void;
   comments: (uid: string, work: LinkTarget) => void;
   readNovel: (book: NonNullable<Awaited<ReturnType<typeof OnlineNovel.open>>>, uid: string, offline: boolean) => void;
-  readArt: (book: NonNullable<Awaited<ReturnType<typeof OnlineArt.open>>>) => void;
+  readArt: (book: NonNullable<Awaited<ReturnType<typeof OnlineArt.open>>>, uid: string) => void;
 }) {
   const detail = signal<Detail | null>(null);
   const busy = signal(false);
@@ -99,7 +99,7 @@ export function LinkedItem(props: {
     opening.set(true); feedback.set("");
     try {
       const book = await OnlineArt.open(uid(),props.target.id);
-      if (active && sequence === version && book) props.readArt(book);
+      if (active && sequence === version && book) props.readArt(book, uid());
     } catch (e) { if (active && sequence === version) feedback.set(message(e)); }
     finally { if (active) opening.set(false); }
   }

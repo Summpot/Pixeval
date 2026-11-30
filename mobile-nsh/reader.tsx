@@ -1,6 +1,7 @@
 import { cleanup, Scroll, signal, Text, View } from "nsh";
 import { Button, MenuButton, NavPage } from "nsh/base";
-import { ComicPage, Manga } from "pixeval/reader";
+import { ComicPage, Manga, OnlineArt } from "pixeval/reader";
+import { adjacentWorks, type ReaderFlow } from "./reader-flow";
 import { continuousLayout, type GalleryAnchor } from "./gallery-layout";
 import { PagePicker } from "./page-picker";
 import { VirtualPages } from "./virtual-pages";
@@ -8,9 +9,47 @@ import { ShareFile } from "./share-file";
 import { PixelReader } from "./pixel-reader";
 import { ReaderPlayback } from "./reader-playback";
 
-export function Reader(props: { title: string; pages: number; start: number; online?:boolean }) {
+export type PagedWork = {id: string; title: string; pages: number};
+type WorkChoice = {id: string; title: string};
+type WorkControls = {previous?: WorkChoice; next?: WorkChoice; busy: () => boolean;
+  error: () => string; choose: (work: WorkChoice) => void};
+
+export function OnlinePageReader(props: {book: PagedWork; start: number; flow: ReaderFlow;
+  open: typeof OnlineArt.openPages; changed: (work: PagedWork) => void}) {
+  const current = signal({book:props.book, start:props.start});
+  const tools = signal(true);
+  const busy = signal(false), error = signal("");
+  let active = true;
+  cleanup(() => { active = false; if (busy()) OnlineArt.cancel(); });
+  async function choose(target: WorkChoice) {
+    if (busy()) return;
+    busy.set(true); error.set("");
+    try {
+      const next = await props.open(props.flow.uid, target.id);
+      if (active && next) {
+        const book = {id:target.id, title:next.title, pages:next.pages};
+        current.set({book, start:0});
+        props.changed(book);
+      }
+    } catch (reason) {
+      if (active) error.set(String(reason));
+    } finally { if (active) busy.set(false); }
+  }
+  return <NavPage title={current().book.title} headerVisible={tools()}><Each of={[current()]} key={item => item.book.id}>{item => {
+    const controls = {...adjacentWorks(props.flow, item().book.id), busy, error, choose};
+    return <ReadingPages title={item().book.title} pages={item().book.pages} start={item().start} online tools={tools} workControls={controls}/>;
+  }}</Each></NavPage>;
+}
+
+type PageProps = { title: string; pages: number; start: number; online?: boolean };
+export function Reader(props: PageProps) {
+  const tools = signal(true);
+  return <NavPage title={props.title} headerVisible={tools()}><ReadingPages {...props} tools={tools}/></NavPage>;
+}
+
+function ReadingPages(props: PageProps & {tools: ReturnType<typeof signal<boolean>>; workControls?: WorkControls}) {
   const original = signal(false);
-  const rotation = signal(0), mirrored = signal(false), tools = signal(true);
+  const rotation = signal(0), mirrored = signal(false), tools = props.tools;
 
   const page = signal(props.start);
   const fitWidth = signal(false);
@@ -60,7 +99,7 @@ export function Reader(props: { title: string; pages: number; start: number; onl
     }
   }
   return (
-    <NavPage title={props.title} headerVisible={tools()}>
+    <View class="flex-1">
       <View class="flex-1" onLayout={({ bounds }) => {
         width.set(bounds.size.width);
         height.set(bounds.size.height);
@@ -104,6 +143,15 @@ export function Reader(props: { title: string; pages: number; start: number; onl
       </View>
       <If when={error()}><Text>{error()}</Text></If>
       <If when={tools()}><View class="px-3">
+        <If when={props.workControls}><View>
+          <View class="flex-row justify-between">
+            <If when={props.workControls!.previous}><Button class="min-h-11" disabled={props.workControls!.busy()}
+              accessibilityLabel={`上一作品 · ${props.workControls!.previous!.title}`} onPress={() => props.workControls!.choose(props.workControls!.previous!)}><Text>上一作品</Text></Button></If>
+            <If when={props.workControls!.next}><Button class="min-h-11" disabled={props.workControls!.busy()}
+              accessibilityLabel={`下一作品 · ${props.workControls!.next!.title}`} onPress={() => props.workControls!.choose(props.workControls!.next!)}><Text>下一作品</Text></Button></If>
+          </View>
+          <If when={props.workControls!.error()}><Text>{props.workControls!.error()}</Text></If>
+        </View></If>
         <If when={props.pages > 1}><ReaderPlayback position={page} count={props.pages} move={move} scope="当前作品的全部页面" /></If>
         <View class="flex-row items-center justify-between">
           <Button class="min-h-11 justify-center" disabled={page() === 0} onPress={() => move(page() - 1)}><Text>上一页</Text></Button>
@@ -132,6 +180,6 @@ export function Reader(props: { title: string; pages: number; start: number; onl
           </If>
         </View>
       </View></If>
-    </NavPage>
+    </View>
   );
 }

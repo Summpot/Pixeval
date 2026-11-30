@@ -161,53 +161,12 @@ pub struct OnlineArt;
 impl OnlineArt {
     /// Reads the ordered page manifest. Pixel requests start when each page becomes visible.
     pub async fn open(uid: String, id: String) -> Result<Option<OnlineWork>, String> {
-        let signal = global::<Opening>().get_untracked().0;
-        signal.send_modify(|v| *v = v.wrapping_add(1));
-        let mut cancel = signal.subscribe();
-        let revision = epoch();
-        let id = id
-            .parse::<i64>()
-            .ok()
-            .filter(|v| *v > 0)
-            .ok_or("作品 ID 无效")?;
-        let auth = AccountRequest::start(&uid).await?;
-        let i = tokio::select! {biased; _=cancel.changed()=>return Ok(None), value=auth.complete(auth.client.get_illustration(id))=>value?};
-        if i.id != id {
-            return Err("返回的作品 ID 不匹配".into());
-        }
-        if i.illust_type.is_ugoira() {
-            let mut changes = crate::accounts::observe_epoch();
-            let animation = tokio::select! {
-                biased;
-                _ = cancel.changed() => return Ok(None),
-                _ = changes.changed() => return Ok(None),
-                result = async {
-                    let metadata = auth.complete(auth.client.get_ugoira_metadata(id)).await?;
-                    let (cache, directory) = auth.local(|rt| Ok((rt.cache(), rt.directories().cache))).await?;
-                    ugoira::fetch_online(metadata, cache, directory).await
-                } => result?
-            };
-            if revision != epoch() || cancel.has_changed().unwrap_or(true) {
-                return Ok(None);
-            }
-            let info = ugoira::select(animation, i.title.clone());
-            return Ok(Some(OnlineWork {
-                title: i.title,
-                pages: 0,
-                animation: Some(info),
-            }));
-        }
-        let b = PixivArt::new(&i)?;
-        let info = OnlineWork {
-            title: i.title,
-            pages: b.pages.len() as u32,
-            animation: None,
-        };
-        if revision != epoch() || cancel.has_changed().unwrap_or(true) {
-            return Ok(None);
-        }
-        global::<OpenBook>().set(Some(Arc::new(ReaderBook::Pixiv(b))));
-        Ok(Some(info))
+        open_work(uid, id, false).await
+    }
+
+    /// Opens a neighbouring still work without replacing the active book on a type change.
+    pub async fn open_pages(uid: String, id: String) -> Result<Option<OnlineWork>, String> {
+        open_work(uid, id, true).await
     }
     /// Cancels an unfinished open after leaving the work's details.
     pub fn cancel(_cx: &mut ModuleCx) {
@@ -216,6 +175,59 @@ impl OnlineArt {
             .0
             .send_modify(|v| *v = v.wrapping_add(1));
     }
+}
+
+async fn open_work(uid: String, id: String, still_only: bool) -> Result<Option<OnlineWork>, String> {
+    let signal = global::<Opening>().get_untracked().0;
+    signal.send_modify(|v| *v = v.wrapping_add(1));
+    let mut cancel = signal.subscribe();
+    let revision = epoch();
+    let id = id
+        .parse::<i64>()
+        .ok()
+        .filter(|v| *v > 0)
+        .ok_or("作品 ID 无效")?;
+    let auth = AccountRequest::start(&uid).await?;
+    let i = tokio::select! {biased; _=cancel.changed()=>return Ok(None), value=auth.complete(auth.client.get_illustration(id))=>value?};
+    if i.id != id {
+        return Err("返回的作品 ID 不匹配".into());
+    }
+    if i.illust_type.is_ugoira() {
+        if still_only {
+            return Err("此作品现为 Ugoira 动图，请从详情打开".into());
+        }
+        let mut changes = crate::accounts::observe_epoch();
+        let animation = tokio::select! {
+            biased;
+            _ = cancel.changed() => return Ok(None),
+            _ = changes.changed() => return Ok(None),
+            result = async {
+                let metadata = auth.complete(auth.client.get_ugoira_metadata(id)).await?;
+                let (cache, directory) = auth.local(|rt| Ok((rt.cache(), rt.directories().cache))).await?;
+                ugoira::fetch_online(metadata, cache, directory).await
+            } => result?
+        };
+        if revision != epoch() || cancel.has_changed().unwrap_or(true) {
+            return Ok(None);
+        }
+        let info = ugoira::select(animation, i.title.clone());
+        return Ok(Some(OnlineWork {
+            title: i.title,
+            pages: 0,
+            animation: Some(info),
+        }));
+    }
+    let b = PixivArt::new(&i)?;
+    let info = OnlineWork {
+        title: i.title,
+        pages: b.pages.len() as u32,
+        animation: None,
+    };
+    if revision != epoch() || cancel.has_changed().unwrap_or(true) {
+        return Ok(None);
+    }
+    global::<OpenBook>().set(Some(Arc::new(ReaderBook::Pixiv(b))));
+    Ok(Some(info))
 }
 
 #[test]

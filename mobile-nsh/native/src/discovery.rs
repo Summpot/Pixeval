@@ -23,6 +23,7 @@ pub struct FeedOptions {
 
 #[derive(Clone, Debug, PartialEq, JsObject)]
 pub struct DiscoveryCard {
+    pub animated: bool,
     pub id: String,
     pub article: Option<String>,
     pub kind: String,
@@ -41,6 +42,7 @@ pub struct DiscoveryPage {
 }
 
 pub(super) fn card(entry: WorkEntry) -> DiscoveryCard {
+    let animated = matches!(&entry, WorkEntry::Illust { illustration } if illustration.illust_type.is_ugoira());
     let (id, kind, title, author, urls, ratio, bookmarks, published) = match entry {
         WorkEntry::Illust { illustration: i } => {
             let ratio = if i.width > 0 && i.height > 0 {
@@ -71,6 +73,7 @@ pub(super) fn card(entry: WorkEntry) -> DiscoveryCard {
         ),
     };
     DiscoveryCard {
+        animated,
         id: id.to_string(),
         article: None,
         kind: kind.into(),
@@ -183,6 +186,7 @@ fn open_feed(client: &MakoClient, owner: i64, input: FeedOptions) -> Result<Arc<
 
 fn user_card(user: pixeval_mako::User) -> DiscoveryCard {
     DiscoveryCard {
+        animated: false,
         ratio: 1.0,
         bookmarks: 0.0,
         published: String::new(),
@@ -254,6 +258,7 @@ impl Results {
                         .items
                         .into_iter()
                         .map(|a| DiscoveryCard {
+                            animated: false,
                             id: a.id.to_string(),
                             kind: "spotlight".into(),
                             ratio: 0.65,
@@ -289,6 +294,7 @@ impl Results {
                         .items
                         .into_iter()
                         .map(|series| DiscoveryCard {
+                            animated: false,
                             ratio: 1.4,
                             bookmarks: 0.0,
                             published: String::new(),
