@@ -3,9 +3,9 @@ use nsh_core::prelude::*;
 use std::fs::File;
 use std::path::{Component, Path};
 
-struct Export {
-    source: File,
-    name: String,
+pub(super) struct Export {
+    pub(super) source: File,
+    pub(super) name: String,
 }
 
 pub(super) fn original_image(input: &Path, downloads: &Path, shares: &Path) -> Result<Vec<u8>, String> {
@@ -16,7 +16,7 @@ pub(super) fn original_image(input: &Path, downloads: &Path, shares: &Path) -> R
 
 // Staged pages, account originals and exported settings all have a digest
 // directory. The guest staging root also contains the other accounts' roots.
-fn open_source(input: &Path, downloads: &Path, shares: &Path) -> Result<Export, String> {
+pub(super) fn open_source(input: &Path, downloads: &Path, shares: &Path) -> Result<Export, String> {
     let path = input
         .canonicalize()
         .map_err(|_| "待导出的文件已移除或移动")?;

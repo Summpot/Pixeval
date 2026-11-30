@@ -1,4 +1,5 @@
-import { cleanup, Scroll, signal, Text, View } from "nsh";
+import { cleanup, platform, Scroll, signal, Text, View } from "nsh";
+import { FolderSettings } from "./export-folder";
 import { Button, Input, MenuButton, NavPage, Slider } from "nsh/base";
 import { DownloadSettings } from "pixeval/reader";
 
@@ -51,6 +52,7 @@ export function QueueSettings() {
       <View class="flex-row gap-2"><Button class="min-h-11 flex-1" disabled={busy()} onPress={() => apply(false)}><Text>预览四类路径</Text></Button>
         <Button class="min-h-11 flex-1" disabled={busy()} onPress={() => apply(true)}><Text>保存下载设置</Text></Button></View>
       <Each of={examples()}>{row => <Text>{row()}</Text>}</Each>
+      <If when={platform.os==="android"}><FolderSettings/></If>
     </If>
     <If when={message()}><Text testID="download-settings-notice">{message()}</Text></If>
     <If when={!value() && !busy()}><Button class="min-h-11" onPress={load}><Text>重新读取设置</Text></Button></If>

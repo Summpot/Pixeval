@@ -1,0 +1,122 @@
+package io.github.pixeval.mobile;
+
+import android.content.ContentResolver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.UriPermission;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.ParcelFileDescriptor;
+import android.provider.DocumentsContract;
+import android.provider.DocumentsContract.Document;
+import android.webkit.MimeTypeMap;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
+
+/** Keeps each profile's chosen tree in private storage; Android owns the grants. */
+public final class PixevalFolder {
+    private static final int ACCESS = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
+    private static SharedPreferences settings(Context context) {
+        return context.getSharedPreferences("pixeval-export-trees", Context.MODE_PRIVATE);
+    }
+    public static Intent picker() {
+        return new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(ACCESS |
+            Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
+    }
+    private static Uri root(Uri tree) {
+        return DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
+    }
+    private static String name(ContentResolver resolver, Uri document) throws IOException {
+        try (Cursor c = resolver.query(document, new String[]{Document.COLUMN_DISPLAY_NAME}, null, null, null)) {
+            if (c == null || !c.moveToFirst()) throw new IOException("Folder not available");
+            return c.getString(0);
+        }
+    }
+    private static boolean granted(ContentResolver resolver, Uri tree) {
+        for (UriPermission p : resolver.getPersistedUriPermissions())
+            if (p.getUri().equals(tree) && p.isReadPermission() && p.isWritePermission()) return true;
+        return false;
+    }
+    private static void releaseUnused(Context context, String uri) {
+        if (uri == null || settings(context).getAll().containsValue(uri)) return;
+        try { context.getContentResolver().releasePersistableUriPermission(Uri.parse(uri), ACCESS); }
+        catch (SecurityException ignored) { /* Already revoked by the provider. */ }
+    }
+    public static synchronized void select(Context context, String profile, Intent result) throws IOException {
+        Uri tree = result.getData();
+        if (tree == null || !DocumentsContract.isTreeUri(tree) || (result.getFlags() & ACCESS) != ACCESS)
+            throw new IOException("Read/write tree grant missing");
+        ContentResolver resolver = context.getContentResolver();
+        resolver.takePersistableUriPermission(tree, ACCESS);
+        try {
+            String title = name(resolver, root(tree));
+            SharedPreferences prefs = settings(context);
+            String old = prefs.getString(profile, null);
+            if (!prefs.edit().putString(profile, tree.toString()).putString(profile + "-name", title).commit())
+                throw new IOException("Cannot save folder");
+            releaseUnused(context, old);
+        } finally { releaseUnused(context, tree.toString()); }
+    }
+    public static synchronized void forget(Context context, String profile) throws IOException {
+        SharedPreferences prefs = settings(context);
+        String old = prefs.getString(profile, null);
+        if (!prefs.edit().remove(profile).remove(profile + "-name").commit()) throw new IOException("Cannot forget folder");
+        releaseUnused(context, old);
+    }
+    public static synchronized String status(Context context, String profile) {
+        SharedPreferences prefs = settings(context);
+        String value = prefs.getString(profile, null);
+        if (value == null) return "";
+        Uri tree = Uri.parse(value);
+        ContentResolver resolver = context.getContentResolver();
+        if (granted(resolver, tree)) {
+            try { return "+" + name(resolver, root(tree)); }
+            catch (Exception ignored) { /* Removed, offline, or no longer authorized. */ }
+        }
+        return "-" + prefs.getString(profile + "-name", "");
+    }
+    /** Adds a new child. A provider must never redirect this write onto an existing document. */
+    public static synchronized String append(Context context, String profile, int fd, String filename) throws IOException {
+        String value = settings(context).getString(profile, null);
+        if (value == null) throw new IOException("Folder not selected");
+        Uri tree = Uri.parse(value);
+        ContentResolver resolver = context.getContentResolver();
+        if (!granted(resolver, tree)) throw new IOException("Folder grant expired");
+        String folder = DocumentsContract.getTreeDocumentId(tree);
+        Set<String> names = new HashSet<>(), ids = new HashSet<>();
+        Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, folder);
+        try (Cursor c = resolver.query(children, new String[]{Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME}, null, null, null)) {
+            if (c == null) throw new IOException("Cannot list destination");
+            while (c.moveToNext()) { ids.add(c.getString(0)); names.add(c.getString(1).toLowerCase(Locale.ROOT)); }
+        }
+        int dot = filename.lastIndexOf('.');
+        String base = dot > 0 ? filename.substring(0,dot) : filename, ext = dot > 0 ? filename.substring(dot) : "";
+        String title = filename;
+        for (int i=2; names.contains(title.toLowerCase(Locale.ROOT)); ++i) title = base + " (" + i + ")" + ext;
+        String mime = dot > 0 ? MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext.substring(1).toLowerCase(Locale.ROOT)) : null;
+        Uri child = DocumentsContract.createDocument(resolver, root(tree), mime == null ? "application/octet-stream" : mime, title);
+        if (child == null || ids.contains(DocumentsContract.getDocumentId(child))) throw new IOException("Provider did not create a new file");
+        boolean complete = false;
+        try {
+            String actual = name(resolver, child);
+            try (InputStream in = new ParcelFileDescriptor.AutoCloseInputStream(ParcelFileDescriptor.fromFd(fd));
+                 OutputStream out = resolver.openOutputStream(child, "w")) {
+                if (out == null) throw new IOException("Cannot open destination");
+                byte[] buffer = new byte[64 * 1024];
+                int count;
+                while ((count = in.read(buffer)) != -1) out.write(buffer, 0, count);
+            }
+            complete=true;
+            return actual;
+        } finally {
+            if (!complete) {
+                try { DocumentsContract.deleteDocument(resolver, child); } catch (Exception ignored) {}
+            }
+        }
+    }
+}
