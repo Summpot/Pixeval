@@ -188,10 +188,10 @@ export function DiscoverWorks(props: { query?: SearchQuery; collection?: Collect
       </If>
       <If when={options().source === "bookmarks"}>
         <View class="flex-row gap-2">
-          <MenuButton class="min-h-11 flex-1 justify-center" accessibilityLabel="收藏可见性"
+          <MenuButton class="min-h-11 flex-1 justify-center" accessibilityLabel={`收藏可见性 · ${options().private ? "私密" : "公开"}`}
             items={[{id:"public",label:"公开收藏",checked:!options().private},{id:"private",label:"私密收藏",checked:options().private}]}
             onSelect={({id}) => restart({...options(),private:id === "private"})}><Text>{options().private ? "私密收藏" : "公开收藏"}</Text></MenuButton>
-          <MenuButton class="min-h-11 flex-1 justify-center" accessibilityLabel="收藏标签"
+          <MenuButton class="min-h-11 flex-1 justify-center" accessibilityLabel={`收藏标签 · ${options().bookmarkTag === "未分類" ? "未分类" : options().bookmarkTag || "全部标签"}`}
             items={[{id:"all",label:"全部标签",checked:!options().bookmarkTag},{id:"uncategorized",label:"未分类",checked:options().bookmarkTag === "未分類"},
               ...bookmarkTags().map(tag => ({id:"tag:"+tag,label:tag,checked:options().bookmarkTag === tag}))]}
             onSelect={({id}) => restart({...options(),bookmarkTag:id === "all" ? "" : id === "uncategorized" ? "未分類" : id.slice(4)})}>

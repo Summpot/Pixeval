@@ -28,6 +28,13 @@ def check(device):
     device.choose("关注可见性")
     device.choose("私密关注")
     device.choose("作品来源")
+    device.choose("我的收藏")
+    device.choose("收藏可见性 · 公开")
+    device.choose("私密收藏")
+    device.choose("收藏标签 · 全部标签")
+    device.choose("未分类")
+    device.wait("收藏可见性 · 私密", "收藏标签 · 未分类", "登录以浏览作品")
+    device.choose("作品来源")
     device.choose("排行榜")
     screen = device.wait("应用日期")
     mode = next(label for label in screen if label.startswith("榜单模式 · "))
@@ -49,7 +56,7 @@ def check(device):
     device.choose("日榜")
     # Reset the disposable illustration profile to its original daily default.
     device.choose("设为此类型默认榜单")
-    print(device.serial, "following visibility, ranking type and stored illustration default passed")
+    print(device.serial, "private following, private uncategorized bookmarks and stored ranking default passed")
 
 
 if __name__ == "__main__":
