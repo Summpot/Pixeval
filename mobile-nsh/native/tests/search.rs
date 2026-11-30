@@ -16,6 +16,13 @@ fn search_remembers_queries_and_default_type_and_opens_large_numeric_ids() {
     };
     let mut app = open();
     app.type_text("id:search-words", "book").unwrap();
+    app.press("搜索条件").unwrap();
+    app.press("排序 · 最新").unwrap();
+    app.choose_menu_item("人气 · Premium").unwrap();
+    app.press("搜索关键词").unwrap();
+    app.wait_for("按人气排序需要 Pixiv Premium").unwrap();
+    app.press("重置搜索条件").unwrap();
+    app.press("收起搜索条件").unwrap();
     app.press("搜索关键词").unwrap();
     app.wait_for("book").unwrap();
     app.wait_for("登录以浏览作品").unwrap();

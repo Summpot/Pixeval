@@ -10,6 +10,7 @@ mod queue;
 mod request_settings;
 mod routes;
 mod search;
+mod search_filters;
 mod shared_page;
 mod shelf;
 mod thumbnail;

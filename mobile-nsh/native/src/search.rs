@@ -1,5 +1,6 @@
 use crate::accounts::profile::AccountRequest;
 use crate::discovery::{DiscoveryCard, Results, card, preview_url, register};
+use crate::search_filters::{SearchFilters, WorkSearch, build};
 use nsh_core::prelude::*;
 use pixeval_mako::{SimpleWorkKind, WorkEntry};
 
@@ -36,6 +37,50 @@ fn work_type(kind: &str) -> Result<SimpleWorkKind, String> {
 /// Search history and Pixiv lookup for the current profile.
 #[module]
 pub struct PixivSearch;
+
+async fn checked_query(
+    request: Option<&AccountRequest>,
+    kind: &str,
+    word: String,
+    filters: &SearchFilters,
+) -> Result<WorkSearch, String> {
+    let restricted =
+        filters.sort == "popular_desc" || (kind == "novel" && !filters.length.is_empty());
+    let premium = if restricted && let Some(auth) = request {
+        match auth.client.get_user() {
+            Some(user) => user.is_premium,
+            None => {
+                auth.complete(auth.client.refresh_token())
+                    .await?
+                    .user
+                    .ok_or("无法读取账号会员状态")?
+                    .is_premium
+            }
+        }
+    } else {
+        false
+    };
+    build(
+        kind,
+        word,
+        filters,
+        premium,
+        &pixeval_mako::catalog::search_max_date(),
+    )
+}
+
+#[derive(Clone, Debug, PartialEq, JsObject)]
+pub struct SearchChoice {
+    pub id: String,
+    pub label: String,
+}
+
+#[derive(Clone, Debug, PartialEq, JsObject)]
+pub struct SearchChoices {
+    pub tools: Vec<String>,
+    pub languages: Vec<SearchChoice>,
+    pub genres: Vec<SearchChoice>,
+}
 
 #[module]
 impl PixivSearch {
@@ -116,15 +161,72 @@ impl PixivSearch {
     }
 
     /// Opens the shared work or user search with a cancellable page cursor.
-    pub async fn open(uid: String, kind: String, word: String) -> Result<u32, String> {
+    pub async fn open(
+        uid: String,
+        kind: String,
+        word: String,
+        filters: SearchFilters,
+    ) -> Result<u32, String> {
         let word = words(&word)?;
         let request = AccountRequest::start(&uid).await?;
         let feed = if kind == "user" {
             Results::Users(request.client.user_search(word))
         } else {
-            Results::Works(request.client.work_search(work_type(&kind)?, word))
+            Results::Works(
+                match checked_query(Some(&request), &kind, word, &filters).await? {
+                    WorkSearch::Art(params) => request.client.search_illustration_works(&params),
+                    WorkSearch::Novel(params) => request.client.search_novel_works(&params),
+                },
+            )
         };
         register(feed)
+    }
+
+    /// Checks the query before navigation and explains membership and mutually exclusive constraints.
+    pub async fn validate(
+        uid: Option<String>,
+        kind: String,
+        filters: SearchFilters,
+    ) -> Result<(), String> {
+        if kind == "user" {
+            return Ok(());
+        }
+        let auth = match uid {
+            Some(uid) => Some(AccountRequest::start(&uid).await?),
+            None => None,
+        };
+        checked_query(auth.as_ref(), &kind, String::new(), &filters)
+            .await
+            .map(|_| ())
+    }
+
+    /// Reads the current tool, language and original-novel genre options from Pixiv.
+    pub async fn choices(uid: String) -> Result<SearchChoices, String> {
+        let request = AccountRequest::start(&uid).await?;
+        let options = request
+            .complete(request.client.get_search_options())
+            .await?;
+        Ok(SearchChoices {
+            tools: options.illust.tools,
+            languages: options
+                .novel
+                .languages
+                .into_iter()
+                .map(|v| SearchChoice {
+                    id: v.code,
+                    label: v.name,
+                })
+                .collect(),
+            genres: options
+                .novel
+                .genres
+                .into_iter()
+                .map(|v| SearchChoice {
+                    id: v.id.to_string(),
+                    label: v.label,
+                })
+                .collect(),
+        })
     }
 
     /// Looks up completions including the translated tag names.
@@ -168,27 +270,32 @@ impl PixivSearch {
         uid: String,
         kind: String,
         word: String,
+        filters: SearchFilters,
     ) -> Result<Vec<DiscoveryCard>, String> {
         let request = AccountRequest::start(&uid).await?;
         let word = words(&word)?;
-        let target = Some("partial_match_for_tags".to_owned());
-        Ok(match work_type(&kind)? {
-            SimpleWorkKind::Novel => request
-                .complete(
-                    request
-                        .client
-                        .popular_preview_novel(word, target, None, None, None),
-                )
+        let query = checked_query(Some(&request), &kind, word, &filters).await?;
+        Ok(match query {
+            WorkSearch::Novel(p) => request
+                .complete(request.client.popular_preview_novel(
+                    p.word,
+                    Some(p.search_target.as_str().into()),
+                    p.search_ai_type,
+                    p.start_date.and_then(|v| v.format().ok()),
+                    p.end_date.and_then(|v| v.format().ok()),
+                ))
                 .await?
                 .into_iter()
                 .map(|novel| card(WorkEntry::NovelWork { novel }))
                 .collect(),
-            SimpleWorkKind::Illustration => request
-                .complete(
-                    request
-                        .client
-                        .popular_preview_illust(word, target, None, None, None),
-                )
+            WorkSearch::Art(p) => request
+                .complete(request.client.popular_preview_illust(
+                    p.word,
+                    Some(p.search_target.as_str().into()),
+                    p.search_ai_type,
+                    p.start_date.and_then(|v| v.format().ok()),
+                    p.end_date.and_then(|v| v.format().ok()),
+                ))
                 .await?
                 .into_iter()
                 .map(|illustration| card(WorkEntry::Illust { illustration }))

@@ -192,6 +192,14 @@ impl MakoClient {
     fn filter(&self) -> String {
         self.target_filter.read().clone()
     }
+
+    pub fn search_illustration_works(&self, params: &IllustrationSearchParams) -> Arc<WorkFeed> {
+        self.catalog_work_feed(catalog::illustration_search_url(&self.filter(), params), false)
+    }
+
+    pub fn search_novel_works(&self, params: &NovelSearchParams) -> Arc<WorkFeed> {
+        self.catalog_work_feed(catalog::novel_search_url(&self.filter(), params), true)
+    }
 }
 
 #[derive(uniffi::Object)]

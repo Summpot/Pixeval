@@ -66,16 +66,7 @@ fn ranking_date(value: &str, maximum: &str) -> Result<Option<QueryDate>, String>
     if value.is_empty() {
         return Ok(None);
     }
-    let invalid = "请输入有效的日期（YYYY-MM-DD）";
-    let mut parts = value.split('-');
-    let date = QueryDate {
-        year: parts.next().and_then(|v| v.parse().ok()).ok_or(invalid)?,
-        month: parts.next().and_then(|v| v.parse().ok()).ok_or(invalid)?,
-        day: parts.next().and_then(|v| v.parse().ok()).ok_or(invalid)?,
-    };
-    if parts.next().is_some() || date.format().ok().as_deref() != Some(value) {
-        return Err(invalid.into());
-    }
+    let date = QueryDate::parse_iso(value).ok_or("请输入有效的日期（YYYY-MM-DD）")?;
     if value > maximum {
         return Err(format!("榜单最晚可选 {maximum}"));
     }

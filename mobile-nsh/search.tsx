@@ -3,8 +3,9 @@ import { Button, Input, MenuButton, NavPage } from "nsh/base";
 import { DiscoveryCover, MobileAccounts, PixivLinks, PixivSearch } from "pixeval/reader";
 import { type Accounts } from "./accounts";
 import { type LinkTarget } from "./pixiv-links";
+import { SearchFilterForm, defaults, type Filters, type SearchChoices } from "./search-filters";
 
-export type SearchQuery = { kind: string; word: string };
+export type SearchQuery = { kind: string; word: string; filters: Filters };
 type Local = Awaited<ReturnType<typeof PixivSearch.local>>;
 type Tag = Awaited<ReturnType<typeof PixivSearch.suggest>>[number];
 const kinds = [{ id: "illust", label: "插画与漫画" }, { id: "novel", label: "小说" }, { id: "user", label: "用户" }];
@@ -17,6 +18,13 @@ export function SearchInput(props: {
   const input = signal(""), kind = signal("illust"), status = signal(""), busy = signal(false);
   const local = signal<Local | null>(null), uid = signal("");
   const suggestions = signal<Tag[]>([]), trending = signal<Tag[]>([]), trendKind = signal("illust");
+  const art = signal<Filters>({ ...defaults }), novel = signal<Filters>({ ...defaults });
+  const choices = signal<SearchChoices | null>(null);
+  const activeFilters = () => kind() === "novel" ? novel() : art();
+  function setFilters(value: Filters) {
+    if (kind() === "novel") novel.set(value);
+    else art.set(value);
+  }
   let active = true, hints = 0, trends = 0, timer = 0, locals = 0, sessions = 0;
   cleanup(() => { active = false; clearTimeout(timer); });
   const failure = (e: unknown) => { if (active) status.set(e instanceof Error ? e.message : String(e)); };
@@ -30,13 +38,22 @@ export function SearchInput(props: {
   async function load(account?: Accounts) {
     const rev = ++sessions;
     ++hints; ++trends; clearTimeout(timer);
-    local.set(null); uid.set(""); suggestions.set([]); trending.set([]); status.set("");
+    local.set(null); uid.set(""); suggestions.set([]); trending.set([]); choices.set(null); status.set("");
+    art.set({ ...defaults }); novel.set({ ...defaults });
     try {
       await readLocal(true);
       const auth = account ?? await MobileAccounts.list();
       if (!active || rev !== sessions) return;
       uid.set(auth.activeUid ?? "");
       if (uid()) void loadTrends(trendKind());
+    } catch (e) { if (rev === sessions) failure(e); }
+  }
+  async function loadChoices() {
+    const rev = sessions, owner = uid();
+    if (!owner || choices()) return;
+    try {
+      const next = await PixivSearch.choices(owner);
+      if (active && rev === sessions) choices.set(next);
     } catch (e) { if (rev === sessions) failure(e); }
   }
   async function loadTrends(type: string) {
@@ -66,12 +83,14 @@ export function SearchInput(props: {
     if (!word || busy()) return;
     busy.set(true); status.set("");
     try {
+      const selectedFilters = { ...activeFilters() };
       const target = direct ? await PixivLinks.parse("pixeval://" + selected + "/" + word) : null;
+      if (!direct) await PixivSearch.validate(uid() || null, selected, selectedFilters);
       await PixivSearch.remember(word, new Date().toISOString());
       await readLocal();
       if (active) {
         if (target) props.open(target);
-        else props.results({ kind: selected, word });
+        else props.results({ kind: selected, word, filters: selectedFilters });
       }
     } catch (e) { failure(e); }
     finally { if (active) busy.set(false); }
@@ -121,6 +140,8 @@ export function SearchInput(props: {
           <Text>{label(kind())}</Text></MenuButton>
         <Button class="min-h-11 flex-1 justify-center" disabled={!input().trim() || busy()} onPress={() => submit(input())}><Text>搜索关键词</Text></Button>
       </View>
+      <If when={kind() !== "user"}><SearchFilterForm kind={kind()} filters={activeFilters()} change={setFilters}
+        choices={choices()} opened={loadChoices} /></If>
       <If when={local() && kind() !== local()!.defaultType}><Button class="min-h-11 justify-center" onPress={saveType}><Text>设为默认搜索类型</Text></Button></If>
       <If when={/^\d+$/.test(input().trim())}><Button class="min-h-11 justify-center" disabled={busy()} onPress={() => submit(input(), true)}>
         <Text>{label(kind()) + " ID 直达"}</Text></Button></If>

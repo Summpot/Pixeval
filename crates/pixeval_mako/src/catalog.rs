@@ -687,6 +687,12 @@ impl Default for NovelSearchParams {
 }
 
 impl QueryDate {
+    pub fn parse_iso(input: &str) -> Option<Self> {
+        let date = chrono::NaiveDate::parse_from_str(input, "%Y-%m-%d").ok()?;
+        let value = Self { year: date.year(), month: date.month() as i32, day: date.day() as i32 };
+        (value.format().ok().as_deref() == Some(input)).then_some(value)
+    }
+
     pub fn format(&self) -> Result<String, MakoError> {
         let date = chrono::NaiveDate::from_ymd_opt(self.year, self.month as u32, self.day as u32).ok_or_else(
             || MakoError::InvalidParameter {
@@ -707,6 +713,10 @@ pub fn ranking_max_date() -> QueryDate {
         month: yesterday.month() as i32,
         day: yesterday.day() as i32,
     }
+}
+
+pub fn search_max_date() -> String {
+    (chrono::Utc::now() + chrono::Duration::hours(9)).format("%Y-%m-%d").to_string()
 }
 
 pub fn illustration_search_url(filter: &str, params: &IllustrationSearchParams) -> String {

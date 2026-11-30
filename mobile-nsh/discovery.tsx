@@ -50,7 +50,7 @@ export function DiscoverWorks(props: { query?: SearchQuery; open: (target: LinkT
     if (!query || query.kind === "user") return;
     previewError.set("");
     try {
-      const items = await PixivSearch.popular(uid, query.kind, query.word);
+      const items = await PixivSearch.popular(uid, query.kind, query.word, query.filters);
       if (current(version)) popular.set(items);
     } catch (failure) { if (current(version)) previewError.set(String(failure)); }
   }
@@ -81,10 +81,10 @@ export function DiscoverWorks(props: { query?: SearchQuery; open: (target: LinkT
         if (useDefault || !modes.includes(next.rank)) { next = { ...next, rank: preferred }; options.set(next); }
       }
       if (!list.activeUid) return;
-      void loadPreview(version, list.activeUid);
-      const opened = props.query ? await PixivSearch.open(list.activeUid, props.query.kind, props.query.word) : await Discovery.open(list.activeUid, next);
+      const opened = props.query ? await PixivSearch.open(list.activeUid, props.query.kind, props.query.word, props.query.filters) : await Discovery.open(list.activeUid, next);
       if (!current(version)) { Discovery.close(opened); return; }
       handle = opened;
+      void loadPreview(version, list.activeUid);
       await page(version, opened, list.activeUid);
     } catch (failure) { failed(version, failure); }
     finally { if (current(version)) busy.set(false); }
