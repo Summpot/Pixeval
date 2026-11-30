@@ -36,7 +36,7 @@ def select_proxy(d, previous, mode, port=None):
     assert proxy_mode(d) == "代理模式 · " + mode
 
 
-def check(d, use_proxy=False, export_root=None):
+def check(d, use_proxy=False, export_root=None, system_proxy=False):
     if not d.serial.startswith("emulator-") or d.shell("getprop", "ro.kernel.qemu") != "1" or d.shell("id", "-u") != "0":
         raise RuntimeError("Use a rooted, isolated Android test emulator")
     activity = PACKAGE + "/com.longbridge.nsh.AppActivity"
@@ -66,7 +66,8 @@ def check(d, use_proxy=False, export_root=None):
     public = [public_dir + "/" + str(work) + ".png" for work in ids] if public_dir else []
     data = {}
     requests = []
-    origin = "http://group-" + str(first) + ".invalid" if use_proxy else ""
+    listeners = []
+    origin = "http://group-" + str(first) + ".invalid" if use_proxy or system_proxy else ""
 
     def png(color):
         encoded = io.BytesIO()
@@ -84,6 +85,7 @@ def check(d, use_proxy=False, export_root=None):
                 self.send_error(404)
                 return
             requests.append(name)
+            listeners.append(self.server.server_port)
             self.send_response(200)
             self.send_header("Content-Length", str(len(content)))
             self.end_headers()
@@ -125,12 +127,17 @@ def check(d, use_proxy=False, export_root=None):
         raise AssertionError("Automatic copy did not match: " + path)
 
     with ThreadingHTTPServer(("127.0.0.1", 0), Source) as server, ExitStack() as cleanup:
-        port = d.adb("reverse", "tcp:0", "tcp:" + str(server.server_port)).strip()
-        assert port.isdigit()
+        if system_proxy:
+            # The emulator exposes host loopback at 10.0.2.2. Android also sends
+            # its own connectivity probes through a device-wide proxy.
+            port = str(server.server_port)
+        else:
+            port = d.adb("reverse", "tcp:0", "tcp:" + str(server.server_port)).strip()
+            assert port.isdigit()
+            cleanup.callback(d.adb, "reverse", "--remove", "tcp:" + port)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         cleanup.callback(server.shutdown)
-        cleanup.callback(d.adb, "reverse", "--remove", "tcp:" + port)
-        if use_proxy:
+        if use_proxy or system_proxy:
             original = proxy_mode(d)
             if original not in ["代理模式 · 系统代理", "代理模式 · 直连"]:
                 raise RuntimeError("Use a test profile without an existing custom proxy")
@@ -139,7 +146,30 @@ def check(d, use_proxy=False, export_root=None):
                 if original != current:
                     select_proxy(d, current, original.removeprefix("代理模式 · "))
             cleanup.callback(restore_proxy)
-            select_proxy(d, original, "自定义 HTTP 代理", port)
+            if system_proxy:
+                keys_to_restore = ("http_proxy", "global_http_proxy_host", "global_http_proxy_port",
+                                   "global_http_proxy_exclusion_list", "global_proxy_pac_url")
+                before = {k: d.shell("settings", "get", "global", k) for k in keys_to_restore}
+                if (before["http_proxy"] not in ("null", "", ":0") or
+                    any(before[k] not in ("null", "") for k in ("global_http_proxy_host", "global_proxy_pac_url"))):
+                    raise RuntimeError("Use an isolated emulator without an existing system proxy")
+                def restore_system():
+                    d.shell("settings", "put", "global", "http_proxy", ":0")
+                    for key, old in before.items():
+                        if old == "null":
+                            d.shell("settings", "delete", "global", key)
+                        else:
+                            d.shell("settings", "put", "global", key, old or "''")
+                cleanup.callback(restore_system)
+                if original != "代理模式 · 系统代理":
+                    select_proxy(d, original, "系统代理")
+                other_server = cleanup.enter_context(ThreadingHTTPServer(("127.0.0.1", 0), Source))
+                other_port = str(other_server.server_port)
+                threading.Thread(target=other_server.serve_forever, daemon=True).start()
+                cleanup.callback(other_server.shutdown)
+                d.shell("settings", "put", "global", "http_proxy", "10.0.2.2:" + port)
+            else:
+                select_proxy(d, original, "自定义 HTTP 代理", port)
             d.shell("am", "force-stop", PACKAGE)
         as_app(["mkdir", folder])
         try:
@@ -175,6 +205,10 @@ def check(d, use_proxy=False, export_root=None):
             open_folder()
             action("重置整组下载", False)
             assert requests == [names[0]]
+            if system_proxy:
+                assert listeners == [server.server_port], listeners
+                pid = d.shell("pidof", PACKAGE)
+                d.shell("settings", "put", "global", "http_proxy", "10.0.2.2:" + other_port)
             if public:
                 assert d.shell("cat", public[1]) == "external-edit"
             data[names[0]] = png("orange")
@@ -187,6 +221,10 @@ def check(d, use_proxy=False, export_root=None):
                 assert set(d.shell("ls", "-1", public_dir).splitlines()) == {str(ids[0])+".png", str(ids[1])+".png"}
                 print(d.serial, "automatic export recovered history, published live downloads, retained an external edit on restart, and replaced regenerated pages", flush=True)
             assert requests.count(names[0]) == 2 and requests.count(names[1]) == 1 and names[2] not in requests
+            if system_proxy:
+                assert pid == d.shell("pidof", PACKAGE)
+                assert listeners == [server.server_port, other_server.server_port, other_server.server_port], listeners
+                print(d.serial, "running process honored the changed Android system proxy on both regenerated files")
             open_folder()
             rows = sql(f"SELECT State FROM SubscriptionDownloadHistoryEntry WHERE ArtworkId IN ('{ids[0]}','{ids[1]}','{ids[2]}') ORDER BY ArtworkId;")
             assert rows.splitlines() == ["7", "7", "3"], rows
@@ -208,6 +246,8 @@ def check(d, use_proxy=False, export_root=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("serial")
-    parser.add_argument("--proxy", action="store_true", help="require each download to use the in-app custom HTTP proxy")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--proxy", action="store_true", help="require each download to use the in-app custom HTTP proxy")
+    modes.add_argument("--system-proxy", action="store_true", help="switch Android's system proxy between two test servers")
     args = parser.parse_args()
-    check(Device(args.serial), args.proxy)
+    check(Device(args.serial), args.proxy, system_proxy=args.system_proxy)
