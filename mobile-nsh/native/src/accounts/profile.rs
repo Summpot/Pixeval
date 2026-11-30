@@ -98,7 +98,7 @@ pub struct OwnProfile {
     pub stats: Vec<ProfileStat>,
 }
 
-fn profile(uid: i64, info: SingleUserResponse) -> Result<OwnProfile, String> {
+pub(crate) fn profile(uid: i64, info: SingleUserResponse) -> Result<OwnProfile, String> {
     if info.user.id != uid {
         return Err("返回的用户与当前账号不一致".into());
     }

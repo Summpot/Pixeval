@@ -1,3 +1,4 @@
+import { Biography, CollectionLinks, type Collection } from "./collections";
 import { cleanup, Clipboard, Scroll, signal, Text, View } from "nsh";
 import { Button, NavPage } from "nsh/base";
 import { PixivAccount } from "pixeval/reader";
@@ -51,7 +52,7 @@ export function AccountControls(props: { uid: string; showProfile: (uid: string)
   </View>;
 }
 
-export function OwnProfile(props: { uid: string }) {
+export function OwnProfile(props: { uid: string; collection: (list: Collection) => void }) {
   const info = signal<Awaited<ReturnType<typeof PixivAccount.ownProfile>> | null>(null);
   const status = signal("");
   const busy = signal(false);
@@ -76,9 +77,10 @@ export function OwnProfile(props: { uid: string }) {
         <Text class="text-xl font-semibold">{info()!.name}</Text>
         <Text>{`@${info()!.handle}`}</Text>
         <If when={info()!.region}><Text>{info()!.region}</Text></If>
-        <If when={info()!.about}><Text>{info()!.about}</Text></If>
+        <If when={info()!.about}><Biography text={info()!.about!} /></If>
         <Each of={info()!.stats}>{(row) => <Text>{`${row().label} · ${row().value}`}</Text>}</Each>
       </If>
+      <CollectionLinks target={{kind:"user", id:props.uid}} uid={props.uid} open={props.collection} />
       <If when={busy()}><Text>正在读取个人主页…</Text></If>
       <If when={status()}><Text>{status()}</Text></If>
       <Button class="min-h-11 justify-center" disabled={busy()} onPress={load}><Text>{status() ? "重试" : "刷新"}</Text></Button>

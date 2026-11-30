@@ -3,6 +3,7 @@ import { Button, Input, NavPage } from "nsh/base";
 import { MobileAccounts, PixivLinks, WorkActivity } from "pixeval/reader";
 import { type Accounts } from "./accounts";
 import { RelationEditor } from "./relations";
+import { Biography, CollectionLinks, type Collection } from "./collections";
 
 export type LinkTarget = Awaited<ReturnType<typeof PixivLinks.parse>>;
 type Detail = Awaited<ReturnType<typeof PixivLinks.detail>>;
@@ -39,6 +40,7 @@ export function LinkInput(props: { initial?: string; open: (target: LinkTarget) 
 export function LinkedItem(props: {
   target: LinkTarget; open: (target: LinkTarget) => void; login: (changed: (next: Accounts) => void) => void;
   search: (kind: string, tag: string) => void;
+  collection: (list: Collection) => void;
 }) {
   const detail = signal<Detail | null>(null);
   const busy = signal(false);
@@ -108,6 +110,8 @@ export function LinkedItem(props: {
       <If when={detail()}>
         <Text class="text-xl font-semibold">{detail()!.title}</Text>
         <Text>{detail()!.summary}</Text>
+        <If when={detail()!.about}><Biography text={detail()!.about!} /></If>
+        <CollectionLinks uid={uid()} target={props.target} open={props.collection} />
         <If when={props.target.kind === "artwork" || props.target.kind === "novel"}>
           <Button class="min-h-11 justify-center" disabled={queueing()} onPress={download}><Text>下载此作品</Text></Button>
         </If>

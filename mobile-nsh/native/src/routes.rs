@@ -37,6 +37,7 @@ pub struct RelatedLink {
 #[derive(Debug, Clone, PartialEq, JsObject)]
 pub struct LinkDetail {
     pub title: String,
+    pub about: Option<String>,
     pub summary: String,
     pub tags: Vec<String>,
     pub links: Vec<RelatedLink>,
@@ -148,6 +149,7 @@ impl PixivLinks {
                     return Err(unexpected.into());
                 }
                 LinkDetail {
+                    about: None,
                     storage_error: record(
                         &request,
                         pixeval_mako::WorkEntry::Illust {
@@ -170,6 +172,7 @@ impl PixivLinks {
                     return Err(unexpected.into());
                 }
                 LinkDetail {
+                    about: None,
                     storage_error: record(
                         &request,
                         pixeval_mako::WorkEntry::NovelWork {
@@ -185,17 +188,21 @@ impl PixivLinks {
             }
             "user" => {
                 let item = request.complete(client.get_user_detail(id)).await?;
-                if item.user.id != id {
-                    return Err(unexpected.into());
-                }
+                let info = crate::accounts::profile::profile(id, item)?;
+                let stats = info
+                    .stats
+                    .into_iter()
+                    .map(|s| format!("{} · {}", s.label, s.value))
+                    .collect::<Vec<_>>();
                 LinkDetail {
                     storage_error: None,
-                    title: item.user.name,
-                    summary: format!(
-                        "@{}\n{}",
-                        item.user.account,
-                        item.user.comment.unwrap_or_default()
-                    ),
+                    title: info.name,
+                    about: info.about,
+                    summary: std::iter::once(format!("@{}", info.handle))
+                        .chain(info.region)
+                        .chain(stats)
+                        .collect::<Vec<_>>()
+                        .join("\n"),
                     tags: Vec::new(),
                     links: Vec::new(),
                 }
@@ -222,6 +229,7 @@ impl PixivLinks {
                 }
                 LinkDetail {
                     storage_error: None,
+                    about: None,
                     title: item.detail.title,
                     summary: format!("{} 部作品", item.total_works_count),
                     tags: Vec::new(),

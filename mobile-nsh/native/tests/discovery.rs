@@ -55,4 +55,11 @@ fn guest_can_change_discovery_sources_and_return_from_login() {
     reopened.press("作品来源").unwrap();
     reopened.choose_menu_item("排行榜").unwrap();
     reopened.wait_for("月榜").unwrap();
+    reopened.back().unwrap();
+    reopened.press("推荐画师").unwrap();
+    reopened.wait_for("登录以浏览此列表").unwrap();
+    reopened.press("登录以浏览此列表").unwrap();
+    reopened.wait_for("使用 Refresh Token 登录").unwrap();
+    reopened.back().unwrap();
+    reopened.wait_for("登录以浏览此列表").unwrap();
 }

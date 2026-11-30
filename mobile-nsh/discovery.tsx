@@ -1,6 +1,7 @@
 import { cleanup, List, signal, Text, View } from "nsh";
 import { Button, Input, MenuButton, NavPage } from "nsh/base";
-import { Discovery, DiscoveryCover, MobileAccounts, PixivSearch } from "pixeval/reader";
+import { Discovery, DiscoveryCover, MobileAccounts, PixivCollections, PixivSearch } from "pixeval/reader";
+import { collectionTitle, type Collection } from "./collections";
 import { type Accounts } from "./accounts";
 import { type LinkTarget } from "./pixiv-links";
 import { type SearchQuery } from "./search";
@@ -27,7 +28,7 @@ const initial: Options = { source: "recommend", kind: "illust", rank: "day", dat
 const cardKey = (item: Card) => item.kind + ":" + item.id;
 const grouped = (source: string) => ["ranking", "following", "mypixiv", "bookmarks"].includes(source);
 
-export function DiscoverWorks(props: { query?: SearchQuery; open: (target: LinkTarget) => void; login: (changed: (next: Accounts) => void) => void }) {
+export function DiscoverWorks(props: { query?: SearchQuery; collection?: Collection; open: (target: LinkTarget) => void; login: (changed: (next: Accounts) => void) => void }) {
   const options = signal<Options>(initial);
   const accounts = signal<Accounts | null>(null);
   const cards = signal<Card[]>([]);
@@ -115,7 +116,8 @@ export function DiscoverWorks(props: { query?: SearchQuery; open: (target: LinkT
       }
       if (!list.activeUid) return;
       if (next.source === "bookmarks") void loadTags(version, list.activeUid, next);
-      const opened = props.query ? await PixivSearch.open(list.activeUid, props.query.kind, props.query.word, props.query.filters) : await Discovery.open(list.activeUid, next);
+      const opened = props.collection ? await PixivCollections.open(list.activeUid, props.collection.source, props.collection.id) :
+        props.query ? await PixivSearch.open(list.activeUid, props.query.kind, props.query.word, props.query.filters) : await Discovery.open(list.activeUid, next);
       if (!current(version)) { Discovery.close(opened); return; }
       handle = opened;
       void loadPreview(version, list.activeUid);
@@ -140,11 +142,11 @@ export function DiscoverWorks(props: { query?: SearchQuery; open: (target: LinkT
     } catch (failure) { failed(version, failure); }
   }
   void restart();
-  return <NavPage title={props.query ? "搜索结果" : "发现作品"}>
+  return <NavPage title={props.collection ? collectionTitle(props.collection) : props.query ? "搜索结果" : "发现作品"}>
     <View class="flex-1 gap-2 p-3">
       <If when={!multi()}>
       <If when={props.query}><Text>{props.query?.word}</Text></If>
-      <If when={!props.query}><View class="flex-row gap-2">
+      <If when={!props.query && !props.collection}><View class="flex-row gap-2">
         <MenuButton class="min-h-11 flex-1 justify-center" accessibilityLabel="作品来源"
           items={sources.map(item => ({ ...item, checked: item.id === options().source }))}
           onSelect={({ id }) => restart({ ...options(), source: id })}>
@@ -198,11 +200,11 @@ export function DiscoverWorks(props: { query?: SearchQuery; open: (target: LinkT
       </If>
       <If when={accounts() && !accounts()!.activeUid}>
         <Button class="min-h-11 justify-center" onPress={() => props.login(next => { void restart(options(), next); })}>
-          <Text>登录以浏览作品</Text></Button>
+          <Text>{props.collection ? "登录以浏览此列表" : "登录以浏览作品"}</Text></Button>
       </If>
       <If when={error()}><Text>{error()}</Text></If>
       <If when={busy()}><Text>正在读取作品…</Text></If>
-      <If when={!busy() && !error() && end() && !cards().length}><Text>{props.query ? "没有搜索结果" : options().source === "ranking" ? "该日期的榜单为空" : "暂无作品"}</Text></If>
+      <If when={!busy() && !error() && end() && !cards().length}><Text>{props.collection ? "此列表暂无条目" : props.query ? "没有搜索结果" : options().source === "ranking" ? "该日期的榜单为空" : "暂无作品"}</Text></If>
       <If when={multi() && accounts()?.activeUid}><BulkWorks uid={accounts()!.activeUid!} items={cards()} selected={selected()}
         select={keys => selected.set(keys)} lock={value => selectionLocked.set(value)} exit={exitSelection} changed={bookmarksChanged} /></If>
       <List each={cards()} keyExtractor={cardKey} estimatedItemSize={88} style={{ flex: 1 }}>
