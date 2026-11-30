@@ -1,0 +1,315 @@
+{
+  "_version": 2,
+  "queue.Queued": {
+    "zh": "排队中",
+    "en": "Queued",
+    "fr": "En attente",
+    "ru": "В очереди"
+  },
+  "queue.Running": {
+    "zh": "下载中",
+    "en": "Downloading",
+    "fr": "Téléchargement en cours",
+    "ru": "Загрузка"
+  },
+  "queue.Paused": {
+    "zh": "已暂停",
+    "en": "Paused",
+    "fr": "En pause",
+    "ru": "Приостановлено"
+  },
+  "queue.Processing": {
+    "zh": "处理中",
+    "en": "Processing",
+    "fr": "Traitement en cours",
+    "ru": "Обработка"
+  },
+  "queue.Completed": {
+    "zh": "已完成",
+    "en": "Completed",
+    "fr": "Terminé",
+    "ru": "Завершено"
+  },
+  "queue.Cancelled": {
+    "zh": "已取消",
+    "en": "Cancelled",
+    "fr": "Annulé",
+    "ru": "Отменено"
+  },
+  "queue.Failed": {
+    "zh": "下载失败",
+    "en": "Download failed",
+    "fr": "Échec du téléchargement",
+    "ru": "Ошибка загрузки"
+  },
+  "queue.Pause": {
+    "zh": "暂停",
+    "en": "Pause",
+    "fr": "Mettre en pause",
+    "ru": "Приостановить"
+  },
+  "queue.Resume": {
+    "zh": "恢复",
+    "en": "Resume",
+    "fr": "Reprendre",
+    "ru": "Возобновить"
+  },
+  "queue.Retry": {
+    "zh": "重试下载",
+    "en": "Retry download",
+    "fr": "Réessayer le téléchargement",
+    "ru": "Повторить загрузку"
+  },
+  "queue.Again": {
+    "zh": "重新下载",
+    "en": "Download again",
+    "fr": "Télécharger à nouveau",
+    "ru": "Загрузить снова"
+  },
+  "queue.All": {
+    "zh": "全部状态",
+    "en": "All statuses",
+    "fr": "Tous les états",
+    "ru": "Все состояния"
+  },
+  "queue.Active": {
+    "zh": "进行中",
+    "en": "In progress",
+    "fr": "En cours",
+    "ru": "В процессе"
+  },
+  "queue.DeletePrompt": {
+    "zh": "删除这个下载文件？",
+    "en": "Delete this downloaded file?",
+    "fr": "Supprimer ce fichier téléchargé ?",
+    "ru": "Удалить загруженный файл?"
+  },
+  "queue.DeleteBody": {
+    "zh": "%{name} 将从本机删除。下载记录和其他文件将保留。",
+    "en": "%{name} will be deleted from this device. The download record and other files will remain.",
+    "fr": "%{name} sera supprimé de cet appareil. L’historique de téléchargement et les autres fichiers seront conservés.",
+    "ru": "Файл %{name} будет удалён с устройства. Запись в истории и другие файлы сохранятся."
+  },
+  "queue.KeepFile": {
+    "zh": "保留文件",
+    "en": "Keep file",
+    "fr": "Conserver le fichier",
+    "ru": "Оставить файл"
+  },
+  "queue.DeleteFile": {
+    "zh": "删除文件",
+    "en": "Delete file",
+    "fr": "Supprimer le fichier",
+    "ru": "Удалить файл"
+  },
+  "queue.RemovePrompt": {
+    "zh": "移除下载记录？",
+    "en": "Remove this download record?",
+    "fr": "Supprimer cette entrée de l’historique ?",
+    "ru": "Удалить запись о загрузке?"
+  },
+  "queue.RemoveBody": {
+    "zh": "《%{name}》将从队列移除，未完成的传输会停止。已下载的文件会保留。",
+    "en": "Remove “%{name}” from the queue and stop its unfinished transfers. Downloaded files will remain.",
+    "fr": "Retirer « %{name} » de la file et arrêter ses transferts inachevés. Les fichiers téléchargés seront conservés.",
+    "ru": "Работа «%{name}» будет удалена из очереди. Незавершённые передачи остановятся. Загруженные файлы сохранятся."
+  },
+  "queue.KeepRecord": {
+    "zh": "保留记录",
+    "en": "Keep record",
+    "fr": "Conserver l’entrée",
+    "ru": "Оставить запись"
+  },
+  "queue.RemoveRecord": {
+    "zh": "移除记录",
+    "en": "Remove record",
+    "fr": "Supprimer l’entrée",
+    "ru": "Удалить запись"
+  },
+  "queue.MoreFor": {
+    "zh": "《%{name}》的更多操作",
+    "en": "More actions for “%{name}”",
+    "fr": "Autres actions pour « %{name} »",
+    "ru": "Другие действия для «%{name}»"
+  },
+  "queue.Source": {
+    "zh": "查看原作品",
+    "en": "View original work",
+    "fr": "Voir l’œuvre d’origine",
+    "ru": "Открыть работу"
+  },
+  "queue.Files": {
+    "zh": "查看下载文件",
+    "en": "View downloaded files",
+    "fr": "Voir les fichiers téléchargés",
+    "ru": "Открыть загруженные файлы"
+  },
+  "queue.Cancel": {
+    "zh": "取消下载",
+    "en": "Cancel download",
+    "fr": "Annuler le téléchargement",
+    "ru": "Отменить загрузку"
+  },
+  "queue.Missing": {
+    "zh": "此任务没有可用的本地文件",
+    "en": "No local files are available for this download",
+    "fr": "Aucun fichier local disponible pour ce téléchargement",
+    "ru": "У этой загрузки нет доступных локальных файлов"
+  },
+  "queue.ChooseFile": {
+    "zh": "选择下载文件",
+    "en": "Choose a downloaded file",
+    "fr": "Choisir un fichier téléchargé",
+    "ru": "Выбрать загруженный файл"
+  },
+  "queue.ShareFile": {
+    "zh": "分享下载文件",
+    "en": "Share downloaded file",
+    "fr": "Partager le fichier téléchargé",
+    "ru": "Поделиться загруженным файлом"
+  },
+  "queue.DeleteSelected": {
+    "zh": "删除所选文件",
+    "en": "Delete selected file",
+    "fr": "Supprimer le fichier sélectionné",
+    "ru": "Удалить выбранный файл"
+  },
+  "queue.HideFiles": {
+    "zh": "收起文件",
+    "en": "Hide files",
+    "fr": "Masquer les fichiers",
+    "ru": "Скрыть файлы"
+  },
+  "queue.BulkRemove": {
+    "zh": "移除 %{count} 条下载记录？",
+    "en": "Remove download records (%{count})?",
+    "fr": "Supprimer les entrées sélectionnées (%{count}) ?",
+    "ru": "Удалить записи о загрузках (%{count})?"
+  },
+  "queue.BulkBody": {
+    "zh": "未完成的传输会停止，已下载的文件会保留。",
+    "en": "Unfinished transfers will stop. Downloaded files will remain.",
+    "fr": "Les transferts inachevés seront arrêtés. Les fichiers téléchargés seront conservés.",
+    "ru": "Незавершённые передачи остановятся. Загруженные файлы сохранятся."
+  },
+  "queue.BulkResult": {
+    "zh": "已处理 %{done} 项，跳过 %{skipped} 项",
+    "en": "Processed %{done}, skipped %{skipped}",
+    "fr": "Entrées traitées : %{done}, ignorées : %{skipped}",
+    "ru": "Обработано: %{done}, пропущено: %{skipped}"
+  },
+  "queue.Search": {
+    "zh": "搜索标题或作品 ID",
+    "en": "Search by title or work ID",
+    "fr": "Rechercher par titre ou identifiant de l’œuvre",
+    "ru": "Поиск по названию или ID работы"
+  },
+  "queue.ClearSearch": {
+    "zh": "清除搜索",
+    "en": "Clear search",
+    "fr": "Effacer la recherche",
+    "ru": "Очистить поиск"
+  },
+  "queue.Clear": {
+    "zh": "清除",
+    "en": "Clear",
+    "fr": "Effacer",
+    "ru": "Очистить"
+  },
+  "queue.Filter": {
+    "zh": "筛选下载状态",
+    "en": "Filter by download status",
+    "fr": "Filtrer par état du téléchargement",
+    "ru": "Фильтр по состоянию загрузки"
+  },
+  "queue.FinishSelection": {
+    "zh": "结束多选",
+    "en": "Finish selection",
+    "fr": "Terminer la sélection",
+    "ru": "Завершить выбор"
+  },
+  "queue.SelectSeveral": {
+    "zh": "多选",
+    "en": "Select multiple",
+    "fr": "Sélection multiple",
+    "ru": "Выбрать несколько"
+  },
+  "queue.Selected": {
+    "zh": "已选 %{count} 项",
+    "en": "Selected: %{count}",
+    "fr": "Sélection : %{count}",
+    "ru": "Выбрано: %{count}"
+  },
+  "queue.SelectAll": {
+    "zh": "全选",
+    "en": "Select all",
+    "fr": "Tout sélectionner",
+    "ru": "Выбрать всё"
+  },
+  "queue.Invert": {
+    "zh": "反选",
+    "en": "Invert selection",
+    "fr": "Inverser la sélection",
+    "ru": "Инвертировать выбор"
+  },
+  "queue.BulkActions": {
+    "zh": "批量操作",
+    "en": "Bulk actions",
+    "fr": "Actions groupées",
+    "ru": "Групповые действия"
+  },
+  "queue.PauseSelected": {
+    "zh": "暂停所选",
+    "en": "Pause selected",
+    "fr": "Mettre la sélection en pause",
+    "ru": "Приостановить выбранные"
+  },
+  "queue.ResumeSelected": {
+    "zh": "恢复所选",
+    "en": "Resume selected",
+    "fr": "Reprendre la sélection",
+    "ru": "Возобновить выбранные"
+  },
+  "queue.CancelSelected": {
+    "zh": "取消所选下载",
+    "en": "Cancel selected downloads",
+    "fr": "Annuler les téléchargements sélectionnés",
+    "ru": "Отменить выбранные загрузки"
+  },
+  "queue.RetrySelected": {
+    "zh": "重试所选",
+    "en": "Retry selected",
+    "fr": "Réessayer la sélection",
+    "ru": "Повторить выбранные"
+  },
+  "queue.RemoveSelected": {
+    "zh": "移除所选记录",
+    "en": "Remove selected records",
+    "fr": "Supprimer les entrées sélectionnées",
+    "ru": "Удалить выбранные записи"
+  },
+  "queue.Loading": {
+    "zh": "正在读取下载队列…",
+    "en": "Loading download queue…",
+    "fr": "Chargement de la file…",
+    "ru": "Загрузка очереди…"
+  },
+  "queue.Empty": {
+    "zh": "暂无普通下载任务",
+    "en": "The download queue is empty",
+    "fr": "La file de téléchargement est vide",
+    "ru": "Очередь загрузок пуста"
+  },
+  "queue.NoMatch": {
+    "zh": "没有符合条件的下载任务",
+    "en": "No downloads match these filters",
+    "fr": "Aucun téléchargement ne correspond aux filtres",
+    "ru": "Нет загрузок по этим фильтрам"
+  },
+  "queue.Choose": {
+    "zh": "选择《%{name}》",
+    "en": "Select “%{name}”",
+    "fr": "Sélectionner « %{name} »",
+    "ru": "Выбрать «%{name}»"
+  }
+}

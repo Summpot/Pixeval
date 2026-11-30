@@ -33,9 +33,11 @@ def navigation_aliases():
         if not isinstance(translations, dict):
             continue
         for value in translations.values():
-            if "%{name}" in value:
-                prefix, suffix = value.split("%{name}")
-                formats.append((prefix, suffix, translations["zh"]))
+            variables = re.split(r"(%\{\w+\})", value)
+            if len(variables) > 1:
+                regex = "".join("(?P<" + part[2:-1] + ">.+?)" if i % 2 else re.escape(part)
+                                for i, part in enumerate(variables))
+                formats.append((re.compile(regex), translations["zh"]))
             else:
                 plain[value] = translations["zh"]
     return plain, formats
@@ -47,10 +49,12 @@ _NAV_LABELS, _NAV_FORMATS = navigation_aliases()
 def navigation_alias(value):
     if value in _NAV_LABELS:
         return _NAV_LABELS[value]
-    for prefix, suffix, template in _NAV_FORMATS:
-        if value.startswith(prefix) and value.endswith(suffix):
-            name = value[len(prefix):len(value)-len(suffix) if suffix else None]
-            return template.replace("%{name}", _NAV_LABELS.get(name, name))
+    for expression, template in _NAV_FORMATS:
+        match = expression.fullmatch(value)
+        if match:
+            for name, argument in match.groupdict().items():
+                template = template.replace("%{" + name + "}", _NAV_LABELS.get(argument, argument))
+            return template
     return value
 
 
