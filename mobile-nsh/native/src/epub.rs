@@ -1,4 +1,5 @@
 use crate::archive::open_archive;
+use crate::novel_style::NovelAppearance;
 use base64::{Engine, engine::general_purpose::STANDARD};
 use pixeval_native::app::mobile::MobileRuntime;
 use roxmltree::{Document, Node, ParsingOptions};
@@ -226,6 +227,7 @@ impl Epub {
         runtime: &MobileRuntime,
         anchor: ParagraphAnchor,
         document: u32,
+        style: &NovelAppearance,
     ) -> Result<String, String> {
         let path = self.pages.get(index as usize).ok_or("章节超出范围")?;
         let bytes = self.read(path, MAX_TEXT)?;
@@ -243,8 +245,8 @@ impl Epub {
             html: include_str!("novel-head.html").to_owned(),
         };
         page.html.push_str(&format!(
-            "<body data-document=\"{document}\" data-block=\"{}\" data-offset=\"{}\">",
-            anchor.block, anchor.offset
+            "<style>{}</style></head><body data-document=\"{document}\" data-block=\"{}\" data-offset=\"{}\">",
+            style.css(), anchor.block, anchor.offset
         ));
         page.write(body, 0)?;
         page.html.push_str("</body></html>");
@@ -433,7 +435,13 @@ mod tests {
         assert_eq!(book.chapter_titles, ["", "章一"]);
         let runtime = crate::open_runtime(dir.path()).unwrap();
         let html = book
-            .render(1, &runtime, ParagraphAnchor::default(), 17)
+            .render(
+                1,
+                &runtime,
+                ParagraphAnchor::default(),
+                17,
+                &Default::default(),
+            )
             .unwrap();
         for part in [
             r#"<body data-document="17""#,
@@ -450,9 +458,15 @@ mod tests {
         assert!(!html.contains("example.org"));
         assert!(!html.contains("unwanted()"));
         assert!(
-            book.render(0, &runtime, ParagraphAnchor::default(), 18)
-                .unwrap_err()
-                .contains("two.xhtml")
+            book.render(
+                0,
+                &runtime,
+                ParagraphAnchor::default(),
+                18,
+                &Default::default()
+            )
+            .unwrap_err()
+            .contains("two.xhtml")
         );
         assert!(member("books/text/one.xhtml", "../../../outside").is_none());
     }

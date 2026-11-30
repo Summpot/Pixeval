@@ -81,6 +81,25 @@ fn open_exported_novel_follow_spine_and_cache_local_illustration() {
     app.wait_for("第 1 页正文").unwrap();
     jump(3, 1);
     app.wait_for("第 2 页正文").unwrap();
+    app.set_environment("use headless popup menu", |env| {
+        env.os = nsh_core::platform::Os::Windows
+    })
+    .unwrap();
+    app.press("打开小说排版").unwrap();
+    app.wait_for("主题 · 跟随系统").unwrap();
+    app.press("选择阅读主题").unwrap();
+    app.choose_menu_item("纯黑").unwrap();
+    app.press("增大字号").unwrap();
+    app.wait_for("20").unwrap();
+    app.press("取消").unwrap();
+    app.press("打开小说排版").unwrap();
+    app.wait_for("主题 · 跟随系统").unwrap();
+    app.press("选择阅读主题").unwrap();
+    app.choose_menu_item("护眼").unwrap();
+    app.press("增大字号").unwrap();
+    app.press("应用").unwrap();
+    app.wait_for("第 2 页正文").unwrap();
+    assert_eq!(app.screen().id("id:novel-page").unwrap(), web_view);
     app.back().unwrap();
     app.wait_for("选择小说文件").unwrap();
     drop(app);
@@ -97,6 +116,10 @@ fn open_exported_novel_follow_spine_and_cache_local_illustration() {
     select_novel(&mut reopened, data);
     reopened.wait_for("第 2 页正文").unwrap();
     reopened.wait_for("目录 · 2 / 2").unwrap();
+    reopened.press("打开小说排版").unwrap();
+    reopened.wait_for("主题 · 护眼").unwrap();
+    reopened.wait_for("20").unwrap();
+    reopened.press("取消").unwrap();
     reopened.press("上一页").unwrap();
     reopened.wait_for("第 1 页正文").unwrap();
     reopened.back().unwrap();

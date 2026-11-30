@@ -7,6 +7,7 @@ import { Reader } from "./reader";
 import { DownloadedBooks } from "./bookshelf";
 import { OrdinaryDownloads } from "./download-queue";
 import { NovelContents } from "./novel-contents";
+import { NovelAppearanceSettings } from "./novel-appearance";
 import { CacheSettings } from "./cache-settings";
 import { ArtworkGallery, ArtworkReader, type ArtworkSelection } from "./artwork-gallery";
 
@@ -154,6 +155,7 @@ function NovelReader(props: { title: string; pages: number; chapterTitles: strin
       <View class="flex-row items-center justify-between p-3">
         <Button disabled={page() === 0} onPress={() => page.set(page() - 1)}><Text>上一页</Text></Button>
         <NovelContents page={page()} titles={props.chapterTitles} choose={(next) => page.set(next)} />
+        <NovelAppearanceSettings />
         <Button disabled={page() + 1 === props.pages} onPress={() => page.set(page() + 1)}><Text>下一页</Text></Button>
       </View>
     </NavPage>

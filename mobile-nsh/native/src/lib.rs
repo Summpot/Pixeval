@@ -3,6 +3,7 @@ mod artwork;
 mod epub;
 mod image_cache;
 mod novel;
+mod novel_style;
 mod queue;
 mod shared_page;
 mod shelf;

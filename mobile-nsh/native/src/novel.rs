@@ -1,6 +1,7 @@
 use crate::{
     archive::MAX_ARCHIVE_BYTES,
     epub::{Epub, ParagraphAnchor},
+    novel_style::NovelAppearance,
     runtime,
 };
 use nsh_core::file_dialog::FileFilter;
@@ -61,6 +62,18 @@ pub struct Novel;
 
 #[module]
 impl Novel {
+    /// Returns the reader's saved type and color preferences.
+    pub async fn appearance() -> NovelAppearance {
+        NovelAppearance::load()
+    }
+
+    /// Applies a validated appearance to the active reader and future books.
+    pub async fn set_appearance(value: NovelAppearance) -> Result<(), String> {
+        value.save()?;
+        global::<Option<NovelAppearance>>().set(Some(value));
+        Ok(())
+    }
+
     /// Reads the package metadata and spine in the selected EPUB.
     pub async fn open() -> Result<Option<NovelInfo>, String> {
         let request = FilePickRequest::default()
@@ -142,11 +155,21 @@ pub fn NovelPage(props: NovelPageProps, cx: Scope<NovelPageEvent>) -> impl IntoE
                 save_failed.set(!position.save(&book));
                 position.anchor
             };
-            Some((book, global::<crate::Session>().get()?, page, anchor, next))
+            let style = global::<Option<NovelAppearance>>()
+                .get()
+                .unwrap_or_else(NovelAppearance::load);
+            Some((
+                book,
+                global::<crate::Session>().get()?,
+                page,
+                anchor,
+                next,
+                style,
+            ))
         },
-        |(book, runtime, page, anchor, next), _| async move {
+        |(book, runtime, page, anchor, next, style), _| async move {
             blocking(move || {
-                let html = book.render(page, &runtime, anchor, next)?;
+                let html = book.render(page, &runtime, anchor, next, &style)?;
                 Ok::<_, String>((html, book, page))
             })
             .await

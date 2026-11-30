@@ -168,7 +168,7 @@ def measure(device):
     }
 
 
-def verify_position(device):
+def verify_position(device, check_theme=False):
     first_chapter(device)
     device.choose("下一页")
     screen = device.wait("目录 · 2 / 75")
@@ -203,6 +203,30 @@ def verify_position(device):
                     return
         raise RuntimeError(f"Expected paragraph and position {reference}, visible bounds {screen.get(reference[0]) if reference else None}")
 
+    if check_theme:
+        def theme(name):
+            device.choose("打开小说排版")
+            device.choose("选择阅读主题")
+            device.choose(name)
+            device.choose("应用")
+            device.wait("目录 · 2 / 75")
+
+        def black_page():
+            deadline = time.monotonic() + 15
+            while time.monotonic() < deadline:
+                if ImageStat.Stat(device.article()).median[0] < 12:
+                    return
+            raise RuntimeError("The selected black background was not rendered")
+
+        theme("纯黑")
+        try:
+            black_page()
+            open_epub(device)
+            black_page()
+        finally:
+            theme("跟随系统")
+        same_paragraph()
+
     device.choose("打开小说目录")
     device.wait("第 2 页 · Chapter 02")
     device.shell("input", "keyevent", "4")
@@ -235,7 +259,7 @@ def verify_position(device):
                 device.shell("settings", "put", "system", key, value)
     open_epub(device)
     same_paragraph()
-    return {"sdk": device.shell("getprop", "ro.build.version.sdk"), "restored_chapter": 2,
+    return {"sdk": device.shell("getprop", "ro.build.version.sdk"), "restored_chapter": 2, "theme_checked": check_theme,
             "paragraph_after_dismiss_reselect_rotate_restart": "passed"}
 
 
@@ -244,8 +268,10 @@ if __name__ == "__main__":
     parser.add_argument("serial")
     parser.add_argument("--check-position", action="store_true",
                         help="verify paragraph retention across dismissal, reselection and process restart")
+    parser.add_argument("--check-theme", action="store_true",
+                        help="on a test profile with default colors, also check black theme, restart, and return to system theme")
     args = parser.parse_args()
     device = Device(args.serial)
     device.adb("push", str(BOOK), "/sdcard/Download/" + BOOK.name)
-    result = verify_position(device) if args.check_position else measure(device)
+    result = verify_position(device, args.check_theme) if args.check_position or args.check_theme else measure(device)
     print(json.dumps(result, ensure_ascii=False))
