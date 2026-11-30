@@ -25,8 +25,9 @@ BOOK = Path(__file__).parent / "fixtures" / "Pixeval-Chapters-75.epub"
 # Keep the interaction fixtures language-independent while retaining every real
 # accessibility label. Only nodes owned by Pixeval receive these aliases.
 def navigation_aliases():
-    source = Path(__file__).resolve().parents[1] / "locales" / "navigation.json"
-    keys = json.loads(source.read_text(encoding="utf-8"))
+    keys = {}
+    for source in sorted((Path(__file__).resolve().parents[1] / "locales").glob("*.json")):
+        keys.update(json.loads(source.read_text(encoding="utf-8")))
     plain, formats = {}, []
     for translations in keys.values():
         if not isinstance(translations, dict):

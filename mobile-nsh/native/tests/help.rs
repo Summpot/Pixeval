@@ -6,18 +6,18 @@ fn offline_help_keeps_the_selected_topic_and_saved_language() {
     let profile = root.path().join("profile");
     std::fs::create_dir(&profile).unwrap();
     std::fs::write(profile.join("mobile.json"), r#"{"language":"fr-FR"}"#).unwrap();
-    let open = |navigation_label: &str| {
+    let open = |navigation_label: &str, help: &str| {
         let mut app = common::start(root.path());
         app.set_environment("native popup menus", |env| {
             env.os = nsh_core::platform::Os::Windows
         })
         .unwrap();
         app.wait_for(navigation_label).unwrap();
-        app.wait_for("使用帮助").unwrap();
-        app.press("使用帮助").unwrap();
+        app.wait_for(help).unwrap();
+        app.press(help).unwrap();
         app
     };
-    let mut app = open("Aller à la rubrique « Recherche »");
+    let mut app = open("Aller à la rubrique « Recherche »", "Aide");
     app.wait_for("Exemples de filtres").unwrap();
     app.press("Exemples de filtres").unwrap();
     app.choose_menu_item("Syntaxe des filtres").unwrap();
@@ -32,7 +32,7 @@ fn offline_help_keeps_the_selected_topic_and_saved_language() {
     app.choose_menu_item("Subscriptions").unwrap();
     app.wait_for("Subscriptions").unwrap();
     drop(app);
-    let mut app = open("Navigate to Search");
+    let mut app = open("Navigate to Search", "Help");
     app.wait_for("Filter examples").unwrap();
     app.press("English").unwrap();
     app.choose_menu_item("Русский").unwrap();

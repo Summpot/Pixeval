@@ -1,3 +1,4 @@
+import {t} from "nsh/i18n";
 import { cleanup, effect, horizontalSizeClass, type JSX, lifecycle, mount, openUrl, platform, safeArea, Scroll, signal, Text, untracked, UrlScheme, View } from "nsh";
 import { Button, createNavStack, MenuButton, NavPage, NavStack, Slider, SplitView } from "nsh/base";
 import { Window } from "nsh/desktop";
@@ -215,69 +216,69 @@ function Library() {
     }
   }
   return (
-    <NavPage title="首页">
+    <NavPage title={t("navigation.Home")}>
       <Scroll class="flex-1" contentClass="grow justify-center gap-4 p-6">
-        <If when={!ready() && !startupError()}><Text>正在打开本地资料…</Text></If>
+        <If when={!ready() && !startupError()}><Text>{t("shell.OpeningProfile")}</Text></If>
         <If when={startupError()}>
-          <Text>{`无法打开本地资料：${startupError()}`}</Text>
-          <Button class="min-h-11 justify-center" onPress={startSession}><Text>重试</Text></Button>
+          <Text>{t("shell.ProfileError", {name: startupError()})}</Text>
+          <Button class="min-h-11 justify-center" onPress={startSession}><Text>{t("shell.Retry")}</Text></Button>
         </If>
         <If when={ready()}>
           <If when={homeProfile()!=="本地访客"}><HomePanel/></If>
-          <If when={homeProfile()==="本地访客"}><Button class="min-h-11" onPress={()=>nav.push({name:"home-cards",edit:false})}><Text>首页卡片</Text></Button></If>
-          <Text class="text-xl font-semibold">阅读已下载的作品</Text>
+          <If when={homeProfile()==="本地访客"}><Button class="min-h-11" onPress={()=>nav.push({name:"home-cards",edit:false})}><Text>{t("shell.HomeCards")}</Text></Button></If>
+          <Text class="text-xl font-semibold">{t("shell.DownloadedWorks")}</Text>
           <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "artworks", mixed: true })}>
-            <Text>本地作品流</Text>
+            <Text>{t("shell.LocalFeed")}</Text>
           </Button>
           <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "artworks", mixed: false })}>
-            <Text>已下载的插画</Text>
+            <Text>{t("shell.Illustrations")}</Text>
           </Button>
           <Button testID="library-ordinary-queue" class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "queue" })}>
-            <Text>普通下载</Text>
+            <Text>{t("shell.Queue")}</Text>
           </Button>
           <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "subscriptions" })}>
-            <Text>订阅下载</Text>
+            <Text>{t("shell.Subscriptions")}</Text>
           </Button>
           <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "downloads" })}>
-            <Text>已下载的书籍</Text>
+            <Text>{t("shell.Books")}</Text>
           </Button>
-          <Text>选择 ZIP / CBZ 漫画或 Pixeval 导出的 EPUB 小说，最大 64 MiB。</Text>
+          <Text>{t("shell.BookHint")}</Text>
           <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => openBook("comic")}>
-            <Text>选择漫画文件</Text>
+            <Text>{t("shell.OpenComic")}</Text>
           </Button>
           <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => openBook("novel")}>
-            <Text>选择小说文件</Text>
+            <Text>{t("shell.OpenNovel")}</Text>
           </Button>
           <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => openBook("animation")}>
-            <Text>选择 Ugoira 动图</Text>
+            <Text>{t("shell.OpenAnimation")}</Text>
           </Button>
-          <Text>动图先选 Pixiv 帧元数据 JSON，再选对应的原始 ZIP。</Text>
+          <Text>{t("shell.AnimationHint")}</Text>
           <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "cache" })}>
-            <Text>图片缓存</Text>
+            <Text>{t("shell.Cache")}</Text>
           </Button>
           <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "blocked-users" })}>
-            <Text>屏蔽作者</Text>
+            <Text>{t("shell.BlockedUsers")}</Text>
           </Button>
           <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "api-settings" })}>
-            <Text>API 请求设置</Text>
+            <Text>{t("shell.Api")}</Text>
           </Button>
-          <If when={opening()}><Text>正在打开…</Text></If>
+          <If when={opening()}><Text>{t("shell.Opening")}</Text></If>
           <If when={error()}><Text>{error()}</Text></If>
         </If>
         <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({
           name: "accounts", changed: (next) => {
             homeProfile.set(profileName(next)); ready.set(true); startupError.set("");
           },
-        })}><Text>{`账号 · ${homeProfile()}`}</Text></Button>
-        <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "links" })}><Text>打开 Pixiv 链接</Text></Button>
-        <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "discover" })}><Text>发现作品</Text></Button>
-        <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "discover", collection: {source:"recommended", id:"0"} })}><Text>推荐画师</Text></Button>
-        <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "discover", collection: {source:"spotlight-all", id:"0"} })}><Text>Pixiv 特辑</Text></Button>
-        <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "search" })}><Text>搜索 Pixiv</Text></Button>
-        <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "image-search" })}><Text>以图搜图</Text></Button>
-        <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "activity", later: true })}><Text>稍后再看</Text></Button>
-        <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "activity", later: false })}><Text>浏览历史</Text></Button>
-        <Button class="min-h-11 justify-center" onPress={()=>nav.push({name:"help"})}><Text>使用帮助</Text></Button>
+        })}><Text>{t("shell.Account", {name: homeProfile() === "本地访客" ? t("shell.Guest") : homeProfile()})}</Text></Button>
+        <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "links" })}><Text>{t("shell.OpenLink")}</Text></Button>
+        <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "discover" })}><Text>{t("shell.Discover")}</Text></Button>
+        <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "discover", collection: {source:"recommended", id:"0"} })}><Text>{t("navigation.UserRecommended")}</Text></Button>
+        <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "discover", collection: {source:"spotlight-all", id:"0"} })}><Text>{t("shell.Spotlights")}</Text></Button>
+        <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "search" })}><Text>{t("shell.Search")}</Text></Button>
+        <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "image-search" })}><Text>{t("shell.ImageSearch")}</Text></Button>
+        <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "activity", later: true })}><Text>{t("navigation.WatchLater")}</Text></Button>
+        <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "activity", later: false })}><Text>{t("navigation.BrowsingHistory")}</Text></Button>
+        <Button class="min-h-11 justify-center" onPress={()=>nav.push({name:"help"})}><Text>{t("shell.Help")}</Text></Button>
       </Scroll>
       <If when={ready()}><NavigationBar profile={homeProfile()} go={openMenuPage} more={()=>nav.push({name:"navigation",edit:false})}/></If>
     </NavPage>
@@ -461,16 +462,16 @@ mount(() => {
           case "search": return <WorkBrowser list={open => <SearchInput open={open} results={query => nav.push({ name: "discover", query })}
             login={(resume) => nav.push({ name: "accounts", changed: (next) => { homeProfile.set(profileName(next)); resume(next); } })} />} />;
           case "own-collection": return <OwnCollection source={route.source}/>;
-          case "settings": return <NavPage title="设置"><Scroll class="flex-1" contentClass="gap-2 p-4">
-            <Button class="min-h-11" onPress={()=>nav.push({name:"api-settings"})}><Text>API 请求设置</Text></Button>
-            <Button class="min-h-11" onPress={()=>nav.push({name:"cache"})}><Text>图片缓存</Text></Button>
-            <Button class="min-h-11" onPress={()=>nav.push({name:"settings-transfer"})}><Text>设置迁移</Text></Button>
-            <Button class="min-h-11" onPress={()=>nav.push({name:"blocked-users"})}><Text>屏蔽作者</Text></Button>
-            <Button class="min-h-11" onPress={()=>nav.push({name:"download-settings"})}><Text>下载设置</Text></Button>
-            <Button class="min-h-11" onPress={()=>nav.push({name:"navigation",edit:true})}><Text>自定义导航</Text></Button>
-            <Button class="min-h-11" onPress={()=>nav.push({name:"help"})}><Text>使用帮助</Text></Button>
-            <Button class="min-h-11" onPress={()=>nav.push({name:"about"})}><Text>关于与反馈</Text></Button>
-            <Button class="min-h-11" onPress={()=>nav.push({name:"home-cards",edit:true})}><Text>编辑首页卡片</Text></Button>
+          case "settings": return <NavPage title={t("navigation.Settings")}><Scroll class="flex-1" contentClass="gap-2 p-4">
+            <Button class="min-h-11" onPress={()=>nav.push({name:"api-settings"})}><Text>{t("shell.Api")}</Text></Button>
+            <Button class="min-h-11" onPress={()=>nav.push({name:"cache"})}><Text>{t("shell.Cache")}</Text></Button>
+            <Button class="min-h-11" onPress={()=>nav.push({name:"settings-transfer"})}><Text>{t("shell.Transfer")}</Text></Button>
+            <Button class="min-h-11" onPress={()=>nav.push({name:"blocked-users"})}><Text>{t("shell.BlockedUsers")}</Text></Button>
+            <Button class="min-h-11" onPress={()=>nav.push({name:"download-settings"})}><Text>{t("shell.DownloadSettings")}</Text></Button>
+            <Button class="min-h-11" onPress={()=>nav.push({name:"navigation",edit:true})}><Text>{t("navigation.Edit")}</Text></Button>
+            <Button class="min-h-11" onPress={()=>nav.push({name:"help"})}><Text>{t("shell.Help")}</Text></Button>
+            <Button class="min-h-11" onPress={()=>nav.push({name:"about"})}><Text>{t("shell.About")}</Text></Button>
+            <Button class="min-h-11" onPress={()=>nav.push({name:"home-cards",edit:true})}><Text>{t("shell.EditCards")}</Text></Button>
           </Scroll></NavPage>;
           case "series-menu": return <NavPage title="追更系列"><View class="gap-2 p-4">
             <Button class="min-h-11" onPress={()=>nav.push({name:"own-collection",source:"watching-manga"})}><Text>我追更的漫画</Text></Button>

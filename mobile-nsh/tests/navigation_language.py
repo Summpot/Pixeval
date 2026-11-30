@@ -12,15 +12,27 @@ LANGUAGES = {
 }
 
 
+SHELL = {
+    "English": ("Download queue", "Download settings"),
+    "Français": ("File de téléchargement", "Paramètres des téléchargements"),
+    "Русский": ("Очередь загрузок", "Настройки загрузки"),
+    "简体中文": ("普通下载", "下载设置"),
+}
+
+
 def check(d):
     if not d.serial.startswith("emulator-") or d.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Use an isolated emulator")
     activity = PACKAGE + "/com.longbridge.nsh.AppActivity"
 
-    def help_page():
+    def help_page(language=None):
         d.shell("am", "start", "-S", "-W", "-n", activity)
         d.choose("更多")
         d.tap(reveal(d, "导航 · 设置"))
+        if language:
+            settings = SHELL[language][1]
+            reveal(d, settings)
+            assert settings in raw_labels()
         d.tap(reveal(d, "使用帮助"))
         return reveal(d, *LANGUAGES, *(labels[0] for labels in LANGUAGES.values()))
 
@@ -41,8 +53,11 @@ def check(d):
             d.wait(nav, more)
             actual = raw_labels()
             assert nav in actual and more in actual, (nav, more, actual)
-            print(d.serial, name, nav, more, flush=True)
-            button = help_page()
+            queue = SHELL[name][0]
+            reveal(d, queue)
+            assert queue in raw_labels()
+            button = help_page(name)
+            print(d.serial, name, nav, queue, SHELL[name][1], flush=True)
     finally:
         button = help_page()
         d.tap(button)

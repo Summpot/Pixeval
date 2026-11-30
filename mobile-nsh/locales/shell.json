@@ -1,0 +1,189 @@
+{
+  "_version": 2,
+  "shell.OpeningProfile": {
+    "zh": "正在打开本地资料…",
+    "en": "Opening local profile…",
+    "fr": "Ouverture du profil local…",
+    "ru": "Открытие локального профиля…"
+  },
+  "shell.ProfileError": {
+    "zh": "无法打开本地资料：%{name}",
+    "en": "Could not open the local profile. %{name}",
+    "fr": "Impossible d’ouvrir le profil local. %{name}",
+    "ru": "Не удалось открыть локальный профиль. %{name}"
+  },
+  "shell.Retry": {
+    "zh": "重试",
+    "en": "Retry",
+    "fr": "Réessayer",
+    "ru": "Повторить"
+  },
+  "shell.HomeCards": {
+    "zh": "首页卡片",
+    "en": "Home cards",
+    "fr": "Cartes d’accueil",
+    "ru": "Карточки главной страницы"
+  },
+  "shell.DownloadedWorks": {
+    "zh": "阅读已下载的作品",
+    "en": "Read downloaded works",
+    "fr": "Lire les œuvres téléchargées",
+    "ru": "Читать загруженные работы"
+  },
+  "shell.LocalFeed": {
+    "zh": "本地作品流",
+    "en": "Local feed",
+    "fr": "Fil des œuvres locales",
+    "ru": "Локальная лента"
+  },
+  "shell.Illustrations": {
+    "zh": "已下载的插画",
+    "en": "Downloaded illustrations",
+    "fr": "Illustrations téléchargées",
+    "ru": "Загруженные иллюстрации"
+  },
+  "shell.Queue": {
+    "zh": "普通下载",
+    "en": "Download queue",
+    "fr": "File de téléchargement",
+    "ru": "Очередь загрузок"
+  },
+  "shell.Subscriptions": {
+    "zh": "订阅下载",
+    "en": "Subscription downloads",
+    "fr": "Téléchargements par abonnement",
+    "ru": "Загрузки по подпискам"
+  },
+  "shell.Books": {
+    "zh": "已下载的书籍",
+    "en": "Downloaded books",
+    "fr": "Livres téléchargés",
+    "ru": "Загруженные книги"
+  },
+  "shell.BookHint": {
+    "zh": "选择 ZIP / CBZ 漫画或 Pixeval 导出的 EPUB 小说，最大 64 MiB。",
+    "en": "Choose a ZIP or CBZ comic or an EPUB novel exported by Pixeval, up to 64 MiB.",
+    "fr": "Choisissez un manga ZIP ou CBZ, ou un roman EPUB exporté par Pixeval (64 Mio maximum).",
+    "ru": "Выберите мангу ZIP или CBZ либо роман EPUB из Pixeval размером до 64 МиБ."
+  },
+  "shell.OpenComic": {
+    "zh": "选择漫画文件",
+    "en": "Choose a comic file",
+    "fr": "Choisir un fichier de manga",
+    "ru": "Выбрать файл манги"
+  },
+  "shell.OpenNovel": {
+    "zh": "选择小说文件",
+    "en": "Choose a novel file",
+    "fr": "Choisir un fichier de roman",
+    "ru": "Выбрать файл романа"
+  },
+  "shell.OpenAnimation": {
+    "zh": "选择 Ugoira 动图",
+    "en": "Choose a Ugoira animation",
+    "fr": "Choisir une animation Ugoira",
+    "ru": "Выбрать анимацию Ugoira"
+  },
+  "shell.AnimationHint": {
+    "zh": "动图先选 Pixiv 帧元数据 JSON，再选对应的原始 ZIP。",
+    "en": "Choose the Pixiv frame metadata JSON, then its original ZIP.",
+    "fr": "Choisissez le fichier JSON des images Pixiv, puis l’archive ZIP d’origine correspondante.",
+    "ru": "Выберите JSON с метаданными кадров Pixiv, затем исходный архив ZIP."
+  },
+  "shell.Cache": {
+    "zh": "图片缓存",
+    "en": "Image cache",
+    "fr": "Cache des images",
+    "ru": "Кеш изображений"
+  },
+  "shell.BlockedUsers": {
+    "zh": "屏蔽作者",
+    "en": "Blocked artists",
+    "fr": "Artistes bloqués",
+    "ru": "Заблокированные авторы"
+  },
+  "shell.Api": {
+    "zh": "API 请求设置",
+    "en": "API request settings",
+    "fr": "Paramètres des requêtes API",
+    "ru": "Настройки запросов API"
+  },
+  "shell.Opening": {
+    "zh": "正在打开…",
+    "en": "Opening…",
+    "fr": "Ouverture…",
+    "ru": "Открытие…"
+  },
+  "shell.Account": {
+    "zh": "账号 · %{name}",
+    "en": "Account · %{name}",
+    "fr": "Compte · %{name}",
+    "ru": "Аккаунт · %{name}"
+  },
+  "shell.Guest": {
+    "zh": "本地访客",
+    "en": "Local guest",
+    "fr": "Invité local",
+    "ru": "Локальный гость"
+  },
+  "shell.OpenLink": {
+    "zh": "打开 Pixiv 链接",
+    "en": "Open a Pixiv link",
+    "fr": "Ouvrir un lien Pixiv",
+    "ru": "Открыть ссылку Pixiv"
+  },
+  "shell.Discover": {
+    "zh": "发现作品",
+    "en": "Discover works",
+    "fr": "Découvrir des œuvres",
+    "ru": "Найти работы"
+  },
+  "shell.Search": {
+    "zh": "搜索 Pixiv",
+    "en": "Search Pixiv",
+    "fr": "Rechercher sur Pixiv",
+    "ru": "Искать на Pixiv"
+  },
+  "shell.ImageSearch": {
+    "zh": "以图搜图",
+    "en": "Search by image",
+    "fr": "Recherche par image",
+    "ru": "Поиск по изображению"
+  },
+  "shell.Help": {
+    "zh": "使用帮助",
+    "en": "Help",
+    "fr": "Aide",
+    "ru": "Справка"
+  },
+  "shell.Transfer": {
+    "zh": "设置迁移",
+    "en": "Transfer settings",
+    "fr": "Transférer les paramètres",
+    "ru": "Перенос настроек"
+  },
+  "shell.DownloadSettings": {
+    "zh": "下载设置",
+    "en": "Download settings",
+    "fr": "Paramètres des téléchargements",
+    "ru": "Настройки загрузки"
+  },
+  "shell.About": {
+    "zh": "关于与反馈",
+    "en": "About and feedback",
+    "fr": "À propos et commentaires",
+    "ru": "О приложении и обратная связь"
+  },
+  "shell.EditCards": {
+    "zh": "编辑首页卡片",
+    "en": "Edit home cards",
+    "fr": "Modifier les cartes d’accueil",
+    "ru": "Редактировать карточки"
+  },
+  "shell.Spotlights": {
+    "zh": "Pixiv 特辑",
+    "en": "Pixiv features",
+    "fr": "Sélections Pixiv",
+    "ru": "Подборки Pixiv"
+  }
+}
