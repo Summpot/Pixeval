@@ -201,6 +201,8 @@ impl Bookshelf {
                 global::<OpenBook>().set(Some(Arc::new(crate::ReaderBook::Archive(book))));
                 NovelInfo {
                     identity: String::new(),
+                    sync_marker: false,
+                    lookup_marker: false,
                     series: None,
                     title,
                     chapter_titles: Vec::new(),

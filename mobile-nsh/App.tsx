@@ -8,6 +8,7 @@ import { DownloadedBooks } from "./bookshelf";
 import { OrdinaryDownloads } from "./download-queue";
 import { QueueSettings } from "./download-settings";
 import { NovelContents } from "./novel-contents";
+import { markerWriter } from "./novel-marker";
 import { NovelAppearanceSettings } from "./novel-appearance";
 import { CacheSettings } from "./cache-settings";
 import { BlockedArtists } from "./blocked-users";
@@ -295,6 +296,24 @@ function NovelReader(props: ReaderBook) {
     <Each of={[current()]} key={book => book.identity}>{book => {
       const page = signal(book().start);
       const series = book().series;
+      const markerError=signal("");
+      let touched=false, live=true;
+      const writer=markerWriter(p=>OnlineNovel.setMarker(book().identity,p),error=>markerError.set(error));
+      cleanup(()=>{live=false;writer.close();});
+      function go(next:number) {
+        if(next===page() || next<0 || next>=book().pages)return;
+        touched=true;
+        markerError.set("");
+        page.set(next);
+        if(book().syncMarker)writer.change(next);
+      }
+      async function restoreMarker(){
+        try {
+          const saved=await OnlineNovel.lookupMarker(book().identity);
+          if(live && !touched && saved!=null){page.set(saved);markerError.set("");}
+        }catch(e){if(live && !touched)markerError.set(String(e));}
+      }
+      if(book().lookupMarker)void restoreMarker();
       const entries = (["previous", "next"] as const).flatMap(id => {
         const target = series?.[id];
         if (!target) return [];
@@ -303,15 +322,18 @@ function NovelReader(props: ReaderBook) {
         return [{id, label: direction + " · " + target.title + access, disabled: !target.readable}];
       });
       return <View class="flex-1">
-        <NovelPage identity={book().identity} page={page()} onJump={({value}) => page.set(value)} />
+        <NovelPage identity={book().identity} page={page()} onJump={({value}) => go(value)} />
         <View class="flex-row items-center justify-between p-3">
-          <Button disabled={page() === 0} onPress={() => page.set(page() - 1)}><Text>上一页</Text></Button>
-          <NovelContents page={page()} titles={book().chapterTitles} choose={next => page.set(next)} />
+          <Button disabled={page() === 0} onPress={() => go(page() - 1)}><Text>上一页</Text></Button>
+          <NovelContents page={page()} titles={book().chapterTitles} choose={go} />
           <If when={series}><MenuButton class="min-h-11" accessibilityLabel="系列前后篇" disabled={busy()}
             items={entries} onSelect={({id}) => change(id)}><Text>{busy() ? "正在打开…" : "系列"}</Text></MenuButton></If>
           <NovelAppearanceSettings />
-          <Button disabled={page() + 1 === book().pages} onPress={() => page.set(page() + 1)}><Text>下一页</Text></Button>
+          <Button disabled={page() + 1 === book().pages} onPress={() => go(page() + 1)}><Text>下一页</Text></Button>
         </View>
+        <If when={markerError()}><View class="px-3"><Text>{`云端进度 · ${markerError()}`}</Text>
+          <Button class="min-h-11" onPress={()=>{markerError.set("");if(touched)writer.change(page());else void restoreMarker();}}>
+            <Text>重试云端进度</Text></Button></View></If>
       </View>;
     }}</Each>
     <If when={message()}><Text class="p-2">{message()}</Text></If>

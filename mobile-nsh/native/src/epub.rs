@@ -37,6 +37,7 @@ pub struct Epub {
     images: HashSet<String>,
     pub(super) online_images: HashMap<String, String>,
     pub(super) offline: bool,
+    pub(super) origin: Option<crate::online_novel::OnlineOrigin>,
     pub digest: String,
 }
 
@@ -221,6 +222,7 @@ impl Epub {
             title,
             images,
             online_images: HashMap::new(),
+            origin: None,
             offline: false,
             digest,
         })

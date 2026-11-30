@@ -8,6 +8,36 @@ use pixeval_mako::NovelContent;
 use pixeval_novel::{NovelEpubMetadataDto, build_epub_from_text};
 use std::{collections::HashMap, path::Path};
 
+pub(super) struct OnlineOrigin {
+    uid: String,
+    work: i64,
+    pub(super) marker: Option<u32>,
+}
+
+fn marker_index(server_page: i32, pages: usize) -> Option<u32> {
+    let index = u32::try_from(server_page.checked_sub(1)?).ok()?;
+    ((index as usize) < pages).then_some(index)
+}
+
+#[test]
+fn cloud_pages_are_one_based_and_must_exist_in_the_current_book() {
+    for invalid in [i32::MIN, -1, 0, 4, i32::MAX] {
+        assert_eq!(marker_index(invalid, 3), None);
+    }
+    assert_eq!(marker_index(1, 3), Some(0));
+    assert_eq!(marker_index(3, 3), Some(2));
+    assert_eq!(marker_index(1, 0), None);
+}
+
+fn account_for(book: &Epub) -> Result<&OnlineOrigin, String> {
+    book.origin
+        .as_ref()
+        .filter(|_| !book.offline)
+        .ok_or_else(|| "离线阅读仅保存本机进度".into())
+}
+
+static MARKER_WRITE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 #[derive(Clone, Debug, PartialEq, JsObject)]
 pub struct Neighbour {
     pub id: String,
@@ -143,8 +173,10 @@ impl OnlineNovel {
                 if content.id != id { return Err("返回的小说 ID 不匹配".to_owned()) }
                 blocking(move || {
                     let cached = (!offline).then(||serde_json::to_vec(&content)).transpose().map_err(|e|e.to_string())?;
-                    let series = neighbours(&content, uid, offline);
-                    let opened = book(content, Path::new(&directory), offline)?;
+                    let series = neighbours(&content, uid.clone(), offline);
+                    let server_page = content.marker.map(|m|m.page);
+                    let mut opened = book(content, Path::new(&directory), offline)?;
+                    opened.origin = Some(OnlineOrigin{uid, work:id, marker:server_page.and_then(|p|marker_index(p,opened.pages.len()))});
                     if let Some(cached) = cached { cache.put(key, cached).map_err(|e|e.to_string())?; }
                     Ok::<_,String>((opened, series))
                 }).await.map_err(|e|e.to_string())?
@@ -165,6 +197,40 @@ impl OnlineNovel {
             .get_untracked()
             .0
             .send_modify(|v| *v = v.wrapping_add(1));
+    }
+
+    /// Looks up a cloud page if the structured novel response did not include one.
+    pub async fn lookup_marker(identity: String) -> Result<Option<u32>, String> {
+        let book = novel::opened(&identity)?;
+        let origin = account_for(&book)?;
+        let auth = AccountRequest::start(&origin.uid).await?;
+        let markers = auth.complete(auth.client.get_novel_markers()).await?;
+        Ok(markers
+            .marked_novels
+            .iter()
+            .find(|m| m.novel.id == origin.work)
+            .and_then(|m| marker_index(m.novel_marker.page, book.pages.len())))
+    }
+
+    /// Sends one-based Pixiv progress only for the active account and reader.
+    pub async fn set_marker(identity: String, page: u32) -> Result<(), String> {
+        let book = novel::opened(&identity)?;
+        let origin = account_for(&book)?;
+        if page as usize >= book.pages.len() {
+            return Err("无效的阅读页码".into());
+        }
+        let server_page = i32::try_from(page)
+            .ok()
+            .and_then(|n| n.checked_add(1))
+            .ok_or("无效的阅读页码")?;
+        let auth = AccountRequest::start(&origin.uid).await?;
+        let _guard = MARKER_WRITE.lock().await;
+        if !std::sync::Arc::ptr_eq(&book, &novel::opened(&identity)?) {
+            return Err("小说已切换".into());
+        }
+        auth.complete(auth.client.add_novel_marker(origin.work, server_page))
+            .await?;
+        Ok(())
     }
 }
 

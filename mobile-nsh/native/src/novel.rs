@@ -22,13 +22,18 @@ pub(super) fn reset_account() {
 }
 
 pub(super) fn select(mut book: Epub) -> NovelInfo {
+    let local = ReadingPosition::stored(&book).map(|position| position.page);
+    let cloud = book.origin.as_ref().and_then(|origin| origin.marker);
+    let page = if book.offline { local.or(cloud) } else { cloud.or(local) };
     let info = NovelInfo {
+        sync_marker: book.origin.is_some() && !book.offline,
+        lookup_marker: book.origin.is_some() && !book.offline && cloud.is_none(),
         identity: book.digest.clone(),
         series: None,
         title: book.title.clone(),
         chapter_titles: std::mem::take(&mut book.chapter_titles),
         pages: book.pages.len() as u32,
-        start: ReadingPosition::load(&book).page,
+        start: page.unwrap_or_default(),
     };
     global::<OpenNovel>().set(Some(Arc::new(book)));
     info
@@ -36,6 +41,8 @@ pub(super) fn select(mut book: Epub) -> NovelInfo {
 
 #[derive(Debug, Clone, PartialEq, JsObject)]
 pub struct NovelInfo {
+    pub sync_marker: bool,
+    pub lookup_marker: bool,
     pub identity: String,
     pub series: Option<crate::online_novel::ReaderSeries>,
     pub title: String,
@@ -52,13 +59,15 @@ struct ReadingPosition {
 
 impl ReadingPosition {
     fn load(book: &Epub) -> Self {
+        Self::stored(book).unwrap_or_default()
+    }
+    fn stored(book: &Epub) -> Option<Self> {
         Storage::get_item(&crate::accounts::scoped_key(format!(
             "epub-position:{}",
             book.digest
         )))
         .and_then(|value| serde_json::from_str::<Self>(&value).ok())
         .filter(|p| (p.page as usize) < book.pages.len() && p.anchor.valid())
-        .unwrap_or_default()
     }
 
     fn save(self, book: &Epub) -> bool {
@@ -68,6 +77,13 @@ impl ReadingPosition {
         )
         .is_ok()
     }
+}
+
+pub(super) fn opened(identity: &str) -> Result<Arc<Epub>, String> {
+    global::<OpenNovel>()
+        .get_untracked()
+        .filter(|book| book.digest == identity)
+        .ok_or_else(|| "小说已切换".into())
 }
 
 /// Opens Pixeval's exported EPUB novels for offline reading.
