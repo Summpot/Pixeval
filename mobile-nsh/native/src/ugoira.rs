@@ -49,6 +49,21 @@ impl ReplayFrames {
     }
 }
 
+// Short replayable loops reuse the host's decoded bitmap across visits.
+// Larger frames stay on the streaming path without a PNG/base64 allocation.
+fn frame_source(rgba: image::RgbaImage, budget: usize) -> Result<(ImageSrc, usize), String> {
+    let size = rgba.as_raw().len();
+    let (width, height) = rgba.dimensions();
+    if size <= budget {
+        let png = crate::raster_png(width, height, &rgba)?;
+        let uri_bytes = "data:image/png;base64,".len() + png.len().div_ceil(3) * 4;
+        if uri_bytes <= budget {
+            return Ok((crate::png_source(&png), size.max(uri_bytes)));
+        }
+    }
+    Ok((ImageSrc::rgba(width, height, rgba.into_raw()), size))
+}
+
 #[derive(Deserialize)]
 pub(super) struct Frame {
     pub file: String,
@@ -171,16 +186,13 @@ impl Animation {
         }
         let permit = DECODERS.acquire().await.map_err(|e| e.to_string())?;
         let animation = self.clone();
+        let budget = if replay.frames.is_empty() { 0 } else { replay.remaining };
         let (image, size) = blocking(move || {
             let _permit = permit;
             let rgba = animation
                 .pixels(index, &cache)
                 .map_err(|error| format!("第 {} 帧：{error}", index + 1))?;
-            let size = rgba.as_raw().len();
-            Ok::<_, String>((
-                ImageSrc::rgba(rgba.width(), rgba.height(), rgba.into_raw()),
-                size,
-            ))
+            frame_source(rgba, budget)
         })
         .await
         .map_err(|e| e.to_string())??;
@@ -504,6 +516,18 @@ mod tests {
         short.remember(0, &image, 4);
         assert!(short.frames.is_empty());
         assert!(ReplayFrames::new(5000).frames.is_empty());
+    }
+
+    #[test]
+    fn reopening_a_small_loop_reuses_bitmap_keys_without_reusing_edited_pixels() {
+        let frame = image::RgbaImage::from_pixel(144, 144, image::Rgba([20, 45, 120, 255]));
+        let (source, cost) = frame_source(frame.clone(), REPLAY_BYTES).unwrap();
+        assert!(cost >= 144 * 144 * 4 && cost <= REPLAY_BYTES);
+        assert_eq!(frame_source(frame.clone(), REPLAY_BYTES).unwrap().0, source);
+        let mut edited = frame.clone();
+        edited.get_pixel_mut(0, 0).0[0] = 255;
+        assert_ne!(frame_source(edited, REPLAY_BYTES).unwrap().0, source);
+        assert_ne!(frame_source(frame, 0).unwrap().0, source);
     }
 
     #[test]

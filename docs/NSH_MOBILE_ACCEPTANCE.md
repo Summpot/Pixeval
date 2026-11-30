@@ -247,6 +247,22 @@ Android MP4 验证包 SHA-256 为 `24756a9706a633859e0c58678d79d12bc3fffd8302a86
 
 ## 原尺寸阅读、系列进度和授权目录
 
+### 重开 Ugoira 的原生堆对照
+
+API 37 在原 M0 进程又做了 40 次混合往返。heapprofd 以 64 KiB 间隔采样，50 次快照结束时的净存活估计为 1,654,784 B，其中 1,327,104 B 来自 `BitmapFactory.decodeByteArray → com.longbridge.nsh.Images.decode` 的同一分配栈，分八次增加。两个 144×144 RGBA 帧合计 165,888 B，与每次增量相同。先前一次小缓冲区采样溢出，已排除。
+
+随后在同一台 GPU 模拟器只开编号 0991 的双帧动画。每个候选单独启动，先用 `mixed_flow.py SERIAL warm --repeat-ugoira --rounds 3` 预热，然后在同一 PID 上加 `--continue-pid PID --rounds 12`。每次进入都在屏幕上分别核对两帧，回到列表后比对卡片坐标。两组均为零错图、零偏移。Perfetto 只跟踪该 PID 的 libc.malloc，采用 32 KiB 采样间隔、16 MiB 进程共享缓冲区，每 5 秒记录快照；两份对照均无丢样或错误报告。
+
+| 十二次重开 | 旧包 | 修复包 |
+|---|---:|---:|
+| NSH 图片解码栈的净存活分配估计 | 2,023,424 B | 0 B |
+| 全进程净存活分配估计 | 2,416,640 B | 262,144 B |
+| 返回首页 10 秒时原生堆 PSS 比起点增加 | 2,880 KiB | 680 KiB |
+| 应用帧 p95 | 29.04 ms | 28.91 ms |
+| 超过截止时间 | 108 / 851 | 91 / 824 |
+
+旧包 SHA-256 为 `df4989966fa0e5848b82b16698bc7a763dd22e5a1ef57e5613fc24543df930ed`，修复包为 `8520b7086daa781e4c2676009aebc198609bb0f5e06cbcc33c657bc763f99f5c`。短循环在播放缓存预算内用帧像素生成稳定的 PNG 源，Android 可以复用已解码的位图；超出预算时继续流式播放。修复包的零值只适用于该栈和该负载的采样结果。比较时对 `heap_profile_allocation.size` 求和，按 `stack_profile_callsite.parent_id` 向上查找含 `com.longbridge.nsh.Images.decode` 的分配栈。[设备回归](../mobile-nsh/tests/mixed_flow.py) · [播放实现和回归](../mobile-nsh/native/src/ugoira.rs)
+
 在 API 26 和 37 上运行 `page_gestures.py SERIAL --zoom`。同一 x86_64 APK 的 SHA-256 为 `346597af9ad5b75e91bb111df9589de20921aabbfb60f3472dc2ca18ca39ac80`。双击 3,600 像素宽的条纹图后，截图中每条黑纹宽 4 个物理像素，平移后再次核对。切至 180 × 100 的小图后双击，实测占宽 180 个物理像素。独立的普通模式还核对旋转、镜像、工具栏和页边翻页。[设备脚本](../mobile-nsh/tests/page_gestures.py)
 
 `0686097b` 从 Pixiv 返回的系列导航读取前后篇，主机样本覆盖不可读邻篇、指向自身的链接及 64 位 ID。两台模拟器重跑了 `chapter_turns.py SERIAL --check-theme`，在关目录、重新选择、旋转和进程重启后找回了第二章段落。`509f8e48` 将服务器从 1 起算的页码映射到当前书的有效页；快速翻页合并、写入排序及失败后重试经过 Node 回归。真实账号的连续跨篇和跨设备书签仍待验收。

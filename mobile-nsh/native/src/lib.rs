@@ -232,11 +232,15 @@ fn png_source(png: &[u8]) -> ImageSrc {
 }
 
 fn raster_source(width: u32, height: u32, rgba: &[u8]) -> Result<ImageSrc, String> {
+    Ok(png_source(&raster_png(width, height, rgba)?))
+}
+
+fn raster_png(width: u32, height: u32, rgba: &[u8]) -> Result<Vec<u8>, String> {
     let mut png = Vec::new();
     PngEncoder::new_with_quality(&mut png, CompressionType::Fast, FilterType::Sub)
         .write_image(rgba, width, height, image::ExtendedColorType::Rgba8)
         .map_err(|e| e.to_string())?;
-    Ok(png_source(&png))
+    Ok(png)
 }
 
 fn render_page(bytes: &[u8], width: u32) -> Result<PageImage, String> {

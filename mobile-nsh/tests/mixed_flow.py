@@ -191,7 +191,7 @@ def expect_pixels(device, colors):
     raise RuntimeError(f"Expected fixture color(s) {colors} in the reader")
 
 
-def measure(device, cold, rounds, restart=True):
+def measure(device, cold, rounds, restart=True, repeat_ugoira=False):
     if restart:
         device.shell("am", "start", "-S", "-W", "-f", "0x10008000", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
     def home_button(label, towards_bottom):
@@ -250,10 +250,10 @@ def measure(device, cold, rounds, restart=True):
     for cycle in range(rounds):
         # Five positions in descending order advances by one fixture type.
         # Drive towards the same work even when device fling distances differ.
-        index = COUNT - 4 - cycle * 5
+        index = COUNT - 9 if repeat_ugoira else COUNT - 4 - cycle * 5
         kind = index % 6
         label = f"阅读《M0 {index:04}》"
-        if cycle:
+        if cycle and not repeat_ugoira:
             device.shell("input", "swipe", str(width // 2), str(int(height * .72)),
                          str(width // 2), str(int(height * .42)), "145")
         for _ in range(35):
@@ -284,7 +284,11 @@ def measure(device, cold, rounds, restart=True):
                 device.choose("适宽")
                 device.wait("整图")
         expected = color(index)
-        expect_pixels(device, [expected, expected[::-1]] if kind == 1 else [expected])
+        if repeat_ugoira:
+            expect_pixels(device, [expected])
+            expect_pixels(device, [expected[::-1]])
+        else:
+            expect_pixels(device, [expected, expected[::-1]] if kind == 1 else [expected])
         memory.append(memory_usage()["total"])
         collect()
         device.shell("input", "keyevent", "4")
@@ -325,6 +329,7 @@ if __name__ == "__main__":
     parser.add_argument("--rounds", type=int, default=20)
     parser.add_argument("--passes", type=int, default=1, help="repeat the same workload without restarting the process")
     parser.add_argument("--continue-pid", help="continue warm passes from the home screen of this existing process")
+    parser.add_argument("--repeat-ugoira", action="store_true", help="reopen the same two-frame animation and check both frames on every visit")
     args = parser.parse_args()
     if not 1 <= args.rounds <= (COUNT - 4) // 5 + 1:
         parser.error("--rounds exceeds the fixture range")
@@ -342,7 +347,7 @@ if __name__ == "__main__":
             if args.continue_pid and device.shell("pidof", PACKAGE) != args.continue_pid:
                 raise RuntimeError("The selected process is no longer running")
             result = measure(device, args.action == "cold" and turn == 0, args.rounds,
-                             restart=turn == 0 and not args.continue_pid)
+                             restart=turn == 0 and not args.continue_pid, repeat_ugoira=args.repeat_ugoira)
             if args.continue_pid and device.shell("pidof", PACKAGE) != args.continue_pid:
                 raise RuntimeError("The process changed during the measurement")
             print(json.dumps(dict(result, process_pass=turn + 1), ensure_ascii=False), flush=True)
