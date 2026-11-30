@@ -347,7 +347,7 @@ mount(() => {
             article={(title, url) => nav.push({name:"article",title,url})}
             login={(resume) => nav.push({ name: "accounts", changed: (next) => { homeProfile.set(profileName(next)); resume(next); } })} />;
           case "subscriptions": return <Subscriptions initial={route.initial} />;
-          case "queue": return <OrdinaryDownloads settings={() => nav.push({name:"download-settings"})} />;
+          case "queue": return <OrdinaryDownloads open={openLinkedItem} settings={() => nav.push({name:"download-settings"})} />;
           case "download-settings": return <QueueSettings />;
           case "article": return <Spotlight title={route.title} url={route.url} open={openLinkedItem} />;
           case "comments": return <Comments route={route.comment} open={openLinkedItem} thread={comment => nav.push({name:"comments",comment})} />;

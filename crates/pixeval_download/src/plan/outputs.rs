@@ -1,0 +1,106 @@
+use super::{AfterDownload, book::WorkItem};
+use crate::{DownloadManager, DownloadState, engine::key::DownloadTaskKey};
+use std::path::{Path, PathBuf};
+
+// Use the task's explicit paths, never enumerate the destination directory:
+// two works (or a user-created file) may occupy the same macro folder.
+fn planned(work: &WorkItem) -> Vec<&str> {
+    let children = || {
+        work.children
+            .iter()
+            .map(|c| c.destination.as_str())
+            .collect::<Vec<_>>()
+    };
+    let mut paths: Vec<&str> = match &work.blueprint.after {
+        AfterDownload::None | AfterDownload::EncodeEach { .. } => children(),
+        AfterDownload::WriteDelayCsv { path } => {
+            let mut files = children();
+            files.push(path);
+            files
+        }
+        AfterDownload::PackManga { archive_path, .. } => vec![archive_path],
+        AfterDownload::SaveUgoiraZip {
+            archive, metadata, ..
+        } => vec![archive, metadata],
+        AfterDownload::SynthesizeUgoira { destination, .. }
+        | AfterDownload::EncodeUgoira { destination, .. } => vec![destination],
+        AfterDownload::WriteNovel(novel) => {
+            let mut paths = if novel.delete_images_after {
+                Vec::new()
+            } else {
+                children()
+            };
+            paths.insert(0, novel.novel_file.as_str());
+            paths
+        }
+    };
+    if paths.is_empty() && !work.blueprint.open_destination.is_empty() {
+        paths.push(&work.blueprint.open_destination);
+    }
+    paths
+}
+
+fn existing(root: &Path, path: &str) -> Option<PathBuf> {
+    let path = Path::new(path);
+    if !path.symlink_metadata().ok()?.file_type().is_file() {
+        return None;
+    }
+    let path = path.canonicalize().ok()?;
+    path.strip_prefix(root).ok()?;
+    Some(path)
+}
+impl DownloadManager {
+    /// Returns existing finished files owned by this task inside this library.
+    pub fn completed_output_files(
+        &self,
+        key: &DownloadTaskKey,
+        root: &Path,
+    ) -> Result<Vec<PathBuf>, String> {
+        let root = root.canonicalize().map_err(|_| "下载目录不可用")?;
+        let book = self.book.read();
+        let work = book.works.get(key).ok_or("下载记录已移除")?;
+        if work.presentation().0 != DownloadState::Completed {
+            return Err("任务尚未完成".into());
+        }
+        let mut files = Vec::new();
+        let mut seen = std::collections::HashSet::new();
+        for path in planned(work).into_iter().filter_map(|s| existing(&root, s)) {
+            if seen.insert(path.clone()) {
+                files.push(path);
+            }
+        }
+        Ok(files)
+    }
+
+    /// Removes just the explicitly chosen output, retaining the task and any
+    /// sibling files. Other tasks referencing the same output retain ownership.
+    pub fn delete_completed_output(
+        &self,
+        key: &DownloadTaskKey,
+        root: &Path,
+        chosen: &Path,
+    ) -> Result<(), String> {
+        let root = root.canonicalize().map_err(|_| "下载目录不可用")?;
+        let book = self.book.write();
+        let work = book.works.get(key).ok_or("下载记录已移除")?;
+        if work.presentation().0 != DownloadState::Completed {
+            return Err("任务尚未完成".into());
+        }
+        let chosen = chosen.canonicalize().map_err(|_| "所选文件已移动或移除")?;
+        if !planned(work)
+            .into_iter()
+            .any(|s| existing(&root, s).as_deref() == Some(&chosen))
+        {
+            return Err("文件不属于本资料内的任务".into());
+        }
+        if book.works.iter().any(|(other, item)| {
+            other != key
+                && planned(item)
+                    .into_iter()
+                    .any(|s| existing(&root, s).as_deref() == Some(&chosen))
+        }) {
+            return Err("另一下载任务仍使用此文件".into());
+        }
+        std::fs::remove_file(chosen).map_err(|_| "无法删除所选文件，请检查文件占用或权限".into())
+    }
+}

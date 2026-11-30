@@ -1,6 +1,7 @@
 use crate::archive::Comic;
 use image::ImageFormat;
 use std::fs;
+use std::io::Read;
 use std::io::Write;
 use std::path::Path;
 use std::time::Duration;
@@ -45,7 +46,40 @@ pub(super) fn publish(
     let path = directory.join(filename);
     let mut temporary = tempfile::NamedTempFile::new_in(&directory).map_err(|e| e.to_string())?;
     temporary.write_all(bytes).map_err(|e| e.to_string())?;
-    temporary.persist(&path).map_err(|e| e.to_string())?;
+    finish(root, digest, &path, temporary)
+}
+
+// Completed downloads may include large video files. Hash and stage the file
+// in a single bounded copy, preserving the bytes seen by a later share target.
+pub(super) fn stage_file(root: &Path, source: &Path) -> Result<String, String> {
+    use sha2::{Digest, Sha256};
+    let filename = source.file_name().ok_or("文件名无效")?;
+    fs::create_dir_all(root).map_err(|e| e.to_string())?;
+    let mut input = fs::File::open(source).map_err(|e| e.to_string())?;
+    let mut temp = tempfile::NamedTempFile::new_in(root).map_err(|e| e.to_string())?;
+    let mut hash = Sha256::new();
+    let mut buffer = vec![0; 64 * 1024];
+    loop {
+        let n = input.read(&mut buffer).map_err(|e| e.to_string())?;
+        if n == 0 {
+            break;
+        }
+        temp.write_all(&buffer[..n]).map_err(|e| e.to_string())?;
+        hash.update(&buffer[..n]);
+    }
+    let digest = hex::encode(hash.finalize());
+    let directory = root.join(&digest);
+    fs::create_dir_all(&directory).map_err(|e| e.to_string())?;
+    finish(root, &digest, &directory.join(filename), temp)
+}
+
+fn finish(
+    root: &Path,
+    digest: &str,
+    path: &Path,
+    temporary: tempfile::NamedTempFile,
+) -> Result<String, String> {
+    temporary.persist(path).map_err(|e| e.to_string())?;
 
     if let Ok(entries) = fs::read_dir(root) {
         for entry in entries.flatten() {
@@ -73,7 +107,7 @@ pub(super) fn publish(
     }
     // The host compares fs.read grants with ordinary absolute paths, including
     // on Windows where MobileDirectories itself uses verbatim paths.
-    nsh_core::access::canonicalize(&path)
+    nsh_core::access::canonicalize(path)
         .map(|file| file.to_string_lossy().into_owned())
         .map_err(|e| e.to_string())
 }

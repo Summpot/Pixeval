@@ -15,6 +15,7 @@ pub struct QueueItem {
     pub state: String,
     pub progress: u32,
     pub error: Option<String>,
+    pub source: Option<crate::routes::LinkTarget>,
 }
 
 pub(super) fn item_id(item: &DownloadItemSnapshot) -> String {
@@ -25,6 +26,9 @@ pub(super) fn item_id(item: &DownloadItemSnapshot) -> String {
 impl From<DownloadItemSnapshot> for QueueItem {
     fn from(item: DownloadItemSnapshot) -> Self {
         Self {
+            source: pixeval_native::app::api::deeplink::mobile_destination(&item.website_uri)
+                .or_else(|| pixeval_native::app::api::deeplink::mobile_destination(&item.app_uri))
+                .map(Into::into),
             id: item_id(&item),
             artwork_id: item.artwork_id,
             title: item.title,
@@ -73,6 +77,12 @@ fn subscribe(manager: &Arc<DownloadManager>) -> watch::Receiver<()> {
 #[module]
 pub struct DownloadQueue;
 
+#[derive(Clone, Debug, PartialEq, JsObject)]
+pub struct OutputList {
+    pub profile: String,
+    pub files: Vec<String>,
+}
+
 pub(super) fn apply(manager: &DownloadManager, item: DownloadItemSnapshot, command: &str) -> bool {
     match command {
         "pause" => manager.pause_work(item.key),
@@ -86,6 +96,71 @@ pub(super) fn apply(manager: &DownloadManager, item: DownloadItemSnapshot, comma
 
 #[module]
 impl DownloadQueue {
+    /// Lists only the completed task's files in the active profile.
+    pub async fn outputs(id: String) -> Result<OutputList, String> {
+        let owner = crate::accounts::epoch();
+        crate::accounts::edit_profile(owner, move |rt| {
+            let key = serde_json::from_str(&id).map_err(|_| "无效的下载记录")?;
+            let root = std::path::PathBuf::from(rt.directories().downloads)
+                .canonicalize()
+                .map_err(|_| "下载目录不可用")?;
+            let files = rt
+                .downloads()
+                .completed_output_files(&key, &root)?
+                .into_iter()
+                .filter_map(|p| {
+                    p.strip_prefix(&root)
+                        .ok()
+                        .map(|r| r.to_string_lossy().into_owned())
+                })
+                .collect();
+            Ok(OutputList {
+                profile: owner.to_string(),
+                files,
+            })
+        })
+        .await
+    }
+    /// Prepares the selected, still-existing output for the share sheet or save picker.
+    pub async fn publish_output(
+        profile: String,
+        id: String,
+        file: String,
+    ) -> Result<String, String> {
+        let owner = profile.parse::<u64>().map_err(|_| "资料无效")?;
+        let shared = crate::accounts::share_root()?;
+        crate::accounts::edit_profile(owner, move |rt| {
+            let key = serde_json::from_str(&id).map_err(|_| "无效的下载记录")?;
+            let root = std::path::PathBuf::from(rt.directories().downloads)
+                .canonicalize()
+                .map_err(|_| "下载目录不可用")?;
+            let path = rt
+                .downloads()
+                .completed_output_files(&key, &root)?
+                .into_iter()
+                .find(|p| p.strip_prefix(&root).ok() == Some(std::path::Path::new(&file)))
+                .ok_or("文件已移除或移动")?;
+            crate::shared_page::stage_file(&shared, &path)
+        })
+        .await
+    }
+    /// Deletes a single confirmed output while keeping this task's history.
+    pub async fn delete_output(profile: String, id: String, file: String) -> Result<(), String> {
+        let owner = profile.parse::<u64>().map_err(|_| "资料无效")?;
+        crate::accounts::edit_profile(owner, move |rt| {
+            let key = serde_json::from_str(&id).map_err(|_| "无效的下载记录")?;
+            let root = std::path::PathBuf::from(rt.directories().downloads);
+            if !std::path::Path::new(&file)
+                .components()
+                .all(|c| matches!(c, std::path::Component::Normal(_)))
+            {
+                return Err("无效的文件路径".into());
+            }
+            rt.downloads()
+                .delete_completed_output(&key, &root, &root.join(file))
+        })
+        .await
+    }
     /// Delivers the current queue and subsequent changes while its page is open.
     pub fn observe(listener: Callback<Vec<QueueItem>>, cx: CallCx<'_>) -> Stop {
         let (stop, mut stopped) = oneshot::channel::<()>();

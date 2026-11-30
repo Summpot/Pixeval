@@ -1,6 +1,8 @@
 import { cleanup, computed, List, signal, Text, View } from "nsh";
 import { AlertDialog, Button, Checkbox, Input, MenuButton, NavPage } from "nsh/base";
 import { DownloadQueue } from "pixeval/reader";
+import { ShareFile } from "./share-file";
+import { type LinkTarget } from "./pixiv-links";
 
 type Item = Parameters<Parameters<typeof DownloadQueue.observe>[0]>[0][number];
 
@@ -19,9 +21,11 @@ const filters = [
   { id: "error", label: "下载失败" },
 ];
 
-function TaskRow(props: { item: Item }) {
+function TaskRow(props: { item: Item; open:(target:LinkTarget)=>void }) {
   const busy = signal(false);
   const error = signal("");
+  const outputs=signal<Awaited<ReturnType<typeof DownloadQueue.outputs>>|null>(null);
+  const selectedFile=signal("");
   let active = true;
   cleanup(() => { active = false; });
   const action = () => actions[props.item.state];
@@ -31,6 +35,26 @@ function TaskRow(props: { item: Item }) {
     busy.set(true);
     error.set("");
     try {
+      if(command==="source"){
+        if(props.item.source)props.open(props.item.source);
+        return;
+      }
+      if(command==="files"){
+        const result=await DownloadQueue.outputs(id);
+        if(active && props.item.id===id){outputs.set(result);selectedFile.set(result.files[0]??"");}
+        return;
+      }
+      if(command==="delete-file"){
+        const list=outputs(),file=selectedFile();
+        if(!list||!file)return;
+        const answer=await AlertDialog.show({title:"删除这个下载文件？",description:file+" 将从本机删除。下载记录和其他文件将保留。",closeOnEscape:true,
+          actions:[{id:"keep",label:"保留文件",role:"cancel"},{id:"delete",label:"删除文件",role:"destructive"}]});
+        if(!active||props.item.id!==id||answer.action!=="delete")return;
+        await DownloadQueue.deleteOutput(list.profile,id,file);
+        const next=await DownloadQueue.outputs(id);
+        if(active&&props.item.id===id){outputs.set(next);selectedFile.set(next.files[0]??"");}
+        return;
+      }
       if (command === "remove") {
         const answer = await AlertDialog.show({
           title: "移除下载记录？",
@@ -66,6 +90,8 @@ function TaskRow(props: { item: Item }) {
           <MenuButton class="min-h-11 min-w-11 items-center justify-center" disabled={busy()}
             accessibilityLabel={`《${props.item.title}》的更多操作`}
             items={[
+              ...(props.item.source?[{id:"source",label:"查看原作品"}]:[]),
+              ...(props.item.state==="completed"?[{id:"files",label:"查看下载文件"}]:[]),
               ...(["queued", "running", "paused", "pending"].includes(props.item.state)
                 ? [{ id: "cancel", label: "取消下载" }] : []),
               { id: "remove", label: "移除记录", destructive: true },
@@ -76,12 +102,22 @@ function TaskRow(props: { item: Item }) {
         </View>
       </View>
       <If when={props.item.error}><Text>{props.item.error}</Text></If>
+      <If when={outputs()}><View class="gap-1">
+        <If when={!outputs()!.files.length}><Text>此任务没有可用的本地文件</Text></If>
+        <If when={selectedFile()}><MenuButton class="min-h-11" accessibilityLabel="选择下载文件"
+          items={outputs()!.files.map(file=>({id:file,label:file,checked:file===selectedFile()}))} onSelect={({id})=>selectedFile.set(id)}>
+          <Text>{selectedFile()}</Text></MenuButton>
+          <ShareFile label="分享下载文件" title={props.item.title} file={()=>DownloadQueue.publishOutput(outputs()!.profile,props.item.id,selectedFile())}/>
+          <Button class="min-h-11" disabled={busy()} onPress={()=>change("delete-file")}><Text>删除所选文件</Text></Button>
+        </If>
+        <Button onPress={()=>{outputs.set(null);selectedFile.set("");}}><Text>收起文件</Text></Button>
+      </View></If>
       <If when={error()}><Text>{error()}</Text></If>
     </View>
   );
 }
 
-export function OrdinaryDownloads(props: { settings: () => void }) {
+export function OrdinaryDownloads(props: { settings: () => void; open:(target:LinkTarget)=>void }) {
   const items = signal<Item[]>([]);
   const loaded = signal(false);
   const query = signal("");
@@ -195,7 +231,7 @@ export function OrdinaryDownloads(props: { settings: () => void }) {
       <If when={items().length > 0 && !visible().length}>
         <Text class="p-4">没有符合条件的下载任务</Text>
       </If>
-      <List each={visible()} keyExtractor={(item) => item.id} estimatedItemSize={100} style={{ flex: 1 }}>
+      <List each={visible()} keyExtractor={(item) => item.id} estimatedItemSize={100} keyboardShouldPersistTaps="handled" style={{ flex: 1 }}>
         {(item) => (
           <View>
             <If when={selecting()}>
@@ -206,7 +242,7 @@ export function OrdinaryDownloads(props: { settings: () => void }) {
                 <View><Text>{item().title}</Text><Text>{states[item().state]}</Text></View>
               </Checkbox>
             </If>
-            <If when={!selecting()}><TaskRow item={item()} /></If>
+            <If when={!selecting()}><TaskRow item={item()} open={props.open}/></If>
           </View>
         )}
       </List>

@@ -3,6 +3,7 @@
 
 mod book;
 mod kinds;
+mod outputs;
 mod snapshot;
 mod tokens;
 mod transfer;
