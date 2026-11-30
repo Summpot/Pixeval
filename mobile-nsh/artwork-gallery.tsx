@@ -1,3 +1,4 @@
+import { t } from "nsh/i18n";
 import { PixelReader } from "./pixel-reader";
 import { cleanup, Scroll, signal, Text, View } from "nsh";
 import { Button, NavPage } from "nsh/base";
@@ -78,14 +79,14 @@ export function ArtworkGallery(props: {
   }
   void refresh();
   return (
-    <NavPage title={props.mixed ? "本地作品流" : "已下载的插画"}>
+    <NavPage title={props.mixed ? t("shell.LocalFeed") : t("shell.Illustrations")}>
       <View class="flex-row items-center justify-between px-3">
-        <Text>{loading() ? "正在读取作品…" : `共 ${galleries()[0]?.items.length ?? 0} 件作品`}</Text>
-        <Button class="min-h-11 min-w-14 items-center justify-center" disabled={loading() || opening()} onPress={refresh}><Text>刷新</Text></Button>
+        <Text>{loading() ? t("gallery.LoadingWorks") : t("gallery.Count", { count: galleries()[0]?.items.length ?? 0 })}</Text>
+        <Button class="min-h-11 min-w-14 items-center justify-center" disabled={loading() || opening()} onPress={refresh}><Text>{t("discovery.Refresh")}</Text></Button>
       </View>
       <If when={error()}><Text class="px-3">{error()}</Text></If>
-      <If when={opening()}><Text class="px-3">正在打开作品…</Text></If>
-      <If when={!loading() && !error() && !galleries().length}><Text class="p-3">{props.mixed ? "暂无可阅读的本地成品" : "暂无已下载的 JPEG、PNG 或 WebP 插画"}</Text></If>
+      <If when={opening()}><Text class="px-3">{t("links.OpeningWork")}</Text></If>
+      <If when={!loading() && !error() && !galleries().length}><Text class="p-3">{props.mixed ? t("gallery.NoWorks") : t("gallery.NoPictures")}</Text></If>
       <Each of={galleries()}>
         {(gallery) => {
           const { items, ratios, start } = gallery();
@@ -94,12 +95,12 @@ export function ArtworkGallery(props: {
             remember={(next) => { anchor = next; }} render={(card) => {
               const item = items[card.page];
               return (
-                <View class="flex-1 gap-1 p-1" role="button" accessibilityLabel={`阅读《${item.title}》`}
+                <View class="flex-1 gap-1 p-1" role="button" accessibilityLabel={t("gallery.ReadTitle", { title: item.title })}
                   onPress={() => open(item, items, card.page)}>
                   <If when={item.kind === "image"}><ArtworkImage file={item.file} thumbnail /></If>
                   <If when={item.kind !== "image"}>
                     <View class="flex-1 justify-center px-2">
-                      <Text>{item.kind === "animation" ? "Ugoira 动图" : item.kind === "novel" ? "EPUB 小说" : item.file.toLowerCase().endsWith(".zip") ? "ZIP 漫画" : "CBZ 漫画"}</Text>
+                      <Text>{item.kind === "animation" ? t("gallery.Animation") : item.kind === "novel" ? t("gallery.Novel") : item.file.toLowerCase().endsWith(".zip") ? t("gallery.Zip") : t("gallery.Cbz")}</Text>
                       <Text>{item.author}</Text>
                     </View>
                   </If>
@@ -149,24 +150,24 @@ export function ArtworkReader(props: ArtworkSelection & {imageSearch:(file:strin
       </View>
       <View class="flex-row items-center justify-between px-3">
         <Text class="flex-1 truncate">{current().author}</Text>
-        <Button class="min-h-11" onPress={()=>props.imageSearch(current().file)}><Text>以图搜图</Text></Button>
+        <Button class="min-h-11" onPress={()=>props.imageSearch(current().file)}><Text>{t("shell.ImageSearch")}</Text></Button>
         <Button class="min-h-11 min-w-16 items-center justify-center" onPress={() => fitWidth.set(!fitWidth())}>
-          <Text>{fitWidth() ? "整图" : "适宽"}</Text>
+          <Text>{fitWidth() ? t("gallery.FitImage") : t("gallery.FitWidth")}</Text>
         </Button>
       </View>
       <View class="px-3">
         <Each of={[current().file]}>
-          {(file) => <ShareFile image label="分享原图" title={current().title} file={() => DownloadedArt.shareFile(file())} />}
+          {(file) => <ShareFile image label={t("gallery.ShareOriginal")} title={current().title} file={() => DownloadedArt.shareFile(file())} />}
         </Each>
       </View>
       <If when={props.items.length > 1}>
-        <ReaderPlayback position={index} count={props.items.length} move={to=>index.set(to)} scope="当前列表的插画" />
+        <ReaderPlayback position={index} count={props.items.length} move={to=>index.set(to)} scope={t("gallery.CurrentList")} />
         <View class="flex-row items-center justify-between px-3">
           <Button class="min-h-11 justify-center" disabled={index() === 0}
-            onPress={() => index.set(Math.max(0, index() - 1))}><Text>上一件作品</Text></Button>
+            onPress={() => index.set(Math.max(0, index() - 1))}><Text>{t("gallery.PreviousItem")}</Text></Button>
           <Text>{`${index() + 1} / ${props.items.length}`}</Text>
           <Button class="min-h-11 justify-center" disabled={index() + 1 === props.items.length}
-            onPress={() => index.set(Math.min(props.items.length - 1, index() + 1))}><Text>下一件作品</Text></Button>
+            onPress={() => index.set(Math.min(props.items.length - 1, index() + 1))}><Text>{t("gallery.NextItem")}</Text></Button>
         </View>
       </If>
     </NavPage>

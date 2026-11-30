@@ -67,12 +67,12 @@ async fn record(request: &AccountRequest, work: pixeval_mako::WorkEntry) -> Opti
         .local(move |session| session.record_browse(work))
         .await
         .err()
-        .map(|_| "无法保存这次浏览记录".into())
+        .map(|_| nsh_core::t!("links.HistoryError"))
 }
 
 fn author_link(user: User) -> RelatedLink {
     RelatedLink {
-        title: format!("作者 · {}", user.name),
+        title: nsh_core::t!("links.Author", name = user.name),
         target: MobileDestination::User(user.id).into(),
     }
 }
@@ -86,7 +86,7 @@ fn work_links(user: User, series: Option<Series>, novel: bool) -> Vec<RelatedLin
             MobileDestination::MangaSeries(series.id)
         };
         links.push(RelatedLink {
-            title: format!("系列 · {}", series.title),
+            title: nsh_core::t!("links.Series", name = series.title),
             target: target.into(),
         });
     }
@@ -164,7 +164,7 @@ impl PixivLinks {
     pub async fn parse(input: String) -> Result<LinkTarget, String> {
         mobile_destination(&input)
             .map(Into::into)
-            .ok_or_else(|| "无法识别此 Pixiv 作品、用户或系列链接".into())
+            .ok_or_else(|| nsh_core::t!("links.Invalid"))
     }
 
     /// Loads the specific linked item. Keep identifiers as strings over JS so
@@ -175,15 +175,15 @@ impl PixivLinks {
             .parse()
             .ok()
             .filter(|id| *id > 0)
-            .ok_or("无效的 Pixiv ID")?;
+            .ok_or_else(|| nsh_core::t!("links.InvalidId"))?;
         let request = AccountRequest::start(&uid).await?;
         let client = &request.client;
-        let unexpected = "Pixiv 返回了其他条目的详情";
+        let unexpected = || nsh_core::t!("links.WrongId");
         Ok(match target.kind.as_str() {
             "artwork" => {
                 let item = request.complete(client.get_illustration(id)).await?;
                 if item.id != id {
-                    return Err(unexpected.into());
+                    return Err(unexpected());
                 }
                 LinkDetail {
                     about: None,
@@ -198,10 +198,7 @@ impl PixivLinks {
                     download_pages: (!item.illust_type.is_ugoira() && item.meta_pages.len() > 1)
                         .then_some(item.meta_pages.len() as u32),
                     title: item.title,
-                    summary: format!(
-                        "{} 页 · {} × {} · {} 次浏览",
-                        item.page_count, item.width, item.height, item.total_view
-                    ),
+                    summary: nsh_core::t!("links.ArtworkStats", pages = item.page_count, width = item.width, height = item.height, views = item.total_view),
                     tags: item.tags.into_iter().map(|t| t.name).collect(),
                     links: work_links(item.user, item.series, false),
                 }
@@ -209,7 +206,7 @@ impl PixivLinks {
             "novel" => {
                 let item = request.complete(client.get_novel(id)).await?;
                 if item.id != id {
-                    return Err(unexpected.into());
+                    return Err(unexpected());
                 }
                 LinkDetail {
                     about: None,
@@ -223,7 +220,7 @@ impl PixivLinks {
                     .await,
                     download_pages: None,
                     title: item.title,
-                    summary: format!("{} 字 · {} 次浏览", item.text_length, item.total_view),
+                    summary: nsh_core::t!("links.NovelStats", length = item.text_length, views = item.total_view),
                     tags: item.tags.into_iter().map(|t| t.name).collect(),
                     links: work_links(item.user, item.series, true),
                 }
@@ -234,7 +231,7 @@ impl PixivLinks {
                 let stats = info
                     .stats
                     .into_iter()
-                    .map(|s| format!("{} · {}", s.label, s.value))
+                    .map(|s| format!("{} · {}", nsh_core::t!(&s.label), s.value))
                     .collect::<Vec<_>>();
                 LinkDetail {
                     storage_error: None,
@@ -257,12 +254,12 @@ impl PixivLinks {
                     .complete(client.get_work_series_detail(novel, id))
                     .await?;
                 if item.detail.id != id {
-                    return Err(unexpected.into());
+                    return Err(unexpected());
                 }
                 let mut links: Vec<_> = item.detail.user.map(author_link).into_iter().collect();
                 if let Some(latest) = item.detail.latest_content_id.filter(|id| *id > 0) {
                     links.push(RelatedLink {
-                        title: "最新一话".into(),
+                        title: nsh_core::t!("links.Latest"),
                         target: if novel {
                             MobileDestination::Novel(latest)
                         } else {
@@ -273,7 +270,7 @@ impl PixivLinks {
                 }
                 if let Some(first) = item.first_work_id.filter(|id| *id > 0) {
                     links.push(RelatedLink {
-                        title: item.first_work_title.unwrap_or_else(|| "第一部作品".into()),
+                        title: item.first_work_title.unwrap_or_else(|| nsh_core::t!("links.First")),
                         target: if novel {
                             MobileDestination::Novel(first)
                         } else {
@@ -288,12 +285,12 @@ impl PixivLinks {
                     title: item.detail.title,
                     download_pages: None,
                     watched: Some(item.detail.watchlist_added),
-                    summary: format!("{} 部作品", item.total_works_count),
+                    summary: nsh_core::t!("links.Works", count = item.total_works_count),
                     tags: Vec::new(),
                     links,
                 }
             }
-            _ => return Err("不支持的链接类型".into()),
+            _ => return Err(nsh_core::t!("links.Unsupported")),
         })
     }
 }

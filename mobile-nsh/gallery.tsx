@@ -1,3 +1,4 @@
+import { t } from "nsh/i18n";
 import { cleanup, List, type ListRef, signal, Text, View } from "nsh";
 import { Button } from "nsh/base";
 import { ComicPage, Manga } from "pixeval/reader";
@@ -7,10 +8,10 @@ import { VirtualPages } from "./virtual-pages";
 
 function Thumbnail(props: { page: number; open: (page: number) => void }) {
   return (
-    <View role="button" accessibilityLabel={`阅读第 ${props.page + 1} 页`}
+    <View role="button" accessibilityLabel={t("gallery.ReadPage", { page: props.page + 1 })}
       onPress={() => props.open(props.page)} style={{ flex: 1, padding: 6, gap: 4 }}>
       <ComicPage page={props.page} thumbnail />
-      <Text style={{ textAlign: "center" }}>{`第 ${props.page + 1} 页`}</Text>
+      <Text style={{ textAlign: "center" }}>{t("reader.Page", { page: props.page + 1 })}</Text>
     </View>
   );
 }
@@ -51,7 +52,7 @@ export function ComicGallery(props: { pages: number; open: (page: number) => voi
   return (
     <View class="flex-1" onLayout={({ bounds }) => columns.set(columnCount(bounds.size.width))}>
       <Button class="min-h-11 justify-center px-3" disabled={loading()} onPress={switchLayout}>
-        <Text>{loading() ? "正在读取页面尺寸…" : waterfall() ? "切换到网格" : "切换到瀑布流"}</Text>
+        <Text>{loading() ? t("gallery.LoadingSizes") : waterfall() ? t("gallery.Grid") : t("gallery.Waterfall")}</Text>
       </Button>
       <If when={error()}><Text>{error()}</Text></If>
       <If when={!waterfall()}>

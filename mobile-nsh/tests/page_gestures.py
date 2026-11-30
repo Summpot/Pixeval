@@ -99,7 +99,7 @@ def check_original_scale(device):
     print(device.serial,"3600-pixel original rendered four physical pixels per band; pan, fit, edge page turn and 180-pixel original verified")
 
 
-def check(device, export=False, clipboard=False, album=False, zoom=False):
+def check(device, export=False, clipboard=False, album=False, zoom=False, orientation_labels=None):
     if not device.serial.startswith("emulator-") or device.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Use an isolated Android emulator")
     legacy_album = album and int(device.shell("getprop","ro.build.version.sdk")) <= 28
@@ -245,6 +245,8 @@ def check(device, export=False, clipboard=False, album=False, zoom=False):
             print(device.serial, "system save picker cancel and exact PNG bytes in Downloads verified")
             return
         device.choose("画面方向")
+        if orientation_labels:
+            assert set(orientation_labels).issubset(device.raw_labels()), orientation_labels
         device.choose("顺时针旋转 90°")
         layout(device, [2, 0, 3, 1])
         device.choose("画面方向")

@@ -15,6 +15,7 @@ function changes() {
 const bookmarks = changes();
 export const onBookmarkChange = bookmarks.subscribe, bookmarksChanged = bookmarks.notify;
 export const watchlist = changes();
+export const workFilterChanges = changes();
 
 export function RelationEditor(props: { uid: string; target: LinkTarget }) {
   return <RelationControls user={props.target.kind === "user"}

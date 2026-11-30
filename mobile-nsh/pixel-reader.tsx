@@ -1,3 +1,4 @@
+import { t } from "nsh/i18n";
 import { cleanup, computed, pixelRatio, Scroll, signal, Text, View, type JSX, type PressEvent, type ScrollRef } from "nsh";
 import { OriginalPixels, PixelTile } from "pixeval/reader";
 
@@ -121,7 +122,7 @@ export function PixelReader(props:{
         else if(requested && Math.abs(scale-requested.to)>=.001)requested=undefined;
         viewport.set({x:e.offset.x,y:e.offset.y,scale});
         if(!source()&&!opening&&scale>1.35&&!notice())void load();}}>
-      <View class="items-center justify-center" style={{width:props.width,height:props.height}} accessibilityLabel="阅读画面" onPress={press}>
+      <View class="items-center justify-center" style={{width:props.width,height:props.height}} accessibilityLabel={t("gallery.Canvas")} onPress={press}>
         <View style={{pointerEvents:"none",width:inside().w,height:inside().h,flexShrink:0,
           transform:[{scaleX:props.mirrored?-1:1},{rotate:`${90*turns()}deg`}]}}>
           {props.children}

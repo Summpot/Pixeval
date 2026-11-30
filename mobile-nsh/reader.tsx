@@ -1,3 +1,4 @@
+import { t } from "nsh/i18n";
 import { cleanup, Scroll, signal, Text, View } from "nsh";
 import { Button, MenuButton, NavPage } from "nsh/base";
 import { ComicPage, Manga, OnlineArt } from "pixeval/reader";
@@ -129,7 +130,7 @@ function ReadingPages(props: PageProps & {tools: ReturnType<typeof signal<boolea
                         if (!continuous() && current() === page() && contentSize.height > 0)
                           anchor = { page: current(), fraction: Math.max(0, Math.min(1, offset.y / contentSize.height)) };
                       }}>
-                      <View style={{ minHeight: scaledHeight() }} accessibilityLabel="阅读画面"
+                      <View style={{ minHeight: scaledHeight() }} accessibilityLabel={t("gallery.Canvas")}
                         onPress={event=>tapPage(event.position.x,event.clickCount>0)}>
                         <ComicPage page={current()} original={original()} readingWidth={Math.max(1, Math.round(width()))} />
                       </View>
@@ -146,39 +147,39 @@ function ReadingPages(props: PageProps & {tools: ReturnType<typeof signal<boolea
         <If when={props.workControls}><View>
           <View class="flex-row justify-between">
             <If when={props.workControls!.previous}><Button class="min-h-11" disabled={props.workControls!.busy()}
-              accessibilityLabel={`上一作品 · ${props.workControls!.previous!.title}`} onPress={() => props.workControls!.choose(props.workControls!.previous!)}><Text>上一作品</Text></Button></If>
+              accessibilityLabel={t("gallery.PrevNamed", { title: props.workControls!.previous!.title })} onPress={() => props.workControls!.choose(props.workControls!.previous!)}><Text>{t("gallery.Prev")}</Text></Button></If>
             <If when={props.workControls!.next}><Button class="min-h-11" disabled={props.workControls!.busy()}
-              accessibilityLabel={`下一作品 · ${props.workControls!.next!.title}`} onPress={() => props.workControls!.choose(props.workControls!.next!)}><Text>下一作品</Text></Button></If>
+              accessibilityLabel={t("gallery.NextNamed", { title: props.workControls!.next!.title })} onPress={() => props.workControls!.choose(props.workControls!.next!)}><Text>{t("gallery.Next")}</Text></Button></If>
           </View>
           <If when={props.workControls!.error()}><Text>{props.workControls!.error()}</Text></If>
         </View></If>
-        <If when={props.pages > 1}><ReaderPlayback position={page} count={props.pages} move={move} scope="当前作品的全部页面" /></If>
+        <If when={props.pages > 1}><ReaderPlayback position={page} count={props.pages} move={move} scope={t("gallery.AllPages")} /></If>
         <View class="flex-row items-center justify-between">
-          <Button class="min-h-11 justify-center" disabled={page() === 0} onPress={() => move(page() - 1)}><Text>上一页</Text></Button>
+          <Button class="min-h-11 justify-center" disabled={page() === 0} onPress={() => move(page() - 1)}><Text>{t("reader.PrevPage")}</Text></Button>
           <If when={props.pages > 1}><PagePicker page={page()} total={props.pages} choose={move} /></If>
           <If when={props.pages === 1}><Text>1 / 1</Text></If>
-          <Button class="min-h-11 justify-center" disabled={page() + 1 === props.pages} onPress={() => move(page() + 1)}><Text>下一页</Text></Button>
+          <Button class="min-h-11 justify-center" disabled={page() + 1 === props.pages} onPress={() => move(page() + 1)}><Text>{t("reader.NextPage")}</Text></Button>
         </View>
         <View class="flex-row flex-wrap items-center justify-center gap-2">
-          <If when={!fitWidth() && !continuous()}><MenuButton class="min-h-11" accessibilityLabel="画面方向"
-            items={[{id:"rotate",label:"顺时针旋转 90°"},{id:"mirror",label:"水平镜像",checked:mirrored()},{id:"reset",label:"还原方向"}]}
+          <If when={!fitWidth() && !continuous()}><MenuButton class="min-h-11" accessibilityLabel={t("gallery.Orientation")}
+            items={[{id:"rotate",label:t("gallery.Rotate")},{id:"mirror",label:t("gallery.Mirror"),checked:mirrored()},{id:"reset",label:t("gallery.Reset")}]}
             onSelect={({id})=>{if(id==="rotate")rotation.set((rotation()+1)%4);else if(id==="mirror")mirrored.set(!mirrored());else{rotation.set(0);mirrored.set(false);}}}>
-            <Text>方向</Text></MenuButton></If>
+            <Text>{t("gallery.Direction")}</Text></MenuButton></If>
            <If when={props.online}><Button class="min-h-11" onPress={()=>original.set(!original())}>
-             <Text>{original()?"使用预览图":"查看原图"}</Text></Button></If>
+             <Text>{original()?t("gallery.PreviewImage"):t("gallery.Original")}</Text></Button></If>
           <If when={!continuous()}>
             <Button class="min-h-11 justify-center" onPress={() => {
               anchor = { page: page(), fraction: 0 };
               fitWidth.set(!fitWidth());
-            }}><Text>{fitWidth() ? "整页" : "适宽"}</Text></Button>
+            }}><Text>{fitWidth() ? t("gallery.FitPage") : t("gallery.FitWidth")}</Text></Button>
           </If>
           <If when={props.pages > 1}>
             <Button class="min-h-11 justify-center" disabled={loading()} onPress={switchMode}>
-              <Text>{loading() ? "正在读取页面尺寸…" : continuous() ? "逐页阅读" : "连续阅读"}</Text>
+              <Text>{loading() ? t("gallery.LoadingSizes") : continuous() ? t("gallery.Paged") : t("gallery.Continuous")}</Text>
             </Button>
           </If>
         </View>
-        <ShareFile image label="分享本页" title={`${props.title} · 第 ${page() + 1} 页`} file={() => Manga.shareFile(page())} />
+        <ShareFile image label={t("gallery.SharePage")} title={props.title + " · " + t("reader.Page", { page: page() + 1 })} file={() => Manga.shareFile(page())} />
       </View></If>
     </View>
   );

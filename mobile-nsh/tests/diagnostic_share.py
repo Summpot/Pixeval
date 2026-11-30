@@ -58,6 +58,19 @@ def visible_report(d):
     raise RuntimeError("The diagnostic JSON was not visible")
 
 
+def choose_recipient(d):
+    end = time.monotonic() + 35
+    while time.monotonic() < end:
+        screen = d.screen()
+        target = next((bounds for label, bounds in screen.items() if "Pixeval URI check" in label), None)
+        if target:
+            d.tap(target)
+            return
+        width, height = d.screenshot().size
+        d.shell("input", "swipe", str(width//2), str(int(height*.76)), str(width//2), str(int(height*.22)), "350")
+    raise RuntimeError("Android did not offer the test recipient")
+
+
 def check(d):
     if not d.serial.startswith("emulator-") or d.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Use an isolated emulator")
@@ -76,17 +89,7 @@ def check(d):
             expected = visible_report(d)
             assert expected["schema"] == 1 and expected["os"] == "android"
             d.tap(reveal(d, "导出诊断日志"))
-            end = time.monotonic() + 35
-            while time.monotonic() < end:
-                screen = d.screen()
-                target = next((bounds for label, bounds in screen.items() if "Pixeval URI check" in label), None)
-                if target:
-                    d.tap(target)
-                    break
-                width, height = d.screenshot().size
-                d.shell("input", "swipe", str(width//2), str(int(height*.76)), str(width//2), str(int(height*.22)), "350")
-            else:
-                raise RuntimeError("Android did not offer the test recipient")
+            choose_recipient(d)
             received = visible_report(d)
             assert received == expected
             print(d.serial, "independent app read the granted content URI and all diagnostic fields matched the preview")

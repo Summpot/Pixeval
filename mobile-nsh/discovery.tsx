@@ -7,7 +7,7 @@ import { collectionTitle, type Collection } from "./collections";
 import { type Accounts } from "./accounts";
 import { type LinkTarget } from "./pixiv-links";
 import { type SearchQuery } from "./search";
-import { bookmarksChanged, onBookmarkChange, watchlist } from "./relations";
+import { bookmarksChanged, onBookmarkChange, watchlist, workFilterChanges } from "./relations";
 import { BulkWorks } from "./bulk-works";
 import { selectable, workKey } from "./bulk-operation";
 import { WorkGrid } from "./work-grid";
@@ -78,6 +78,33 @@ export function DiscoverWorks(props: { source?:string; homeCard?:HomeCard; query
     if (active && props.collection?.source.startsWith("watching-")) void restart();
   }));
   const current = (version: number) => active && version === generation;
+  let ruleRevision = 0;
+  async function readRules(version: number, id: number) {
+    while (current(version)) {
+      const revision = ruleRevision;
+      const saved = await Discovery.filterWorks(id);
+      if (!current(version)) return;
+      if (revision === ruleRevision) {
+        rules.set(saved);
+        if (!selectionLocked() && selected().length) {
+          const hidden = new Set(saved.hidden);
+          selected.set(selected().filter(key => !hidden.has(key)));
+        }
+        return;
+      }
+    }
+  }
+  cleanup(workFilterChanges.subscribe(() => {
+    if (!active || handle === undefined) return;
+    ++ruleRevision;
+    const version = generation;
+    void readRules(version, handle).catch(reason => {
+      if (current(version)) { rules.set(null); failed(version, reason); }
+    });
+    editingFilter.set(false); popular.set([]);
+    const owner = accounts()?.activeUid;
+    if (owner) void loadPreview(version, owner);
+  }));
   function pressItem(item: Card, ordered: Card[]) {
     if (item.kind === "spotlight") {
       if (item.article) props.article(item.title, item.article);
@@ -129,9 +156,9 @@ export function DiscoverWorks(props: { source?:string; homeCard?:HomeCard; query
     });
     const merged = [...loaded(), ...fresh];
     try {
-      const saved = await Discovery.filterWorks(id);
+      await readRules(version, id);
       if (!current(version)) return;
-      rules.set(saved); loaded.set(merged); end.set(result.exhausted);
+      loaded.set(merged); end.set(result.exhausted);
     } catch (reason) {
       if (current(version)) { rules.set(null); loaded.set(merged); }
       throw reason;
@@ -253,8 +280,7 @@ export function DiscoverWorks(props: { source?:string; homeCard?:HomeCard; query
       <If when={!multi() && handle !== undefined && rules() && loaded().some(selectable)}>
         <If when={!editingFilter()}><Button class="min-h-11" disabled={busy()} onPress={() => editingFilter.set(true)}>
           <Text>{rules()!.hidden.length ? t("discovery.HiddenCount", { count: rules()!.hidden.length }) : t("discovery.Filter")}</Text></Button></If>
-        <If when={editingFilter()}><WorkFilter handle={handle!} saved={rules()!} close={() => editingFilter.set(false)}
-          applied={value => { rules.set(value); editingFilter.set(false); popular.set([]); if (accounts()?.activeUid) void loadPreview(generation, accounts()!.activeUid!); }} /></If>
+        <If when={editingFilter()}><WorkFilter handle={handle!} saved={rules()!} close={() => editingFilter.set(false)} /></If>
       </If>
       <If when={!busy() && !error() && end() && !cards().length}><Text>{loaded().length ? t("discovery.AllHidden") : props.collection ? t("discovery.EmptyList") : props.query ? t("discovery.EmptySearch") : options().source === "ranking" ? t("discovery.EmptyRank") : t("discovery.EmptyWorks")}</Text></If>
       <If when={multi() && accounts()?.activeUid}><BulkWorks uid={accounts()!.activeUid!} items={cards()} selected={selected()}

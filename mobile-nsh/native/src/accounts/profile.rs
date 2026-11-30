@@ -16,13 +16,13 @@ impl AccountRequest {
     pub(crate) async fn start(uid: &str) -> Result<Self, String> {
         let generation = epoch();
         let session = runtime().await?;
-        let uid: NonZeroU64 = uid.parse().map_err(|_| "账号 UID 无效")?;
+        let uid: NonZeroU64 = uid.parse().map_err(|_| nsh_core::t!("account.InvalidUid"))?;
         if generation != epoch() || global::<Active>().get_untracked().uid != Some(uid) {
-            return Err("账号已切换，请重新打开此页".into());
+            return Err(nsh_core::t!("account.Changed"));
         }
         Ok(Self {
             client: session.client(),
-            uid: i64::try_from(uid.get()).map_err(|_| "账号 UID 无效")?,
+            uid: i64::try_from(uid.get()).map_err(|_| nsh_core::t!("account.InvalidUid"))?,
             generation,
             changes: observe_epoch(),
         })
@@ -44,31 +44,31 @@ impl AccountRequest {
         let mut changes = self.changes.clone();
         let response = tokio::select! {
             biased;
-            _ = changes.changed() => return Err("账号已切换，请重新打开此页".into()),
+            _ = changes.changed() => return Err(nsh_core::t!("account.Changed")),
             result = Compat::new(request) => result,
         };
         if self.generation != epoch() {
-            return Err("账号已切换，请重新打开此页".into());
+            return Err(nsh_core::t!("account.Changed"));
         }
         response.map_err(|failure| match failure {
-            MakoError::Unauthorized => "登录已失效，请重新登录".into(),
-            MakoError::ApiStatus { code: 403, .. } => "当前账号无权查看此内容".into(),
+            MakoError::Unauthorized => nsh_core::t!("account.AuthExpired"),
+            MakoError::ApiStatus { code: 403, .. } => nsh_core::t!("account.NoAccess"),
             // The shared feed iterator retains its fetch error as a string.
             MakoError::Network { ref message }
                 if message.starts_with("API status error (403):") =>
             {
-                "当前账号无权查看此内容".into()
+                nsh_core::t!("account.NoAccess")
             }
             MakoError::Network { ref message } if message == "Unauthorized" => {
-                "登录已失效，请重新登录".into()
+                nsh_core::t!("account.AuthExpired")
             }
-            MakoError::Auth { .. } => "认证请求失败，请重试或重新登录".into(),
+            MakoError::Auth { .. } => nsh_core::t!("account.AuthFailure"),
             MakoError::RateLimited { retry_after_secs } => {
-                format!("请求过于频繁，请在 {retry_after_secs} 秒后重试")
+                nsh_core::t!("account.RateLimited", seconds = retry_after_secs)
             }
-            MakoError::ApiStatus { code, .. } => format!("Pixiv 返回 {code}，请稍后重试"),
-            MakoError::Network { .. } => "无法连接 Pixiv，请检查网络后重试".into(),
-            _ => "无法读取 Pixiv 响应".into(),
+            MakoError::ApiStatus { code, .. } => nsh_core::t!("account.StatusError", code = code),
+            MakoError::Network { .. } => nsh_core::t!("account.Offline"),
+            _ => nsh_core::t!("account.ResponseError"),
         })
     }
 }
@@ -94,11 +94,11 @@ pub(crate) fn profile(uid: i64, info: SingleUserResponse) -> Result<OwnProfile, 
     }
     let data = info.profile;
     let stats = [
-        ("插画", data.total_illusts),
-        ("漫画", data.total_manga),
-        ("小说", data.total_novels),
-        ("关注", data.total_follow_users),
-        ("公开收藏", data.total_illust_bookmarks_public),
+        ("search.Illustration", data.total_illusts),
+        ("search.Manga", data.total_manga),
+        ("search.Novel", data.total_novels),
+        ("links.Following", data.total_follow_users),
+        ("links.PublicBookmarks", data.total_illust_bookmarks_public),
     ]
     .into_iter()
     .filter_map(|(label, count)| {
@@ -126,12 +126,16 @@ impl PixivAccount {
     /// Reads the signed-in user's public profile.
     pub async fn own_profile(uid: String) -> Result<OwnProfile, String> {
         let request = AccountRequest::start(&uid).await?;
-        profile(
+        let mut info = profile(
             request.uid,
             request
                 .complete(request.client.get_user_detail(request.uid))
                 .await?,
-        )
+        )?;
+        for stat in &mut info.stats {
+            stat.label = nsh_core::t!(&stat.label);
+        }
+        Ok(info)
     }
 
     /// Reads the Pixiv account's current AI display preference.
@@ -167,6 +171,6 @@ fn profile_checks_identity_and_distinguishes_missing_counts_from_zero() {
             .iter()
             .map(|s| (s.label.as_str(), s.value.as_str()))
             .collect::<Vec<_>>(),
-        [("插画", "0"), ("小说", "7")]
+        [("search.Illustration", "0"), ("search.Novel", "7")]
     );
 }

@@ -5,6 +5,26 @@ use pixeval_native::app::mobile::{MobileDirectories, MobileRuntime};
 use pixeval_native::app::mobile_activity::{page, saved, set_saved};
 
 #[test]
+fn blocking_from_a_detail_targets_the_exact_author_or_tag_and_invalidates_the_open_list() {
+    let profile = tempfile::tempdir().unwrap();
+    let mut app = common::start_entry_on(
+        profile.path(),
+        "../tests/fixtures/Relations.tsx",
+        Some(nsh_core::platform::Os::Windows),
+    );
+    app.wait_for("Detail filter fixture").unwrap();
+    app.press("Detail filter fixture").unwrap();
+    app.press("屏蔽作者或标签").unwrap();
+    app.choose_menu_item("屏蔽此作者").unwrap();
+    app.wait_for("Block author:9007199254740993 · Reads 1")
+        .unwrap();
+    app.press("屏蔽作者或标签").unwrap();
+    app.choose_menu_item("#海边").unwrap();
+    app.wait_for("已屏蔽标签 · 海边").unwrap();
+    app.wait_for("Block tag:海边 · Reads 2").unwrap();
+}
+
+#[test]
 fn history_and_watch_later_preserve_types_order_and_profile_across_restarts() {
     let root = tempfile::tempdir().unwrap();
     let open = || {

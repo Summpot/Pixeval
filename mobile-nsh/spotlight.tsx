@@ -1,3 +1,4 @@
+import { t } from "nsh/i18n";
 import { routeLinks } from "./spotlight-links";
 import { cleanup, signal, Text, WebView, type WebViewRef } from "nsh";
 import { Button, NavPage } from "nsh/base";
@@ -16,11 +17,11 @@ export function Spotlight(props: {title: string; url: string; open: (target: Lin
     try {
       const target = await PixivLinks.parse(url);
       if (active && version === sequence) { error.set(""); props.open(target); }
-    } catch { if (active && version === sequence) error.set("此链接无法作为 Pixiv 条目打开"); }
+    } catch { if (active && version === sequence) error.set(t("works.InvalidArticle")); }
   }
   return <NavPage title={props.title}>
     <If when={error()}><Text>{error()}</Text>
-      <Button class="min-h-11 justify-center" onPress={() => { error.set(""); web?.reload(); }}><Text>重新加载特辑</Text></Button></If>
+      <Button class="min-h-11 justify-center" onPress={() => { error.set(""); web?.reload(); }}><Text>{t("works.ReloadArticle")}</Text></Button></If>
     <WebView ref={web} class="flex-1" src={props.url} allowOrigin={origin} incognito zoomable
       injectedJavaScript={routeLinks} onMessage={({data}) => void link(data)}
       onError={({message}) => { if (active) error.set(message); }} />

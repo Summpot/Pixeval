@@ -1,3 +1,4 @@
+import { t } from "nsh/i18n";
 import { cleanup, effect, List, signal, Text, untracked, View } from "nsh";
 import { Button, NavPage } from "nsh/base";
 import { DiscoveryCover, WorkActivity } from "pixeval/reader";
@@ -25,11 +26,11 @@ export function ActivityList(props: { later: boolean; visible: boolean; open: (t
     finally { if (active && generation === version) busy.set(false); }
   }
   effect(() => { if (props.visible) untracked(() => { void load(false); }); });
-  return <NavPage title={props.later ? "稍后再看" : "浏览历史"}>
+  return <NavPage title={props.later ? t("navigation.WatchLater") : t("navigation.BrowsingHistory")}>
     <View class="flex-1 gap-2 p-3">
       <If when={error()}><Text>{error()}</Text></If>
-      <If when={busy()}><Text>正在读取…</Text></If>
-      <If when={!busy() && !error() && !cards().length && !next()}><Text>{props.later ? "还没有保存的作品" : "还没有浏览记录"}</Text></If>
+      <If when={busy()}><Text>{t("links.Loading")}</Text></If>
+      <If when={!busy() && !error() && !cards().length && !next()}><Text>{props.later ? t("works.EmptySaved") : t("works.EmptyHistory")}</Text></If>
       <List each={cards()} keyExtractor={key} estimatedItemSize={80} style={{ flex: 1 }}>
         {item => <Button class="min-h-20 flex-row gap-2 items-center" onPress={() => props.open({ kind: item().kind, id: item().id })}>
           <If when={item().cover}><View class="w-16 h-16"><DiscoveryCover url={item().cover!} /></View></If>
@@ -37,8 +38,8 @@ export function ActivityList(props: { later: boolean; visible: boolean; open: (t
         </Button>}
       </List>
       <View class="flex-row gap-2">
-        <Button class="min-h-11 flex-1 justify-center" disabled={busy()} onPress={() => load(false)}><Text>刷新</Text></Button>
-        <If when={next()}><Button class="min-h-11 flex-1 justify-center" disabled={busy()} onPress={() => load(true)}><Text>下一页</Text></Button></If>
+        <Button class="min-h-11 flex-1 justify-center" disabled={busy()} onPress={() => load(false)}><Text>{t("discovery.Refresh")}</Text></Button>
+        <If when={next()}><Button class="min-h-11 flex-1 justify-center" disabled={busy()} onPress={() => load(true)}><Text>{t("reader.NextPage")}</Text></Button></If>
       </View>
     </View>
   </NavPage>;

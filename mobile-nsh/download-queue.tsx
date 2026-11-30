@@ -111,7 +111,7 @@ function TaskRow(props: { item: Item; open:(target:LinkTarget)=>void }) {
           <Text>{selectedFile()}</Text></MenuButton>
           <ShareFile label={t("queue.ShareFile")} title={props.item.title}
             saveToFolder={async profile => {
-              if (profile !== outputs()?.profile) throw new Error("资料已切换，请重新打开下载文件");
+              if (profile !== outputs()?.profile) throw new Error(t("works.ReopenFile"));
               return ExportFolder.appendDownload(profile,props.item.id,selectedFile());
             }} file={()=>DownloadQueue.publishOutput(outputs()!.profile,props.item.id,selectedFile())}/>
           <Button class="min-h-11" disabled={busy()} onPress={()=>change("delete-file")}><Text>{t("queue.DeleteSelected")}</Text></Button>

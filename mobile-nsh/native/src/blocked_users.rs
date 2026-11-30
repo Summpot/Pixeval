@@ -19,7 +19,29 @@ fn id(value: &str) -> Result<i64, String> {
         .parse::<i64>()
         .ok()
         .filter(|id| *id > 0)
-        .ok_or_else(|| "请输入有效的正整数 UID".into())
+        .ok_or_else(|| "works.InvalidAuthor".into())
+}
+
+pub(crate) fn block_from_detail(
+    session: &pixeval_native::app::mobile::MobileRuntime,
+    author: bool,
+    value: &str,
+) -> Result<(), String> {
+    if author {
+        return session
+            .storage()
+            .block_user_id(id(value)?)
+            .map_err(|e| e.to_string());
+    }
+    let tag = value.trim();
+    if tag.is_empty() {
+        return Err("works.EmptyTag".into());
+    }
+    session.edit_preferences(|prefs| {
+        if !prefs.blocked_tags.iter().any(|existing| existing == tag) {
+            prefs.blocked_tags.push(tag.to_owned());
+        }
+    })
 }
 
 /// Manages the local author block list belonging to the selected profile.
@@ -27,6 +49,13 @@ fn id(value: &str) -> Result<i64, String> {
 pub struct BlockedUsers;
 #[module]
 impl BlockedUsers {
+    /// Adds a local block only to the profile that supplied the displayed detail.
+    pub async fn from_detail(owner: String, author: bool, value: String) -> Result<(), String> {
+        let request = AccountRequest::start(&owner).await?;
+        request
+            .local(move |session| block_from_detail(session, author, &value))
+            .await
+    }
     /// Lists the active profile's stored author records, including their stable row IDs.
     pub async fn list() -> Result<BlockedList, String> {
         let revision = epoch();
@@ -56,7 +85,7 @@ impl BlockedUsers {
     pub async fn change(profile: String, target: String, block: bool) -> Result<(), String> {
         let uid = id(&target)?;
         edit_profile(
-            profile.parse().map_err(|_| "资料无效")?,
+            profile.parse().map_err(|_| "works.InvalidProfile")?,
             move |session| {
                 let db = session.storage();
                 if block {
@@ -77,16 +106,16 @@ impl BlockedUsers {
         target: String,
         row: String,
     ) -> Result<(), String> {
-        let revision = profile.parse().map_err(|_| "资料无效")?;
+        let revision = profile.parse().map_err(|_| "works.InvalidProfile")?;
         if revision != epoch() {
-            return Err("资料已切换".into());
+            return Err("works.ProfileChanged".into());
         }
         let uid = id(&target)?;
         let row = id(&row)?;
         let auth = AccountRequest::start(&owner).await?;
         let user = auth.complete(auth.client.get_user_detail(uid)).await?.user;
         if user.id != uid {
-            return Err("返回的作者 UID 不匹配".into());
+            return Err("works.WrongAuthor".into());
         }
         edit_profile(revision, move |session| {
             let updated = session
@@ -102,7 +131,7 @@ impl BlockedUsers {
             if updated {
                 Ok(())
             } else {
-                Err("此屏蔽记录已经更改".into())
+                Err("works.BlockChanged".into())
             }
         })
         .await

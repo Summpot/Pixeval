@@ -1,9 +1,45 @@
 """Open a Pixeval series link cold, repeat it warm, and check the guest navigation stack."""
 import argparse
 import re
+import tempfile
 import uuid
+from pathlib import Path
 
 from chapter_turns import Device, PACKAGE, reveal
+from diagnostic_share import build, choose_recipient
+
+
+def outgoing(d):
+    recipient = "io.github.pixeval.tests.sharereader"
+    if "package:" + recipient in d.shell("pm", "list", "packages", recipient).splitlines():
+        raise RuntimeError("Test recipient is already installed")
+    with tempfile.TemporaryDirectory() as tmp:
+        d.adb("install", str(build(Path(tmp))))
+        try:
+            for route, path in [("illust/9007199254740993", "artworks/9007199254740993"),
+                                ("novel/82", "novel/show.php?id=82"),
+                                ("user/39", "users/39"),
+                                ("series/novel/91", "novel/series/91")]:
+                url = "https://www.pixiv.net/" + path
+                d.shell("am", "force-stop", PACKAGE)
+                d.shell("am", "start", "-W", "--include-stopped-packages", "-a", "android.intent.action.VIEW",
+                        "-c", "android.intent.category.BROWSABLE", "-d", "pixeval://" + route, "-p", PACKAGE)
+                d.choose("复制链接")
+                d.choose("分享链接")
+                choose_recipient(d)
+                d.wait(url)
+                assert url in Device(d.serial, recipient).raw_labels(), "Recipient did not receive the exact URL"
+                d.shell("am", "start", "-S", "-W", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
+                d.tap(reveal(d, "打开 Pixiv 链接"))
+                d.choose("Pixiv 链接")
+                d.shell("input", "keyevent", "279")  # KEYCODE_PASTE
+                d.wait(url)
+                d.shell("input", "keyevent", "4")
+                d.choose("打开链接")
+                d.wait("ID · " + route.rsplit("/", 1)[1], "登录以查看此条目")
+                print(d.serial, "copied, shared and reopened", path, flush=True)
+        finally:
+            d.adb("uninstall", recipient)
 
 
 def search_panes(d):
@@ -97,8 +133,11 @@ if __name__ == "__main__":
     parser.add_argument("serial")
     parser.add_argument("--share-text", action="store_true")
     parser.add_argument("--search-panes", action="store_true")
+    parser.add_argument("--outgoing", action="store_true", help="read back outgoing web links in the clipboard and a separate recipient")
     args = parser.parse_args()
     device = Device(args.serial)
     check(device, args.share_text)
     if args.search_panes:
         search_panes(device)
+    if args.outgoing:
+        outgoing(device)

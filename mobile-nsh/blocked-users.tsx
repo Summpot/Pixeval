@@ -1,7 +1,10 @@
+import { t } from "nsh/i18n";
 import { cleanup, List, signal, Text, View } from "nsh";
 import { Button, Input, NavPage } from "nsh/base";
 import { BlockedUsers, MobileAccounts } from "pixeval/reader";
+import { workFilterChanges } from "./relations";
 
+const blockErrors = ["works.InvalidAuthor", "works.InvalidProfile", "works.ProfileChanged", "works.WrongAuthor", "works.BlockChanged"] as const;
 type State = Awaited<ReturnType<typeof BlockedUsers.list>>;
 
 export function BlockedArtists() {
@@ -13,31 +16,39 @@ export function BlockedArtists() {
     if (busy()) return;
     error.set(""); busy.set(true);
     try {
-      if (action) await action();
+      if (action) {
+        await action();
+        workFilterChanges.notify();
+      }
       const [next, accounts] = await Promise.all([BlockedUsers.list(), MobileAccounts.list()]);
       if (active) {state.set(next); owner.set(accounts.activeUid ?? "");}
-    } catch (reason) { if (active) error.set(String(reason)); }
+    } catch (reason) {
+      const message = reason instanceof Error ? reason.message : String(reason).replace(/^Error: /, "");
+      const key = blockErrors.find(item => item === message);
+      if (active) error.set(key ? t(key) : message);
+    }
     finally { if (active) busy.set(false); }
   }
   void update();
-  return <NavPage title="屏蔽作者"><View class="flex-1 gap-2 p-3">
-    <View class="flex-row gap-2"><Input class="flex-1 min-h-11" testID="blocked-uid" accessibilityLabel="作者 UID"
-      keyboardType="number-pad" placeholder="作者 UID" value={input()} onChange={({value}) => input.set(value)} />
+  return <NavPage title={t("shell.BlockedUsers")}><View class="flex-1 gap-2 p-3">
+    <View class="flex-row gap-2"><Input class="flex-1 min-h-11" testID="blocked-uid" accessibilityLabel={t("works.AuthorId")}
+      keyboardType="number-pad" placeholder={t("works.AuthorId")} value={input()} onChange={({value}) => input.set(value)} />
       <Button class="min-h-11" disabled={busy() || !state() || !input().trim()} onPress={() => update(async () => {
         await BlockedUsers.change(state()!.profile, input(), true);
         if (active) input.set("");
-      })}><Text>添加屏蔽</Text></Button></View>
-    <If when={error()}><Text>{error()}</Text><Button class="min-h-11" disabled={busy()} onPress={() => update()}><Text>重新读取</Text></Button></If>
-    <If when={state() && !state()!.items.length}><Text>暂无屏蔽作者</Text></If>
-    <List each={state()?.items ?? []} keyExtractor={user => user.id} estimatedItemSize={88} style={{flex:1}}>
+      })}><Text>{t("works.Block")}</Text></Button></View>
+    <If when={error()}><Text>{error()}</Text><Button class="min-h-11" disabled={busy()} onPress={() => update()}><Text>{t("navigation.Reload")}</Text></Button></If>
+    <If when={state() && !state()!.items.length}><Text>{t("works.EmptyBlocked")}</Text></If>
+    <List each={state()?.items ?? []} keyExtractor={user => user.id} estimatedItemSize={88}
+      keyboardShouldPersistTaps="handled" style={{flex:1}}>
       {user => <View class="gap-1">
         <Text>{user().name ? user().name + " · " + user().id : "UID · " + user().id}</Text>
         <If when={user().account}><Text>{"@" + user().account}</Text></If>
         <View class="flex-row gap-2">
           <If when={owner()}><Button class="min-h-11" disabled={busy()} onPress={() => update(() => BlockedUsers.refresh(state()!.profile,owner(),user().id,user().row))}>
-            <Text>刷新作者资料</Text></Button></If>
-          <Button class="min-h-11" disabled={busy()} accessibilityLabel={`解除屏蔽 ${user().id}`}
-            onPress={() => update(() => BlockedUsers.change(state()!.profile,user().id,false))}><Text>解除屏蔽</Text></Button>
+            <Text>{t("works.RefreshAuthor")}</Text></Button></If>
+          <Button class="min-h-11" disabled={busy()} accessibilityLabel={t("works.UnblockId", { id: user().id })}
+            onPress={() => update(() => BlockedUsers.change(state()!.profile,user().id,false))}><Text>{t("works.Unblock")}</Text></Button>
         </View>
       </View>}
     </List>

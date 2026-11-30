@@ -1,0 +1,255 @@
+{
+  "_version": 2,
+  "links.Invalid": {
+    "zh": "无法识别此 Pixiv 作品、用户或系列链接",
+    "en": "Unrecognized Pixiv work, user or series link",
+    "fr": "Lien Pixiv d’œuvre, de profil ou de série non reconnu",
+    "ru": "Не удалось распознать ссылку на работу, профиль или серию Pixiv"
+  },
+  "links.Link": {
+    "zh": "Pixiv 链接",
+    "en": "Pixiv link",
+    "fr": "Lien Pixiv",
+    "ru": "Ссылка Pixiv"
+  },
+  "links.Paste": {
+    "zh": "粘贴作品、用户或系列链接",
+    "en": "Paste a work, user or series link",
+    "fr": "Collez un lien vers une œuvre, un profil ou une série",
+    "ru": "Вставьте ссылку на работу, профиль или серию"
+  },
+  "links.Open": {
+    "zh": "打开链接",
+    "en": "Open link",
+    "fr": "Ouvrir le lien",
+    "ru": "Открыть ссылку"
+  },
+  "links.MangaSeries": {
+    "zh": "漫画系列",
+    "en": "Manga series",
+    "fr": "Série de mangas",
+    "ru": "Серия манги"
+  },
+  "links.NovelSeries": {
+    "zh": "小说系列",
+    "en": "Novel series",
+    "fr": "Série de romans",
+    "ru": "Серия романов"
+  },
+  "links.CopyId": {
+    "zh": "复制 ID",
+    "en": "Copy ID",
+    "fr": "Copier l’ID",
+    "ru": "Скопировать ID"
+  },
+  "links.Copied": {
+    "zh": "已复制 ID",
+    "en": "ID copied",
+    "fr": "ID copié",
+    "ru": "ID скопирован"
+  },
+  "links.Requested": {
+    "zh": "已请求复制 ID",
+    "en": "ID copy requested",
+    "fr": "Copie de l’ID demandée",
+    "ru": "Запрошено копирование ID"
+  },
+  "links.Loading": {
+    "zh": "正在读取…",
+    "en": "Loading…",
+    "fr": "Chargement…",
+    "ru": "Загрузка…"
+  },
+  "links.SignIn": {
+    "zh": "登录以查看此条目",
+    "en": "Sign in to view this item",
+    "fr": "Connectez-vous pour voir cet élément",
+    "ru": "Войдите, чтобы просмотреть запись"
+  },
+  "links.ReadNovel": {
+    "zh": "在线阅读小说",
+    "en": "Read novel online",
+    "fr": "Lire le roman en ligne",
+    "ru": "Читать роман онлайн"
+  },
+  "links.ReadCached": {
+    "zh": "阅读缓存正文",
+    "en": "Read cached text",
+    "fr": "Lire le texte en cache",
+    "ru": "Читать текст из кеша"
+  },
+  "links.OpeningNovel": {
+    "zh": "正在打开小说…",
+    "en": "Opening novel…",
+    "fr": "Ouverture du roman…",
+    "ru": "Открытие романа…"
+  },
+  "links.OpeningWork": {
+    "zh": "正在打开作品…",
+    "en": "Opening work…",
+    "fr": "Ouverture de l’œuvre…",
+    "ru": "Открытие работы…"
+  },
+  "links.ViewWork": {
+    "zh": "在线查看作品",
+    "en": "View work online",
+    "fr": "Voir l’œuvre en ligne",
+    "ru": "Посмотреть работу онлайн"
+  },
+  "links.Unwatch": {
+    "zh": "取消追更",
+    "en": "Stop watching series",
+    "fr": "Ne plus suivre la série",
+    "ru": "Не следить за серией"
+  },
+  "links.Watch": {
+    "zh": "追更此系列",
+    "en": "Watch series updates",
+    "fr": "Suivre les mises à jour de la série",
+    "ru": "Следить за обновлениями серии"
+  },
+  "links.Comments": {
+    "zh": "作品评论",
+    "en": "Work comments",
+    "fr": "Commentaires de l’œuvre",
+    "ru": "Комментарии к работе"
+  },
+  "links.Download": {
+    "zh": "下载此作品",
+    "en": "Download this work",
+    "fr": "Télécharger cette œuvre",
+    "ru": "Скачать эту работу"
+  },
+  "links.RemoveLater": {
+    "zh": "从稍后再看移除",
+    "en": "Remove from saved for later",
+    "fr": "Retirer de la liste « Pour plus tard »",
+    "ru": "Удалить из отложенного"
+  },
+  "links.AddLater": {
+    "zh": "加入稍后再看",
+    "en": "Save for later",
+    "fr": "Ajouter à la liste « Pour plus tard »",
+    "ru": "Отложить на потом"
+  },
+  "links.Queued": {
+    "zh": "已加入普通下载",
+    "en": "Added to download queue",
+    "fr": "Ajouté à la file de téléchargement",
+    "ru": "Добавлено в очередь загрузки"
+  },
+  "links.AlreadyQueued": {
+    "zh": "此作品已在队列中",
+    "en": "This work is already queued",
+    "fr": "Cette œuvre est déjà dans la file",
+    "ru": "Эта работа уже в очереди"
+  },
+  "links.Detail": {
+    "zh": "作品详情",
+    "en": "Work details",
+    "fr": "Détails de l’œuvre",
+    "ru": "Сведения о работе"
+  },
+  "links.SelectWork": {
+    "zh": "选择作品查看详情",
+    "en": "Select a work to view its details",
+    "fr": "Sélectionnez une œuvre pour en voir les détails",
+    "ru": "Выберите работу для просмотра сведений"
+  },
+  "links.Author": {
+    "zh": "作者 · %{name}",
+    "en": "Author · %{name}",
+    "fr": "Auteur · %{name}",
+    "ru": "Автор · %{name}"
+  },
+  "links.Series": {
+    "zh": "系列 · %{name}",
+    "en": "Series · %{name}",
+    "fr": "Série · %{name}",
+    "ru": "Серия · %{name}"
+  },
+  "links.Latest": {
+    "zh": "最新一话",
+    "en": "Latest installment",
+    "fr": "Dernier épisode",
+    "ru": "Последняя часть"
+  },
+  "links.First": {
+    "zh": "第一部作品",
+    "en": "First work",
+    "fr": "Première œuvre",
+    "ru": "Первая работа"
+  },
+  "links.Works": {
+    "zh": "%{count} 部作品",
+    "en": "Works · %{count}",
+    "fr": "Œuvres · %{count}",
+    "ru": "Работы · %{count}"
+  },
+  "links.ArtworkStats": {
+    "zh": "%{pages} 页 · %{width} × %{height} · %{views} 次浏览",
+    "en": "Pages · %{pages} · %{width} × %{height} · Views · %{views}",
+    "fr": "Pages · %{pages} · %{width} × %{height} · Vues · %{views}",
+    "ru": "Страницы · %{pages} · %{width} × %{height} · Просмотры · %{views}"
+  },
+  "links.NovelStats": {
+    "zh": "%{length} 字 · %{views} 次浏览",
+    "en": "Characters · %{length} · Views · %{views}",
+    "fr": "Caractères · %{length} · Vues · %{views}",
+    "ru": "Знаки · %{length} · Просмотры · %{views}"
+  },
+  "links.Following": {
+    "zh": "关注",
+    "en": "Following",
+    "fr": "Abonnements",
+    "ru": "Подписки"
+  },
+  "links.PublicBookmarks": {
+    "zh": "公开收藏",
+    "en": "Public bookmarks",
+    "fr": "Favoris publics",
+    "ru": "Публичные закладки"
+  },
+  "links.WrongId": {
+    "zh": "Pixiv 返回了其他条目的详情",
+    "en": "Pixiv returned details for a different item",
+    "fr": "Pixiv a renvoyé les détails d’un autre élément",
+    "ru": "Pixiv вернул сведения о другой записи"
+  },
+  "links.InvalidId": {
+    "zh": "无效的 Pixiv ID",
+    "en": "Invalid Pixiv ID",
+    "fr": "ID Pixiv non valide",
+    "ru": "Недействительный ID Pixiv"
+  },
+  "links.Unsupported": {
+    "zh": "不支持的链接类型",
+    "en": "Unsupported link type",
+    "fr": "Type de lien non pris en charge",
+    "ru": "Этот тип ссылки не поддерживается"
+  },
+  "links.HistoryError": {
+    "zh": "无法保存这次浏览记录",
+    "en": "Could not save this history entry",
+    "fr": "Impossible d’enregistrer cette visite",
+    "ru": "Не удалось сохранить запись в истории"
+  },
+  "links.CopyLink": {
+    "zh": "复制链接",
+    "en": "Copy link",
+    "fr": "Copier le lien",
+    "ru": "Скопировать ссылку"
+  },
+  "links.ShareLink": {
+    "zh": "分享链接",
+    "en": "Share link",
+    "fr": "Partager le lien",
+    "ru": "Поделиться ссылкой"
+  },
+  "links.CopiedLink": {
+    "zh": "已复制链接",
+    "en": "Link copied",
+    "fr": "Lien copié",
+    "ru": "Ссылка скопирована"
+  }
+}

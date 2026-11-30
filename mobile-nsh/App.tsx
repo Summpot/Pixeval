@@ -98,7 +98,7 @@ function WorkDetail(route: WorkSelection) {
       ? nav.push({name:"animation",...book.animation})
       : nav.push({name:"pages",title:book.title,pages:book.pages,online:true,work:route.target.id,
         flow:route.flow?.uid === uid ? route.flow : undefined})}
-    comments={(uid,work) => nav.push({name:"comments",comment:{uid,thread:{work,parent:null},title:"作品评论"}})}
+    comments={(uid,work) => nav.push({name:"comments",comment:{uid,thread:{work,parent:null},title:t("links.Comments")}})}
     collection={collection => nav.push({name:"discover",collection})}
     search={(kind, word) => nav.push({ name: "discover", query: { kind: kind === "novel" ? "novel" : "illust", word, filters: { ...defaults, target: "exact" } } })}
     login={(resume) => nav.push({ name: "accounts", changed: (next) => { homeProfile.set(profileName(next)); resume(next); } })}
@@ -136,7 +136,7 @@ function WorkBrowser(props: { list: (open: typeof openLinkedItem) => JSX.Element
     sidebar={<NavStack state={sidebar}>{() => props.list(select)}</NavStack>}
     detail={<NavStack state={detail}>{item => item
       ? <WorkDetail {...item} />
-      : <NavPage title="作品详情"><Text class="p-4">选择作品查看详情</Text></NavPage>}
+      : <NavPage title={t("links.Detail")}><Text class="p-4">{t("links.SelectWork")}</Text></NavPage>}
     </NavStack>} />
   </NavPage>;
 }
@@ -163,15 +163,15 @@ function openMenuPage(page:string) {
 }
 
 function OwnCollection(props:{source:Collection["source"]}){
-  const message=signal("正在读取账号…");let live=true;cleanup(()=>{live=false;});
+  const message=signal(t("works.AccountLoading"));let live=true;cleanup(()=>{live=false;});
   function enter(accounts:Accounts){
     if(!live)return;
     if(accounts.activeUid)nav.replace({name:"discover",collection:{source:props.source,id:accounts.activeUid}});
-    else message.set("登录后可浏览本账号的列表");
+    else message.set(t("works.SignIn"));
   }
   void MobileAccounts.list().then(enter).catch(e=>{if(live)message.set(String(e));});
-  return <NavPage title="我的列表"><View class="gap-2 p-4"><Text>{message()}</Text>
-    <Button class="min-h-11" onPress={()=>nav.push({name:"accounts",changed:next=>{homeProfile.set(profileName(next));void Promise.resolve().then(()=>enter(next));}})}><Text>打开账号</Text></Button>
+  return <NavPage title={t("works.Lists")}><View class="gap-2 p-4"><Text>{message()}</Text>
+    <Button class="min-h-11" onPress={()=>nav.push({name:"accounts",changed:next=>{homeProfile.set(profileName(next));void Promise.resolve().then(()=>enter(next));}})}><Text>{t("works.OpenAccount")}</Text></Button>
   </View></NavPage>;
 }
 
@@ -495,9 +495,9 @@ mount(() => {
             <Button class="min-h-11" onPress={()=>nav.push({name:"about"})}><Text>{t("shell.About")}</Text></Button>
             <Button class="min-h-11" onPress={()=>nav.push({name:"home-cards",edit:true})}><Text>{t("shell.EditCards")}</Text></Button>
           </Scroll></NavPage>;
-          case "series-menu": return <NavPage title="追更系列"><View class="gap-2 p-4">
-            <Button class="min-h-11" onPress={()=>nav.push({name:"own-collection",source:"watching-manga"})}><Text>我追更的漫画</Text></Button>
-            <Button class="min-h-11" onPress={()=>nav.push({name:"own-collection",source:"watching-novels"})}><Text>我追更的小说</Text></Button>
+          case "series-menu": return <NavPage title={t("navigation.Series")}><View class="gap-2 p-4">
+            <Button class="min-h-11" onPress={()=>nav.push({name:"own-collection",source:"watching-manga"})}><Text>{t("discovery.WatchedManga")}</Text></Button>
+            <Button class="min-h-11" onPress={()=>nav.push({name:"own-collection",source:"watching-novels"})}><Text>{t("discovery.WatchedNovels")}</Text></Button>
           </View></NavPage>;
           case "home-cards": return route.edit ? <EditHome/> : <NavPage title={t("shell.HomeCards")}><Scroll class="flex-1" contentClass="p-4"><HomePanel/></Scroll></NavPage>;
           case "navigation": return <NavigationMenu edit={route.edit} go={openMenuPage} customize={()=>nav.push({name:"navigation",edit:true})}/>;

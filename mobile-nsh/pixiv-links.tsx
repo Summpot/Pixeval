@@ -1,21 +1,25 @@
-import { cleanup, Clipboard, Scroll, signal, Text } from "nsh";
+import { t } from "nsh/i18n";
+import { cleanup, Clipboard, Scroll, signal, Text, View, type ViewRef } from "nsh";
 import { Button, Input, NavPage } from "nsh/base";
-import { MobileAccounts, OnlineArt, OnlineNovel, PixivCollections, PixivLinks, WorkActivity } from "pixeval/reader";
+import { Share } from "nsh-extra";
+import { BlockedUsers, MobileAccounts, OnlineArt, OnlineNovel, PixivCollections, PixivLinks, WorkActivity } from "pixeval/reader";
 import { type Accounts } from "./accounts";
 import { RelationEditor, watchlist } from "./relations";
 import { DownloadPages } from "./download-pages";
 import { Biography, CollectionLinks, type Collection } from "./collections";
+import { webLink } from "./pixiv-web-link";
+import { DetailBlockMenu } from "./work-filter";
 
 export type LinkTarget = Awaited<ReturnType<typeof PixivLinks.parse>>;
 type Detail = Awaited<ReturnType<typeof PixivLinks.detail>>;
-const kindNames: Record<string, string> = {
-  artwork: "插画与漫画", novel: "小说", user: "用户", "manga-series": "漫画系列", "novel-series": "小说系列",
+const kindNames: Record<string, Parameters<typeof t>[0]> = {
+  artwork: "search.Artwork", novel: "search.Novel", user: "search.User", "manga-series": "links.MangaSeries", "novel-series": "links.NovelSeries",
 };
 function message(error: unknown) { return error instanceof Error ? error.message : String(error); }
 
 export function LinkInput(props: { initial?: string; open: (target: LinkTarget) => void }) {
   const input = signal(props.initial ?? "");
-  const error = signal(props.initial !== undefined ? "无法识别此 Pixiv 作品、用户或系列链接" : "");
+  const error = signal(props.initial !== undefined ? t("links.Invalid") : "");
   const busy = signal(false);
   let active = true;
   cleanup(() => { active = false; });
@@ -28,11 +32,11 @@ export function LinkInput(props: { initial?: string; open: (target: LinkTarget) 
     } catch (failure) { if (active) error.set(message(failure)); }
     finally { if (active) busy.set(false); }
   }
-  return <NavPage title="打开 Pixiv 链接">
+  return <NavPage title={t("shell.OpenLink")}>
     <Scroll class="flex-1" contentClass="gap-3 p-4" keyboardShouldPersistTaps="handled">
       <Input testID="pixiv-link" value={input()} onChange={({ value }) => input.set(value)} autoCapitalize="none" autoCorrect={false}
-        accessibilityLabel="Pixiv 链接" placeholder="粘贴作品、用户或系列链接" />
-      <Button class="min-h-11 justify-center" disabled={busy() || !input().trim()} onPress={open}><Text>打开链接</Text></Button>
+        accessibilityLabel={t("links.Link")} placeholder={t("links.Paste")} />
+      <Button class="min-h-11 justify-center" disabled={busy() || !input().trim()} onPress={open}><Text>{t("links.Open")}</Text></Button>
       <If when={error()}><Text>{error()}</Text></If>
     </Scroll>
   </NavPage>;
@@ -54,7 +58,12 @@ export function LinkedItem(props: {
   const queueing = signal(false);
   const updatingWatch = signal(false);
   const opening = signal(false);
+  const shareable = signal(false), sharing = signal(false);
+  let shareAnchor: ViewRef | undefined;
+  const author = () => (props.target.kind === "user" ? props.target : detail()?.links.find(link => link.target.kind === "user")?.target)?.id;
+  const url = () => webLink(props.target, author());
   let active = true, sequence = 0;
+  void Share.available().then(value => { if (active) shareable.set(value); }).catch(() => {});
   cleanup(() => { active = false; if (opening()) { if (props.target.kind === "novel") OnlineNovel.cancel(); else OnlineArt.cancel(); } });
   async function load(account?: Accounts) {
     const current = ++sequence;
@@ -80,8 +89,21 @@ export function LinkedItem(props: {
   async function copyId() {
     try {
       const result = await Clipboard.writeText(props.target.id);
-      if (active) feedback.set(result === "written" ? "已复制 ID" : result === "requested" ? "已请求复制 ID" : "复制失败");
+      if (active) feedback.set(result === "written" ? t("links.Copied") : result === "requested" ? t("links.Requested") : t("search.CopyFailed"));
     } catch (e) { if (active) feedback.set(message(e)); }
+  }
+  async function shareLink(copy: boolean) {
+    const link = url();
+    if (!link || sharing()) return;
+    sharing.set(true); feedback.set("");
+    try {
+      if (copy) {
+        const state = await Clipboard.writeText(link);
+        if (active) feedback.set(state === "written" ? t("links.CopiedLink") :
+          state === "requested" ? t("search.CopyRequested") : t("search.CopyFailed"));
+      } else await Share.show({ url: link, anchor: shareAnchor });
+    } catch (error) { if (active) feedback.set(message(error)); }
+    finally { if (active) sharing.set(false); }
   }
   async function readNovel(offline: boolean) {
     if (!uid() || opening()) return;
@@ -109,7 +131,7 @@ export function LinkedItem(props: {
     queueing.set(true); feedback.set("");
     try {
       const added = await WorkActivity.download(uid(), props.target);
-      if (active && version === sequence) feedback.set(added ? "已加入普通下载" : "此作品已在队列中");
+      if (active && version === sequence) feedback.set(added ? t("links.Queued") : t("links.AlreadyQueued"));
     } catch (e) { if (active && version === sequence) feedback.set(message(e)); }
     finally { if (active) queueing.set(false); }
   }
@@ -138,40 +160,46 @@ export function LinkedItem(props: {
     if (active) { updatingWatch.set(false); if (warning) feedback.set(warning); }
   }
   void load();
-  return <NavPage title={kindNames[props.target.kind]}>
+  return <NavPage title={t(kindNames[props.target.kind])}>
     <Scroll class="flex-1" contentClass="gap-3 p-4" keyboardShouldPersistTaps="handled">
       <Text>{`ID · ${props.target.id}`}</Text>
-      <Button class="min-h-11 justify-center" onPress={copyId}><Text>复制 ID</Text></Button>
+      <Button class="min-h-11 justify-center" onPress={copyId}><Text>{t("links.CopyId")}</Text></Button>
+      <If when={url()}><View ref={shareAnchor} class="flex-row gap-2">
+        <Button class="min-h-11 flex-1 justify-center" disabled={sharing()} onPress={() => shareLink(true)}><Text>{t("links.CopyLink")}</Text></Button>
+        <If when={shareable()}><Button class="min-h-11 flex-1 justify-center" disabled={sharing()} onPress={() => shareLink(false)}><Text>{t("links.ShareLink")}</Text></Button></If>
+      </View></If>
       <If when={feedback()}><Text>{feedback()}</Text></If>
-      <If when={busy()}><Text>正在读取…</Text></If>
+      <If when={busy()}><Text>{t("links.Loading")}</Text></If>
       <If when={guest()}><Button class="min-h-11 justify-center" onPress={() => props.login((next) => { void load(next); })}>
-        <Text>登录以查看此条目</Text></Button></If>
+        <Text>{t("links.SignIn")}</Text></Button></If>
       <If when={error()}><Text>{error()}</Text>
-        <Button class="min-h-11 justify-center" disabled={busy()} onPress={() => load()}><Text>重试</Text></Button></If>
+        <Button class="min-h-11 justify-center" disabled={busy()} onPress={() => load()}><Text>{t("shell.Retry")}</Text></Button></If>
       <If when={props.target.kind === "novel" && uid()}>
-        <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => readNovel(false)}><Text>在线阅读小说</Text></Button>
-        <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => readNovel(true)}><Text>阅读缓存正文</Text></Button>
-        <If when={opening()}><Text>正在打开小说…</Text></If>
+        <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => readNovel(false)}><Text>{t("links.ReadNovel")}</Text></Button>
+        <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => readNovel(true)}><Text>{t("links.ReadCached")}</Text></Button>
+        <If when={opening()}><Text>{t("links.OpeningNovel")}</Text></If>
       </If>
       <If when={detail()}>
         <Text class="text-xl font-semibold">{detail()!.title}</Text>
         <If when={props.target.kind === "artwork"}><Button class="min-h-11 justify-center" disabled={opening()} onPress={readArt}>
-          <Text>{opening()?"正在打开作品…":"在线查看作品"}</Text></Button></If>
+          <Text>{opening()?t("links.OpeningWork"):t("links.ViewWork")}</Text></Button></If>
         <Text>{detail()!.summary}</Text>
         <If when={detail()!.about}><Biography text={detail()!.about!} /></If>
         <CollectionLinks uid={uid()} target={props.target} open={props.collection} />
+        <DetailBlockMenu author={author()}
+          tags={detail()!.tags} block={(author, value) => BlockedUsers.fromDetail(uid(), author, value)} />
         <If when={detail()!.watched != null}><Button class="min-h-11 justify-center" disabled={updatingWatch()} onPress={setWatch}>
-          <Text>{detail()!.watched ? "取消追更" : "追更此系列"}</Text></Button></If>
+          <Text>{detail()!.watched ? t("links.Unwatch") : t("links.Watch")}</Text></Button></If>
         <If when={props.target.kind === "artwork" || props.target.kind === "novel"}>
-          <Button class="min-h-11 justify-center" onPress={() => props.comments(uid(),props.target)}><Text>作品评论</Text></Button>
-          <Button class="min-h-11 justify-center" disabled={queueing()} onPress={download}><Text>下载此作品</Text></Button>
+          <Button class="min-h-11 justify-center" onPress={() => props.comments(uid(),props.target)}><Text>{t("links.Comments")}</Text></Button>
+          <Button class="min-h-11 justify-center" disabled={queueing()} onPress={download}><Text>{t("links.Download")}</Text></Button>
           <If when={detail()!.downloadPages}><DownloadPages uid={uid()} target={props.target} count={detail()!.downloadPages!} /></If>
         </If>
         <If when={uid() && (["artwork", "novel"].includes(props.target.kind) || (props.target.kind === "user" && props.target.id !== uid()))}>
           <RelationEditor uid={uid()} target={props.target} />
         </If>
         <If when={saved() !== null}><Button class="min-h-11 justify-center" disabled={changing()} onPress={toggleLater}>
-          <Text>{saved() ? "从稍后再看移除" : "加入稍后再看"}</Text></Button></If>
+          <Text>{saved() ? t("links.RemoveLater") : t("links.AddLater")}</Text></Button></If>
         <Each of={detail()!.tags}>{tag => <Button class="min-h-11 justify-center" onPress={() => props.search(props.target.kind, tag())}>
           <Text>{"#" + tag()}</Text></Button>}</Each>
         <Each of={detail()!.links}>{(link) =>

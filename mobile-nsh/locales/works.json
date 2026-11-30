@@ -1,0 +1,261 @@
+{
+  "_version": 2,
+  "works.Expression": {
+    "zh": "筛选表达式",
+    "en": "Filter expression",
+    "fr": "Expression de filtrage",
+    "ru": "Выражение фильтра"
+  },
+  "works.Example": {
+    "zh": "筛选表达式，例如 #海 -ai",
+    "en": "Filter expression, e.g. #sea -ai",
+    "fr": "Expression, par ex. #mer -ai",
+    "ru": "Выражение, например #море -ai"
+  },
+  "works.Complete": {
+    "zh": "筛选补全",
+    "en": "Filter suggestions",
+    "fr": "Suggestions de filtre",
+    "ru": "Подсказки фильтра"
+  },
+  "works.Tags": {
+    "zh": "屏蔽标签",
+    "en": "Blocked tags",
+    "fr": "Tags bloqués",
+    "ru": "Заблокированные теги"
+  },
+  "works.TagLines": {
+    "zh": "屏蔽标签，每行一个",
+    "en": "Blocked tags, one per line",
+    "fr": "Tags bloqués, un par ligne",
+    "ru": "Заблокированные теги, по одному в строке"
+  },
+  "works.Apply": {
+    "zh": "应用筛选",
+    "en": "Apply filter",
+    "fr": "Appliquer le filtre",
+    "ru": "Применить фильтр"
+  },
+  "works.EmptySaved": {
+    "zh": "还没有保存的作品",
+    "en": "No works saved for later",
+    "fr": "Aucune œuvre enregistrée pour plus tard",
+    "ru": "Нет отложенных работ"
+  },
+  "works.EmptyHistory": {
+    "zh": "还没有浏览记录",
+    "en": "No browsing history",
+    "fr": "Aucun historique de consultation",
+    "ru": "История просмотров пуста"
+  },
+  "works.AuthorId": {
+    "zh": "作者 UID",
+    "en": "Author UID",
+    "fr": "UID de l’auteur",
+    "ru": "UID автора"
+  },
+  "works.Block": {
+    "zh": "添加屏蔽",
+    "en": "Block author",
+    "fr": "Bloquer l’auteur",
+    "ru": "Заблокировать автора"
+  },
+  "works.EmptyBlocked": {
+    "zh": "暂无屏蔽作者",
+    "en": "No blocked authors",
+    "fr": "Aucun auteur bloqué",
+    "ru": "Нет заблокированных авторов"
+  },
+  "works.RefreshAuthor": {
+    "zh": "刷新作者资料",
+    "en": "Refresh author profile",
+    "fr": "Actualiser le profil de l’auteur",
+    "ru": "Обновить профиль автора"
+  },
+  "works.UnblockId": {
+    "zh": "解除屏蔽 %{id}",
+    "en": "Unblock %{id}",
+    "fr": "Débloquer %{id}",
+    "ru": "Разблокировать %{id}"
+  },
+  "works.Unblock": {
+    "zh": "解除屏蔽",
+    "en": "Unblock",
+    "fr": "Débloquer",
+    "ru": "Разблокировать"
+  },
+  "works.InvalidArticle": {
+    "zh": "此链接无法作为 Pixiv 条目打开",
+    "en": "This link cannot open a Pixiv item",
+    "fr": "Ce lien ne permet pas d’ouvrir un élément Pixiv",
+    "ru": "Эта ссылка не ведёт к записи Pixiv"
+  },
+  "works.ReloadArticle": {
+    "zh": "重新加载特辑",
+    "en": "Reload feature",
+    "fr": "Recharger le dossier",
+    "ru": "Перезагрузить подборку"
+  },
+  "works.AccountLoading": {
+    "zh": "正在读取账号…",
+    "en": "Loading account…",
+    "fr": "Chargement du compte…",
+    "ru": "Загрузка аккаунта…"
+  },
+  "works.SignIn": {
+    "zh": "登录后可浏览本账号的列表",
+    "en": "Sign in to browse your lists",
+    "fr": "Connectez-vous pour consulter vos listes",
+    "ru": "Войдите, чтобы просмотреть свои списки"
+  },
+  "works.Lists": {
+    "zh": "我的列表",
+    "en": "My lists",
+    "fr": "Mes listes",
+    "ru": "Мои списки"
+  },
+  "works.OpenAccount": {
+    "zh": "打开账号",
+    "en": "Open account",
+    "fr": "Ouvrir le compte",
+    "ru": "Открыть аккаунт"
+  },
+  "works.ReopenFile": {
+    "zh": "资料已切换，请重新打开下载文件",
+    "en": "Profile changed. Reopen the downloaded file.",
+    "fr": "Le profil a changé. Rouvrez le fichier téléchargé.",
+    "ru": "Профиль изменился. Заново откройте загруженный файл."
+  },
+  "works.HidePages": {
+    "zh": "收起选页下载",
+    "en": "Hide page selection",
+    "fr": "Masquer la sélection de pages",
+    "ru": "Скрыть выбор страниц"
+  },
+  "works.PickPages": {
+    "zh": "选页下载",
+    "en": "Download selected pages",
+    "fr": "Télécharger certaines pages",
+    "ru": "Скачать выбранные страницы"
+  },
+  "works.PageNumbers": {
+    "zh": "下载页码",
+    "en": "Pages to download",
+    "fr": "Pages à télécharger",
+    "ru": "Страницы для загрузки"
+  },
+  "works.PageHint": {
+    "zh": "1–%{total} 页，例如 1, 3-5",
+    "en": "Pages 1–%{total}, e.g. 1, 3-5",
+    "fr": "Pages 1–%{total}, par ex. 1, 3-5",
+    "ru": "Страницы 1–%{total}, например 1, 3-5"
+  },
+  "works.CheckPages": {
+    "zh": "检查页码",
+    "en": "Check page numbers",
+    "fr": "Vérifier les numéros de page",
+    "ru": "Проверить номера страниц"
+  },
+  "works.SelectedPages": {
+    "zh": "将下载所选 %{count} 页",
+    "en": "Selected pages to download · %{count}",
+    "fr": "Pages sélectionnées à télécharger · %{count}",
+    "ru": "Выбрано страниц для загрузки · %{count}"
+  },
+  "works.EditPages": {
+    "zh": "修改页码",
+    "en": "Edit page numbers",
+    "fr": "Modifier les numéros de page",
+    "ru": "Изменить номера страниц"
+  },
+  "works.ConfirmPages": {
+    "zh": "确认下载所选页",
+    "en": "Confirm selected pages",
+    "fr": "Confirmer le téléchargement des pages",
+    "ru": "Подтвердить загрузку выбранных страниц"
+  },
+  "works.QueuedPages": {
+    "zh": "新建 %{added} 页，已在队列 %{existing} 页",
+    "en": "Newly queued · %{added}. Already queued · %{existing}",
+    "fr": "Pages ajoutées · %{added}. Déjà en file · %{existing}",
+    "ru": "Добавлено страниц · %{added}. Уже в очереди · %{existing}"
+  },
+  "works.RetryPages": {
+    "zh": "待重试 %{count} 页 · %{error}",
+    "en": "Pages to retry · %{count} · %{error}",
+    "fr": "Pages à réessayer · %{count} · %{error}",
+    "ru": "Осталось повторить · %{count} · %{error}"
+  },
+  "works.InvalidPages": {
+    "zh": "请输入页码或范围，例如 1, 3-5",
+    "en": "Enter page numbers or ranges, e.g. 1, 3-5",
+    "fr": "Saisissez des numéros ou des plages, par ex. 1, 3-5",
+    "ru": "Введите номера или диапазоны, например 1, 3-5"
+  },
+  "works.PageBounds": {
+    "zh": "页码应在 1 至 %{total} 之间，范围从小到大",
+    "en": "Use ascending ranges within pages 1–%{total}",
+    "fr": "Utilisez des plages croissantes entre 1 et %{total}",
+    "ru": "Укажите страницы от 1 до %{total} в порядке возрастания"
+  },
+  "works.InvalidAuthor": {
+    "zh": "请输入有效的正整数 UID",
+    "en": "Enter a positive whole-number UID",
+    "fr": "Saisissez un UID entier positif",
+    "ru": "Введите положительный целочисленный UID"
+  },
+  "works.InvalidProfile": {
+    "zh": "资料无效",
+    "en": "Invalid profile",
+    "fr": "Profil non valide",
+    "ru": "Недействительный профиль"
+  },
+  "works.ProfileChanged": {
+    "zh": "资料已切换",
+    "en": "Profile changed",
+    "fr": "Le profil a changé",
+    "ru": "Профиль изменился"
+  },
+  "works.WrongAuthor": {
+    "zh": "返回的作者 UID 不匹配",
+    "en": "The author UID in the response does not match",
+    "fr": "L’UID de l’auteur reçu ne correspond pas",
+    "ru": "Полученный UID автора не совпадает"
+  },
+  "works.BlockChanged": {
+    "zh": "此屏蔽记录已经更改",
+    "en": "This block entry has changed",
+    "fr": "Cette entrée de blocage a changé",
+    "ru": "Эта запись блокировки изменилась"
+  },
+  "works.BlockFromDetail": {
+    "zh": "屏蔽作者或标签",
+    "en": "Block author or tag",
+    "fr": "Bloquer un auteur ou un tag",
+    "ru": "Заблокировать автора или тег"
+  },
+  "works.BlockThisAuthor": {
+    "zh": "屏蔽此作者",
+    "en": "Block this author",
+    "fr": "Bloquer cet auteur",
+    "ru": "Заблокировать этого автора"
+  },
+  "works.AuthorBlocked": {
+    "zh": "已屏蔽此作者",
+    "en": "Author blocked",
+    "fr": "Auteur bloqué",
+    "ru": "Автор заблокирован"
+  },
+  "works.TagBlocked": {
+    "zh": "已屏蔽标签 · %{tag}",
+    "en": "Tag blocked · %{tag}",
+    "fr": "Tag bloqué · %{tag}",
+    "ru": "Тег заблокирован · %{tag}"
+  },
+  "works.EmptyTag": {
+    "zh": "标签不能为空",
+    "en": "Enter a tag",
+    "fr": "Saisissez un tag",
+    "ru": "Введите тег"
+  }
+}

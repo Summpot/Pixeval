@@ -262,4 +262,46 @@ fn filters_distinguish_work_types_translation_ai_and_author_across_pages() {
     );
     assert!(index.validate("(").is_err());
     assert!(index.inspect("#海").suggestions.contains(&"#海边".into()));
+
+    use crate::blocked_users::block_from_detail;
+    use pixeval_native::app::mobile::{MobileDirectories, MobileRuntime};
+    let _single_runtime = crate::RUNTIME_TEST.lock().unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let open = |name: &str| {
+        let profile = root.path().join(name);
+        MobileRuntime::open(MobileDirectories {
+            data: profile.join("data").display().to_string(),
+            cache: profile.join("cache").display().to_string(),
+            downloads: profile.join("downloads").display().to_string(),
+        })
+        .unwrap()
+    };
+    let session = open("first");
+    session
+        .edit_preferences(|prefs| {
+            prefs.work_filter_expression = "#sea".into();
+            prefs.blocked_tags.push("existing".into());
+        })
+        .unwrap();
+    for _ in 0..2 {
+        block_from_detail(&session, true, "9").unwrap();
+    }
+    assert_eq!(index.for_profile(&session).unwrap().hidden, ["artwork:42"]);
+    for _ in 0..2 {
+        block_from_detail(&session, false, "海边").unwrap();
+    }
+    assert!(block_from_detail(&session, false, " ").is_err());
+    assert!(block_from_detail(&session, true, "-1").is_err());
+    drop(session);
+    let applied = index.for_profile(&open("first")).unwrap();
+    assert_eq!(applied.expression, "#sea");
+    assert_eq!(applied.blocked_tags, ["existing", "海边"]);
+    assert_eq!(applied.hidden.len(), 2);
+    assert!(
+        index
+            .for_profile(&open("second"))
+            .unwrap()
+            .hidden
+            .is_empty()
+    );
 }

@@ -62,7 +62,15 @@ API 26 和 37 均在 390×844、160 dpi、2 倍系统字号下完成搜索排序
 
 F05 收藏编辑器使用固定响应复核了一个离开详情时的竞态：更改已生效、用户按返回、随后收到传输错误时，收藏列表也要重新读取。回归依次保存带标签的私密收藏、拒绝一次取消、接受下一次取消但丢失回执。三次操作只发起三次写入，各使列表刷新一次；拒绝后标签仍在，最后重开详情显示未收藏。批量收藏在写入中途离开且回读也失败时，同样通知列表刷新，并保留未确认的两项；此回归只发出一次写入。同一主机应用还在四种语言逐一打开作者关注和作品收藏编辑器，全选两件作品，核对所选数量、公开收藏确认文案并取消。测试使用真实编辑器和内存中的响应，实网账号的跨页回读另列。[收藏回归](../mobile-nsh/native/tests/work_activity.rs)
 
+从详情菜单屏蔽作者或标签会重新应用已打开列表的筛选。主机回归选择作者 `9007199254740993` 和标签「海边」，每一步只通知列表一次。Rust 回归在两页同 ID、不同类型的作品上核对隐藏结果，重复屏蔽保留已有规则及标签；重开仍生效，切到第二份资料可见原作品。[详情交互](../mobile-nsh/native/tests/work_activity.rs) · [分页筛选](../mobile-nsh/native/src/discovery/filters.rs)
+
+API 26、37 的内部签名包（SHA-256 `2b96356d66acf99b5703008b9bd3d8d5b40e421f7bb87e7d991bbfda53be1327`）分别从插画、小说、作者和小说系列详情复制并分享网址。无网络权限的独立应用读回完整系统分享文本，随后 Pixeval 从系统剪贴板粘贴网址重新打开四个原 ID。漫画系列的公开网址包含作者 ID，另有单元回归覆盖已知及缺少作者的情形。[Android 回读](../mobile-nsh/tests/pixeval_links.py) · [系列地址](../mobile-nsh/tests/pixiv-web-link.test.mjs)
+
+两台模拟器也在中、英、法、俄四种语言中，从应用原始无障碍节点核对无效链接、访客详情、旋转与镜像控件。每种语言都实际旋转和镜像四个色块并比较屏幕像素，再验证工具栏显隐和边缘翻页。此次四语回归包 SHA-256 为 `efdacf205f2fe72ea75726ddd2153889a448f5b0d5f71f41c3f387167a532901`。[设备回归](../mobile-nsh/tests/navigation_language.py)
+
 独立包运行实际的 `WorkGrid`，向它提供固定的作品、作者与宽高比。API 26 和 37 都从 100 件开始，切换瀑布流并向下滚动，追加 20 件后逐项比较仍可见作品的矩形坐标，完全相同。切换为紧凑密度并屏蔽占五分之一的样本作者后，旋转为横屏，原视野仍有重叠。按收藏数降序打开编号 119；收藏数更高的 120 属于已屏蔽作者。两台模拟器另在中、英、法、俄界面分别从应用原始无障碍节点核对布局、密度、本地排序及所选值，再执行上述 100+20 项回归。此项验证设备上的列表行为；线上 API 分页与授权另列。复现用 `nsh package tests/fixtures/WorkGrid.tsx --target android --abi x86_64 --id io.github.pixeval.tests.workgrid`，安装后运行[设备脚本](../mobile-nsh/tests/work_grid.py)。
+
+普通队列另在 API 26 与 37 上运行 Android x86_64 Rust 测试。每次在独立挂载命名空间分配 128 KiB 私有下载卷，启用覆盖，放置旧版目标及相邻文件。两台模拟器的实际写入均返回 `os error 28`，队列持久化为失败，旧版文件及相邻文件字节保持一致，没有遗留暂存文件。重新打开运行时、释放保留空间并重试后，成品与 HTTP 源 PNG 逐字节一致，再次打开队列仍显示完成。[可复现步骤](../mobile-nsh/tests/private_quota.py) · [队列断言](../crates/pixeval_native/tests/mobile_private_quota.rs)
 
 ### 系统深浅色与 Android 动态配色
 
@@ -216,20 +224,20 @@ Android MP4 验证包 SHA-256 为 `24756a9706a633859e0c58678d79d12bc3fffd8302a86
 | F02 | [链接解析](../crates/pixeval_native/src/app/api/deeplink.rs) · [移动端](../mobile-nsh/pixiv-links.tsx) | 分享或粘贴链接 → 作品、作者、系列 | Android 冷／热启动文本分享。API 26、37 在 390×844 单栏与 1180×820 双栏中，用超过 JS 安全整数的作者 ID 打开详情。从登录页返回仍是同一 ID，再返回保留原搜索词；宽屏右栏清空。可运行 [搜索回归](../mobile-nsh/tests/pixeval_links.py) 的 `--search-panes`。 | 真实登录后续跳及多页搜索结果的滚动锚点 |
 | F03 | [排行入口](../src/Pixeval/Views/Works/WorkRankingPage.axaml) · [移动端](../mobile-nsh/discovery.tsx) | 发现 → 推荐、关注、新作、排行、好 P 友 | 两台模拟器切换来源及榜单默认值；主机覆盖不同来源的参数 | 五个来源的真实第二页、空榜及受限提示 |
 | F04 | [搜索表单](../src/Pixeval/Views/Search/SearchPage.axaml) · [移动端](../mobile-nsh/search-filters.tsx) | 搜索 → 标签、数字 ID、高级条件 | 两台模拟器核对输入法首次提交、置顶和长整数 ID；主机覆盖查询构造 | 会员／普通账号按同条件对照桌面 |
-| F05 | [批量操作](../src/Pixeval/Views/Works/WorkContainerBatchOperations.cs) · [移动端](../mobile-nsh/bulk-works.tsx) | 详情与多选 → 收藏、关注、下载、稍后再看 | 主机和 JS 验证合并标签、批量中止、失败后选择及已完成文件字节 | 真实账号下的跨页面回读及失败恢复 |
+| F05 | [批量操作](../src/Pixeval/Views/Works/WorkContainerBatchOperations.cs) · [移动端](../mobile-nsh/bulk-works.tsx) | 详情与多选 → 收藏、关注、下载、稍后再看、屏蔽作者或标签 | 主机和 JS 验证合并标签、批量中止、失败后选择、成品字节，以及从详情更新已有分页作品的屏蔽规则 | 真实账号下的跨页面回读及失败恢复 |
 | F06 | [系列页](../src/Pixeval/Views/Works/SeriesPage.axaml) · [移动端](../mobile-nsh/collections.tsx) | 主页、系列追更、特辑分类 → 作品 | API 37 访客进入教程分类；主机验证链接解析 | 真实追更、最新一话、关系和受限收藏 |
 | F07 | [评论回复](../src/Pixeval/Views/Comments/PixivReplyBar.axaml) · [移动端](../mobile-nsh/comments.tsx) | 作品 → 评论线程、回复、贴纸及草稿 | 主机及 JS 验证线程隔离、重复发送保护与内置表情对照 | 线上回复分页、发表、删除及权限拒绝回读 |
 | F08 | [列表筛选](../src/Pixeval/Views/Works/WorkContainerFilterCoordinator.cs) · [移动端](../mobile-nsh/work-grid.tsx) | 作品列表 → 网格／瀑布流、排序与筛选 | 两台模拟器验证屏蔽作者；1,000 件本地混合流共 80 次往返无错图和锚点偏移；Android 另用固定分页样本复验追加、屏蔽、排序与旋转 | 真实账号返回的在线页 |
 | F09 | [图集阅读器](../src/Pixeval/Views/Viewers/IllustrationViewerPage.axaml) · [移动端](../mobile-nsh/artwork-gallery.tsx) | 图集 → 逐页、连续、原图、方向、自动播放 | 两台模拟器用四个色块核对旋转、镜像，验证边缘翻页与点按工具栏；主机检查退后台停止自动播放 | 真实账号下相邻作品切换。模拟器已核对原尺寸像素，真机画质和 iOS 单页另存免验。 |
 | F10 | [动图编码](../src/Pixeval/Download/UgoiraDownloadFormatToken.cs) · [移动端](../mobile-nsh/native/src/ugoira.rs) | 详情／本地作品流 → Ugoira | 两台模拟器按像素比对乱序 ZIP 与不等长末帧；主机覆盖在线清单与损坏条目 | 240 帧样本已验证定位、画面和退后台暂停；静态 PNG 连续重开三次的返回内存对照见下文 |
 | F11 | [小说阅读器](../src/Pixeval/Views/Viewers/NovelViewerPage.axaml) · [移动端](../mobile-nsh/reader.tsx) | 详情／EPUB → 小说目录、主题、段落续读 | API 26、37 的段落恢复误差均在 4 px 内，四种格式已系统另存并回读；主机覆盖系列和作品流上下篇 | 真实账号的系列与作品流往返、跨客户端云书签回读。模拟器帧耗时见 M0，真机免验。 |
-| F12 | [下载任务](../src/Pixeval/ViewModels/Download/DownloadPageViewModel.cs) · [移动端](../mobile-nsh/download-queue.tsx) | 普通队列与订阅目录 → 选页、筛选和批量控制 | 主机回环 HTTP 核对选页、去重及恢复；两台模拟器从回环 HTTP 恢复整组、取消和确认重置，核对 PNG 字节、重启状态及相邻订阅；两台模拟器从队列取消／确认单文件删除，核对相邻文件、任务历史与原作品入口 | API 26、37 已在传输中切换网络并重取中断页，授权目录 ENOSPC 和恢复详见下文；应用私有卷写满采用主机故障注入 |
+| F12 | [下载任务](../src/Pixeval/ViewModels/Download/DownloadPageViewModel.cs) · [移动端](../mobile-nsh/download-queue.tsx) | 普通队列与订阅目录 → 选页、筛选和批量控制 | 主机回环 HTTP 核对选页、去重及恢复；两台模拟器从回环 HTTP 恢复整组、取消和确认重置，核对 PNG 字节、重启状态及相邻订阅；两台模拟器从队列取消／确认单文件删除，核对相邻文件、任务历史与原作品入口 | API 26、37 已在传输中切换网络并重取中断页，授权目录与私有下载卷均已在两台模拟器验证写满、保留旧文件与恢复 |
 | F13 | [下载选项](../src/Pixeval/ViewModels/Settings/SettingsPageViewModel.cs) · [移动端](../mobile-nsh/download-settings.tsx) | 下载设置 → 路径预览、覆盖策略和格式 | API 26、37 上的漫画 ZIP/CBZ 和四种小说导出已独立回读。移动 Rust 队列生成的 GIF、APNG、WebP 和原始 Ugoira ZIP 在两台模拟器上均经 Pillow 解码，系统编码的 MP4 经 FFmpeg 验证。授权目录故障恢复和同名策略见下文。 | 实网作品素材；ARM64 和 iOS 运行免验。 |
 | F14 | [订阅类型](../src/Pixeval/Config/Options/WorkSubscriptionType.cs) · [移动端](../mobile-nsh/subscriptions.tsx) | 订阅下载 → 新建、修改、同步、移除 | 两台模拟器核对创建、重启、取消确认及移除。主机分别订阅作者与漫画系列，在第一页入队后中断，再同步两次，分别新增 2 和 0 件作品；重启后两组各有 3 个成品。Android API 26、37 系统冷启动同步已验证队列隔离、失败时间戳和关闭调度。 | 实网账号下的作者与系列更新。 |
 | F15 | [SauceNAO 搜索](../src/Pixeval/Views/Search/SauceNaoSearchPage.axaml) · [移动端](../mobile-nsh/image-search.tsx) | 以图搜图 → 选图、作品原图、显式提交 | 两台模拟器从系统选图并取消，保留已选图；主机验证本地输入、来源解析及缺少密钥 | 同样本与桌面对照、真实额度／站点异常 |
 | F16 | [导航配置](../src/Pixeval/Config/Navigation/NavigationMenuYaml.cs) · [移动端](../mobile-nsh/navigation.tsx) | 桌面首页／导航 YAML → 移动端可视化编辑 | 两台模拟器拖动卡片、移动底栏入口并在重启后打开；主机核对 19 个来源映射、长整数 ID、查询参数、未知入口和无效 YAML | 19 类已登录来源的真实数据与分页 |
-| F17 | [设置命令](../src/Pixeval/ViewModels/Settings/SettingsPageViewModel.cs) · [移动端](../mobile-nsh/settings-transfer.tsx) | API 设置、设置迁移、缓存与历史记录、屏蔽作者、四语离线帮助 | 两台模拟器验证桌面 YAML 合法字段、略过敏感字段和重启恢复，并核对帮助缺译回退；主机验证默认值、无效设置及缓存隔离 | 余下界面的四语、字号与读屏；iOS 诊断文件跨应用读回免验。 |
-| F18 | [作品分享操作](../src/Pixeval/Services/Media/ArtworkActionService.cs) · [移动端](../mobile-nsh/share-file.tsx) | 下载原图／当前页 → 系统分享；从图库分享至搜图 | 两台模拟器均以实际 MediaStore URI 做冷／热启动两轮；另存使用系统文件选择器；相册保存和系统剪贴板回读核对原图字节 | Android 8 相册权限已从系统设置撤回并重试；iOS 相册与系统分享扩展运行免验 |
+| F17 | [设置命令](../src/Pixeval/ViewModels/Settings/SettingsPageViewModel.cs) · [移动端](../mobile-nsh/settings-transfer.tsx) | API 设置、设置迁移、缓存与历史记录、屏蔽作者、四语离线帮助 | 两台模拟器验证桌面 YAML 合法字段、略过敏感字段和重启恢复，并核对帮助缺译回退；主机验证默认值、无效设置及缓存隔离 | 有账号内容的详情与写操作仍需四语、动态字号和读屏复核。访客、画廊与设置已测路径见下文。 |
+| F18 | [作品分享操作](../src/Pixeval/Services/Media/ArtworkActionService.cs) · [移动端](../mobile-nsh/share-file.tsx) | 复制与分享作品链接、分享下载原图或漫画当前页、接收图库图片搜图 | 两台模拟器均以实际 MediaStore URI 做冷／热启动两轮；另存使用系统文件选择器；相册保存和系统剪贴板回读核对原图字节；另从独立接收程序核对四类网址并从系统剪贴板粘贴重开 | Android 8 相册权限已从系统设置撤回并重试；iOS 相册与系统分享扩展运行免验 |
 
 `image_search.py SERIAL --share` 的 x86_64 调试包 SHA-256 为 `9bb90469707d81d840a02a230a870b0659d309af9f6106e2cb004ac2f9943a85`。`page_gestures.py SERIAL` 的包为 `8a97f2c212f479170bf05603faa1ead548020c77d432cb206f83eae312e1bd48`，均使用仓库锁定的 NSH。另已构建含自动播放的双 ABI 调试 APK（`71200d72`，SHA-256 `b80c10634f8f22bc89a17937304dd9f5f7bccbc3d865ddc30be616a3080501a3`）。
 

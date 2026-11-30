@@ -1,0 +1,357 @@
+{
+  "_version": 2,
+  "gallery.LocalFormats": {
+    "zh": "本机 ZIP／CBZ 漫画和 EPUB 小说",
+    "en": "Local ZIP/CBZ comics and EPUB novels",
+    "fr": "Mangas ZIP/CBZ et romans EPUB sur l’appareil",
+    "ru": "Манга ZIP/CBZ и романы EPUB на устройстве"
+  },
+  "gallery.NoBooks": {
+    "zh": "暂无已下载的书籍",
+    "en": "No downloaded books",
+    "fr": "Aucun livre téléchargé",
+    "ru": "Нет загруженных книг"
+  },
+  "gallery.Archive": {
+    "zh": "漫画归档",
+    "en": "Comic archive",
+    "fr": "Archive de manga",
+    "ru": "Архив манги"
+  },
+  "gallery.LoadingWorks": {
+    "zh": "正在读取作品…",
+    "en": "Loading works…",
+    "fr": "Chargement des œuvres…",
+    "ru": "Загрузка работ…"
+  },
+  "gallery.Count": {
+    "zh": "共 %{count} 件作品",
+    "en": "Works · %{count}",
+    "fr": "Œuvres · %{count}",
+    "ru": "Работы · %{count}"
+  },
+  "gallery.NoWorks": {
+    "zh": "暂无可阅读的本地成品",
+    "en": "No local works to read",
+    "fr": "Aucune œuvre locale à lire",
+    "ru": "Нет локальных работ для чтения"
+  },
+  "gallery.NoPictures": {
+    "zh": "暂无已下载的 JPEG、PNG 或 WebP 插画",
+    "en": "No downloaded JPEG, PNG or WebP illustrations",
+    "fr": "Aucune illustration JPEG, PNG ou WebP téléchargée",
+    "ru": "Нет загруженных иллюстраций JPEG, PNG или WebP"
+  },
+  "gallery.ReadTitle": {
+    "zh": "阅读《%{title}》",
+    "en": "Read “%{title}”",
+    "fr": "Lire « %{title} »",
+    "ru": "Читать «%{title}»"
+  },
+  "gallery.Animation": {
+    "zh": "Ugoira 动图",
+    "en": "Ugoira animation",
+    "fr": "Animation Ugoira",
+    "ru": "Анимация Ugoira"
+  },
+  "gallery.Novel": {
+    "zh": "EPUB 小说",
+    "en": "EPUB novel",
+    "fr": "Roman EPUB",
+    "ru": "Роман EPUB"
+  },
+  "gallery.Zip": {
+    "zh": "ZIP 漫画",
+    "en": "ZIP comic",
+    "fr": "Manga ZIP",
+    "ru": "Манга ZIP"
+  },
+  "gallery.Cbz": {
+    "zh": "CBZ 漫画",
+    "en": "CBZ comic",
+    "fr": "Manga CBZ",
+    "ru": "Манга CBZ"
+  },
+  "gallery.FitImage": {
+    "zh": "整图",
+    "en": "Fit image",
+    "fr": "Ajuster l’image",
+    "ru": "Изображение целиком"
+  },
+  "gallery.FitWidth": {
+    "zh": "适宽",
+    "en": "Fit width",
+    "fr": "Ajuster à la largeur",
+    "ru": "По ширине"
+  },
+  "gallery.ShareOriginal": {
+    "zh": "分享原图",
+    "en": "Share original image",
+    "fr": "Partager l’image originale",
+    "ru": "Поделиться оригиналом"
+  },
+  "gallery.CurrentList": {
+    "zh": "当前列表的插画",
+    "en": "Illustrations in this list",
+    "fr": "Illustrations de cette liste",
+    "ru": "Иллюстрации в этом списке"
+  },
+  "gallery.PreviousItem": {
+    "zh": "上一件作品",
+    "en": "Previous item",
+    "fr": "Œuvre précédente",
+    "ru": "Предыдущая работа в списке"
+  },
+  "gallery.NextItem": {
+    "zh": "下一件作品",
+    "en": "Next item",
+    "fr": "Œuvre suivante",
+    "ru": "Следующая работа в списке"
+  },
+  "gallery.Ended": {
+    "zh": "已播至末尾",
+    "en": "Reached the end",
+    "fr": "Fin de lecture",
+    "ru": "Конец просмотра"
+  },
+  "gallery.DelayError": {
+    "zh": "请输入 1 至 3600 秒",
+    "en": "Enter 1 to 3600 seconds",
+    "fr": "Saisissez entre 1 et 3600 secondes",
+    "ru": "Введите от 1 до 3600 секунд"
+  },
+  "gallery.RangeError": {
+    "zh": "请选择至少两项的有效范围",
+    "en": "Select a range of at least two items",
+    "fr": "Sélectionnez une plage d’au moins deux éléments",
+    "ru": "Выберите диапазон как минимум из двух элементов"
+  },
+  "gallery.Stopped": {
+    "zh": "播放已停止",
+    "en": "Playback stopped",
+    "fr": "Lecture arrêtée",
+    "ru": "Воспроизведение остановлено"
+  },
+  "gallery.Stop": {
+    "zh": "停止自动播放",
+    "en": "Stop autoplay",
+    "fr": "Arrêter la lecture automatique",
+    "ru": "Остановить автовоспроизведение"
+  },
+  "gallery.Autoplay": {
+    "zh": "自动播放",
+    "en": "Autoplay",
+    "fr": "Lecture automatique",
+    "ru": "Автовоспроизведение"
+  },
+  "gallery.Range": {
+    "zh": "播放范围 · %{scope}",
+    "en": "Playback range · %{scope}",
+    "fr": "Plage de lecture · %{scope}",
+    "ru": "Диапазон воспроизведения · %{scope}"
+  },
+  "gallery.StartAt": {
+    "zh": "播放起点",
+    "en": "First item",
+    "fr": "Premier élément",
+    "ru": "Первый элемент"
+  },
+  "gallery.EndAt": {
+    "zh": "播放终点",
+    "en": "Last item",
+    "fr": "Dernier élément",
+    "ru": "Последний элемент"
+  },
+  "gallery.Interval": {
+    "zh": "播放间隔秒数",
+    "en": "Interval in seconds",
+    "fr": "Intervalle en secondes",
+    "ru": "Интервал в секундах"
+  },
+  "gallery.Order": {
+    "zh": "播放顺序",
+    "en": "Playback order",
+    "fr": "Ordre de lecture",
+    "ru": "Порядок воспроизведения"
+  },
+  "gallery.Once": {
+    "zh": "顺序播放",
+    "en": "Play in order",
+    "fr": "Lire dans l’ordre",
+    "ru": "Воспроизводить по порядку"
+  },
+  "gallery.Loop": {
+    "zh": "循环播放",
+    "en": "Loop playback",
+    "fr": "Lire en boucle",
+    "ru": "Воспроизводить по кругу"
+  },
+  "gallery.Start": {
+    "zh": "开始自动播放",
+    "en": "Start autoplay",
+    "fr": "Démarrer la lecture automatique",
+    "ru": "Начать автовоспроизведение"
+  },
+  "gallery.Pick": {
+    "zh": "选择页码",
+    "en": "Choose page",
+    "fr": "Choisir une page",
+    "ru": "Выбрать страницу"
+  },
+  "gallery.Position": {
+    "zh": "第 %{page} 页，共 %{total} 页",
+    "en": "Page %{page} of %{total}",
+    "fr": "Page %{page} sur %{total}",
+    "ru": "Страница %{page} из %{total}"
+  },
+  "gallery.Picker": {
+    "zh": "漫画选页",
+    "en": "Comic page picker",
+    "fr": "Choix de la page du manga",
+    "ru": "Выбор страницы манги"
+  },
+  "gallery.Preview": {
+    "zh": "预览第 %{page} 页",
+    "en": "Preview page %{page}",
+    "fr": "Aperçu de la page %{page}",
+    "ru": "Предпросмотр страницы %{page}"
+  },
+  "gallery.Number": {
+    "zh": "页码",
+    "en": "Page number",
+    "fr": "Numéro de page",
+    "ru": "Номер страницы"
+  },
+  "gallery.Go": {
+    "zh": "转到第 %{page} 页",
+    "en": "Go to page %{page}",
+    "fr": "Aller à la page %{page}",
+    "ru": "Перейти к странице %{page}"
+  },
+  "gallery.ReadPage": {
+    "zh": "阅读第 %{page} 页",
+    "en": "Read page %{page}",
+    "fr": "Lire la page %{page}",
+    "ru": "Читать страницу %{page}"
+  },
+  "gallery.LoadingSizes": {
+    "zh": "正在读取页面尺寸…",
+    "en": "Loading page sizes…",
+    "fr": "Chargement des dimensions des pages…",
+    "ru": "Загрузка размеров страниц…"
+  },
+  "gallery.Grid": {
+    "zh": "切换到网格",
+    "en": "Switch to grid",
+    "fr": "Passer à la grille",
+    "ru": "Переключить на сетку"
+  },
+  "gallery.Waterfall": {
+    "zh": "切换到瀑布流",
+    "en": "Switch to masonry",
+    "fr": "Passer en mosaïque",
+    "ru": "Переключить на мозаику"
+  },
+  "gallery.Canvas": {
+    "zh": "阅读画面",
+    "en": "Reading area",
+    "fr": "Zone de lecture",
+    "ru": "Область чтения"
+  },
+  "gallery.PrevNamed": {
+    "zh": "上一作品 · %{title}",
+    "en": "Previous work · %{title}",
+    "fr": "Œuvre précédente · %{title}",
+    "ru": "Предыдущая работа · %{title}"
+  },
+  "gallery.NextNamed": {
+    "zh": "下一作品 · %{title}",
+    "en": "Next work · %{title}",
+    "fr": "Œuvre suivante · %{title}",
+    "ru": "Следующая работа · %{title}"
+  },
+  "gallery.Prev": {
+    "zh": "上一作品",
+    "en": "Previous work",
+    "fr": "Œuvre précédente",
+    "ru": "Предыдущая работа"
+  },
+  "gallery.Next": {
+    "zh": "下一作品",
+    "en": "Next work",
+    "fr": "Œuvre suivante",
+    "ru": "Следующая работа"
+  },
+  "gallery.AllPages": {
+    "zh": "当前作品的全部页面",
+    "en": "All pages in this work",
+    "fr": "Toutes les pages de cette œuvre",
+    "ru": "Все страницы этой работы"
+  },
+  "gallery.Orientation": {
+    "zh": "画面方向",
+    "en": "Image orientation",
+    "fr": "Orientation de l’image",
+    "ru": "Ориентация изображения"
+  },
+  "gallery.Rotate": {
+    "zh": "顺时针旋转 90°",
+    "en": "Rotate 90° clockwise",
+    "fr": "Pivoter de 90° vers la droite",
+    "ru": "Повернуть на 90° по часовой стрелке"
+  },
+  "gallery.Mirror": {
+    "zh": "水平镜像",
+    "en": "Flip horizontally",
+    "fr": "Retourner horizontalement",
+    "ru": "Отразить по горизонтали"
+  },
+  "gallery.Reset": {
+    "zh": "还原方向",
+    "en": "Reset orientation",
+    "fr": "Rétablir l’orientation",
+    "ru": "Сбросить ориентацию"
+  },
+  "gallery.Direction": {
+    "zh": "方向",
+    "en": "Orientation",
+    "fr": "Orientation",
+    "ru": "Ориентация"
+  },
+  "gallery.PreviewImage": {
+    "zh": "使用预览图",
+    "en": "Use preview image",
+    "fr": "Utiliser l’aperçu",
+    "ru": "Использовать предпросмотр"
+  },
+  "gallery.Original": {
+    "zh": "查看原图",
+    "en": "View original image",
+    "fr": "Voir l’image originale",
+    "ru": "Посмотреть оригинал"
+  },
+  "gallery.FitPage": {
+    "zh": "整页",
+    "en": "Fit page",
+    "fr": "Ajuster à la page",
+    "ru": "Страница целиком"
+  },
+  "gallery.Paged": {
+    "zh": "逐页阅读",
+    "en": "Read page by page",
+    "fr": "Lire page par page",
+    "ru": "Читать постранично"
+  },
+  "gallery.Continuous": {
+    "zh": "连续阅读",
+    "en": "Continuous reading",
+    "fr": "Lecture en continu",
+    "ru": "Непрерывное чтение"
+  },
+  "gallery.SharePage": {
+    "zh": "分享本页",
+    "en": "Share this page",
+    "fr": "Partager cette page",
+    "ru": "Поделиться страницей"
+  }
+}

@@ -1,5 +1,7 @@
 """Switch among Pixeval's four languages and verify the real navigation labels after restart."""
 import argparse
+import time
+import uuid
 from chapter_turns import BOOK, Device, PACKAGE, open_epub, reveal
 
 
@@ -78,7 +80,7 @@ DISCOVERY = {
 }
 
 
-def check(d, reader=False, cards=False, image_search=False, account=False, search=False, discovery=False):
+def check(d, reader=False, cards=False, image_search=False, account=False, search=False, discovery=False, works=False, management=False):
     if not d.serial.startswith("emulator-") or d.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Use an isolated emulator")
     activity = PACKAGE + "/com.longbridge.nsh.AppActivity"
@@ -122,6 +124,60 @@ def check(d, reader=False, cards=False, image_search=False, account=False, searc
             queue = SHELL[name][0]
             reveal(d, queue)
             assert queue in raw_labels()
+            if management:
+                field, submit, invalid, unblock = {
+                    "English": ("Author UID", "Block author", "Enter a positive whole-number UID", "Unblock"),
+                    "Français": ("UID de l’auteur", "Bloquer l’auteur", "Saisissez un UID entier positif", "Débloquer"),
+                    "Русский": ("UID автора", "Заблокировать автора", "Введите положительный целочисленный UID", "Разблокировать"),
+                    "简体中文": ("作者 UID", "添加屏蔽", "请输入有效的正整数 UID", "解除屏蔽"),
+                }[name]
+                d.tap(reveal(d, "屏蔽作者"))
+                d.choose(field)
+                d.shell("input", "text", "0")
+                d.shell("input", "keyevent", "4")
+                d.choose(submit)
+                d.wait(invalid)
+                assert invalid in raw_labels()
+                # Opening a new form clears the invalid input while exercising a new list read.
+                d.shell("input", "keyevent", "4")
+                d.tap(reveal(d, "屏蔽作者"))
+                uid = str((1 << 53) + 1 + 2 * int(uuid.uuid4().hex[:8], 16))
+                d.choose(field)
+                d.shell("input", "text", uid)
+                d.shell("input", "keyevent", "4")
+                d.choose(submit)
+                undo = unblock + " " + uid
+                d.wait("UID · " + uid, undo)
+                assert undo in raw_labels()
+                d.choose(undo)
+                deadline = time.monotonic() + 15
+                while time.monotonic() < deadline:
+                    labels = raw_labels()
+                    if field in labels and submit in labels and "UID · " + uid not in labels:
+                        break
+                else:
+                    raise AssertionError(f"The new block for {uid} remained after one activation")
+                print(d.serial, name, "validated, added and removed one local author UID", flush=True)
+            if works:
+                labels = {
+                    "English": ("Open link", "Unrecognized Pixiv work, user or series link", "Sign in to view this item", "Rotate 90° clockwise", "Flip horizontally"),
+                    "Français": ("Ouvrir le lien", "Lien Pixiv d’œuvre, de profil ou de série non reconnu", "Connectez-vous pour voir cet élément", "Pivoter de 90° vers la droite", "Retourner horizontalement"),
+                    "Русский": ("Открыть ссылку", "Не удалось распознать ссылку на работу, профиль или серию Pixiv", "Войдите, чтобы просмотреть запись", "Повернуть на 90° по часовой стрелке", "Отразить по горизонтали"),
+                    "简体中文": ("打开链接", "无法识别此 Pixiv 作品、用户或系列链接", "登录以查看此条目", "顺时针旋转 90°", "水平镜像"),
+                }[name]
+                open_link, invalid, sign_in, rotate, mirror = labels
+                d.tap(reveal(d, "打开 Pixiv 链接"))
+                d.choose("Pixiv 链接")
+                d.shell("input", "text", "invalid")
+                d.shell("input", "keyevent", "4")
+                d.choose(open_link)
+                d.wait(invalid)
+                assert invalid in raw_labels()
+                d.shell("am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", "pixeval://series/novel/91", "-p", PACKAGE)
+                d.wait("ID · 91", sign_in)
+                assert sign_in in raw_labels()
+                from page_gestures import check as comic_gestures
+                comic_gestures(d, orientation_labels=(rotate, mirror))
             if reader:
                 contents, export, font, size = READER[name]
                 open_epub(d)
@@ -223,5 +279,7 @@ if __name__ == "__main__":
     parser.add_argument("--account", action="store_true", help="check the guest profile's sign-in controls")
     parser.add_argument("--search", action="store_true", help="check guest search filters and the Premium validation message")
     parser.add_argument("--discovery", action="store_true", help="check ranking and private bookmark controls in all four languages")
+    parser.add_argument("--works", action="store_true", help="check native link errors, guest details and comic reading gestures in all four languages")
+    parser.add_argument("--management", action="store_true", help="validate, add and remove a local author block in all four languages")
     args = parser.parse_args()
-    check(Device(args.serial), args.reader, args.home_cards, args.image_search, args.account, args.search, args.discovery)
+    check(Device(args.serial), args.reader, args.home_cards, args.image_search, args.account, args.search, args.discovery, args.works, args.management)

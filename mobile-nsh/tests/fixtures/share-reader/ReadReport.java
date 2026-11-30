@@ -19,6 +19,12 @@ public final class ReadReport extends Activity {
         setContentView(output);
         try {
             Intent intent = getIntent();
+            if (Intent.ACTION_SEND.equals(intent.getAction()) && "text/plain".equals(intent.getType())) {
+                CharSequence text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
+                if (text == null) throw new Exception("Expected shared text");
+                output.setText(text);
+                return;
+            }
             Uri uri;
             if (Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction())) {
                 ArrayList<Uri> files = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
