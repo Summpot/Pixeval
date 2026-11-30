@@ -1,3 +1,4 @@
 /.nsh/
+/tests/fixtures/.nsh/
 /native/target/
 !/native/Cargo.lock
