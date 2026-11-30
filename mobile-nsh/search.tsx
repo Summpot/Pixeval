@@ -112,7 +112,7 @@ export function SearchInput(props: {
   }
   void load();
   return <NavPage title="搜索">
-    <Scroll class="flex-1" contentClass="gap-2 p-3">
+    <Scroll class="flex-1" contentClass="gap-2 p-3" keyboardShouldPersistTaps="handled">
       <Input class="min-h-11" testID="search-words" accessibilityLabel="关键词或 ID" value={input()}
         placeholder="关键词、标签或数字 ID" onChange={({ value }) => change(value)} />
       <View class="flex-row gap-2">
