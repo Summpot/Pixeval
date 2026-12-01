@@ -50,6 +50,7 @@ def fixture(namespace):
                   image_urls={"medium": urls["grid"], "large": urls["hero"]},
                   page_count=4 if i == FIRST else 1, illust_ai_type=2 if i == FIRST else 0)
              for i in range(FIRST, FIRST + COUNT + 1)]
+    works[0]["caption"] = "<p>Sun &amp; rain</p><script>hidden()</script>"
     page["illusts"] = works[:-1]
     next(r for r in routes if r["name"] == "recommend-next")["replies"][1] = (200, {"illusts": works[-1:]})
     routes.insert(0, {"name": "selected-detail", "method": "GET", "host": "app-api.pixiv.net",
@@ -148,6 +149,10 @@ def run(d, apk, output):
             d.choose("id:" + first)
             nodes, _ = snapshot(d, out, "02-detail", ids=("detail-reader",), text=f"ID · {FIRST}")
             report["hero"] = picture(d, out, "hero", native_bounds(nodes, "detail-cover", "detail-reader"))
+            reveal(d, "Sun & rain")
+            _, detail_text = snapshot(d, out, "02a-caption", text="Sun & rain")
+            check(not any("hidden()" in s or "&amp;" in s for s in detail_text),
+                  "The visible artwork caption contains markup or script contents")
             d.shell("input", "keyevent", "4")
             d.wait("id:" + first)
             open_search(d)

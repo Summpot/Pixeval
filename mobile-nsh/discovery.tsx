@@ -167,8 +167,8 @@ export function DiscoverWorks(props: { source?:string; homeCard?:HomeCard; query
     while (current(version)) {
       const result = await Discovery.next(uid, id);
       if (!current(version)) return;
-      const previous = firstPage ? [] : loaded();
-      const seen = new Set(previous.map(cardKey));
+      const replace = firstPage;
+      const seen = new Set(replace ? [] : loaded().map(cardKey));
       const fresh = result.items.filter(item => {
         const key = cardKey(item);
         if (seen.has(key)) return false;
@@ -176,15 +176,15 @@ export function DiscoverWorks(props: { source?:string; homeCard?:HomeCard; query
         return true;
       });
       firstPage = false;
-      const merged = [...previous, ...fresh];
+      const merged = () => replace ? fresh : [...loaded(), ...fresh];
       try {
         await readRules(version, id);
       } catch (reason) {
-        if (current(version)) { rules.set(null); loaded.set(merged); }
+        if (current(version)) { rules.set(null); loaded.set(merged()); }
         throw reason;
       }
       if (!current(version)) return;
-      loaded.set(merged);
+      loaded.set(merged());
       end.set(result.exhausted);
       const hidden = new Set(rules()?.hidden);
       if (result.exhausted || fresh.some(item => !hidden.has(cardKey(item)))) return;

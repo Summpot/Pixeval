@@ -107,8 +107,9 @@ fn guest_can_change_discovery_sources_and_return_from_login() {
     app.press("作品来源").unwrap();
     app.choose_menu_item("排行榜").unwrap();
     app.press("id:discover-date").unwrap();
-    app.wait_for("应用日期").unwrap();
-    app.back().unwrap();
+    app.type_text("id:discovery-date", "2024-01-02").unwrap();
+    app.press("应用日期").unwrap();
+    app.wait_for("2024-01-02").unwrap();
     app.press("榜单模式 · 日榜").unwrap();
     app.choose_menu_item("月榜").unwrap();
     app.wait_for("月榜").unwrap();

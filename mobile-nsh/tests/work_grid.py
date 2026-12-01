@@ -4,15 +4,16 @@ From mobile-nsh, package tests/fixtures/WorkGrid.tsx with the usual Android
 build flags and --id io.github.pixeval.tests.workgrid. Install that test APK.
 """
 import argparse
+import json
 from pathlib import Path
 import re
 import time
 
 from chapter_turns import Device
-from navigation_shell import candidate_identity
+from navigation_shell import candidate_identity, snapshot
 
 
-def check(d, languages=False):
+def check(d, languages=False, out=None):
     package = d.package
     assert package in ("io.github.pixeval.tests.workgrid", "io.github.pixeval.tests.uiworkgrid")
     assert d.serial.startswith("emulator-") and d.shell("getprop", "ro.kernel.qemu") == "1"
@@ -21,7 +22,26 @@ def check(d, languages=False):
         return value[1] if value else "reset"
 
     def works():
-        return {int(k[3:]): bounds for k, bounds in d.screen().items() if re.fullmatch(r"作品 \d+", k)}
+        screen = d.screen()
+        cards = {int(k.rsplit("-", 1)[1]): rect for k, rect in screen.items()
+                 if k.startswith("id:work-card-artwork-")}
+        return cards or {int(k[3:]): rect for k, rect in screen.items() if re.fullmatch(r"作品 \d+", k)}
+
+    def option(label, raw=False):
+        # On a phone the localized layout controls can span more than one viewport.
+        width, _ = d.input_size()
+        for start, end in ((.84, .18), (.18, .84)):
+            for _ in range(3):
+                screen = d.screen()
+                if label in screen and (not raw or label in d.raw_labels()):
+                    return screen[label]
+                visible = next((v for k, v in screen.items() if k in
+                                ("id:work-layout", "id:work-density", "id:work-order")), None)
+                if not visible:
+                    break
+                y = str((visible[1] + visible[3]) // 2)
+                d.shell("input", "swipe", str(int(width*start)), y, str(int(width*end)), y, "300")
+        raise AssertionError(f"Missing {'native ' if raw else ''}grid option {label!r}")
 
     size, density = override("size"), override("density")
     try:
@@ -39,9 +59,9 @@ def check(d, languages=False):
             for locale, expected in cases.items():
                 d.choose("Fixture language")
                 d.choose(locale)
-                d.wait(*expected)
-                assert set(expected).issubset(d.raw_labels()), (locale, expected)
-        d.choose("布局 · 网格")
+                for label in expected:
+                    option(label, raw=True)
+        d.tap(option("布局 · 网格"))
         d.choose("瀑布流")
         d.wait("布局 · 瀑布流")
         d.shell("input", "swipe", "190", "640", "190", "186", "270")
@@ -50,7 +70,9 @@ def check(d, languages=False):
         assert before and min(before) > 1, before
         d.choose("追加下一页")
         assert works() == before, "Appending changed the visible work bounds"
-        d.choose("显示密度 · 标准")
+        if out:
+            snapshot(d, out, "append-preserved", ids=("online-work-grid",))
+        d.tap(option("显示密度 · 标准"))
         d.choose("紧凑")
         d.wait("显示密度 · 紧凑")
         compact = works()
@@ -63,7 +85,7 @@ def check(d, languages=False):
         d.wait("解除屏蔽", "显示密度 · 紧凑")
         rotated = works()
         assert visible.keys() & rotated.keys(), (visible, rotated)
-        d.choose("本地排序 · 来源顺序")
+        d.tap(option("本地排序 · 来源顺序"))
         d.choose("收藏数降序")
         d.wait("本地排序 · 收藏数降序")
         for _ in range(30):
@@ -72,7 +94,15 @@ def check(d, languages=False):
             d.shell("input", "swipe", "410", "153", "410", "350", "105")
         d.choose("作品 119")
         d.wait("已选 119")
+        if out:
+            snapshot(d, out, "landscape-selected", text="已选 119")
         print(d.serial, "100 + 20 cards; identical append bounds, density and hidden-author filter survived rotation; selected 119")
+        return {"append_bounds": before, "compact": compact, "unblocked_visible": visible,
+                "landscape_visible": rotated, "selected": 119}
+    except Exception:
+        if out:
+            snapshot(d, out, "failure")
+        raise
     finally:
         d.shell("wm", "size", size)
         d.shell("wm", "density", density)
@@ -96,6 +126,17 @@ if __name__ == "__main__":
         run(Device(args.serial, PACKAGE), args.apk, args.output)
     else:
         device = Device(args.serial, args.component_package)
-        if args.apk:
-            print(candidate_identity(device, args.apk), flush=True)
-        check(device, args.languages)
+        if args.output and not args.apk:
+            parser.error("--output requires --apk")
+        report = candidate_identity(device, args.apk) if args.apk else {}
+        out = args.output / ("api-"+report["api"]) if args.output else None
+        if out:
+            out.mkdir(parents=True, exist_ok=True)
+        try:
+            report.update(check(device, args.languages, out), status="passed", languages=args.languages)
+        except Exception as error:
+            report.update(status="failed", error=str(error))
+            raise
+        finally:
+            if out:
+                (out / "component.json").write_text(json.dumps(report, indent=2)+"\n", encoding="utf-8")
