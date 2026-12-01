@@ -29,6 +29,20 @@ DEFERRED_READER = "io.github.pixeval.tests.pendingreader"
 def blocked_fixtures(d, packages):
     if d.package != PACKAGE or not packages or not set(packages) <= {PACKAGE, DEFERRED_READER}:
         raise RuntimeError("Only dedicated Android fixtures may use this guard")
+    with blocked_uids(d, packages) as guards:
+        yield guards
+
+
+@contextmanager
+def blocked_uids(d, packages):
+    candidate = "io.github.pixeval.nativeshell"
+    if d.package not in packages or not (
+        (d.package == PACKAGE and set(packages) <= {PACKAGE, DEFERRED_READER})
+        or (d.package == candidate and packages == [candidate])
+    ):
+        raise RuntimeError("Unexpected packages for the Android acceptance guard")
+    if not d.serial.startswith("emulator-") or d.shell("getprop", "ro.kernel.qemu") != "1":
+        raise RuntimeError("Use a dedicated Android test emulator")
     uids = {p: d.shell("stat", "-c", "%u", "/data/user/0/" + p) for p in packages}
     if len(set(uids.values())) != len(packages) or any(
         not uid.isdecimal() or int(uid) < 10000 for uid in uids.values()
