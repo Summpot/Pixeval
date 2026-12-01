@@ -137,7 +137,35 @@ foreach ($serial in "emulator-5594", "emulator-5572") {
 
 图片阅读器、相邻作品与混合文件库 4/4，小说阅读器 3/3，动图 2/2。动图单帧和双倍字号的 320 × 560 布局均包括在内。评论的 Unicode 140/141 边界、未知回执和 4 列媒体定位 Headless 1/1，按账号与回复对象隔离的原生评论测试 5/5。可分别复核 `phase4-image-readers-r2.log`、`phase4-novel-headless-r2.log`、`phase4-ugoira-headless.log`、`phase4-comments-r2.log` 与 `phase4-comments-native.log`。
 
-普通包为 `phase4-r1-candidate/Pixeval.apk`，SHA-256 `50c790480e216b5b01706150afbda002c32a08cf76b33a834b7c8cff365024d3`。固定包为 `phase4-r1-offline/Pixeval UI Offline Fixture.apk`，SHA-256 `ea62f07c112e23b743fbf08bb1e9325e14c42dfba1c0c02ce2f3ddd982682041`。两端均验证安装哈希。API 26 首次运行已从完整固定应用显示行内表情及贴纸，像素与输入相符，实际记录两次写入及两次读取；固定小说成功恢复第 2 页，发送一次第 3 页进度，并前后切换相邻篇目。设备报告保存在 `phase4-r1-device/api-26`。
+普通包为 `phase4-r1-candidate/Pixeval.apk`，SHA-256 `50c790480e216b5b01706150afbda002c32a08cf76b33a834b7c8cff365024d3`。固定包为 `phase4-r1-offline/Pixeval UI Offline Fixture.apk`，SHA-256 `ea62f07c112e23b743fbf08bb1e9325e14c42dfba1c0c02ce2f3ddd982682041`。两端均验证安装哈希。API 26 首次运行已从完整固定应用显示行内表情及贴纸，像素与输入相符，实际记录两次写入和三次读取（首次加载及两次刷新）；固定小说成功恢复第 2 页，发送一次第 3 页进度，并前后切换相邻篇目。设备报告保存在 `phase4-r1-device/api-26`。
+
+### 在两台模拟器复跑 Phase 4 的七项用例
+
+使用 `bc62ae25` 的验收脚本和上述两个 R1 APK，在工作树根目录的 PowerShell 中运行。两台专用 AVD 需已安装 R1 双包，ADB 以 root 身份连接，TalkBack 使用「环境」一节所列版本。入口逐项核对实际安装包的 SHA-256，并确认该应用 UID 的 IPv4、IPv6 出站规则均已生效。五项普通包用例读取本地文件，`comments` 和 `online-novel` 使用固定响应与合成账号。
+
+```powershell
+$proof = "$env:LOCALAPPDATA/PixevalNshValidation/evidence/ui-33d1f6ce"
+$python = "$env:LOCALAPPDATA/PixevalNshValidation/evidence/m6-a0637ee5/tools-venv/Scripts/python.exe"
+$normal = "$proof/phase4-r1-candidate/Pixeval.apk"
+$fixed = "$proof/phase4-r1-offline/Pixeval UI Offline Fixture.apk"
+$replay = Join-Path $proof ("phase4-r1-replay-" + (Get-Date -Format yyyyMMdd-HHmmss-fff))
+New-Item -ItemType Directory -Path $replay -ErrorAction Stop | Out-Null
+& $python -c 'import sys; sys.exit(0 if __debug__ else 1)'
+if ($LASTEXITCODE -ne 0) { throw 'Python assertions must be enabled' }
+$failed = @()
+foreach ($serial in 'emulator-5594', 'emulator-5572') {
+    foreach ($caseName in 'canvas', 'chapters', 'text-scale', 'talkback', 'ugoira', 'comments', 'online-novel') {
+        $apk = if ($caseName -in 'comments', 'online-novel') { $fixed } else { $normal }
+        & $python -B -X utf8 -u mobile-nsh/tests/reader_acceptance.py $serial $caseName --apk $apk --output $replay *> "$replay/$serial-$caseName.log"
+        if ($LASTEXITCODE -ne 0) { $failed += "$serial/$caseName" }
+    }
+}
+if ($failed.Count) { throw "Failed cases in $replay — $($failed -join ', ')" }
+```
+
+`canvas` 在本地四分色漫画上依次显示、隐藏、恢复工具栏，逐次比对画布边界、中心区域及其中央 96×96 像素。`chapters` 对 75 章 EPUB 执行 10 次切章和 10 次取消，逐轮比较正文像素，并记录帧时间。`text-scale` 分别在 390×844、1.0× 和 2.0× 字号下核对四个工具栏按钮与正文的边界，并打开排版检查五个主题及三个滑块。`talkback` 验证已绑定的系统服务、无障碍焦点、翻页、目录选章和返回。`ugoira` 检查实际帧色、进度操作、控件边界和坏帧恢复。两项固定服务用例另外保存评论媒体像素、头像位置或阅读进度与相邻篇目的请求记录。
+
+每台设备每项都应有 `api-<SDK>/<case>/result.json`，并单独核对 `status`、包名与哈希。单项重试写入 `-attempt-2` 等新目录；入口在身份校验阶段报错时，外层的 `<serial>-<case>.log` 仍保留错误。R1 的 `api-26/canvas` 首轮四分色采样失败，`api-26/talkback` 与 `api-26/text-scale` 首轮遇到 ADB 错误。后续结果须同时保留这些首轮记录。
 
 ## 主机复跑
 
