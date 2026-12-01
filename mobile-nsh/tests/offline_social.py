@@ -111,7 +111,23 @@ def recording(d, trace, routes=None):
     app_file(d, "write", "requests.tsv", b"")
     try:
         yield
-    finally:
+    except Exception:
+        # Capture the actual failing view while the fixed package still owns the foreground.
+        try:
+            from settings_acceptance import capture_final_screen
+            folder = trace.parent / "failure-foreground"
+            folder.mkdir(exist_ok=True, parents=True)
+            problems = capture_final_screen(d, folder)
+            if problems:
+                print(d.serial, "Could not capture all foreground evidence:", problems, flush=True)
+        except Exception as evidence_error:
+            print(d.serial, "Foreground capture failed:", evidence_error, flush=True)
+        try:
+            trace.write_bytes(app_file(d, "read", "requests.tsv"))
+        except Exception as trace_error:
+            print(d.serial, "Request trace read failed:", trace_error, flush=True)
+        raise
+    else:
         trace.write_bytes(app_file(d, "read", "requests.tsv"))
 
 
@@ -741,30 +757,35 @@ def check_subscriptions(d, trace):
         d.tap(reveal(d, "id:subscription-kind-2"))
         d.choose("保存订阅")
         folder = "展开文件夹 " + target
-        d.tap(reveal(d, folder))
+        header = reveal(d, folder)
+        def latest_tree():
+            return ET.fromstring(d.adb("exec-out", "cat", "/data/local/tmp/pixeval-chapter-window.xml"))
+        tree = latest_tree()
+        parents = {child: parent for parent in tree.iter("node") for child in parent}
+        card = next(n for n in tree.iter("node") if navigation_alias(n.get("content-desc","")) == folder)
+        while card is not None and not card.get("resource-id","").startswith("subscription-folder-"):
+            card = parents.get(card)
+        assert card is not None, f"Source {target} has no subscription card"
+        card_id = card.get("resource-id")
+        def control(label):
+            tree = latest_tree()
+            card = next((n for n in tree.iter("node") if n.get("resource-id") == card_id), None)
+            if card is not None:
+                return next((n for n in card.iter("node") if any(navigation_alias(n.get(attr,"")) == label
+                             for attr in ("text","content-desc"))), None)
+            return None
+        d.tap(header)
         for added, total in [(1, 1), (1, 2), (0, 2)]:
-            reveal(d, folder)
-            tree = ET.fromstring(d.adb("exec-out", "cat", "/data/local/tmp/pixeval-chapter-window.xml"))
-            # On a repeated run, other subscriptions can have an identical sync button.
-            parents = {child: parent for parent in tree.iter() for child in parent}
-            row = next(
-                node for node in tree.iter("node") if navigation_alias(node.get("content-desc", "")) == folder
-            )
-            while row is not None:
-                sync = next(
-                    (n for n in row.iter("node") if navigation_alias(n.get("text", "")) == "同步此项"), None
-                )
-                if sync is not None:
-                    break
-                row = parents.get(row)
-            if row is None:
-                raise AssertionError(f"Missing sync control for {target}")
+            # The overview can leave an expanded card's actions beyond the viewport.
+            reveal(d, "同步此项")
+            sync = control("同步此项")
+            assert sync is not None, f"Sync action is outside the card for source {target}"
             d.tap(tuple(map(int, re.findall(r"-?\d+", sync.get("bounds")))))
             progress = f"同步完成 · 本轮新增 {added} · 已完成 {total}/{total} · 出错 0"
             deadline = time.monotonic() + 65
             while time.monotonic() < deadline:
                 screen = d.screen()
-                if progress in screen:
+                if progress in screen and control(progress) is not None:
                     break
                 if "刷新" in screen:
                     d.tap(screen["刷新"])
@@ -797,8 +818,9 @@ def check_images(d, trace):
     with recording(d, trace):
         pick_image(d, evidence=trace.parent, keep_selection=True)
         d.tap(reveal(d, "id:image-key-toggle"))
+        reveal(d, "id:sauce-key")
         type_in(d, "id:sauce-key", "offline-fixture")
-        d.choose("发送图片并检索")
+        d.tap(reveal(d, "id:image-search-submit"))
         reveal(d, "SauceNAO 额度暂不可用，请在 30 秒后重试")
         d.tap(reveal(d, "发送图片并检索"))
         reveal(d, "没有找到匹配作品")

@@ -136,7 +136,10 @@ def check(device, export_tree=None, automatic_root=None, evidence=None):
         output_id = "queue-output-" + artwork_id + "-0"
         device.tap(reveal(device, "id:" + output_id))
         if evidence is not None:
-            snapshot(device, evidence, "output-file", ids=[output_id], text="fixture.png")
+            relative = title + "/fixture.png"
+            files, _ = snapshot(device, evidence, "output-file", ids=[output_id], text=relative)
+            assert files[output_id].get("content-desc") == relative
+            assert files[output_id].get("selected") == "true"
         reveal(device, "删除所选文件")
     previous_policy = None
     try:

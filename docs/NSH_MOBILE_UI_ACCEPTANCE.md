@@ -211,6 +211,31 @@ API 26 的切章诊断以相同私有包名交替安装 Phase 3 R5（A）和 Pha
 
 R1 固定服务包 SHA-256 为 `6a15f3f26709f8a86cdb9d54f9a22e6682a4be7a890be52ccd76b2b0c13d6f2b`。Android 通过系统选择器与隔离的剪贴板发送器取图，服务响应由本地固定数据提供。最新 Headless 四项设置用例也通过，并核对了开关持久化值与迁移预览中的敏感项省略。API 26 的两项首次观察发现通用双段翻译模板误读设置项。修正后，对照首轮保存的原始 Android XML，已核实漫画格式 CBZ 和请求间隔 1200；设备完整重跑另行归档。
 
+R2 的冻结产品提交为 `75725e81`。普通包 SHA-256 为 `034d2862b97fa8745b26d89ddcb1c7afbffad7aacd67aec275d406530566f7a3`，包内 ELF 为 `95e7e1eb80e7184ee5c419c887d07d4ac754e0db8da2cfc824ee1c60df919f56`。固定服务包 SHA-256 为 `9fe8f53054ce82e2b68c5e334b872e0462e59ab52b442c76b2b607308fdd19eb`，包内 ELF 为 `ef8df6f37fab592d414b3428dbbdaa402a1d269683ed1b0bfb09fd0d074b195c`。R2 的队列文件、系统选图、外部剪贴板和固定检索四项在两端分别重跑。`phase5-device-status.json` 索引每项的实装摘要和最新有效尝试。
+
+关于、帮助、屏蔽作者和固定账号的双端验收均已完成。帮助页用四语选中态、重启、正文与原生热区共同验证，最小热区为 44dp。在两种系统上添加并重启后，屏蔽名单完整保留 UID `9007199254740993`，删除后为空。在固定服务账号与主页的截图中，头像标志色分别占取样区域 76.92%/77.14%（API 26）和 77.43%/77.57%（API 37）；AI 原生开关依次读回打开、关闭、重开资料后仍关闭。两端固定订阅连续同步的新增数均为 1、1、0。
+
+### 在两台模拟器复跑 Phase 5
+
+命令从本工作树根目录运行，每台 AVD 使用自己的 Android 用户数据。每项用例核对 SDK、x86_64 ABI、包名、实装 APK 的 SHA-256 和应用 UID 的 IPv4/IPv6 拒绝规则。脚本按次保存命令、通行或失败状态、PNG、原生树及适用的服务请求记录。同一目录重跑会增加 attempt，保留历史尝试。
+
+```powershell
+$proof = Join-Path $env:LOCALAPPDATA 'PixevalNshValidation/evidence/ui-33d1f6ce'
+$normal = Join-Path $proof 'phase5-r2-candidate/Pixeval.apk'
+$fixed = Join-Path $proof 'phase5-r2-offline/Pixeval UI Offline Fixture.apk'
+$out = Join-Path $proof ('phase5-repeat-' + (Get-Date -Format yyyyMMdd-HHmmss))
+foreach ($serial in 'emulator-5594', 'emulator-5572') {
+    adb -s $serial root
+    adb -s $serial wait-for-device
+    adb -s $serial install -r $normal
+    adb -s $serial install -r $fixed
+    foreach ($group in 'flows', 'settings') {
+        python -B -X utf8 mobile-nsh/tests/settings_acceptance.py $serial --group $group --normal-apk $normal --fixed-apk $fixed --output $out
+        if ($LASTEXITCODE) { throw "Inspect the failed $serial $group attempt in $out" }
+    }
+}
+```
+
 ## 主机复跑
 
 以下命令在本地工作树根目录的 PowerShell 中运行。`nsh.exe` 与 `runtime` 路径对应本机已安装的固定版本。
