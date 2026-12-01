@@ -14,9 +14,33 @@ from chapter_turns import Device, open_downloads, open_more
 from navigation import reveal
 from home_rail import logical_image
 from navigation_shell import bounds, snapshot
+from slider_geometry import audit_slider
 import re
 
 COLORS = [(244, 20, 62), (25, 191, 42), (18, 63, 224), (241, 188, 9)]
+SECOND_PAGE = (245, 16, 35)
+
+
+def page_slider(device, out):
+    from mixed_flow import expect_pixels
+
+    # Start on the solid second page. Stage the first page twice using a real
+    # track touch, cancel once and apply once. The PNGs independently distinguish
+    # the committed page from the selected draft shown inside the sheet.
+    for action in ("cancel", "apply"):
+        device.choose("id:reader-page-picker")
+        device.wait("转到第 2 页", "id:reader-page-slider")
+        left, top, right, bottom = audit_slider(device, "reader-page-slider", out, "page-picker-" + action)
+        device.shell("input", "tap", str(left + (right - left) // 8), str((top + bottom) // 2))
+        snapshot(device, out, "page-picker-" + action + "-draft", ids=("reader-pages-apply",), text="转到第 1 页")
+        device.choose("id:reader-pages-" + action)
+        page = 2 if action == "cancel" else 1
+        snapshot(device, out, "page-picker-" + action + "-closed", ids=("reader-canvas", "reader-page-picker"),
+                 text=f"{page} / 2")
+        if action == "cancel":
+            expect_pixels(device, [SECOND_PAGE])
+        else:
+            layout(device, [0, 2, 1, 3])
 
 
 def overlay_pixels(device, out):
@@ -210,12 +234,9 @@ def check(device, export=False, clipboard=False, album=False, zoom=False, orient
         image.save(output, "PNG")
         with zipfile.ZipFile(file, "w") as archive:
             archive.writestr("1.png", output.getvalue())
-            if zoom or autoplay:
-                small=io.BytesIO()
-                Image.new("RGB",(180,100),(245,16,35)).save(small,"PNG")
-                archive.writestr("2.png",small.getvalue())
-            else:
-                archive.writestr("2.png", output.getvalue())
+            small = io.BytesIO()
+            Image.new("RGB", (180, 100), SECOND_PAGE).save(small, "PNG")
+            archive.writestr("2.png", small.getvalue())
         device.adb("push", str(file), remote)
     try:
         device.shell("am", "start", "-S", "-W", "-n", device.package + "/com.longbridge.nsh.AppActivity")
@@ -344,9 +365,10 @@ def check(device, export=False, clipboard=False, album=False, zoom=False, orient
             out = evidence or Path(tmp)
             out.mkdir(parents=True, exist_ok=True)
             x, y, r, b = overlay_pixels(device, out)
-        device.shell("input", "tap", str(x + (r-x)*9//10), str((y+b)//2))
-        device.wait("2 / 2")
-        print(device.serial, "quarter turn and mirror matched pixels; immersive toggle and edge turn passed")
+            device.shell("input", "tap", str(x + (r-x)*9//10), str((y+b)//2))
+            device.wait("2 / 2")
+            page_slider(device, out)
+        print(device.serial, "rotation, mirror, immersive mode, edge turn and page slider cancel/apply passed")
     finally:
         device.shell("rm", "-f", remote)
         if export:

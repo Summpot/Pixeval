@@ -11,6 +11,7 @@ from zipfile import ZipFile
 
 from chapter_turns import BOOK, Device, PACKAGE, open_epub, reveal, open_downloads
 from navigation_language import LANGUAGES
+from slider_geometry import audit_slider
 
 
 @contextmanager
@@ -63,6 +64,8 @@ def check_reader(d, scale, evidence=None):
             assert toolbar[0] <= left < right <= toolbar[2] and toolbar[1] <= top < bottom <= toolbar[3], (label, toolbar, boxes)
         for a, b in combinations(boxes.values(), 2):
             assert a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1], (scale, a, b)
+        # check_large_controls explicitly sets density to 160, so each pixel is 1 dp.
+        bottom_gap = toolbar[3] - max(box[3] for box in boxes.values())
         body = controls.get("id:novel-page") or controls.get(f"第 {chapter + 1} 页正文")
         assert body and body[3] - body[1] >= height / 3 and body[3] <= toolbar[1], (scale, body, toolbar)
         if evidence:
@@ -71,9 +74,11 @@ def check_reader(d, scale, evidence=None):
             stem = evidence / f"{d.serial}-{scale}x"
             Path(str(stem) + ".xml").write_text(d.adb("exec-out", "cat", "/data/local/tmp/pixeval-chapter-window.xml"), encoding="utf-8")
             screen_image(d).save(str(stem) + ".png")
-            report = {"serial":d.serial, "scale":scale, "viewport":[width,height], "toolbar":toolbar, "controls":boxes, "webview":body}
+            report = {"serial":d.serial, "scale":scale, "viewport":[width,height], "toolbar":toolbar, "controls":boxes,
+                      "webview":body, "last_control_bottom_gap_dp":bottom_gap}
             Path(str(stem) + ".json").write_text(json.dumps(report,ensure_ascii=False,indent=2), encoding="utf-8")
             print(json.dumps(report,ensure_ascii=False), flush=True)
+        assert 2 <= bottom_gap <= 8, (scale, "toolbar bottom padding", bottom_gap, toolbar, boxes)
         d.choose("打开小说目录")
         d.wait(f"第 {chapter + 1} 页 · Chapter {chapter + 1:02d}")
         d.tap(reveal(d, f"第 {chapter} 页 · Chapter {chapter:02d}"))
@@ -86,8 +91,8 @@ def check_reader(d, scale, evidence=None):
         if evidence:
             Path(str(stem) + "-themes.xml").write_text(d.adb("exec-out", "cat", "/data/local/tmp/pixeval-chapter-window.xml"), encoding="utf-8")
             screen_image(d).save(str(stem) + "-themes.png")
-        for name in ("size", "height", "margin"):
-            reveal(d, "id:novel-range-" + name)
+        for name in ("size", "height", "margin", "width"):
+            audit_slider(d, "novel-range-" + name, evidence, f"{d.serial}-{scale}x-slider-{name}", "novel-value-" + name)
         d.tap(reveal(d, "选择正文字体"))
         d.tap(reveal(d, "内置 Noto Sans SC"))
         d.tap(reveal(d, "取消"))

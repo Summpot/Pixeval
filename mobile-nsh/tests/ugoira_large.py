@@ -12,6 +12,7 @@ from chapter_turns import Device, PACKAGE, downloads, reveal, open_downloads
 from home_rail import logical_image
 from mixed_flow import expect_pixels, picture
 from navigation_shell import bounds, snapshot
+from slider_geometry import audit_slider
 
 
 def color(index):
@@ -140,6 +141,13 @@ def check(device, visits, check_errors=False, out=None):
                 expect_pixels(device,[color(frame)])
                 overlay = verify_overlay(device, evidence, f"large-{visit+1}", match[0], color(frame), (side, side))
                 reader = pss()
+                if visit == 0:
+                    assert 0 < frame < count - 1, frame
+                    track = audit_slider(device, "ugoira-seek", evidence, "slider-interior", "ugoira-position")
+                    seek(device, track, .997)
+                    device.wait("播放", f"第 {count} / {count} 帧 · 共 {duration} 毫秒")
+                    expect_pixels(device, [color(count - 1)])
+                    audit_slider(device, "ugoira-seek", evidence, "slider-maximum", "ugoira-position")
                 device.shell("input","keyevent","4")
                 device.wait("选择 Ugoira 动图")
                 time.sleep(10)

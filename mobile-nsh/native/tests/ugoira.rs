@@ -47,6 +47,33 @@ fn pick(app: &mut Headless, metadata: &str, archive: Option<Vec<u8>>) {
     app.press("选择 Ugoira 动图").unwrap();
 }
 
+fn assert_thumb_bounds(app: &Headless) {
+    use nsh_core::prelude::px;
+    let track = app
+        .screen()
+        .layout("id:ugoira-seek")
+        .unwrap()
+        .unwrap()
+        .bounds;
+    let thumb = app
+        .screen()
+        .layout("id:ugoira-seek >> role:adjustable")
+        .unwrap()
+        .unwrap()
+        .bounds;
+    assert_eq!((thumb.size.width, thumb.size.height), (px(44.), px(44.)));
+    // Headless reports Yoga bounds before the native Slider's -50%, -50%
+    // thumb transform. Android's SeekBar rectangle includes that transform.
+    let left = thumb.origin.x - thumb.size.width * 0.5;
+    let top = thumb.origin.y - thumb.size.height * 0.5;
+    assert!(
+        left >= track.origin.x + px(8.)
+            && left + thumb.size.width <= track.origin.x + track.size.width - px(8.)
+            && top == track.origin.y,
+        "thumb {thumb:?}, track {track:?}"
+    );
+}
+
 #[test]
 fn play_pause_replay_and_recover_from_bad_files() {
     let _runtime = common::exclusive_runtime();
@@ -69,6 +96,24 @@ fn play_pause_replay_and_recover_from_bad_files() {
     let paused = app.screen().texts().join(" ");
     app.wait(Duration::from_millis(920)).unwrap();
     assert_eq!(app.screen().texts().join(" "), paused);
+    let thumb = app
+        .screen()
+        .id("id:ugoira-seek >> role:adjustable")
+        .unwrap();
+    let position = |frame| format!("第 {frame} / 3 帧 · 共 820 毫秒");
+    let current = (1..=3).find(|&frame| app.shows(&position(frame))).unwrap();
+    assert_thumb_bounds(&app);
+    let to_start = (1..current).rev().map(|frame| ("decrement", frame));
+    for (action, frame) in to_start.chain([("increment", 2), ("increment", 3)]) {
+        use nsh_core::{EventKind, EventPayload, PayloadValue};
+        app.engine().control().dispatch_event(
+            thumb,
+            EventKind::AccessibilityAction,
+            EventPayload::Map(vec![("actionName", PayloadValue::Str(action.into()))]),
+        );
+        app.wait_for(&position(frame)).unwrap();
+        assert_thumb_bounds(&app);
+    }
     app.press("播放").unwrap();
     app.wait_for("第 3 / 3 帧 · 共 820 毫秒").unwrap();
     use nsh_core::platform::Lifecycle;
@@ -156,6 +201,7 @@ fn single_frame_remains_visible_with_overlaid_controls_at_double_text_size() {
     let close = bounds(&app, "id:ugoira-close");
     let play = bounds(&app, "id:ugoira-play-pause");
     let seek = bounds(&app, "id:ugoira-seek");
+    assert_thumb_bounds(&app);
     let replay = bounds(&app, "id:ugoira-replay");
     assert_eq!(canvas, bounds(&app, "id:ugoira-canvas"));
     assert!(

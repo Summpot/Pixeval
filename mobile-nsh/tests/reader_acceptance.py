@@ -1,5 +1,6 @@
 """Run one Phase 4 Android test and retain its actual package, command, output and result."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -51,6 +52,8 @@ def run(serial, case, apk, output):
     args = command(case, serial, out)
     report = {**identity, "source": "local file-backed service" if fixed else "normal app with local files",
               "case": case, "command": args, "cwd": str(Path.cwd()), "attempt": attempt}
+    report["script_sha256"] = hashlib.sha256(Path(args[2]).read_bytes()).hexdigest()
+    report["test_checkout"] = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=TESTS, text=True).strip()
     started = time.monotonic()
     try:
         with blocked_uids(device, [package]) as blocked:
