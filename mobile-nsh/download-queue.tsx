@@ -240,7 +240,8 @@ export function OrdinaryDownloads(props: { settings: () => void; open:(target:Li
             disabled={applying() || (!selecting() && !items().length)} onPress={() => { resetSelection(); selecting.set(!selecting()); }}/>
           <IconButton testID="queue-settings" icon="settings" disabled={applying()} accessibilityLabel={t("shell.DownloadSettings")} onPress={props.settings}/>
         </View>
-        <Scroll horizontal testID="queue-filter" accessibilityLabel={t("queue.Filter")} style={{flexGrow:0}} contentClass="flex-row gap-2">
+        <Scroll horizontal testID="queue-filter" keyboardShouldPersistTaps="handled" accessibilityLabel={t("queue.Filter")}
+          style={{flexGrow:0}} contentClass="flex-row gap-2">
           <Each of={filters} key={filter => filter.id}>{filter =>
             <Chip testID={`queue-filter-${filter().id}`} label={t(filter().label)} selected={filter().id === state()} disabled={applying()}
               onPress={() => { resetSelection(); state.set(filter().id); }}/>
