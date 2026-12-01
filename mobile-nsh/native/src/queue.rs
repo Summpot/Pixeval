@@ -14,6 +14,8 @@ pub struct QueueItem {
     pub author: String,
     pub state: String,
     pub progress: u32,
+    pub is_processing: bool,
+    pub progress_known: bool,
     pub error: Option<String>,
     pub source: Option<crate::routes::LinkTarget>,
 }
@@ -25,6 +27,11 @@ pub(super) fn item_id(item: &DownloadItemSnapshot) -> String {
 
 impl From<DownloadItemSnapshot> for QueueItem {
     fn from(item: DownloadItemSnapshot) -> Self {
+        // Restored records without children use 0/100 placeholders. A running
+        // transfer with no Content-Length also reports zero until it finishes.
+        let progress_known = !item.is_processing
+            && (item.state == DownloadState::Completed
+                || (item.progress_percentage > 0.0 && item.progress_percentage < 100.0));
         Self {
             source: pixeval_native::app::api::deeplink::mobile_destination(&item.website_uri)
                 .or_else(|| pixeval_native::app::api::deeplink::mobile_destination(&item.app_uri))
@@ -44,6 +51,8 @@ impl From<DownloadItemSnapshot> for QueueItem {
             }
             .into(),
             progress: item.progress_percentage.round().clamp(0.0, 100.0) as u32,
+            is_processing: item.is_processing,
+            progress_known,
             error: item.error_message,
         }
     }

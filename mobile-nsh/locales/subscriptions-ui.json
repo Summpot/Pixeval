@@ -1,0 +1,21 @@
+{
+  "_version": 2,
+  "subscriptionUi.Overview": {
+    "zh": "同步概览",
+    "en": "Sync overview",
+    "fr": "Vue d’ensemble des synchronisations",
+    "ru": "Сводка синхронизации"
+  },
+  "subscriptionUi.Foreground": {
+    "zh": "前台自动同步",
+    "en": "Sync in foreground",
+    "fr": "Synchroniser au premier plan",
+    "ru": "Синхронизация на переднем плане"
+  },
+  "subscriptionUi.Background": {
+    "zh": "后台自动同步",
+    "en": "Sync in background",
+    "fr": "Synchroniser en arrière-plan",
+    "ru": "Фоновая синхронизация"
+  }
+}

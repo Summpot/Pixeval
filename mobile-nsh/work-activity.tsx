@@ -1,6 +1,9 @@
 import { t } from "nsh/i18n";
 import { cleanup, effect, List, signal, Text, untracked, View } from "nsh";
-import { Button, NavPage } from "nsh/base";
+import { NavPage } from "nsh/base";
+import { AppButton } from "./ui/button";
+import { EmptyState, ErrorBanner, Skeleton } from "./ui/controls";
+import { Icon } from "./ui/icon";
 import { DiscoveryCover, WorkActivity } from "pixeval/reader";
 import { type LinkTarget } from "./pixiv-links";
 
@@ -27,19 +30,28 @@ export function ActivityList(props: { later: boolean; visible: boolean; open: (t
   }
   effect(() => { if (props.visible) untracked(() => { void load(false); }); });
   return <NavPage title={props.later ? t("navigation.WatchLater") : t("navigation.BrowsingHistory")}>
-    <View class="flex-1 gap-2 p-3">
-      <If when={error()}><Text>{error()}</Text></If>
-      <If when={busy()}><Text>{t("links.Loading")}</Text></If>
-      <If when={!busy() && !error() && !cards().length && !next()}><Text>{props.later ? t("works.EmptySaved") : t("works.EmptyHistory")}</Text></If>
-      <List each={cards()} keyExtractor={key} estimatedItemSize={80} style={{ flex: 1 }}>
-        {item => <Button class="min-h-20 flex-row gap-2 items-center" onPress={() => props.open({ kind: item().kind, id: item().id })}>
-          <If when={item().cover}><View class="w-16 h-16"><DiscoveryCover url={item().cover!} /></View></If>
-          <View class="flex-1"><Text class="font-semibold">{item().title}</Text><Text>{item().author}</Text></View>
-        </Button>}
+    <View class="flex-1 gap-2 bg-background p-3">
+      <If when={error()}><ErrorBanner message={error()}/></If>
+      <If when={busy()}><Skeleton height={56}/></If>
+      <If when={!busy() && !error() && !cards().length && !next()}><EmptyState icon={props.later ? "bookmark" : "history"} title={props.later ? t("works.EmptySaved") : t("works.EmptyHistory")}/></If>
+      <List testID="activity-list" each={cards()} keyExtractor={key} estimatedItemSize={82} style={{flex:1}}>
+        {item => <View class="pb-2"><AppButton variant="outline" accessibilityLabel={item().title}
+          class="gap-3 justify-start px-2" onPress={() => props.open({kind:item().kind, id:item().id})}>
+          <View class="w-16 h-16 overflow-hidden items-center justify-center rounded-lg bg-muted">
+            <If when={item().cover} else={<Icon name={item().kind === "novel" ? "book" : "image"} size={24}/>}>
+              <DiscoveryCover url={item().cover!}/>
+            </If>
+          </View>
+          <View class="flex-1 gap-1">
+            <Text class="font-semibold text-card-foreground">{item().title}</Text>
+            <If when={item().author}><Text class="text-sm text-muted-foreground">{item().author}</Text></If>
+          </View>
+          <Icon name="chevron-right" size={18}/>
+        </AppButton></View>}
       </List>
       <View class="flex-row gap-2">
-        <Button class="min-h-11 flex-1 justify-center" disabled={busy()} onPress={() => load(false)}><Text>{t("discovery.Refresh")}</Text></Button>
-        <If when={next()}><Button class="min-h-11 flex-1 justify-center" disabled={busy()} onPress={() => load(true)}><Text>{t("reader.NextPage")}</Text></Button></If>
+        <AppButton class="flex-1" variant="outline" icon="refresh" label={t("discovery.Refresh")} disabled={busy()} onPress={() => load(false)}/>
+        <If when={next()}><AppButton class="flex-1" variant="tonal" icon="chevron-right" label={t("reader.NextPage")} disabled={busy()} onPress={() => load(true)}/></If>
       </View>
     </View>
   </NavPage>;

@@ -1,5 +1,8 @@
 import { cleanup, Scroll, signal, Text } from "nsh";
-import { AlertDialog, Button, MenuButton, NavPage } from "nsh/base";
+import { AlertDialog, NavPage } from "nsh/base";
+import { AppButton } from "./ui/button";
+import { NoticeBar } from "./ui/controls";
+import { SettingGroup, SettingMenu } from "./ui/settings-group";
 import { ReaderImageCache } from "pixeval/reader";
 import { t } from "nsh/i18n";
 
@@ -75,30 +78,28 @@ export function CacheSettings() {
   void update(false);
   return (
     <NavPage title={t("data.Title")}>
-      <Scroll class="flex-1" contentClass="gap-3 p-4">
+      <Scroll class="flex-1 bg-background" contentClass="gap-4 p-4">
+        <SettingGroup title={t("settingsUi.Cache")} testID="settings-cache">
         <If when={usage()}>
-          <Text>{t("data.Entries", { count: usage()!.memoryEntries })}</Text>
-          <Text>{t("data.Memory", { size: bytes(usage()!.memoryBytes) })}</Text>
-          <Text>{t("data.Disk", { size: bytes(usage()!.diskCapacityBytes) })}</Text>
-          <MenuButton class="min-h-11" testID="cache-limit" accessibilityLabel={t("data.Limit")} disabled={busy()}
+          <Text class="text-card-foreground">{t("data.Entries", { count: usage()!.memoryEntries })}</Text>
+          <Text class="text-card-foreground">{t("data.Memory", { size: bytes(usage()!.memoryBytes) })}</Text>
+          <Text class="text-card-foreground">{t("data.Disk", { size: bytes(usage()!.diskCapacityBytes) })}</Text>
+          <SettingMenu label={`${t("data.Limit")} · ${usage()!.requestedMib} MiB`} testID="cache-limit" accessibilityLabel={t("data.Limit")} disabled={busy()}
             items={[64,128,256,512,1024,2048,4096].map(mib=>({id:String(mib),label:`${mib} MiB`,checked:mib===usage()!.requestedMib}))}
-            onSelect={({id})=>update(false,Number(id))}><Text>{`${t("data.Limit")} · ${usage()!.requestedMib} MiB`}</Text></MenuButton>
-          <If when={usage()!.requestedMib * 1048576 !== usage()!.diskCapacityBytes}><Text>{t("data.Restart")}</Text></If>
+            onSelect={({id})=>update(false,Number(id))}/>
+          <If when={usage()!.requestedMib * 1048576 !== usage()!.diskCapacityBytes}><NoticeBar message={t("data.Restart")}/></If>
         </If>
-        <If when={busy()}><Text>{t("data.Busy")}</Text></If>
-        <If when={notice()}><Text>{notice()}</Text></If>
-        <Button class="min-h-11 justify-center" disabled={busy()} onPress={() => update(false)}>
-          <Text>{t("data.Refresh")}</Text>
-        </Button>
-        <Button class="min-h-11 justify-center" disabled={busy() || !usage()} onPress={() => update(true)}>
-          <Text>{t("data.ClearCache")}</Text>
-        </Button>
-        <Button class="min-h-11 justify-center" disabled={busy() || !usage()}
-          onPress={() => clearHistory("browse", t("data.Browse"))}><Text>{t("data.Browse")}</Text></Button>
-        <Button class="min-h-11 justify-center" disabled={busy() || !usage()}
-          onPress={() => clearHistory("search", t("data.Search"))}><Text>{t("data.Search")}</Text></Button>
-        <Button class="min-h-11 justify-center" disabled={busy() || !usage()}
-          onPress={() => clearHistory("downloads", t("data.Downloads"))}><Text>{t("data.Downloads")}</Text></Button>
+        <AppButton icon="refresh" label={t("data.Refresh")} disabled={busy()} onPress={() => update(false)}/>
+        <AppButton icon="trash" variant="outline" label={t("data.ClearCache")} disabled={busy() || !usage()} onPress={() => update(true)}/>
+        </SettingGroup>
+        <SettingGroup title={t("settingsUi.History")} testID="settings-history">
+          <Each of={["browse","search","downloads"] as const}>{kind => {
+            const label = () => t(kind() === "browse" ? "data.Browse" : kind() === "search" ? "data.Search" : "data.Downloads");
+            return <AppButton variant="outline" label={label()} disabled={busy() || !usage()} onPress={() => clearHistory(kind(), label())}/>;
+          }}</Each>
+        </SettingGroup>
+        <If when={busy()}><NoticeBar message={t("data.Busy")}/></If>
+        <If when={notice()}><NoticeBar message={notice()}/></If>
       </Scroll>
     </NavPage>
   );

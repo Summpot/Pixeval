@@ -28,11 +28,16 @@ pub(crate) fn load_at(
         return Ok(bytes);
     }
 
-    let bytes = original()?;
+    let png = preview_png(&original()?, edge)?;
+    cache.put(key, png.clone()).map_err(|e| e.to_string())?;
+    Ok(png)
+}
+
+pub(crate) fn preview_png(bytes: &[u8], edge: u16) -> Result<Vec<u8>, String> {
     let page = if bytes.starts_with(&[0xff, 0xd8]) {
-        scaled_jpeg(&bytes, edge)?
+        scaled_jpeg(bytes, edge)?
     } else {
-        decode_page(&bytes)?
+        decode_page(bytes)?
     };
     let edge = u32::from(edge);
     let preview = if page.width().max(page.height()) > edge {
@@ -45,9 +50,7 @@ pub(crate) fn load_at(
     image
         .write_to(&mut encoded, ImageFormat::Png)
         .map_err(|e| e.to_string())?;
-    let png = encoded.into_inner();
-    cache.put(key, png.clone()).map_err(|e| e.to_string())?;
-    Ok(png)
+    Ok(encoded.into_inner())
 }
 
 fn valid_cached_png(bytes: &[u8], edge: u16) -> bool {

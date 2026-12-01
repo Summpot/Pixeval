@@ -1,0 +1,93 @@
+{
+  "_version": 2,
+  "settingsUi.IllustrationPath": {
+    "zh": "插画 · %{path}", "en": "Illustration · %{path}",
+    "fr": "Illustration · %{path}", "ru": "Иллюстрация · %{path}"
+  },
+  "settingsUi.MangaPath": {
+    "zh": "漫画 · %{path}", "en": "Manga · %{path}",
+    "fr": "Manga · %{path}", "ru": "Манга · %{path}"
+  },
+  "settingsUi.NovelPath": {
+    "zh": "小说 · %{path}", "en": "Novel · %{path}",
+    "fr": "Roman · %{path}", "ru": "Роман · %{path}"
+  },
+  "settingsUi.Naming": {
+    "zh": "文件命名",
+    "en": "File naming",
+    "fr": "Noms de fichiers",
+    "ru": "Имена файлов"
+  },
+  "settingsUi.Formats": {
+    "zh": "文件格式",
+    "en": "File formats",
+    "fr": "Formats de fichiers",
+    "ru": "Форматы файлов"
+  },
+  "settingsUi.Queue": {
+    "zh": "下载行为",
+    "en": "Download behavior",
+    "fr": "Comportement des téléchargements",
+    "ru": "Параметры загрузки"
+  },
+  "settingsUi.Folder": {
+    "zh": "导出目录",
+    "en": "Export folder",
+    "fr": "Dossier d’exportation",
+    "ru": "Папка экспорта"
+  },
+  "settingsUi.Examples": {
+    "zh": "生成的路径",
+    "en": "Generated paths",
+    "fr": "Chemins générés",
+    "ru": "Получившиеся пути"
+  },
+  "settingsUi.Cache": {
+    "zh": "图片缓存",
+    "en": "Image cache",
+    "fr": "Cache des images",
+    "ru": "Кэш изображений"
+  },
+  "settingsUi.History": {
+    "zh": "此资料的历史记录",
+    "en": "History for this profile",
+    "fr": "Historique de ce profil",
+    "ru": "История этого профиля"
+  },
+  "settingsUi.Requests": {
+    "zh": "API 请求",
+    "en": "API requests",
+    "fr": "Requêtes API",
+    "ru": "Запросы API"
+  },
+  "settingsUi.Cookie": {
+    "zh": "账号 Cookie",
+    "en": "Account cookie",
+    "fr": "Cookie du compte",
+    "ru": "Cookie аккаунта"
+  },
+  "settingsUi.Proxy": {
+    "zh": "代理服务器",
+    "en": "Proxy server",
+    "fr": "Serveur proxy",
+    "ru": "Прокси-сервер"
+  },
+  "settingsUi.Routes": {
+    "zh": "域名与主机",
+    "en": "Domains and hosts",
+    "fr": "Domaines et hôtes",
+    "ru": "Домены и узлы"
+  },
+  "settingsUi.Portable": {
+    "zh": "导入与导出",
+    "en": "Import and export",
+    "fr": "Importation et exportation",
+    "ru": "Импорт и экспорт"
+  },
+  "settingsUi.Defaults": {
+    "zh": "默认设置",
+    "en": "Default settings",
+    "fr": "Paramètres par défaut",
+    "ru": "Настройки по умолчанию"
+  }
+}

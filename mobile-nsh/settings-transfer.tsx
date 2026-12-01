@@ -1,9 +1,12 @@
 import { t } from "nsh/i18n";
 import {cleanup, Scroll, signal, Text} from "nsh";
-import {Button, NavPage} from "nsh/base";
+import {NavPage} from "nsh/base";
 import {Diagnostics,SettingsTransfer} from "pixeval/reader";
 import {refreshLanguage} from "./ui-language";
 import {ShareFile} from "./share-file";
+import {AppButton} from "./ui/button";
+import {ErrorBanner, NoticeBar} from "./ui/controls";
+import {SettingGroup} from "./ui/settings-group";
 
 type Preview = Awaited<ReturnType<typeof SettingsTransfer.defaults>>;
 const names = {
@@ -56,22 +59,28 @@ export function SettingsTransferPage(){
     const next=await (reset?SettingsTransfer.defaults():SettingsTransfer.pick());
     if(active)preview.set(next);
   }
-  return <NavPage title={t("shell.Transfer")}><Scroll class="flex-1" contentClass="gap-2 p-4">
-    <Button class="min-h-11" disabled={busy()} onPress={()=>run(()=>prepare(false))}><Text>{t("transfer.Import")}</Text></Button>
-    <ShareFile title="settings.yaml" label={t("transfer.Export")} file={()=>SettingsTransfer.exportFile()}/>
-    <Button class="min-h-11" disabled={busy()} onPress={()=>run(()=>prepare(true))}><Text>{t("transfer.Defaults")}</Text></Button>
+  return <NavPage title={t("shell.Transfer")}><Scroll class="flex-1 bg-background" contentClass="gap-4 p-4">
+    <SettingGroup title={t("settingsUi.Portable")} testID="transfer-files">
+      <AppButton icon="folder" label={t("transfer.Import")} disabled={busy()} onPress={()=>run(()=>prepare(false))}/>
+      <ShareFile title="settings.yaml" label={t("transfer.Export")} file={()=>SettingsTransfer.exportFile()}/>
+    </SettingGroup>
+    <SettingGroup title={t("settingsUi.Defaults")}>
+      <AppButton variant="outline" icon="history" label={t("transfer.Defaults")} disabled={busy()} onPress={()=>run(()=>prepare(true))}/>
+    </SettingGroup>
     <If when={preview()}>
-      <Text>{t("transfer.Preview")}</Text>
-      <Each of={preview()!.applied}>{path=><Text>{describe(JSON.parse(preview()!.patch),path())}</Text>}</Each>
-      <Each of={preview()!.skipped}>{path=><Text>{t("transfer.Skipped", {path:path()})}</Text>}</Each>
-      <Button class="min-h-11" disabled={busy()} onPress={()=>run(async()=>{
+      <SettingGroup title={t("transfer.Preview")} testID="transfer-preview">
+      <Each of={preview()!.applied}>{path=><Text class="text-card-foreground">{describe(JSON.parse(preview()!.patch),path())}</Text>}</Each>
+      <Each of={preview()!.skipped}>{path=><Text class="text-muted-foreground">{t("transfer.Skipped", {path:path()})}</Text>}</Each>
+      <AppButton testID="transfer-apply" variant="primary" icon="check" label={t("transfer.Apply")} disabled={busy()} onPress={()=>run(async()=>{
         await SettingsTransfer.apply(preview()!);
         await refreshLanguage();
         Diagnostics.event("settings-applied");
         if(active){preview.set(null);message.set("saved");}
-      })}><Text>{t("transfer.Apply")}</Text></Button>
-      <Button class="min-h-11" disabled={busy()} onPress={()=>{preview.set(null);message.set("cancelled");}}><Text>{t("transfer.Cancel")}</Text></Button>
+      })}/>
+      <AppButton variant="outline" label={t("transfer.Cancel")} disabled={busy()} onPress={()=>{preview.set(null);message.set("cancelled");}}/>
+      </SettingGroup>
     </If>
-    <If when={message()}><Text testID={failed()?"transfer-error":"transfer-notice"}>{failed() ? message() : message() === "saved" ? t("transfer.Saved") : t("transfer.Cancelled")}</Text></If>
+    <If when={message() && failed()}><ErrorBanner testID="transfer-error" message={message()}/></If>
+    <If when={message() && !failed()}><NoticeBar testID="transfer-notice" message={message() === "saved" ? t("transfer.Saved") : t("transfer.Cancelled")}/></If>
   </Scroll></NavPage>;
 }

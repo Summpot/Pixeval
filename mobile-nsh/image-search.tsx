@@ -1,11 +1,30 @@
-import { t } from "nsh/i18n";
+import { t, type TranslationKey } from "nsh/i18n";
 import {cleanup, Clipboard, Image, platform, Scroll, signal, Text, View} from "nsh";
-import {Button, Input, NavPage} from "nsh/base";
+import {NavPage} from "nsh/base";
+import {AppButton} from "./ui/button";
+import {Badge, Chip} from "./ui/chip";
+import {ErrorBanner, EmptyState, NoticeBar} from "./ui/controls";
+import {TextField} from "./ui/input";
+import {Card, SectionHeader} from "./ui/surface";
 import {ImageSearch} from "pixeval/reader";
 import type {LinkTarget} from "./pixiv-links";
 
 type Match = Awaited<ReturnType<typeof ImageSearch.search>>[number];
+type Selection = NonNullable<Awaited<ReturnType<typeof ImageSearch.pick>>>;
 type Post = Awaited<ReturnType<typeof ImageSearch.source>>;
+const tagKinds:Record<string,TranslationKey> = {
+  artist:"imageSearchUi.Artists", character:"imageSearchUi.Characters", copyright:"imageSearchUi.Copyright",
+  general:"imageSearchUi.General", meta:"imageSearchUi.Meta",
+};
+function categories(post:Post) {
+  const grouped=new Map<string,string[]>();
+  for(const tag of post.tags) {
+    const names=grouped.get(tag.category);
+    if(names) names.push(tag.name);
+    else grouped.set(tag.category,[tag.name]);
+  }
+  return Array.from(grouped,([category,names])=>({category,names}));
+}
 function searchMessage(failure: unknown) {
   const message = failure instanceof Error ? failure.message : String(failure).replace(/^Error: /, "");
   switch (message) {
@@ -25,9 +44,10 @@ function searchMessage(failure: unknown) {
   return message;
 }
 export function ReverseImageSearch(props:{file?:string; shared?:string; open:(target:LinkTarget)=>void}) {
-  const key=signal(""), file=signal(""), busy=signal(false), error=signal(""), finished=signal(false);
+  const key=signal(""), file=signal<Selection|null>(null), busy=signal(false), error=signal(""), finished=signal(false);
   const credentials=signal<Awaited<ReturnType<typeof ImageSearch.keyStatus>> | null>(null);
   const matches=signal<Match[]>([]), source=signal<Post|null>(null), sourceSite=signal(""), showOriginal=signal(false), notice=signal("");
+  const configure=signal(false);
   let active=true, version=0;
   ImageSearch.cancel(true);
   cleanup(()=>{active=false; ++version; ImageSearch.cancel(true); key.set("");});
@@ -56,7 +76,8 @@ export function ReverseImageSearch(props:{file?:string; shared?:string; open:(ta
   function cancel(){
     ++version; ImageSearch.cancel(false); busy.set(false);error.set(t("imageSearch.Cancelled"));
   }
-  function select(choose:()=>Promise<string|null|undefined>){
+  function select(choose:()=>Promise<Selection|null|undefined>){
+    ImageSearch.cancel(false);
     return run(async current=>{
       const next=await choose();
       if(!current()) return;
@@ -66,7 +87,18 @@ export function ReverseImageSearch(props:{file?:string; shared?:string; open:(ta
   }
   if(props.file) void select(()=>ImageSearch.artwork(props.file!));
   if(props.shared==="unsupported") error.set(t("imageSearch.UnreadableShare"));
-  else if(props.shared) void select(async()=>{await ImageSearch.shared(props.shared!);return t("imageSearch.SharedImage");});
+  else if(props.shared) void select(async()=>({...await ImageSearch.shared(props.shared!),name:t("imageSearch.SharedImage")}));
+  function clear() {
+    ++version; ImageSearch.cancel(true);
+    file.set(null); matches.set([]); source.set(null); finished.set(false); showOriginal.set(false);
+    busy.set(false); error.set(""); notice.set("");
+  }
+  async function paste() {
+    if (platform.os === "android") return {...await ImageSearch.pasteAndroid(), name:t("imageSearch.ClipboardImage")};
+    const image = await Clipboard.readImage();
+    if (!image) throw new Error("imageSearch.UnreadableClip");
+    return {...await ImageSearch.pasted(image.url), name:t("imageSearch.ClipboardImage")};
+  }
   async function search(){
     if(!key().trim() && !credentials()?.saved){error.set(t("imageSearch.MissingKey"));return;}
     if(!file()){error.set(t("imageSearch.MissingFile"));return;}
@@ -85,44 +117,63 @@ export function ReverseImageSearch(props:{file?:string; shared?:string; open:(ta
       if(current()){source.set(post);sourceSite.set(hit.platform);}
     });
   }
-  return <NavPage title={t("shell.ImageSearch")}><Scroll class="flex-1" contentClass="gap-3 p-4" keyboardShouldPersistTaps="handled">
-    <Input masked autoComplete="off" autoCorrect={false} autoCapitalize="none" testID="sauce-key" accessibilityLabel={t("imageSearch.Key")}
-      placeholder={t("imageSearch.Key")} value={key()} onChange={({value})=>key.set(value)}/>
-    <If when={credentials()?.supported}>
-      <If when={credentials()?.saved}><Text>{t("imageSearch.KeySaved")}</Text></If>
-      <Button class="min-h-11 justify-center" accessibilityLabel={t("imageSearch.SaveKey")} disabled={busy() || !key().trim()}
-        onPress={()=>changeSavedKey(key().trim())}><Text>{t("imageSearch.SaveKey")}</Text></Button>
-      <If when={credentials()?.saved}><Button class="min-h-11 justify-center" accessibilityLabel={t("imageSearch.RemoveKey")} disabled={busy()}
-        onPress={()=>changeSavedKey(null)}><Text>{t("imageSearch.RemoveKey")}</Text></Button></If>
-    </If>
-    <Text>{t("imageSearch.Consent")}</Text>
-    <View class="flex-row flex-wrap gap-2"><Button class="min-h-11" disabled={busy()} onPress={()=>select(()=>ImageSearch.pick())}><Text>{t("imageSearch.Pick")}</Text></Button>
-      <Button class="min-h-11" disabled={busy()} onPress={()=>select(async()=>{
-        if(platform.os==="android") {await ImageSearch.pasteAndroid();return t("imageSearch.ClipboardImage");}
-        const image=await Clipboard.readImage();
-        if(!image) throw new Error("imageSearch.UnreadableClip");
-        await ImageSearch.pasted(image.url);return t("imageSearch.ClipboardImage");
-      })}><Text>{t("imageSearch.Paste")}</Text></Button></View>
-    <If when={file()}><Text>{file()}</Text></If>
-    <Button class="min-h-11" disabled={busy()} onPress={search}><Text>{t("imageSearch.Submit")}</Text></Button>
-    <If when={busy()}><Button class="min-h-11" onPress={cancel}><Text>{t("imageSearch.Cancel")}</Text></Button></If>
-    <If when={error()}><Text>{error()}</Text></If>
-    <If when={notice()}><Text>{notice()}</Text></If>
-    <If when={finished() && !matches().length}><Text>{t("imageSearch.NoMatches")}</Text></If>
-    <If when={source()}><View class="gap-2">
-      <Text>{t("imageSearch.Source", {id:source()!.id,author:source()!.author})}</Text>
-      <If when={source()!.restricted}><Text>{t("imageSearch.Restricted")}</Text></If>
-      <Text>{source()!.tags.join("，")}</Text>
-      <If when={source()!.original}><Button class="min-h-11" onPress={()=>showOriginal.set(!showOriginal())}><Text>{showOriginal()?t("imageSearch.HideOriginal"):t("imageSearch.ViewOriginal")}</Text></Button></If>
-      <If when={source()!.original}><Button class="min-h-11" disabled={busy()} onPress={()=>run(async current=>{
-        const added=await ImageSearch.download(sourceSite(),source()!.id);
-        if(current()) notice.set(added?t("imageSearch.Queued"):t("imageSearch.AlreadyQueued"));
-      })}><Text>{t("imageSearch.DownloadOriginal")}</Text></Button></If>
+  return <NavPage title={t("shell.ImageSearch")}><Scroll class="flex-1 bg-background" contentClass="gap-3 p-4" keyboardShouldPersistTaps="handled">
+    <Card testID="image-select-card" style={{borderStyle:"dashed",borderWidth:2}}>
+      <If when={file()} else={<SectionHeader title={t("imageSearchUi.Input")}/>}>
+        <Image testID="image-selection-preview" accessibilityLabel={file()?.name}
+          src={file()?.thumbnail ?? ""} class="w-full rounded-xl bg-muted" style={{height:136,objectFit:"contain"}}/>
+        <Text class="font-semibold text-card-foreground">{file()?.name}</Text>
+      </If>
+      <View class="flex-row flex-wrap gap-2">
+        <AppButton label={t("imageSearch.Pick")} icon="image" variant="tonal" disabled={busy()} onPress={()=>select(()=>ImageSearch.pick())}/>
+        <AppButton label={t("imageSearch.Paste")} icon="copy" variant="outline" disabled={busy()} onPress={()=>select(paste)}/>
+        <If when={file()}><AppButton label={t("imageSearchUi.Clear")} icon="close" variant="ghost" testID="image-selection-clear" onPress={clear}/></If>
+      </View>
+    </Card>
+    <Text class="text-sm text-muted-foreground">{t("imageSearch.Consent")}</Text>
+    <AppButton label={t("imageSearchUi.Start")} accessibilityLabel={t("imageSearch.Submit")} testID="image-search-submit"
+      variant="primary" icon="search" loading={busy()} onPress={search}/>
+    <If when={busy()}><AppButton label={t("imageSearch.Cancel")} icon="close" onPress={cancel}/></If>
+    <If when={error()}><ErrorBanner message={error()}/></If>
+    <If when={notice()}><NoticeBar message={notice()}/></If>
+    <Card testID="image-key-card">
+      <AppButton testID="image-key-toggle" label={t("imageSearchUi.KeySettings")} variant="ghost" icon="settings"
+        accessibilityState={{expanded:configure()}} onPress={()=>configure.set(!configure())}/>
+      <If when={credentials()?.saved}><Badge label={t("imageSearch.KeySaved")} tone="success"/></If>
+      <If when={configure()}>
+        <TextField masked autoComplete="off" autoCorrect={false} autoCapitalize="none" testID="sauce-key"
+          label={t("imageSearch.Key")} value={key()} onChange={({value})=>key.set(value)}/>
+        <If when={credentials()?.supported}>
+          <AppButton label={t("imageSearch.SaveKey")} variant="outline" disabled={busy() || !key().trim()} onPress={()=>changeSavedKey(key().trim())}/>
+          <If when={credentials()?.saved}><AppButton label={t("imageSearch.RemoveKey")} variant="ghost" disabled={busy()} onPress={()=>changeSavedKey(null)}/></If>
+        </If>
+      </If>
+    </Card>
+    <If when={finished() && !matches().length}><EmptyState icon="search" title={t("imageSearch.NoMatches")}/></If>
+    <If when={source()}><Card testID="image-source-card">
+      <SectionHeader title={t("imageSearch.Source", {id:source()!.id,author:source()!.author})}/>
+      <Badge label={sourceSite()} tone="primary"/>
+      <If when={source()!.restricted}><NoticeBar message={t("imageSearch.Restricted")}/></If>
+      <Each of={categories(source()!)} key={group=>group.category}>{group=><View class="gap-1">
+        <Text role="header" class="text-sm font-semibold text-muted-foreground">{tagKinds[group().category]?t(tagKinds[group().category]):group().category}</Text>
+        <View class="flex-row flex-wrap gap-2"><Each of={group().names}>{name=><Chip label={name()}/>}</Each></View>
+      </View>}</Each>
+      <If when={source()!.original}><View class="flex-row flex-wrap gap-2">
+        <AppButton icon="eye" label={showOriginal()?t("imageSearch.HideOriginal"):t("imageSearch.ViewOriginal")} onPress={()=>showOriginal.set(!showOriginal())}/>
+        <AppButton icon="download" label={t("imageSearch.DownloadOriginal")} disabled={busy()} onPress={()=>run(async current=>{
+          const added=await ImageSearch.download(sourceSite(),source()!.id);
+          if(current()) notice.set(added?t("imageSearch.Queued"):t("imageSearch.AlreadyQueued"));
+        })}/>
+      </View></If>
       <If when={showOriginal() && source()!.original}><Image src={source()!.original!} style={{width:"100%",height:320,objectFit:"contain"}}/></If>
-    </View></If>
-    <Each of={matches()}>{hit=><View class="gap-1"><Text>{`${hit().similarity} · ${hit().platform} · ${hit().title || hit().id || t("imageSearch.Untitled")}`}</Text>
-      <If when={hit().author}><Text>{hit().author}</Text></If>
-      <If when={hit().id}><Button class="min-h-11" disabled={busy()} onPress={()=>open(hit())}><Text>{t("imageSearch.OpenSource")}</Text></Button></If>
-    </View>}</Each>
+    </Card></If>
+    <Each of={matches()}>{(hit,index)=><Card>
+      <View class="flex-row flex-wrap items-center gap-2">
+        <Badge testID={"image-similarity-"+index()} label={hit().similarity} tone={Number.parseFloat(hit().similarity)>=80?"success":"warning"}/>
+        <Badge testID={"image-platform-"+index()} label={hit().platform} tone="primary"/>
+      </View>
+      <SectionHeader title={hit().title || hit().id || t("imageSearch.Untitled")} subtitle={hit().author}/>
+      <If when={hit().id}><AppButton label={t("imageSearch.OpenSource")} icon="link" disabled={busy()} onPress={()=>open(hit())}/></If>
+    </Card>}</Each>
   </Scroll></NavPage>;
 }

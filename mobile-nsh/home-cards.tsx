@@ -1,3 +1,4 @@
+import { Haptics } from "nsh/mobile";
 import { t } from "nsh/i18n";
 import {cleanup,effect,Scroll,signal,Text,View,windowSize} from "nsh";
 import {NavPage} from "nsh/base";
@@ -197,6 +198,7 @@ export function EditHome(props: { preview?: () => void }){
   const load=()=>run(async()=>{const state=await HomeCards.list();if(active){saved.set(state);draft(state.layout);}});
   void load();
   function move(from:number,steps:number){const to=Math.max(0,Math.min(cards().length-1,from+steps));if(from===to)return;
+    Haptics.selection();
     const next=[...cards()];next.splice(to,0,...next.splice(from,1));cards.set(next);editing.set(-1);openMenu.set(null);}
   const modify=(index:number,card:HomeCard)=>cards.set(cards().map((old,i)=>i===index?card:old));
   return <NavPage title={t("shell.EditCards")} popOnBack={openMenu() === null}

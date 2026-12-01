@@ -1,6 +1,10 @@
 import { t } from "nsh/i18n";
 import { cleanup, List, signal, Text, View } from "nsh";
-import { Button, NavPage } from "nsh/base";
+import { NavPage } from "nsh/base";
+import { IconButton } from "./ui/button";
+import { EmptyState, ErrorBanner, Skeleton } from "./ui/controls";
+import { Badge } from "./ui/chip";
+import { GroupedList, ListRow } from "./ui/surface";
 import { Bookshelf } from "pixeval/reader";
 
 type Item = Awaited<ReturnType<typeof Bookshelf.list>>[number];
@@ -40,25 +44,22 @@ export function DownloadedBooks(props: { read: (book: Book, novel: boolean) => v
     });
   }
   void refresh();
-  return (
-    <NavPage title={t("shell.Books")}>
-      <View class="flex-1 px-3">
-        <View class="flex-row items-center justify-between">
-          <Text>{t("gallery.LocalFormats")}</Text>
-          <Button class="min-h-11 min-w-14 items-center justify-center" disabled={busy()} onPress={refresh}><Text>{t("discovery.Refresh")}</Text></Button>
-        </View>
-        <If when={busy()}><Text>{t("links.Loading")}</Text></If>
-        <If when={error()}><Text>{error()}</Text></If>
-        <If when={!busy() && !error() && !books().length}><Text>{t("gallery.NoBooks")}</Text></If>
-        <List each={books()} keyExtractor={(item) => item.id} estimatedItemSize={64} style={{ flex: 1 }}>
-          {(item) => (
-            <Button class="min-h-16 justify-center py-2" disabled={busy()} onPress={() => open(item())}>
-              <Text class="text-base font-semibold">{item().title}</Text>
-              <Text>{[item().novel ? "EPUB" : t("gallery.Archive"), item().author].filter(Boolean).join(" · ")}</Text>
-            </Button>
-          )}
-        </List>
+  return <NavPage title={t("shell.Books")}>
+    <View class="flex-1 gap-2 bg-background px-3">
+      <View class="flex-row items-center justify-between gap-2">
+        <Text class="flex-1 text-sm text-muted-foreground">{t("gallery.LocalFormats")}</Text>
+        <IconButton icon="refresh" accessibilityLabel={t("discovery.Refresh")} disabled={busy()} onPress={refresh}/>
       </View>
-    </NavPage>
-  );
+      <If when={busy() && !books().length}><Skeleton height={70}/></If>
+      <If when={error()}><ErrorBanner message={error()}/></If>
+      <If when={!busy() && !error() && !books().length}><EmptyState icon="library" title={t("gallery.NoBooks")}/></If>
+      <List testID="bookshelf-list" each={books()} keyExtractor={item => item.id} estimatedItemSize={80} style={{flex:1}}>
+        {item => <View class="pb-2"><GroupedList>
+          <ListRow title={item().title} subtitle={item().author} accessibilityLabel={item().title} disabled={busy()}
+            icon={item().novel ? "book" : "layers"} divider={false}
+            badge={<Badge label={item().novel ? "EPUB" : t("gallery.Archive")}/>} onPress={() => open(item())}/>
+        </GroupedList></View>}
+      </List>
+    </View>
+  </NavPage>;
 }

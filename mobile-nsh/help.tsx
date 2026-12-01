@@ -1,5 +1,10 @@
-import {cleanup,locale,Scroll,signal,Text,View} from "nsh";
-import {Button,MenuButton,NavPage,TextView} from "nsh/base";
+import {cleanup,locale,Scroll,signal,Text,token,windowSize} from "nsh";
+import {MenuButton,NavPage,TextView} from "nsh/base";
+import { t } from "nsh/i18n";
+import { AppButton } from "./ui/button";
+import { ErrorBanner, SegmentedControl } from "./ui/controls";
+import { Icon } from "./ui/icon";
+import { Card } from "./ui/surface";
 import {refreshLanguage} from "./ui-language";
 import {MobileHelp} from "pixeval/reader";
 
@@ -28,15 +33,20 @@ export function Help(){
     }catch(e){if(active && request===version)error.set(String(e));}
   }
   void read();
-  return <NavPage title={labels().title}><View class="flex-1 p-3 gap-2">
-    <If when={error()}><Text>{error()}</Text><Button onPress={()=>read()}><Text>{labels().retry}</Text></Button></If>
+  const options = () => topics.map((key,index) => ({value:key, label:labels().topics[index], testID:"help-topic-" + key}));
+  const groups = () => windowSize().width >= 700 ? [options()] : [options().slice(0,2), options().slice(2)];
+  const language = () => state()?.choice ? names[state()!.language] : labels().system;
+  return <NavPage title={labels().title}><Scroll testID="help-page" class="flex-1 bg-background" contentClass="p-3 gap-3">
+    <If when={error()}><ErrorBanner message={error()} action={<AppButton icon="refresh" label={labels().retry} onPress={()=>read()} />} /></If>
     <If when={state()}>
-      <MenuButton class="min-h-11" accessibilityLabel={state()!.choice ? names[state()!.language] : labels().system}
+      <Card><MenuButton testID="help-language" class="min-h-11 flex-row items-center gap-2 rounded-xl px-3 bg-secondary" accessibilityLabel={language()}
         items={[{id:"auto",label:labels().system,checked:!state()!.choice},...Object.entries(names).map(([id,label])=>({id,label,checked:state()!.choice===id}))]}
-        onSelect={({id})=>read(topic(),id==="auto"?"":id)}><Text>{state()!.choice?names[state()!.language]:labels().system}</Text></MenuButton>
-      <MenuButton class="min-h-11" accessibilityLabel={labels().topics[topic()]} items={labels().topics.map((label,i)=>({id:String(i),label,checked:i===topic()}))}
-        onSelect={({id})=>read(Number(id))}><Text>{labels().topics[topic()]}</Text></MenuButton>
-      <Scroll class="flex-1"><TextView selectable markdown={topics[topic()]==="subscriptions"?labels().subscriptions:state()!.markdown}/></Scroll>
+        onSelect={({id})=>read(topic(),id==="auto"?"":id)}><Icon name="book" color={token("secondary-foreground")} />
+        <Text class="flex-1 font-medium text-secondary-foreground">{language()}</Text><Icon name="chevron-down" color={token("secondary-foreground")} />
+      </MenuButton>
+      <Each of={groups()}>{group => <SegmentedControl value={topics[topic()]} options={group()} accessibilityLabel={t("accountUi.HelpTopics")}
+        onChange={key=>read(topics.indexOf(key))} />}</Each></Card>
+      <Card><TextView selectable markdown={topics[topic()]==="subscriptions"?labels().subscriptions:state()!.markdown}/></Card>
     </If>
-  </View></NavPage>;
+  </Scroll></NavPage>;
 }

@@ -1,5 +1,6 @@
 import { Scroll, View } from "nsh";
 import { t } from "nsh/i18n";
+import { AppButton } from "./ui/button";
 import { GroupedList, ListRow, SectionHeader } from "./ui/surface";
 import type { IconName } from "./ui/icon";
 
@@ -58,7 +59,15 @@ export function DownloadCenter(props: CenterProps) {
   return <Scroll testID="download-center" class="flex-1 bg-background" contentClass="gap-5 p-4">
     <Destinations go={props.go} title={t("hub.Transfers")} rows={downloads} />
     <Destinations go={props.go} title={t("shell.DownloadedWorks")} rows={library} />
-    <Destinations go={props.go} title={t("hub.OpenFile")} rows={files} />
+    <View testID="library-open-files" class="gap-2">
+      <SectionHeader title={t("hub.OpenFile")}/>
+      <View class="flex-row gap-2">
+        <Each of={files} key={entry => entry.page}>{entry =>
+          <AppButton class="flex-1 flex-col min-h-20 px-2 py-3" variant="tonal" icon={entry().icon}
+            testID={`hub-${entry().page}`} label={t(entry().title)} onPress={() => props.go(entry().page)}/>
+        }</Each>
+      </View>
+    </View>
   </Scroll>;
 }
 

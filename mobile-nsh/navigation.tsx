@@ -1,3 +1,4 @@
+import { Haptics } from "nsh/mobile";
 import { cleanup, computed, effect, safeArea, Scroll, signal, Text, token, View } from "nsh";
 import { NavPage, Tab, Tabs } from "nsh/base";
 import { MobileNavigation } from "pixeval/reader";
@@ -171,6 +172,7 @@ export function NavigationMenu(props: {
     const list = [...old[zone]], to = Math.max(0, Math.min(list.length - 1, from + steps));
     if (to === from) return;
     list.splice(to, 0, ...list.splice(from, 1));
+    Haptics.selection();
     openMenu.set("");
     draft.set({...old, [zone]: list, warnings: []});
   }

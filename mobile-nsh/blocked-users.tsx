@@ -1,8 +1,12 @@
 import { t } from "nsh/i18n";
 import { cleanup, List, signal, Text, View } from "nsh";
-import { Button, Input, NavPage } from "nsh/base";
+import { NavPage } from "nsh/base";
 import { BlockedUsers, MobileAccounts } from "pixeval/reader";
 import { workFilterChanges } from "./relations";
+import { AppButton, IconButton } from "./ui/button";
+import { EmptyState, ErrorBanner } from "./ui/controls";
+import { TextField } from "./ui/input";
+import { Card, Divider } from "./ui/surface";
 
 const blockErrors = ["works.InvalidAuthor", "works.InvalidProfile", "works.ProfileChanged", "works.WrongAuthor", "works.BlockChanged"] as const;
 type State = Awaited<ReturnType<typeof BlockedUsers.list>>;
@@ -30,26 +34,26 @@ export function BlockedArtists() {
     finally { if (active) busy.set(false); }
   }
   void update();
-  return <NavPage title={t("shell.BlockedUsers")}><View class="flex-1 gap-2 p-3">
-    <View class="flex-row gap-2"><Input class="flex-1 min-h-11" testID="blocked-uid" accessibilityLabel={t("works.AuthorId")}
+  return <NavPage title={t("shell.BlockedUsers")}><View class="flex-1 gap-3 bg-background p-3">
+    <Card><TextField testID="blocked-uid" label={t("works.AuthorId")}
       keyboardType="number-pad" placeholder={t("works.AuthorId")} value={input()} onChange={({value}) => input.set(value)} />
-      <Button class="min-h-11" disabled={busy() || !state() || !input().trim()} onPress={() => update(async () => {
+      <AppButton testID="blocked-add" variant="primary" icon="plus" label={t("works.Block")} disabled={busy() || !state() || !input().trim()} onPress={() => update(async () => {
         await BlockedUsers.change(state()!.profile, input(), true);
         if (active) input.set("");
-      })}><Text>{t("works.Block")}</Text></Button></View>
-    <If when={error()}><Text>{error()}</Text><Button class="min-h-11" disabled={busy()} onPress={() => update()}><Text>{t("navigation.Reload")}</Text></Button></If>
-    <If when={state() && !state()!.items.length}><Text>{t("works.EmptyBlocked")}</Text></If>
+      })} /></Card>
+    <If when={error()}><ErrorBanner message={error()} action={<AppButton icon="refresh" label={t("navigation.Reload")} disabled={busy()} onPress={() => update()} />} /></If>
+    <If when={state() && !state()!.items.length}><EmptyState icon="users" title={t("works.EmptyBlocked")} /></If>
     <List each={state()?.items ?? []} keyExtractor={user => user.id} estimatedItemSize={88}
       keyboardShouldPersistTaps="handled" style={{flex:1}}>
-      {user => <View class="gap-1">
-        <Text>{user().name ? user().name + " · " + user().id : "UID · " + user().id}</Text>
-        <If when={user().account}><Text>{"@" + user().account}</Text></If>
-        <View class="flex-row gap-2">
-          <If when={owner()}><Button class="min-h-11" disabled={busy()} onPress={() => update(() => BlockedUsers.refresh(state()!.profile,owner(),user().id,user().row))}>
-            <Text>{t("works.RefreshAuthor")}</Text></Button></If>
-          <Button class="min-h-11" disabled={busy()} accessibilityLabel={t("works.UnblockId", { id: user().id })}
-            onPress={() => update(() => BlockedUsers.change(state()!.profile,user().id,false))}><Text>{t("works.Unblock")}</Text></Button>
+      {user => <View class="bg-card px-3"><View class="flex-row flex-wrap items-center gap-2 py-2">
+        <View class="flex-1 gap-1"><Text class="font-semibold text-card-foreground">{user().name ? user().name + " · " + user().id : "UID · " + user().id}</Text>
+          <If when={user().account}><Text class="text-sm text-muted-foreground">{"@" + user().account}</Text></If>
         </View>
+        <If when={owner()}><IconButton icon="refresh" accessibilityLabel={t("works.RefreshAuthor")} disabled={busy()}
+          onPress={() => update(() => BlockedUsers.refresh(state()!.profile,owner(),user().id,user().row))} /></If>
+        <AppButton variant="outline" size="sm" label={t("works.Unblock")} disabled={busy()} accessibilityLabel={t("works.UnblockId", {id:user().id})}
+          onPress={() => update(() => BlockedUsers.change(state()!.profile,user().id,false))} />
+        </View><Divider />
       </View>}
     </List>
   </View></NavPage>;

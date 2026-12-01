@@ -41,7 +41,8 @@ export function EditorActions(props: {
       </If>
     </View>
     <If when={platform.os === "android" && props.open}>
-      <View class="flex-row flex-wrap gap-2 px-2 pb-2">
+      <View class="mx-1 mb-2 flex-row flex-wrap gap-2 rounded-xl bg-secondary p-2" android={{elevation: 2}}
+        style={{boxShadow: platform.os === "android" ? "none" : "0px 2px 5px #14223624"}}>
         <Each of={props.items} key={item => item.id}>{item =>
           <Chip label={item().label} selected={item().checked} onPress={() => props.choose(item().id)}/>
         }</Each>

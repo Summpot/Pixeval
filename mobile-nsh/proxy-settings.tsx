@@ -1,6 +1,9 @@
 import { t } from "nsh/i18n";
-import { cleanup, signal, Text, View } from "nsh";
-import { Button, Input, MenuButton } from "nsh/base";
+import { cleanup, signal } from "nsh";
+import { AppButton } from "./ui/button";
+import { TextField } from "./ui/input";
+import { NoticeBar } from "./ui/controls";
+import { SettingGroup, SettingMenu } from "./ui/settings-group";
 import { ProxySettings } from "pixeval/reader";
 
 const modes = () => [
@@ -34,21 +37,19 @@ export function ProxyPanel() {
   }
   void load();
   const label = () => t("request.ProxyMode", {mode:modes().find(m => m.id === prefs()?.mode)?.label ?? ""});
-  return <View class="gap-2">
+  return <SettingGroup testID="request-proxy" title={t("settingsUi.Proxy")}>
     <If when={prefs()}>
-      <MenuButton class="min-h-11" accessibilityLabel={label()} disabled={busy()}
+      <SettingMenu label={label()} disabled={busy()}
         items={modes().filter(m => m.id !== "system" || prefs()!.systemAvailable).map(m => ({...m, checked: m.id === prefs()!.mode}))}
-        onSelect={({id}) => { prefs.set({...prefs()!, mode:id}); notice.set(""); }}>
-        <Text>{label()}</Text>
-      </MenuButton>
+        onSelect={({id}) => { prefs.set({...prefs()!, mode:id}); notice.set(""); }} />
       <If when={prefs()!.mode === "custom"}>
-        <Input accessibilityLabel={t("request.Address")} testID="http-proxy" placeholder={t("request.AddressHint")} autoCorrect={false}
+        <TextField label={t("request.Address")} testID="http-proxy" placeholder={t("request.AddressHint")} autoCorrect={false}
           autoCapitalize="none" value={prefs()!.address}
           onChange={({value}) => { prefs.set({...prefs()!, address:value}); notice.set(""); }}/>
       </If>
-      <Button class="min-h-11" disabled={busy()} onPress={save}><Text>{t("request.SaveProxy")}</Text></Button>
+      <AppButton label={t("request.SaveProxy")} disabled={busy()} onPress={save}/>
     </If>
-    <If when={notice()}><Text>{notice()}</Text></If>
-    <If when={!prefs() && notice()}><Button class="min-h-11" onPress={load}><Text>{t("request.ReloadProxy")}</Text></Button></If>
-  </View>;
+    <If when={notice()}><NoticeBar message={notice()}/></If>
+    <If when={!prefs() && notice()}><AppButton label={t("request.ReloadProxy")} onPress={load}/></If>
+  </SettingGroup>;
 }

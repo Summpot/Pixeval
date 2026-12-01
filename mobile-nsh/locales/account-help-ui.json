@@ -1,0 +1,6 @@
+{
+  "_version": 2,
+  "accountUi.Saved": {"zh": "已保存账号", "en": "Saved accounts", "fr": "Comptes enregistrés", "ru": "Сохранённые аккаунты"},
+  "accountUi.HelpTopics": {"zh": "帮助主题", "en": "Help topics", "fr": "Rubriques d’aide", "ru": "Темы справки"},
+  "accountUi.AboutSections": {"zh": "关于栏目", "en": "About sections", "fr": "Rubriques à propos", "ru": "Разделы сведений"}
+}

@@ -1,6 +1,11 @@
 import { t } from "nsh/i18n";
 import { cleanup, Scroll, signal, Text } from "nsh";
-import { Button, Input, MenuButton, NavPage, Slider } from "nsh/base";
+import { NavPage } from "nsh/base";
+import { AppButton } from "./ui/button";
+import { TextField } from "./ui/input";
+import { NoticeBar } from "./ui/controls";
+import { ReaderSlider } from "./ui/reader-slider";
+import { SettingGroup, SettingMenu } from "./ui/settings-group";
 import { RequestSettings } from "pixeval/reader";
 import { ProxyPanel } from "./proxy-settings";
 import { NetworkRouteSettings } from "./network-routes";
@@ -57,36 +62,38 @@ export function ApiSettings() {
   void load();
   return (
     <NavPage title={t("shell.Api")}>
-      <Scroll class="flex-1" contentClass="gap-4 p-4" keyboardShouldPersistTaps="handled">
+      <Scroll class="flex-1 bg-background" contentClass="gap-4 p-4" keyboardShouldPersistTaps="handled">
         <If when={value()}>
-          <Text>{t("request.Cooldown", {ms:value()!.cooldownMs})}</Text>
-          <Slider class="min-h-11" accessibilityLabel={t("request.CooldownLabel")} disabled={busy()}
+          <SettingGroup title={t("settingsUi.Requests")} testID="api-settings">
+          <Text class="text-card-foreground" testID="request-cooldown-value">{t("request.Cooldown", {ms:value()!.cooldownMs})}</Text>
+          <ReaderSlider testID="request-cooldown" accessibilityLabel={t("request.CooldownLabel")} disabled={busy()}
             min={0} max={5000} step={100} value={value()!.cooldownMs}
             onChange={({ value: next }) => { value.set({ ...value()!, cooldownMs: Number(next) }); message.set(""); }} />
-          <MenuButton class="min-h-11 justify-center" accessibilityLabel={targetLabel()} disabled={busy()}
+          <SettingMenu testID="request-target" label={targetLabel()} disabled={busy()}
             items={targets.map(item => ({ ...item, checked: item.id === value()!.targetFilter }))}
-            onSelect={({ id }) => { value.set({ ...value()!, targetFilter: id }); message.set(""); }}>
-            <Text>{targetLabel()}</Text>
-          </MenuButton>
-          <Text>{t("request.Mirror")}</Text>
-          <Input testID="image-mirror" accessibilityLabel={t("request.Mirror")} placeholder={t("request.MirrorHint")}
+            onSelect={({ id }) => { value.set({ ...value()!, targetFilter: id }); message.set(""); }}/>
+          <TextField testID="image-mirror" label={t("request.Mirror")} placeholder={t("request.MirrorHint")}
             autoCapitalize="none" autoCorrect={false} value={value()!.imageMirror}
             onChange={({value: host}) => { value.set({...value()!, imageMirror: host}); message.set(""); }} />
-          <Button class="min-h-11 justify-center" disabled={busy()} onPress={save}><Text>{t("request.Save")}</Text></Button>
+          <AppButton testID="request-save" variant="primary" label={t("request.Save")} disabled={busy()} onPress={save}/>
+          </SettingGroup>
+          <If when={message()}><NoticeBar message={message()}/></If>
           <If when={value()!.cookieAllowed}>
-            <Text>{value()!.cookieSaved ? t("request.HasCookie") : t("request.NoCookie")}</Text>
-            <Input masked autoComplete="off" autoCorrect={false} autoCapitalize="none"
-              testID="profile-cookie" accessibilityLabel={t("request.NewCookie")} placeholder={t("request.CookieHint")}
+            <SettingGroup title={t("settingsUi.Cookie")} testID="cookie-settings">
+            <Text class="text-muted-foreground">{value()!.cookieSaved ? t("request.HasCookie") : t("request.NoCookie")}</Text>
+            <TextField masked autoComplete="off" autoCorrect={false} autoCapitalize="none"
+              testID="profile-cookie" label={t("request.NewCookie")} placeholder={t("request.CookieHint")}
               value={cookie()} onChange={({value: next}) => cookie.set(next)} />
-            <Button class="min-h-11" disabled={busy() || !cookie()} onPress={() => changeCookie(false)}><Text>{t("request.SaveCookie")}</Text></Button>
-            <If when={value()!.cookieSaved}><Button class="min-h-11" disabled={busy()} onPress={() => changeCookie(true)}><Text>{t("request.RemoveCookie")}</Text></Button></If>
+            <AppButton label={t("request.SaveCookie")} disabled={busy() || !cookie()} onPress={() => changeCookie(false)}/>
+            <If when={value()!.cookieSaved}><AppButton variant="outline" label={t("request.RemoveCookie")} disabled={busy()} onPress={() => changeCookie(true)}/></If>
+            </SettingGroup>
           </If>
         </If>
         <ProxyPanel />
         <NetworkRouteSettings />
-        <If when={busy()}><Text>{t("request.Working")}</Text></If>
-        <If when={message()}><Text>{message()}</Text></If>
-        <If when={!busy() && !value()}><Button class="min-h-11" onPress={load}><Text>{t("shell.Retry")}</Text></Button></If>
+        <If when={busy()}><NoticeBar message={t("request.Working")}/></If>
+        <If when={!value() && message()}><NoticeBar message={message()}/></If>
+        <If when={!busy() && !value()}><AppButton label={t("shell.Retry")} onPress={load}/></If>
       </Scroll>
     </NavPage>
   );

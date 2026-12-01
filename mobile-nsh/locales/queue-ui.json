@@ -1,0 +1,15 @@
+{
+  "_version": 2,
+  "queueUi.Progress": {
+    "zh": "《%{name}》的下载进度 · %{value}%",
+    "en": "Download progress for %{name} · %{value}%",
+    "fr": "Téléchargement de %{name} · %{value} %",
+    "ru": "Загрузка «%{name}» · %{value}%"
+  },
+  "queueUi.ProgressUnknown": {
+    "zh": "《%{name}》· %{state}",
+    "en": "%{name} · %{state}",
+    "fr": "%{name} · %{state}",
+    "ru": "«%{name}» · %{state}"
+  }
+}

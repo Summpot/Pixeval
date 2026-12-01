@@ -1,8 +1,12 @@
 import { t } from "nsh/i18n";
 import { Biography, CollectionLinks, type Collection } from "./collections";
 import { cleanup, Clipboard, Scroll, signal, Text, View } from "nsh";
-import { Button, NavPage } from "nsh/base";
+import { NavPage } from "nsh/base";
 import { PixivAccount } from "pixeval/reader";
+import { ProfileAvatar } from "./profile-avatar";
+import { AppButton } from "./ui/button";
+import { ErrorBanner, NoticeBar, SettingSwitchRow } from "./ui/controls";
+import { Card, GroupedList, ListRow, SectionHeader } from "./ui/surface";
 
 function message(failure: unknown) {
   return failure instanceof Error ? failure.message : String(failure);
@@ -15,13 +19,13 @@ export function AccountControls(props: { uid: string; showProfile: (uid: string)
   let active = true;
   cleanup(() => { active = false; });
 
-  async function ai(change: boolean) {
+  async function ai(value?: boolean) {
     if (busy()) return;
     busy.set(true);
     status.set("");
     try {
-      const confirmed = change && showAi() !== null
-        ? await PixivAccount.setShowAi(props.uid, !showAi())
+      const confirmed = value !== undefined
+        ? await PixivAccount.setShowAi(props.uid, value)
         : await PixivAccount.showAi(props.uid);
       if (active) showAi.set(confirmed);
     } catch (error) {
@@ -37,19 +41,17 @@ export function AccountControls(props: { uid: string; showProfile: (uid: string)
   }
 
   return <View class="gap-2">
-    <Button class="min-h-11 justify-center" onPress={() => props.showProfile(props.uid)}><Text>{t("account.Profile")}</Text></Button>
-    <Button class="min-h-11 justify-center" onPress={copy}><Text>{t("account.Copy")}</Text></Button>
     <If when={showAi() !== null}>
-      <Text>{showAi() ? t("account.Showing") : t("account.Hidden")}</Text>
-      <Button class="min-h-11 justify-center" disabled={busy()} onPress={() => ai(true)}>
-        <Text>{showAi() ? t("account.Hide") : t("account.Show")}</Text>
-      </Button>
+      <SettingSwitchRow testID="account-ai-switch" label={t("account.Show")} checked={showAi() === true}
+        description={showAi() ? t("account.Showing") : t("account.Hidden")} disabled={busy()} onChange={ai} />
     </If>
-    <Button class="min-h-11 justify-center" disabled={busy()} onPress={() => ai(false)}>
-      <Text>{showAi() === null ? t("account.Check") : t("account.Reload")}</Text>
-    </Button>
-    <If when={busy()}><Text>{t("account.Contact")}</Text></If>
-    <If when={status()}><Text>{status()}</Text></If>
+    <GroupedList>
+      <ListRow testID="account-ai-read" icon="eye" title={showAi() === null ? t("account.Check") : t("account.Reload")} disabled={busy()} onPress={() => ai()} />
+      <ListRow testID="account-own-profile" icon="user" title={t("account.Profile")} onPress={() => props.showProfile(props.uid)} />
+      <ListRow icon="copy" title={t("account.Copy")} onPress={copy} divider={false} />
+    </GroupedList>
+    <If when={busy()}><NoticeBar message={t("account.Contact")} /></If>
+    <If when={status()}><NoticeBar message={status()} /></If>
   </View>;
 }
 
@@ -72,19 +74,25 @@ export function OwnProfile(props: { uid: string; collection: (list: Collection) 
   }
   void load();
   return <NavPage title={t("account.Profile")}>
-    <Scroll class="flex-1" contentClass="gap-3 p-4">
-      <Text>{`UID · ${props.uid}`}</Text>
+    <Scroll class="flex-1 bg-background" contentClass="gap-3 p-4">
+      <Card><View testID="own-profile-identity" class="flex-row items-center gap-3">
+        <View testID="own-profile-avatar"><ProfileAvatar name={info()?.name ?? props.uid} url={info()?.avatar} size={56} /></View>
+        <View class="flex-1 gap-1"><If when={info()}><Text role="header" class="text-xl font-semibold text-card-foreground">{info()!.name}</Text></If>
+          <Text class="text-sm text-muted-foreground">{`UID · ${props.uid}`}</Text>
+          <If when={info()?.handle}><Text class="text-muted-foreground">{"@" + info()!.handle}</Text></If>
+          <If when={info()?.region}><Text class="text-muted-foreground">{info()!.region}</Text></If>
+        </View>
+      </View></Card>
       <If when={info()}>
-        <Text class="text-xl font-semibold">{info()!.name}</Text>
-        <Text>{`@${info()!.handle}`}</Text>
-        <If when={info()!.region}><Text>{info()!.region}</Text></If>
-        <If when={info()!.about}><Biography text={info()!.about!} /></If>
-        <Each of={info()!.stats}>{(row) => <Text>{`${row().label} · ${row().value}`}</Text>}</Each>
+        <If when={info()!.about}><Card><SectionHeader title={t("detailUi.Description")} /><Biography text={info()!.about!} /></Card></If>
+        <If when={info()!.stats.length}><SectionHeader title={t("detailUi.Totals")} /><GroupedList>
+          <Each of={info()!.stats}>{row => <ListRow title={row().label} value={row().value} accessibilityLabel={`${row().label} · ${row().value}`} />}</Each>
+        </GroupedList></If>
       </If>
       <CollectionLinks target={{kind:"user", id:props.uid}} uid={props.uid} open={props.collection} />
-      <If when={busy()}><Text>{t("account.Loading")}</Text></If>
-      <If when={status()}><Text>{status()}</Text></If>
-      <Button class="min-h-11 justify-center" disabled={busy()} onPress={load}><Text>{status() ? t("shell.Retry") : t("subscriptions.Refresh")}</Text></Button>
+      <If when={busy()}><NoticeBar message={t("account.Loading")} /></If>
+      <If when={status()}><ErrorBanner message={status()} /></If>
+      <AppButton icon="refresh" label={status() ? t("shell.Retry") : t("subscriptions.Refresh")} disabled={busy()} onPress={load} />
     </Scroll>
   </NavPage>;
 }

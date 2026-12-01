@@ -1,7 +1,10 @@
 import { t } from "nsh/i18n";
-import {cleanup,effect,lifecycle,platform,signal,Text,View} from "nsh";
-import {AlertDialog,Button} from "nsh/base";
+import {cleanup,effect,lifecycle,platform,signal,Text} from "nsh";
+import {AlertDialog} from "nsh/base";
 import {ExportFolder} from "pixeval/reader";
+import {AppButton} from "./ui/button";
+import {ErrorBanner, SettingSwitchRow} from "./ui/controls";
+import {SettingGroup} from "./ui/settings-group";
 
 const folderRevision = signal(0);
 const publicationError = signal("");
@@ -54,19 +57,14 @@ export function FolderSettings(){
     finally{if(active)busy.set(false);}
   }
   void update("read");
-  return <View class="gap-1">
-    <Text>{folder()?.name ? t(folder()!.writable ? "files.Folder" : "files.GrantAgain", {folder:folder()!.name}) : t("files.NoFolder")}</Text>
-    <Button class="min-h-11" disabled={busy()} onPress={()=>update(folder()?"choose":"read")}>
-      <Text>{folder()?t("files.Choose"):t("files.Read")}</Text>
-    </Button>
-    <If when={folder()?.name}><Button class="min-h-11" disabled={busy()} onPress={()=>update("forget")}>
-      <Text>{t("files.Forget")}</Text></Button></If>
-    <If when={folder()?.writable || folder()?.automatic}><Button class="min-h-11" disabled={busy()} onPress={()=>update("automatic")}>
-      <Text>{folder()?.automatic ? t("files.Disable") : t("files.AutoSave")}</Text>
-    </Button></If>
-    <If when={folder()?.automatic && publicationError()}><Text>{publicationError()}</Text>
-      <Button class="min-h-11" disabled={busy()} onPress={changed}><Text>{t("files.RetryAuto")}</Text></Button>
-    </If>
-    <If when={error()}><Text>{error()}</Text></If>
-  </View>;
+  return <SettingGroup title={t("settingsUi.Folder")} testID="folder-settings">
+    <Text class="text-card-foreground">{folder()?.name ? t(folder()!.writable ? "files.Folder" : "files.GrantAgain", {folder:folder()!.name}) : t("files.NoFolder")}</Text>
+    <AppButton icon="folder" label={folder()?t("files.Choose"):t("files.Read")} disabled={busy()} onPress={()=>update(folder()?"choose":"read")}/>
+    <If when={folder()?.name}><AppButton variant="outline" label={t("files.Forget")} disabled={busy()} onPress={()=>update("forget")}/></If>
+    <If when={folder()?.writable || folder()?.automatic}><SettingSwitchRow testID="folder-automatic"
+      label={t("files.AutoSave")} checked={!!folder()?.automatic} disabled={busy()} onChange={() => update("automatic")}/></If>
+    <If when={folder()?.automatic && publicationError()}><ErrorBanner message={publicationError()}
+      action={<AppButton label={t("files.RetryAuto")} disabled={busy()} onPress={changed}/>}/></If>
+    <If when={error()}><ErrorBanner message={error()}/></If>
+  </SettingGroup>;
 }

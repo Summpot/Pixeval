@@ -1,0 +1,57 @@
+{
+  "_version": 2,
+  "imageSearchUi.Artists": {
+    "zh": "画师",
+    "en": "Artists",
+    "fr": "Artistes",
+    "ru": "Художники"
+  },
+  "imageSearchUi.Characters": {
+    "zh": "角色",
+    "en": "Characters",
+    "fr": "Personnages",
+    "ru": "Персонажи"
+  },
+  "imageSearchUi.Copyright": {
+    "zh": "作品系列",
+    "en": "Series",
+    "fr": "Séries",
+    "ru": "Серии"
+  },
+  "imageSearchUi.General": {
+    "zh": "常规标签",
+    "en": "General tags",
+    "fr": "Tags généraux",
+    "ru": "Общие теги"
+  },
+  "imageSearchUi.Meta": {
+    "zh": "元数据",
+    "en": "Metadata",
+    "fr": "Métadonnées",
+    "ru": "Метаданные"
+  },
+  "imageSearchUi.Input": {
+    "zh": "待检索图片",
+    "en": "Search image",
+    "fr": "Image à rechercher",
+    "ru": "Изображение для поиска"
+  },
+  "imageSearchUi.Start": {
+    "zh": "开始搜图",
+    "en": "Search by image",
+    "fr": "Rechercher par image",
+    "ru": "Найти по изображению"
+  },
+  "imageSearchUi.Clear": {
+    "zh": "清除图片",
+    "en": "Clear image",
+    "fr": "Retirer l’image",
+    "ru": "Убрать изображение"
+  },
+  "imageSearchUi.KeySettings": {
+    "zh": "API 密钥设置",
+    "en": "API key settings",
+    "fr": "Paramètres de la clé API",
+    "ru": "Настройки ключа API"
+  }
+}

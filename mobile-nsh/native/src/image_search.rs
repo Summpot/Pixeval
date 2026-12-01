@@ -72,7 +72,7 @@ impl Default for SearchRun {
     }
 }
 
-fn decode_clipboard(owner: u64, url: &str) -> Result<String, String> {
+fn decode_clipboard(url: &str) -> Result<Vec<u8>, String> {
     let (header, data) = url.split_once(',').ok_or("剪贴板没有可读取的图片")?;
     if !matches!(
         header,
@@ -81,14 +81,16 @@ fn decode_clipboard(owner: u64, url: &str) -> Result<String, String> {
     {
         return Err("剪贴板图片格式或大小不受支持".into());
     }
-    select(
-        owner,
-        STANDARD.decode(data).map_err(|_| "剪贴板图片损坏")?,
-        "剪贴板图片".into(),
-    )
+    STANDARD.decode(data).map_err(|_| "剪贴板图片损坏".into())
 }
 
-fn select(owner: u64, bytes: Vec<u8>, name: String) -> Result<String, String> {
+#[derive(Clone, Debug, PartialEq, JsObject)]
+pub struct SelectedImage {
+    pub name: String,
+    pub thumbnail: String,
+}
+
+async fn select(owner: u64, active: tokio::sync::watch::Receiver<u64>, bytes: Vec<u8>, name: String) -> Result<SelectedImage, String> {
     if owner != epoch() {
         return Err("资料已切换".into());
     }
@@ -101,8 +103,18 @@ fn select(owner: u64, bytes: Vec<u8>, name: String) -> Result<String, String> {
     ) {
         return Err("请选择 JPEG、PNG 或 WebP 图片".into());
     }
+    let (bytes, thumbnail) = blocking(move || {
+        let png = crate::thumbnail::preview_png(&bytes, 192)?;
+        let mut uri = String::from("data:image/png;base64,");
+        STANDARD.encode_string(png, &mut uri);
+        Ok::<_, String>((bytes, uri))
+    }).await.map_err(|e| e.to_string())??;
+    if owner != epoch() || active.has_changed().unwrap_or(true) {
+        return Err("imageSearch.Cancelled".into());
+    }
     global::<Selection>().set(Selection(Some((owner, Arc::new(bytes)))));
-    Ok(name)
+    global::<Resolved>().set(Resolved(None));
+    Ok(SelectedImage { name, thumbnail })
 }
 
 #[derive(Clone, Debug, PartialEq, JsObject)]
@@ -149,9 +161,14 @@ fn search_error(error: SauceNaoError) -> String {
 pub struct SourcePost {
     pub id: String,
     pub author: String,
-    pub tags: Vec<String>,
+    pub tags: Vec<SourceTag>,
     pub original: Option<String>,
     pub restricted: bool,
+}
+#[derive(Clone, Debug, PartialEq, JsObject)]
+pub struct SourceTag {
+    pub category: String,
+    pub name: String,
 }
 
 /// Selects a local image and submits it only when a user requests a SauceNAO search.
@@ -203,17 +220,18 @@ impl ImageSearch {
         Ok(true)
     }
     /// Selects the pending image. Upload still requires a separate search action.
-    pub async fn shared(key: String) -> Result<String, String> {
+    pub async fn shared(key: String) -> Result<SelectedImage, String> {
+        let active = global::<SearchRun>().get_untracked().0.subscribe();
         let incoming = global::<Incoming>();
         let (owner, received, bytes) = incoming.get_untracked().0.ok_or("分享的图片已使用")?;
         if received != key {
             return Err("分享的图片已更换".into());
         }
         incoming.set(Incoming(None));
-        select(owner, Arc::unwrap_or_clone(bytes), "系统分享的图片".into())
+        select(owner, active, Arc::unwrap_or_clone(bytes), "系统分享的图片".into()).await
     }
     /// Select an image with the system picker without uploading it.
-    pub async fn pick() -> Result<Option<String>, String> {
+    pub async fn pick() -> Result<Option<SelectedImage>, String> {
         let owner = epoch();
         let active = global::<SearchRun>().get_untracked().0.subscribe();
         let request = FilePickRequest::default()
@@ -228,14 +246,17 @@ impl ImageSearch {
         if file.status != PickedStatus::Read {
             return Err("无法读取图片或图片超过 16 MiB".into());
         }
-        select(owner, file.data.bytes().to_vec(), file.name).map(Some)
+        select(owner, active, file.data.bytes().to_vec(), file.name).await.map(Some)
     }
     /// Accepts only encoded clipboard image data returned by the system clipboard.
-    pub async fn pasted(url: String) -> Result<String, String> {
-        decode_clipboard(epoch(), &url)
+    pub async fn pasted(url: String) -> Result<SelectedImage, String> {
+        let owner = epoch();
+        let active = global::<SearchRun>().get_untracked().0.subscribe();
+        let bytes = blocking(move || decode_clipboard(&url)).await.map_err(|e| e.to_string())??;
+        select(owner, active, bytes, "剪贴板图片".into()).await
     }
     /// Reads a focused Android clipboard only after the person taps Paste.
-    pub async fn paste_android(sys: System) -> Result<String, String> {
+    pub async fn paste_android(sys: System) -> Result<SelectedImage, String> {
         if !sys.access.allows_clipboard() {
             return Err("未获剪贴板访问权限".into());
         }
@@ -253,10 +274,11 @@ impl ImageSearch {
         if active.has_changed().unwrap_or(true) {
             return Err("操作已取消".into());
         }
-        decode_clipboard(owner, &image.url)
+        let bytes = blocking(move || decode_clipboard(&image.url)).await.map_err(|e| e.to_string())??;
+        select(owner, active, bytes, "剪贴板图片".into()).await
     }
     /// Selects a finished original inside the current profile's private library.
-    pub async fn artwork(file: String) -> Result<String, String> {
+    pub async fn artwork(file: String) -> Result<SelectedImage, String> {
         let owner = epoch();
         let active = global::<SearchRun>().get_untracked().0.subscribe();
         let root = crate::runtime().await?.directories().downloads;
@@ -280,7 +302,7 @@ impl ImageSearch {
         if active.has_changed().unwrap_or(true) {
             return Err("已取消".into());
         }
-        select(owner, data, name)
+        select(owner, active, data, name).await
     }
     /// Sends one request. A retry must originate from the search button.
     pub async fn search(key: String) -> Result<Vec<MatchCard>, String> {
@@ -332,7 +354,7 @@ impl ImageSearch {
             tags: post
                 .tags
                 .into_iter()
-                .map(|t| format!("{} · {}", t.tag_type, t.name))
+                .map(|t| SourceTag { category: t.tag_type, name: t.name })
                 .collect(),
         })
     }
