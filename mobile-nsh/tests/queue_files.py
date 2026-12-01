@@ -11,7 +11,7 @@ from pathlib import Path
 from urllib.parse import quote, unquote
 import xml.etree.ElementTree as ET
 from chapter_turns import Device, reveal, open_downloads
-from navigation_shell import snapshot
+from navigation_shell import bounds, snapshot
 
 
 def check_queue_filters(device, evidence, task_id):
@@ -22,8 +22,12 @@ def check_queue_filters(device, evidence, task_id):
             screen = device.wait("id:queue-filter")
             strip = screen["id:queue-filter"]
             item = screen.get("id:" + name)
-            if item and min(item[2], strip[2]) - max(item[0], strip[0]) >= 24:
-                device.tap(item)
+            # UIAutomator clips children at the scrolling viewport. A chip at
+            # an edge can also be moving after a fling. Use its entire bounds.
+            if item and item[0] > strip[0] and item[2] < strip[2]:
+                nodes, _ = snapshot(device, evidence, "filter-" + state + "-before", ids=[name])
+                device.tap(bounds(nodes[name]))
+                snapshot(device, evidence, "filter-" + state + "-after", ids=[name])
                 return
             x1, y1, x2, y2 = strip
             start, end = (0.82, 0.18) if forward else (0.18, 0.82)

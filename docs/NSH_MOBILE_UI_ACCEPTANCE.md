@@ -215,14 +215,16 @@ R2 的冻结产品提交为 `75725e81`。普通包 SHA-256 为 `034d2862b97fa874
 
 关于、帮助、屏蔽作者和固定账号的双端验收均已完成。帮助页用四语选中态、重启、正文与原生热区共同验证，最小热区为 44dp。在两种系统上添加并重启后，屏蔽名单完整保留 UID `9007199254740993`，删除后为空。在固定服务账号与主页的截图中，头像标志色分别占取样区域 76.92%/77.14%（API 26）和 77.43%/77.57%（API 37）；AI 原生开关依次读回打开、关闭、重开资料后仍关闭。两端固定订阅连续同步的新增数均为 1、1、0。
 
+在 API 26 上，R2 首次点按完整可见的「已暂停」筛选时只清除了搜索框焦点。键盘在点按前后均已关闭。在 `phase5-r2-device/api-26/emulator-5594/queue-chip-focus` 记录的同一点 (249, 330)，第一次点按后任务仍显示，第二次才真正选中。修复 `4a6808d8` 让横向筛选栏直接处理这次点击。R3 普通包 SHA-256 为 `35c96b4dbf7d24d29c9f0756bf4fd9c78731622a6be8a93123c65282824ea322`，固定服务包为 `6f74b23f3e8e27f5b7881b63cb8340ad2f2e3fab0f542b9e693544938d9980ac`。R3 改动只涉及队列筛选栏，三项以图搜图使用 R2 的双端通过结果。队列出口要求 R3 的单次点按、选中态、成品文件和任务流均通过。
+
 ### 在两台模拟器复跑 Phase 5
 
 命令从本工作树根目录运行，每台 AVD 使用自己的 Android 用户数据。每项用例核对 SDK、x86_64 ABI、包名、实装 APK 的 SHA-256 和应用 UID 的 IPv4/IPv6 拒绝规则。脚本按次保存命令、通行或失败状态、PNG、原生树及适用的服务请求记录。同一目录重跑会增加 attempt，保留历史尝试。
 
 ```powershell
 $proof = Join-Path $env:LOCALAPPDATA 'PixevalNshValidation/evidence/ui-33d1f6ce'
-$normal = Join-Path $proof 'phase5-r2-candidate/Pixeval.apk'
-$fixed = Join-Path $proof 'phase5-r2-offline/Pixeval UI Offline Fixture.apk'
+$normal = Join-Path $proof 'phase5-r3-candidate/Pixeval.apk'
+$fixed = Join-Path $proof 'phase5-r3-offline/Pixeval UI Offline Fixture.apk'
 $out = Join-Path $proof ('phase5-repeat-' + (Get-Date -Format yyyyMMdd-HHmmss))
 foreach ($serial in 'emulator-5594', 'emulator-5572') {
     adb -s $serial root
