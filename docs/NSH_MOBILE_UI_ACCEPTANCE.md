@@ -171,6 +171,38 @@ if ($failed.Count) { throw "Failed cases in $replay — $($failed -join ', ')" }
 
 每台设备每项都应有 `api-<SDK>/<case>/result.json`，并单独核对 `status`、包名与哈希。单项重试写入 `-attempt-2` 等新目录；入口在身份校验阶段报错时，外层的 `<serial>-<case>.log` 仍保留错误。R1 的 `api-26/canvas` 首轮四分色采样失败，`api-26/talkback` 与 `api-26/text-scale` 首轮遇到 ADB 错误。后续结果须同时保留这些首轮记录。
 
+### R2 的滑块与在线漫画复跑
+
+`e8ad86e7` 的设备脚本对 Android 原生 `SeekBar` 的焦点边界和显示值取证。API 37 在旧 R1 上执行增强版漫画脚本时，中心像素比较通过，页码滑块实测 10×8dp，断言失败的 XML、截图和 JSON 均保存在 `phase4-r1-device/api-37/canvas`。R2 的两端均将相同位置的焦点扩大到 44×44dp，取消与应用操作分别按实际页面颜色确认。小说工具栏的末行至底边在两端 1.0× 字号下均为 4dp，API 26 的 2.0× 也是 4dp。
+
+R2 普通包为 `phase4-r2-candidate/Pixeval.apk`，SHA-256 `e761c2c62574e5d6f9beb8f9bf0a0b44216d277aca752947a413bf97c8a2eeeb`。固定包为 `phase4-r2-offline/Pixeval UI Offline Fixture.apk`，SHA-256 `38c085e6d4eb375c1b9df45083988db51eb7f7f6971a263e50486068e7ab3e6b`。`phase4-r2-normal-inputs.json` 登记冻结源码，`phase4-r2-frozen-nsh-check.log` 登记编译检查，设备每次运行还会比对已装 APK 的 SHA-256。下例使用已装这两个测试包的专用 AVD，从工作树根目录运行。独立的在线漫画脚本进入实际推荐和详情页，使用具有三个不同四色图案的文件服务响应，逐张验证切换、选页、分享面板及返回。
+
+```powershell
+$proof = "$env:LOCALAPPDATA/PixevalNshValidation/evidence/ui-33d1f6ce"
+$python = "$env:LOCALAPPDATA/PixevalNshValidation/evidence/m6-a0637ee5/tools-venv/Scripts/python.exe"
+$normal = "$proof/phase4-r2-candidate/Pixeval.apk"
+$fixed = "$proof/phase4-r2-offline/Pixeval UI Offline Fixture.apk"
+$out = Join-Path $proof ("phase4-r2-replay-" + (Get-Date -Format yyyyMMdd-HHmmss-fff))
+foreach ($serial in 'emulator-5594', 'emulator-5572') {
+    foreach ($test in 'canvas', 'text-scale', 'ugoira') {
+        & $python -B -X utf8 mobile-nsh/tests/reader_acceptance.py $serial $test --apk $normal --output $out
+        if ($LASTEXITCODE) { throw "$serial $test failed" }
+    }
+    & $python -B -X utf8 mobile-nsh/tests/online_reader.py $serial --apk $fixed --output $out
+    if ($LASTEXITCODE) { throw "$serial online manga failed" }
+}
+```
+
+### Phase 4 出口
+
+两端各八项实际应用任务均有通过记录。`phase4-effective-gates.json` 逐项给出包哈希、设备、结果路径和测量值，`check-phase4-gates.py` 可由原始结果重新计算。API 26 在第二版上另外完整重跑七项及三页在线漫画，全部通过。API 37 的第二版通过漫画选页、两个字号的八次滑块焦点、三页在线漫画，另在全新同版本 x86_64 备用 AVD `emulator-5600` 用同哈希候选包通过完整动图测试。197/240 帧和 240/240 帧的焦点均为 44×44dp，三次开关、错误文件和同进程恢复均通过。两端两个字号的小说工具栏末行边距均为 4dp。普通包的章节、TalkBack，以及固定包的评论和小说任务在原 API 37 AVD 上也有 R1 记录。固定评论头像的预期色覆盖 API 26 的 38.97% 与 API 37 的 39.26%。
+
+R2 冻结源完整 Rust 与 Headless 为 110/110，32 个目标无遗漏，退出码 0。Node 检查 26/26，TypeScript 与固定 NSH 编译均成功。完整输出见 `phase4-r2-full-native/test-results.json` 与 `phase4-r2-node.log`。API 37 的 R1 切章 455 帧、p95 87.43 ms、175 帧错过期限（38.5%），API 26 的 R2 切章 339 帧、p95 131.51 ms。二者采样时宿主还有并行工作，两次均保留原始计数。Phase 6 的同机性能比较尚待执行。
+
+## Phase 5 下载、工具与设置
+
+Phase 4 出口已通过，接下来改造下载队列与书架、订阅配置、以图搜图、排序编辑器以及账号和设置页面，并逐项重跑主机与设备用例。
+
 ## 主机复跑
 
 以下命令在本地工作树根目录的 PowerShell 中运行。`nsh.exe` 与 `runtime` 路径对应本机已安装的固定版本。
