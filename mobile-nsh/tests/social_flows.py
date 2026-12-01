@@ -1,8 +1,9 @@
 """Check guest social routes in Pixeval and fixed-response relation/comment components in separate APKs."""
+
 import argparse
 import time
 
-from chapter_turns import Device, PACKAGE, reveal
+from chapter_turns import PACKAGE, Device, reveal
 
 
 def start(d):
@@ -23,8 +24,17 @@ def guest(d):
     d.shell("input", "keyevent", "4")
     d.wait("特辑分类 · 教程")
     for route, work_id in (("illust", "71"), ("novel", "72")):
-        d.shell("am", "start", "-W", "-a", "android.intent.action.VIEW",
-                "-d", f"pixeval://{route}/{work_id}", "-p", PACKAGE)
+        d.shell(
+            "am",
+            "start",
+            "-W",
+            "-a",
+            "android.intent.action.VIEW",
+            "-d",
+            f"pixeval://{route}/{work_id}",
+            "-p",
+            PACKAGE,
+        )
         screen = d.wait("ID · " + work_id, "登录以查看此条目")
         assert "作品评论" not in screen
         d.choose("登录以查看此条目")
@@ -43,7 +53,7 @@ def type_in(d, label, value):
         while "mInputShown=true" in d.shell("dumpsys", "input_method"):
             if time.monotonic() > until:
                 raise RuntimeError("The input method did not close")
-            time.sleep(.1)
+            time.sleep(0.1)
 
 
 def relations(d):
@@ -68,7 +78,10 @@ def relations(d):
     d.choose("打开详情")
     d.choose("管理收藏")
     d.wait("尚未收藏")
-    print(d.serial, "relation fixture: private bookmark and tag saved, 403 retained state, lost reply reconciled after leaving detail")
+    print(
+        d.serial,
+        "relation fixture: private bookmark and tag saved, 403 retained state, lost reply reconciled after leaving detail",
+    )
 
 
 def comments(d):
@@ -84,7 +97,10 @@ def comments(d):
     d.wait("已核对，返回编辑", "draft71")
     d.choose("已核对，返回编辑")
     d.wait("评论草稿", "7/140", "List draft71 · Writes 1 · Reads 1")
-    print(d.serial, "comment fixture: lost response after leaving editor; one write, one list refresh, original draft recovered")
+    print(
+        d.serial,
+        "comment fixture: lost response after leaving editor; one write, one list refresh, original draft recovered",
+    )
 
 
 if __name__ == "__main__":
@@ -92,7 +108,9 @@ if __name__ == "__main__":
     parser.add_argument("serial")
     parser.add_argument("scenario", choices=["guest", "relations", "comments"])
     args = parser.parse_args()
-    package, check = {"guest": (PACKAGE, guest),
-                      "relations": ("io.github.pixeval.tests.relations", relations),
-                      "comments": ("io.github.pixeval.tests.commenteditor", comments)}[args.scenario]
+    package, check = {
+        "guest": (PACKAGE, guest),
+        "relations": ("io.github.pixeval.tests.relations", relations),
+        "comments": ("io.github.pixeval.tests.commenteditor", comments),
+    }[args.scenario]
     check(Device(args.serial, package))

@@ -1,0 +1,635 @@
+"""Run the complete mobile UI against local responses in the dedicated offline fixture APK."""
+
+import argparse
+import io
+import json
+import re
+import subprocess
+import tempfile
+import time
+import uuid
+import xml.etree.ElementTree as ET
+from contextlib import ExitStack, contextmanager
+from functools import partial
+from pathlib import Path
+from zipfile import ZipFile
+
+from chapter_turns import Device, navigation_alias, reveal
+from image_search import check as pick_image
+from offline_candidate import PACKAGE
+from offline_responses import responses
+from PIL import Image
+from social_flows import start, type_in
+
+
+@contextmanager
+def without_network(d):
+    uid = d.shell("stat", "-c", "%u", "/data/user/0/" + PACKAGE)
+    if d.package != PACKAGE or not uid.isdecimal() or int(uid) < 10000:
+        raise RuntimeError("Missing dedicated Android fixture UID")
+    d.shell("am", "force-stop", PACKAGE)
+    with ExitStack() as cleanup:
+        for command in ("iptables", "ip6tables"):
+            rule = ("OUTPUT", "-m", "owner", "--uid-owner", uid, "-j", "REJECT")
+            probe = subprocess.run(
+                ["adb", "-s", d.serial, "shell", command, "-w", "5", "-C", *rule],
+                check=False,
+                capture_output=True,
+            )
+            if probe.returncode not in (0, 1):
+                raise RuntimeError(f"Could not inspect {command} for fixture UID {uid}: {probe.stderr!r}")
+            if probe.returncode == 1:
+                d.shell(command, "-w", "5", "-I", *rule)
+                cleanup.callback(d.shell, command, "-w", "5", "-D", *rule)
+            d.shell(command, "-w", "5", "-C", *rule)
+        cleanup.callback(d.shell, "am", "force-stop", PACKAGE)
+        yield
+
+
+def app_file(d, mode, filename, data=None):
+    root = f"/data/user/0/{PACKAGE}"
+    uid = d.shell("stat", "-c", "%u", root)
+    if not uid.isdigit() or int(uid) < 10000:
+        raise RuntimeError("Install the dedicated fixture APK first")
+    cmd = ["adb", "-s", d.serial, "shell", "-T", "su", uid]
+    if mode == "write":
+        folder = root + "/files"
+        path = folder + "/" + filename
+        subprocess.run(cmd + ["mkdir", "-p", folder], check=True)
+        subprocess.run(cmd + ["tee", path], input=data, stdout=subprocess.DEVNULL, check=True)
+        d.shell("chmod", "771", folder)
+        d.shell("chmod", "600", path)
+        # A root adb shell changing UID still creates files in its own SELinux context.
+        d.shell("restorecon", "-F", folder, path)
+    else:
+        return subprocess.check_output(cmd + ["cat", root + "/files/" + filename])
+
+
+@contextmanager
+def recording(d, trace, routes=None):
+    app_file(d, "write", "responses.json", json.dumps(routes if routes is not None else responses()).encode())
+    app_file(d, "write", "requests.tsv", b"")
+    try:
+        yield
+    finally:
+        trace.write_bytes(app_file(d, "read", "requests.tsv"))
+
+
+def account(d, name, key):
+    start(d)
+    d.wait("首页")
+    labels = ["本地访客", "Fixture Reader · 42", "Fixture Premium · 44"]
+    d.tap(reveal(d, *["账号 · " + label for label in labels]))
+    reveal(d, *["当前资料 · " + label for label in labels])
+    screen = d.screen()
+    if "当前资料 · " + name in screen:
+        d.shell("input", "keyevent", "4")
+    elif name in screen:
+        d.choose(name)
+    else:
+        reveal(d, "Refresh Token")
+        type_in(d, "Refresh Token", key)
+        # A closing IME moves the account form. Require a stable button before tapping.
+        label = "使用 Refresh Token 登录"
+        previous = reveal(d, label)
+        for _ in range(5):
+            current = d.wait(label)[label]
+            if current == previous:
+                break
+            previous = current
+        before = app_file(d, "read", "requests.tsv").count(b"POST\t/auth/token")
+        d.tap(current)
+        # Android 8 may consume the first touch to finish dismissing the keyboard.
+        # Retry only when the filled form is still present and no login was submitted.
+        for _ in range(3):
+            form = d.screen()
+            if "首页" in form or label not in form:
+                break
+        if (
+            label in form
+            and any("••" in text for text in form)
+            and (app_file(d, "read", "requests.tsv").count(b"POST\t/auth/token") == before)
+        ):
+            d.tap(form[label])
+        d.wait("首页")
+    reveal(d, "账号 · " + name)
+
+
+def check(d, trace):
+    if d.package != PACKAGE or not d.serial.startswith("emulator-") or d.shell("id", "-u") != "0":
+        raise RuntimeError("Use the dedicated offline fixture on a rooted test AVD")
+    d.shell("am", "force-stop", PACKAGE)
+    with recording(d, trace):
+        account(d, "Fixture Reader · 42", "offline-refresh")
+        d.tap(reveal(d, "发现作品"))
+        d.wait("Fixture work 71")
+        d.choose("下一页")
+        d.wait("当前账号无权查看此内容", "Fixture work 71")
+        d.choose("重试")
+        d.wait("Fixture work 71", "Fixture work 72")
+        if b"recommend-next\t403" not in app_file(d, "read", "requests.tsv"):
+            raise AssertionError("The offline transport did not handle the feed request")
+        print(d.serial, "source retained page one after 403 and appended work 72 after retry", flush=True)
+        d.choose("Fixture work 71")
+        d.wait("ID · 71")
+        d.tap(reveal(d, "作者 · Fixture Artist"))
+        d.wait("ID · 43", "Fixture Artist")
+        d.tap(reveal(d, "展开简介"))
+        d.choose("收起简介")
+        print(d.serial, "opened linked artist 43 and expanded and collapsed the biography", flush=True)
+        d.shell("input", "keyevent", "4")
+        reveal(d, "ID · 71")
+        d.tap(reveal(d, "加入稍后再看"))
+        d.tap(reveal(d, "从稍后再看移除"))
+        print(d.serial, "saved work 71 and removed it from watch later", flush=True)
+        d.tap(reveal(d, "作品评论"))
+        d.wait("Public thread")
+        d.choose("查看回复")
+        d.wait("First reply")
+        d.choose("更多评论")
+        d.wait("Final reply")
+        print(d.serial, "opened a thread and loaded its second reply page", flush=True)
+        d.shell("input", "keyevent", "4")
+        d.wait("Public thread")
+        d.choose("更多评论")
+        d.wait("Own comment")
+        d.choose("删除我的评论")
+        d.choose("保留评论")
+        d.wait("Own comment")
+        d.choose("删除我的评论")
+        d.choose("确认删除评论")
+        d.wait("Own comment")
+        # Wait for the failed request and the dismissal of the confirmation sheet.
+        d.wait("尚未确认删除，请刷新核对 · 当前账号无权查看此内容")
+        d.choose("删除我的评论")
+        d.choose("确认删除评论")
+        for _ in range(12):
+            screen = d.screen()
+            if "Public thread" in screen and "Own comment" not in screen:
+                break
+        else:
+            raise AssertionError("Acknowledged deletion retained the row")
+    lines = [line.split("\t") for line in trace.read_text().splitlines() if line.strip()]
+    for label, statuses in {
+        "recommend-next": ["403", "200"],
+        "root-next": ["200"],
+        "reply-next": ["200"],
+        "delete-own": ["403", "200"],
+    }.items():
+        assert [line[3] for line in lines if line[2] == label] == statuses, (label, lines)
+    print(
+        d.serial,
+        "offline app: feed retry, both cards, artist biography, save/remove later, paginated replies, cancel/denied/successful comment deletion passed",
+    )
+
+
+def check_navigation(d, trace):
+    with recording(d, trace):
+        account(d, "Fixture Reader · 42", "offline-refresh")
+        d.tap(reveal(d, "搜索 Pixiv"))
+        search = d.wait("关键词或 ID")
+        selector = next(key for key in search if key.startswith("搜索类型 · "))
+        d.choose(selector)
+        d.choose("用户")
+        type_in(d, "关键词或 ID", "sea")
+        d.choose("搜索关键词")
+        first_page = d.wait("Search artist 00")
+        assert "Fixture Artist" not in first_page
+        reveal(d, "Fixture Artist")
+        anchored = d.screen()
+        assert "Search artist 00" not in anchored
+        d.tap(anchored["Fixture Artist"])
+        d.wait("ID · 43")
+        d.tap(reveal(d, "浏览关联列表"))
+        d.choose("投稿漫画")
+        d.choose("Fixture manga 73")
+        d.wait("ID · 73", "Fixture manga 73")
+        for labels in (
+            ("投稿漫画", "Fixture manga 73"),
+            ("ID · 43",),
+            ("sea", "Fixture Artist"),
+            ("sea", "搜索类型 · 用户"),
+        ):
+            d.shell("input", "keyevent", "4")
+            screen = d.wait(*labels)
+            if "Fixture Artist" in labels:
+                assert "Search artist 00" not in screen
+                assert screen["Fixture Artist"] == anchored["Fixture Artist"], (anchored, screen)
+    log = trace.read_bytes()
+    assert all(
+        route + b"\t200" in log for route in (b"user-search", b"artist", b"posted-manga", b"manga-detail")
+    )
+    print(
+        d.serial,
+        "offline navigation: user search → artist → submitted manga → detail; Back retained the result, query and type",
+    )
+
+
+def check_resume(d, trace):
+    with recording(d, trace):
+        account(d, "Fixture Reader · 42", "offline-refresh")
+        d.tap(reveal(d, "账号 · Fixture Reader · 42"))
+        d.tap(reveal(d, "使用本地访客资料"))
+        reveal(d, "账号 · 本地访客")
+        # A duplicate is delivered to the existing activity without starting a new window.
+        # Wait for the expected screen ourselves on both initial and repeated delivery.
+        send = (
+            "--include-stopped-packages",
+            "-a",
+            "android.intent.action.SEND",
+            "-t",
+            "text/plain",
+            "-p",
+            PACKAGE,
+            "--es",
+            "android.intent.extra.TEXT",
+            "https://www.pixiv.net/artworks/71",
+        )
+        d.shell("am", "force-stop", PACKAGE)
+        d.shell("am", "start", *send)
+        d.wait("ID · 71", "登录以查看此条目")
+        d.choose("登录以查看此条目")
+        d.wait("当前资料 · 本地访客")
+        d.shell("am", "start", *send)
+        d.wait("当前资料 · 本地访客")
+        d.choose("Fixture Reader · 42")
+        d.wait("ID · 71", "Fixture work 71")
+        d.shell("input", "keyevent", "4")
+        d.wait("首页")
+    assert trace.read_bytes().count(b"detail-71\t200") == 1
+    print(
+        d.serial,
+        "offline guest share: duplicate received during sign-in, original work loaded once, one Back returned home",
+    )
+
+
+def check_feeds(d, trace):
+    with recording(d, trace):
+        account(d, "Fixture Reader · 42", "offline-refresh")
+        d.tap(reveal(d, "发现作品"))
+        previous = None
+        for label, first in (("发现新作", 121), ("关注新作", 131), ("好 P 友作品", 141), ("排行榜", 111)):
+            d.choose("作品来源")
+            d.choose(label)
+            first_card, second_card = (f"Fixture work {n}" for n in (first, first + 1))
+            screen = d.wait(first_card)
+            assert previous not in screen
+            d.tap(reveal(d, "下一页"))
+            d.wait("当前账号无权查看此内容", first_card)
+            d.tap(reveal(d, "重试"))
+            d.wait(first_card, second_card)
+            previous = second_card
+        mode = next(text for text in d.screen() if text.startswith("榜单模式 · "))
+        d.choose(mode)
+        d.choose("周榜")
+        screen = d.wait("该日期的榜单为空")
+        assert previous not in screen
+    rows = [line.split("\t") for line in trace.read_text().splitlines() if line.strip()]
+    for source in ("rank", "new", "following", "friends"):
+        assert [row[3] for row in rows if row[2] == source + "-next"] == ["403", "200"]
+    assert any(row[2:] == ["empty-week", "200"] for row in rows)
+    print(
+        d.serial,
+        "four additional discovery sources retained or replaced the correct cards, retried the cursor and showed an empty weekly chart",
+    )
+
+
+def check_compose(d, trace, *, media=False):
+    # Use a fresh thread so a previous interrupted test keeps its recoverable draft.
+    work_id = 1000 + int(uuid.uuid4().hex[:9], 16)
+    routes = responses(work_id)
+    assets = [
+        ("/common/images/emoji/101.png", "emoji-pixels", (27, 205, 117)),
+        ("/common/images/stamp/generated-stamps/301_s.jpg", "stamp-pixels", (237, 80, 146)),
+    ]
+    if media:
+        for path, name, color in assets:
+            buf = io.BytesIO()
+            Image.new("RGB", (32, 32), color).save(buf, "PNG")
+            routes.append(
+                {
+                    "method": "GET",
+                    "host": "s.pximg.net",
+                    "path": path,
+                    "name": name,
+                    "replies": [(200, {"fixture_png": list(buf.getvalue())})],
+                }
+            )
+    with recording(d, trace, routes):
+        account(d, "Fixture Reader · 42", "offline-refresh")
+        d.shell(
+            "am",
+            "start",
+            "-W",
+            "-a",
+            "android.intent.action.VIEW",
+            "-d",
+            f"pixeval://illust/{work_id}",
+            "-p",
+            PACKAGE,
+        )
+        d.tap(reveal(d, "作品评论"))
+        d.wait("暂无评论")
+        d.choose("写评论")
+        type_in(d, "评论草稿", "Sea")
+        d.choose("表情")
+
+        def choose_preview(label):
+            bounds = d.wait(label)[label]
+            # Tap the lower portion of the item, below its image preview.
+            x, y, right, bottom = bounds
+            d.shell("input", "tap", str((x + right) // 2), str(bottom - max(2, (bottom - y) // 7)))
+            screen = d.screen()
+            if label in screen:
+                d.tap(screen[label])
+
+        choose_preview("normal")
+        d.wait(f"{len('Sea(normal)')}/140")
+        d.choose("发送评论")
+        d.wait("已发送", "Sea", "(normal)")
+        d.choose("贴纸")
+        choose_preview("贴纸 301")
+        d.choose("发送所选贴纸")
+        d.wait("已发送", "Pixiv 贴纸")
+        d.choose("收起编辑器")
+        d.wait("Pixiv 贴纸", "Sea", "(normal)")
+        if media:
+            for _ in range(12):
+                screenshot = subprocess.check_output(
+                    ["adb", "-s", d.serial, "exec-out", "screencap", "-p"], timeout=30
+                )
+                pixels = Image.open(io.BytesIO(screenshot)).convert("RGB")
+                counts = {rgb: count for count, rgb in pixels.getcolors(pixels.width * pixels.height)}
+                if all(counts.get(rgb, 0) >= 16 for _, _, rgb in assets):
+                    trace.with_suffix(".png").write_bytes(screenshot)
+                    break
+                time.sleep(0.4)
+            else:
+                raise AssertionError("Expected emoji and sticker colors together in the rendered thread")
+    log = trace.read_bytes()
+    for route in (b"post-text-emoji", b"post-stamp"):
+        assert log.count(route + b"\t200") == 1
+    assert log.count(b"composer-root\t200") == 3
+    print(
+        d.serial,
+        "offline comments: text and inline emoji, then a sticker; exactly two writes and two list refreshes",
+    )
+    if media:
+        print(d.serial, "confirmed both fixture image colors in the displayed comments")
+
+
+def check_profile(d, trace):
+    with recording(d, trace):
+        account(d, "Fixture Reader · 42", "offline-refresh")
+        d.tap(reveal(d, "账号 · Fixture Reader · 42"))
+        d.tap(reveal(d, "查看 AI 作品显示设置"))
+        d.wait("Pixiv 账号 · 显示 AI 作品")
+        d.choose("隐藏 AI 作品")
+        d.wait("Pixiv 账号 · 隐藏 AI 作品")
+        d.choose("刷新 AI 作品显示设置")
+        d.wait("Pixiv 账号 · 隐藏 AI 作品")
+        d.tap(reveal(d, "复制我的 UID"))
+        reveal(d, "已复制 UID", "已请求复制 UID")
+        d.tap(reveal(d, "我的个人主页"))
+        d.wait("UID · 42", "@fixture-reader")
+        d.shell("input", "keyevent", "4")
+        d.wait("当前资料 · Fixture Reader · 42")
+    observed = trace.read_bytes()
+    assert observed.count(b"ai-setting\t200") == 2 and observed.count(b"hide-ai\t200") == 1
+    assert b"own-profile\t200" in observed
+    print(
+        d.serial,
+        "offline profile: read, changed and reloaded the AI preference; copied UID and opened its own profile",
+    )
+
+
+def check_membership(d, trace):
+    with recording(d, trace):
+        for name, key, allowed in [
+            ("Fixture Reader · 42", "offline-refresh", False),
+            ("Fixture Premium · 44", "offline-premium", True),
+        ]:
+            account(d, name, key)
+            d.tap(reveal(d, "搜索 Pixiv"))
+            type_in(d, "关键词或 ID", "fox")
+            d.choose("搜索条件")
+            d.choose("排序 · 最新")
+            d.choose("人气 · Premium")
+            d.choose("收起搜索条件")
+            d.choose("搜索关键词")
+            if allowed:
+                d.wait("Fixture work 71")
+            else:
+                d.wait("按人气排序需要 Pixiv Premium")
+                assert b"premium-search" not in app_file(d, "read", "requests.tsv")
+        account(d, "Fixture Reader · 42", "offline-refresh")
+    assert trace.read_bytes().count(b"premium-search\t200") == 1
+    print(
+        d.serial,
+        "offline profiles: same search blocked for ordinary user, popular_desc reached the fixture once for Premium, switched back to UID 42",
+    )
+
+
+def check_novels(d, trace):
+    with recording(d, trace):
+        account(d, "Fixture Reader · 42", "offline-refresh")
+        d.shell(
+            "am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", "pixeval://novel/81", "-p", PACKAGE
+        )
+        d.tap(reveal(d, "在线阅读小说"))
+        d.wait("目录 · 2 / 3")
+        d.choose("下一页")
+        d.wait("目录 · 3 / 3")
+        until = time.monotonic() + 15
+        while b"save-third-page\t200" not in app_file(d, "read", "requests.tsv"):
+            if time.monotonic() > until:
+                raise AssertionError("Reader did not save the one-based marker")
+            time.sleep(0.3)
+        d.choose("切换前后篇")
+        d.choose("系列下一篇 · Book 82")
+        d.wait("Book 82", "目录 · 1 / 3")
+        d.choose("切换前后篇")
+        d.choose("系列上一篇 · Book 81")
+        d.wait("Book 81", "目录 · 2 / 3")
+    log = trace.read_bytes()
+    assert b"marker-list\t200" in log and log.count(b"save-third-page\t200") == 1
+    print(
+        d.serial,
+        "offline novels: marker restored page 2, page 3 sent once, read next and previous series entries",
+    )
+
+
+def check_subscriptions(d, trace):
+    target = str(int(uuid.uuid4().hex[:9], 16))
+    first = int(target) * 10 + 1
+    routes = responses()
+    records = []
+    routes.append(
+        {
+            "name": "subscription-author",
+            "method": "GET",
+            "host": "app-api.pixiv.net",
+            "path": "/v2/user/detail",
+            "query": {"user_id": target},
+            "replies": [
+                [200, {"user": {"id": int(target), "name": "Writer", "account": "fixture"}, "profile": {}}]
+            ],
+        }
+    )
+    for novel_id in (first, first + 1):
+        title = f"Sub {novel_id}"
+        records.append(
+            {
+                "id": novel_id,
+                "title": title,
+                "user": {"id": int(target), "name": "Writer", "account": "fixture"},
+                "image_urls": {},
+                "create_date": "2025-01-01T00:00:00Z",
+            }
+        )
+        routes.append(
+            {
+                "name": f"body-{novel_id}",
+                "method": "GET",
+                "host": "app-api.pixiv.net",
+                "path": "/webview/v2/novel",
+                "query": {"id": str(novel_id)},
+                "replies": [
+                    [200, {"novel": {"id": novel_id, "title": title, "text": "First page[newpage]Second page"}}]
+                ],
+            }
+        )
+    routes.insert(
+        0,
+        {
+            "name": "posted-novels",
+            "method": "GET",
+            "host": "app-api.pixiv.net",
+            "path": "/v1/user/novels",
+            "query": {"user_id": target},
+            "replies": [[200, {"novels": records[:1]}], [200, {"novels": records[::-1]}]],
+        },
+    )
+    with recording(d, trace, routes):
+        account(d, "Fixture Reader · 42", "offline-refresh")
+        d.tap(reveal(d, "订阅下载"))
+        d.choose("添加订阅")
+        type_in(d, "订阅来源 ID", target)
+        d.choose("订阅类型 · 插画")
+        d.choose("小说")
+        d.choose("保存订阅")
+        folder = "展开文件夹 " + target
+        d.tap(reveal(d, folder))
+        for added, total in [(1, 1), (1, 2), (0, 2)]:
+            reveal(d, folder)
+            tree = ET.fromstring(d.adb("exec-out", "cat", "/data/local/tmp/pixeval-chapter-window.xml"))
+            # On a repeated run, other subscriptions can have an identical sync button.
+            parents = {child: parent for parent in tree.iter() for child in parent}
+            row = next(
+                node for node in tree.iter("node") if navigation_alias(node.get("content-desc", "")) == folder
+            )
+            while row is not None:
+                sync = next(
+                    (n for n in row.iter("node") if navigation_alias(n.get("text", "")) == "同步此项"), None
+                )
+                if sync is not None:
+                    break
+                row = parents.get(row)
+            if row is None:
+                raise AssertionError(f"Missing sync control for {target}")
+            d.tap(tuple(map(int, re.findall(r"-?\d+", sync.get("bounds")))))
+            progress = f"同步完成 · 本轮新增 {added} · 已完成 {total}/{total} · 出错 0"
+            deadline = time.monotonic() + 65
+            while time.monotonic() < deadline:
+                screen = d.screen()
+                if progress in screen:
+                    break
+                if "刷新" in screen:
+                    d.tap(screen["刷新"])
+                time.sleep(0.4)
+            else:
+                raise AssertionError((progress, list(screen)))
+            print(d.serial, "subscription", progress, flush=True)
+    assert trace.read_bytes().count(b"posted-novels\t200") >= 3
+    for novel_id in (first, first + 1):
+        assert trace.read_bytes().count(f"body-{novel_id}\t200".encode()) == 1
+        path = f"{d.data_root}/accounts/42/downloads/{novel_id}/novel.txt"
+        assert d.shell("cat", path) == "First page[newpage]Second page"
+
+
+def check_talkback(d, trace):
+    from talkback import check as accessibility
+
+    with recording(d, trace):
+        account(d, "Fixture Reader · 42", "offline-refresh")
+        d.shell(
+            "am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", "pixeval://illust/71", "-p", PACKAGE
+        )
+        reveal(d, "作品评论")
+        accessibility(d, "comments")
+
+
+def check_images(d, trace):
+    if d.package != PACKAGE or not d.serial.startswith("emulator-") or d.shell("id", "-u") != "0":
+        raise RuntimeError("Use the dedicated offline fixture on a rooted test AVD")
+    with recording(d, trace):
+        pick_image(d)
+        type_in(d, "SauceNAO API 密钥", "offline-fixture")
+        d.choose("发送图片并检索")
+        reveal(d, "SauceNAO 额度暂不可用，请在 30 秒后重试")
+        d.tap(reveal(d, "发送图片并检索"))
+        reveal(d, "没有找到匹配作品")
+        d.tap(reveal(d, "发送图片并检索"))
+        d.tap(reveal(d, "打开来源作品"))
+        reveal(d, "来源站当前不可用或作品已移除")
+        d.tap(reveal(d, "打开来源作品"))
+        reveal(d, "下载来源原图")
+    calls = [line.split("\t") for line in trace.read_text().splitlines() if line.strip()]
+    assert [r[3] for r in calls if r[2] == "image-search"] == ["429", "200", "200"], calls
+    assert [r[3] for r in calls if r[2] == "image-source"] == ["404", "200"], calls
+    print(
+        d.serial,
+        "offline image search: quota, no matches, Danbooru result, source failure and explicit recovery passed",
+    )
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("serial")
+    parser.add_argument("trace", type=Path)
+    checks = {
+        "social": check,
+        "images": check_images,
+        "membership": check_membership,
+        "profile": check_profile,
+        "compose": check_compose,
+        "navigation": check_navigation,
+        "media": partial(check_compose, media=True),
+        "feeds": check_feeds,
+        "novels": check_novels,
+        "subscriptions": check_subscriptions,
+        "talkback": check_talkback,
+        "resume": check_resume,
+    }
+    modes = parser.add_mutually_exclusive_group()
+    for name in checks:
+        modes.add_argument("--" + name, dest="scenario", action="store_const", const=name)
+    parser.set_defaults(scenario="social")
+    args = parser.parse_args()
+    device = Device(args.serial, PACKAGE)
+    if not args.serial.startswith("emulator-") or device.shell("id", "-u") != "0":
+        parser.error("Use a rooted, isolated emulator")
+    installed = device.shell("pm", "path", PACKAGE)
+    if not installed.startswith("package:"):
+        parser.error("The offline application is not installed")
+    with tempfile.TemporaryDirectory() as tmp:
+        apk = Path(tmp) / "installed.apk"
+        device.adb("pull", installed.removeprefix("package:"), str(apk))
+        with ZipFile(apk) as archive:
+            native = archive.read("lib/x86_64/libnsh.so")
+        if b"No fixture response" not in native or b"responses.json" not in native:
+            parser.error("Installed APK lacks the file-backed transport; stopping before launch")
+        if args.scenario == "media" and b"fixture_png" not in native:
+            parser.error("Installed fixture lacks image response support")
+    with without_network(device):
+        checks[args.scenario](device, args.trace)
