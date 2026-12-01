@@ -117,7 +117,11 @@ def recording(d, trace, routes=None):
 
 def account(d, name, key):
     start(d)
-    d.wait("首页")
+    switch_from_home(d, name, key)
+
+
+def switch_from_home(d, name, key):
+    d.wait("id:home-account")
     labels = ["本地访客", "Fixture Reader · 42", "Fixture Premium · 44"]
     d.tap(reveal(d, *["账号 · " + label for label in labels]))
     reveal(d, *["当前资料 · " + label for label in labels])
@@ -148,7 +152,7 @@ def login_token(d, key):
     # Retry only when the filled form is still present and no login was submitted.
     for _ in range(3):
         form = d.screen()
-        if "首页" in form or label not in form:
+        if "id:home-account" in form or label not in form:
             break
     if (
         label in form
@@ -156,7 +160,7 @@ def login_token(d, key):
         and (app_file(d, "read", "requests.tsv").count(b"POST\t/auth/token") == before)
     ):
         d.tap(form[label])
-    d.wait("首页")
+    d.wait("id:home-account")
 
 
 def check(d, trace):
@@ -334,7 +338,7 @@ def check_resume(d, trace):
         d.choose("Fixture Reader · 42")
         d.wait("ID · 71", "Fixture work 71")
         d.shell("input", "keyevent", "4")
-        d.wait("首页")
+        d.wait("id:home-account")
     assert trace.read_bytes().count(b"detail-71\t200") == 1
     print(
         d.serial,
@@ -509,6 +513,52 @@ def check_membership(d, trace):
     )
 
 
+def check_tab_owners(d, trace):
+    from navigation_shell import input_value, snapshot
+
+    if d.package != PACKAGE:
+        raise ValueError("This test requires the isolated file-backed transport")
+    out = trace.with_suffix(".tabs")
+    out.mkdir(parents=True, exist_ok=True)
+    reader, premium = "Fixture Reader · 42", "Fixture Premium · 44"
+
+    def search_state(step, draft=None):
+        nodes, _ = snapshot(d, out, step, ids=("search-words", "nav-tab-Home"), text=draft)
+        value = input_value(nodes)
+        if draft is None:
+            assert navigation_alias(value) in ("", "关键词、标签或数字 ID"), (step, value)
+        else:
+            assert value == draft, (step, value, draft)
+        return value
+
+    with recording(d, trace):
+        # Seed both fixed accounts in the mock APK before observing a single process.
+        account(d, premium, "offline-premium")
+        switch_from_home(d, reader, "offline-refresh")
+        pid = d.shell("pidof", d.package)
+        assert pid
+        open_search(d)
+        search_state("reader-first")
+        type_in(d, "关键词或 ID", "7")
+        search_state("reader-draft", "7")
+        d.choose("id:nav-tab-Home")
+        open_search(d)
+        search_state("reader-restored", "7")
+        d.choose("id:nav-tab-Home")
+        switch_from_home(d, premium, "offline-premium")
+        open_search(d)
+        search_state("premium-first")
+        type_in(d, "关键词或 ID", "4")
+        search_state("premium-draft", "4")
+        d.choose("id:nav-tab-Home")
+        switch_from_home(d, reader, "offline-refresh")
+        open_search(d)
+        search_state("reader-returned")
+        assert d.shell("pidof", d.package) == pid, "The app restarted during the account switches"
+        d.choose("id:nav-tab-Home")
+    print(d.serial, "fixed account 42 retained draft 7 across tabs; switches 42→44→42 cleared both drafts in PID", pid)
+
+
 def check_novels(d, trace):
     with recording(d, trace):
         account(d, "Fixture Reader · 42", "offline-refresh")
@@ -681,6 +731,7 @@ if __name__ == "__main__":
         "social": check,
         "images": check_images,
         "membership": check_membership,
+        "tab-owners": check_tab_owners,
         "profile": check_profile,
         "compose": check_compose,
         "navigation": check_navigation,

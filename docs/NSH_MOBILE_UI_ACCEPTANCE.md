@@ -5,7 +5,7 @@
 | 阶段 | 状态 | 本轮证据及剩余条件 |
 | --- | --- | --- |
 | 0 设计系统 | 通过 | 实现 `486e62ad`。`nsh check` 退出 0，Node 24/24 通过。45 个 SVG 全部映射，浅色/深色最小正文对比度为 6.00/6.89，控件为 3.20/3.13。Headless 面板取消/应用、开关和分段选择测试 1/1 通过；双端实测见下。 |
-| 1 信息架构 | 实际 App 已安装，设备验收中 | 新版 `nsh check` 退出 0；Headless 导航 1/1、首页 2/2、启动恢复 1/1、账号 1/1 通过。双端几何与固定数据首页待验。 |
+| 1 信息架构 | 通过计划规定的退出门禁 | Android Headless 导航 1/1、首页 2/2、启动恢复 1/1、账号 1/1 通过。双端三尺寸访客导航、留白、首页与草稿恢复均通过。已登录固定数据首页封面、双账号草稿隔离另行补测。 |
 | 2 Rust 接口 | 待运行 | 字段、旧资料缺省值、长整数 ID 及全量 Rust 测试。 |
 | 3 浏览 | 待运行 | 发现、搜索、详情任务流及固定图片的实际绘制。 |
 | 4 阅读与评论 | 待运行 | 漫画、小说、动图、字体及读屏任务流，悬浮控件的画布稳定性。 |
@@ -42,14 +42,18 @@ API 37 预装 TalkBack 17.0，其最低 SDK 为 28。API 26 使用 [Google Eyes-
 
 实现检查点为 `a0f13344`。API 26 的第二版候选 APK 为 `phase1-candidate-r2/Pixeval.apk`，SHA-256 为 `445279bb2baac2d57182405120c4689a38dcdcaa0b2a943659cc93c7db9110fe`。在 160 dpi 下，390×844 和 360×800 底栏的左右留白均为 8dp，高度均为 56dp。1024×768 切换为左侧栏。三种尺寸均实测搜索草稿经「搜索 → 更多 → 搜索」保留。详见 `phase1-shell-r2b/api-26/measurements.json` 与同目录 PNG/XML。
 
-API 37 在输入单个字符时曾出现重复，原始失败记录保存在 `phase1-shell-r2b/api-37`。另一次顶部按钮边界与系统状态栏重叠，已调整外壳顶部安全区。修正版需重新核验安装包、点击区域及搜索切换。
+API 37 在输入单个字符时曾出现重复，原始失败记录保存在 `phase1-shell-r2b/api-37`。隔离测试等原生输入框获得焦点后逐键输入 `fqXa`，切换后实际值仍为 `fqXa`，见 `phase1-search-ime-r2/api-37`。另一次顶部按钮边界与系统状态栏重叠，已在 `5a04c81a` 调整外壳顶部安全区。
+
+两台模拟器都已核实修正版 `phase1-candidate-r3/Pixeval.apk` 的安装哈希为 `2b67a7b30746395fe5674778e46d3437d9744714a250f4ef4bffa5bb4ff22bc3`。在 390×844、360×800、1024×768 六种设备与尺寸组合中，状态栏均占 y=0…24dp，账号与编辑按钮均占 y=30…74dp。手机底栏左右留白均为 8dp，五项高度均为 56dp，平板侧栏首项从 y=36dp 开始。六组均保留真实搜索框的 `fir`，并验证首页访客快捷入口的 2×2 布局。证据在 `phase1-shell-r3/api-26` 与 `api-37`，每组包含六份 XML、六张截图和对应测量值。
+
+从实际应用打开推荐、进入登录、按两次系统返回的专项也在 API 37 通过，覆盖手机及平板两种尺寸。点击的登录按钮在平板为 296×44dp，在手机为 366×44dp，证据在 `phase1-guest-return-r3b/api-37`。导航 Headless 显式选用 Android 宿主，真实点击登录入口后返回自定义的 Weekly 页，再返回首页，见 `phase1-navigation-headless.log`。API 26 另通过导航编辑恢复、首页卡片拖动与重启持久化、四语入口检查。对应日志为 `phase1-navigation-r2-api26.log`、`phase1-home-editor-r3-api26.log` 和 `phase1-language-r3-api26.log`。
 
 复跑访客几何时先安装待测 APK，脚本会核对已安装文件的 SHA-256，并在结束时恢复设备几何与字号。示例使用 PowerShell。
 
 ```powershell
 $proof = "$env:LOCALAPPDATA/PixevalNshValidation/evidence/ui-33d1f6ce"
 $env:PIXEVAL_ANDROID_PACKAGE = "io.github.pixeval.tests.uicandidate"
-$apk = "$proof/phase1-candidate-r2/Pixeval.apk"
+$apk = "$proof/phase1-candidate-r3/Pixeval.apk"
 foreach ($serial in "emulator-5594", "emulator-5572") {
     adb -s $serial install -r $apk
     python mobile-nsh/tests/navigation_shell.py $serial --apk $apk --output "$proof/phase1-shell-replay"

@@ -8,8 +8,13 @@ fn a_failed_saved_login_leaves_the_guest_library_available() {
     let metadata =
         br#"{"active":null,"saved":[{"uid":31,"name":"First"},{"uid":42,"name":"Second"}]}"#;
     fs::write(base.path().join("mobile-accounts.json"), metadata).unwrap();
-    let mut app = common::start(base.path());
+    let mut app = common::start_entry_on(base.path(), "../App.tsx", Some(nsh_core::platform::Os::Android));
     app.wait_for("id:home-ready").unwrap();
+    app.wait_for("id:nav-tab-Search").unwrap();
+    app.press("id:nav-tab-Search").unwrap();
+    app.wait_for("登录以查看热门标签和联想").unwrap();
+    app.type_text("id:search-words", "guest draft").unwrap();
+    app.press("id:nav-tab-Home").unwrap();
     app.press("账号 · 本地访客").unwrap();
     app.wait_for("当前资料 · 本地访客").unwrap();
     app.wait_for("使用 Refresh Token 登录").unwrap();
@@ -20,6 +25,11 @@ fn a_failed_saved_login_leaves_the_guest_library_available() {
     app.wait_for("Second · 42").unwrap();
     app.back().unwrap();
     app.wait_for("id:home-ready").unwrap();
+    // A rejected account switch must keep the active guest's mounted draft.
+    app.press("id:nav-tab-Search").unwrap();
+    app.press("搜索关键词").unwrap();
+    app.wait_for("guest draft").unwrap();
+    app.wait_for("登录以浏览作品").unwrap();
     assert_eq!(
         fs::read(base.path().join("mobile-accounts.json")).unwrap(),
         metadata

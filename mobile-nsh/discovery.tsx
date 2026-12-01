@@ -272,7 +272,9 @@ export function DiscoverWorks(props: { source?:string; homeCard?:HomeCard; query
       </If>
       </If>
       <If when={accounts() && !accounts()!.activeUid}>
-        <Button class="min-h-11 justify-center" onPress={() => props.login(next => { void restart(options(), next); })}>
+        <Button testID="discovery-login" class="min-h-11 justify-center"
+          accessibilityLabel={props.collection ? t("discovery.SignInList") : t("discovery.SignInWorks")}
+          onPress={() => props.login(next => { void restart(options(), next); })}>
           <Text>{props.collection ? t("discovery.SignInList") : t("discovery.SignInWorks")}</Text></Button>
       </If>
       <If when={error()}><Text>{error()}</Text></If>

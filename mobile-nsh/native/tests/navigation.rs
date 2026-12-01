@@ -39,14 +39,19 @@ fn import_previews_the_flattened_menu_and_invalid_yaml_cannot_replace_it() {
     app.wait_for("id:navigation-error").unwrap();
     app.wait_for("Weekly").unwrap();
     drop(app);
-    let mut app = common::start(root.path());
+    // A regular-width Android window lays out the rail and both split panes in NSH.
+    let mut app = common::start_entry_on(root.path(), "../App.tsx", Some(nsh_core::platform::Os::Android));
     app.wait_for_within("导航 · Weekly", Duration::from_secs(30))
         .unwrap();
     app.press("导航 · Weekly").unwrap();
     app.wait_for("登录以浏览作品").unwrap();
     // A custom feed is the selected tab, so the bar stays directly reachable.
     app.wait_for("id:nav-tab-WorkRanking").unwrap();
-    app.press("登录以浏览作品").unwrap();
+    app.press("id:discovery-login").unwrap_or_else(|err| {
+        let button = app.screen().layout("id:discovery-login");
+        let bar = app.screen().layout("id:navigation-rail");
+        panic!("{err}; login {button:?}, rail {bar:?}");
+    });
     app.wait_for("使用浏览器登录 Pixiv").unwrap();
     app.back().unwrap();
     app.wait_for("登录以浏览作品").unwrap();

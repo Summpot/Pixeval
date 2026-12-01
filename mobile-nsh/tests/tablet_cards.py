@@ -16,12 +16,17 @@ def check(d):
         for size, columns in [("390x844", 1), ("768x1024", 2), ("1180x820", 3)]:
             d.shell("wm", "size", size)
             d.shell("am", "start", "-S", "-W", "-n", PACKAGE+"/com.longbridge.nsh.AppActivity")
-            d.tap(reveal(d, "编辑首页卡片"))
-            d.tap(reveal(d, "预览已保存的布局"))
+            d.tap(reveal(d, "id:home-edit"))
+            d.tap(reveal(d, "id:home-layout-preview"))
             d.wait("登录后可加载卡片预览")
-            labels = tuple("查看全部 · " + name for name in ("特辑", "推荐画师", "推荐作品"))
-            screen = d.wait(*labels)
-            a, b, c = [screen[label] for label in labels]
+            cards = tuple(f"id:home-preview-{index}" for index in range(3))
+            actions = tuple("查看全部 · " + name for name in ("特辑", "推荐画师", "推荐作品"))
+            screen = d.wait(*cards, *actions)
+            a, b, c = [screen[card] for card in cards]
+            for card, action in zip(cards, actions):
+                x1, y1, x2, y2 = screen[card]
+                left, top, right, bottom = screen[action]
+                assert x1 <= left < right <= x2 and y1 <= top < bottom <= y2, (size, card, action)
             if columns == 1:
                 assert a[1] < b[1] < c[1], (size, a, b, c)
             elif columns == 2:
