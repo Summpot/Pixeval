@@ -14,8 +14,12 @@ UI_PACKAGE = "io.github.pixeval.tests.uioffline"
 PACKAGE = UI_PACKAGE if os.environ.get("PIXEVAL_UI_OFFLINE") == "1" else LEGACY_PACKAGE
 
 
-def install_fixture_source(name, destination, package_id):
-    source = (Path(__file__).parent / "fixtures" / name).read_text(encoding="utf-8")
+def install_fixture_source(name, destination, package_id, project):
+    template = project / "tests/fixtures" / name
+    if package_id == LEGACY_PACKAGE and not template.is_file():
+        # Historical build revisions can predate the test transport itself.
+        template = Path(__file__).parent / "fixtures" / name
+    source = template.read_text(encoding="utf-8")
     directory = f"/data/user/0/{LEGACY_PACKAGE}/files"
     if source.count(directory) != 1 or package_id not in (LEGACY_PACKAGE, UI_PACKAGE):
         raise ValueError(f"Review the private fixture directory in {name}")
@@ -25,7 +29,7 @@ def install_fixture_source(name, destination, package_id):
 def add_decode_probe(project, package_id=LEGACY_PACKAGE):
     source = project / "native/src/original_pixels.rs"
     gate = source.parent / "offline_decode_probe.rs"
-    install_fixture_source("offline_decode_probe.rs", gate, package_id)
+    install_fixture_source("offline_decode_probe.rs", gate, package_id, project)
     code = source.read_text(encoding="utf-8")
     guard = "        if epoch() != owner || global::<Selection>().get_untracked().0 != key {"
     selection = "        let info = PixelInfo {"
@@ -48,7 +52,7 @@ def add_decode_probe(project, package_id=LEGACY_PACKAGE):
     )
 
 
-def build(revision, staging, output, nsh, decode_probe=False, ui_fixture=False):
+def prepare(revision, staging, decode_probe=False, ui_fixture=False):
     root = Path(__file__).resolve().parents[2]
     # Use committed sources and a new directory so the production build never sees the transport.
     staging.mkdir(parents=True, exist_ok=False)
@@ -64,21 +68,25 @@ def build(revision, staging, output, nsh, decode_probe=False, ui_fixture=False):
         raise ValueError("Review the Maho constructor before building this fixture")
     module = client.parent / "client/m6_transport.rs"
     module.parent.mkdir(exist_ok=True)
+    project = staging / "mobile-nsh"
     package_id = UI_PACKAGE if ui_fixture else LEGACY_PACKAGE
-    install_fixture_source("m6_transport.rs", module, package_id)
+    install_fixture_source("m6_transport.rs", module, package_id, project)
     client.write_text(
         source.replace(original, "transport: Arc::new(RwLock::new(Some(Arc::new(m6_transport::Offline)))),")
         + "\nmod m6_transport;\n",
         encoding="utf-8",
     )
-    project = staging / "mobile-nsh"
     if decode_probe:
         add_decode_probe(project, package_id)
     manifest = project / "nsh.json"
     config = json.loads(manifest.read_text(encoding="utf-8"))
     config.update(id=package_id, name="Pixeval UI Offline Fixture" if ui_fixture else "Pixeval Offline Fixture")
     manifest.write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8")
-    package(project, output, nsh)
+    return project
+
+
+def build(revision, staging, output, nsh, decode_probe=False, ui_fixture=False):
+    package(prepare(revision, staging, decode_probe, ui_fixture), output, nsh)
 
 
 def package(project, output, nsh):
