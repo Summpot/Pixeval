@@ -59,7 +59,7 @@ def outgoing(d):
             d.adb("uninstall", recipient)
 
 
-def search_panes(d, out=None, layouts=(("390x844", False), ("1180x820", True))):
+def search_panes(d, out=None, layouts=(("390x844", False), ("1180x820", True)), *, settle_account=False):
     """Keep a 64-bit search target through guest login and both back-stack layouts."""
     def override(key):
         value = re.search(r"Override [^:]+:\s*(\S+)", d.shell("wm", key))
@@ -104,17 +104,20 @@ def search_panes(d, out=None, layouts=(("390x844", False), ("1180x820", True))):
                 assert "用户 ID 直达" not in opened
             d.choose("登录以查看此条目")
             account_labels = ("当前资料 · 本地访客", "使用浏览器登录 Pixiv", "Refresh Token")
-            previous = {}
-            for frame in range(4):
-                account = d.wait(*account_labels)
-                locations = {label: account[label] for label in account_labels}
-                if out:
-                    snapshot(d, out, f"{geometry}-account-{frame}", text=account_labels[0])
-                if previous == locations:
-                    break
-                previous = locations
+            if settle_account:
+                previous = {}
+                for frame in range(4):
+                    account = d.wait(*account_labels)
+                    locations = {label: account[label] for label in account_labels}
+                    if out:
+                        snapshot(d, out, f"{geometry}-account-{frame}", text=account_labels[0])
+                    if previous == locations:
+                        break
+                    previous = locations
+                else:
+                    raise AssertionError(f"Account page geometry did not settle: {locations}")
             else:
-                raise AssertionError(f"Account page geometry did not settle: {locations}")
+                d.wait(account_labels[0])
             d.shell("input", "keyevent", "4")
             try:
                 d.wait(id_label, "登录以查看此条目")
@@ -122,6 +125,8 @@ def search_panes(d, out=None, layouts=(("390x844", False), ("1180x820", True))):
                 if out:
                     snapshot(d, out, geometry+"-back-failure")
                 raise
+            if out:
+                snapshot(d, out, geometry+"-back-restored", ids=("detail-login", "detail-more"), text=id_label)
             d.shell("input", "keyevent", "4")
             screen = d.wait("用户 ID 直达", "搜索关键词", target)
             assert id_label not in screen
@@ -180,6 +185,8 @@ if __name__ == "__main__":
     parser.add_argument("serial")
     parser.add_argument("--share-text", action="store_true")
     parser.add_argument("--search-panes", action="store_true")
+    parser.add_argument("--tablet-back", choices=("quick", "settled"),
+                        help="only replay account Back on a 1180×820 tablet, immediately or after two stable layouts")
     parser.add_argument("--outgoing", action="store_true", help="read back outgoing web links in the clipboard and a separate recipient")
     parser.add_argument("--apk", type=Path, help="verify installed APK identity and capture evidence with --output")
     parser.add_argument("--output", type=Path)
@@ -187,6 +194,8 @@ if __name__ == "__main__":
     device = Device(args.serial)
     if bool(args.apk) != bool(args.output):
         parser.error("use --apk and --output together")
+    if args.tablet_back and (args.share_text or args.search_panes or args.outgoing):
+        parser.error("--tablet-back is a standalone diagnostic")
     report = candidate_identity(device, args.apk) if args.apk else {}
     out = args.output / ("api-"+report["api"]) if args.output else None
     if out:
@@ -194,16 +203,20 @@ if __name__ == "__main__":
     report["completed"] = []
     try:
         with blocked_uids(device, [device.package]) if args.apk else nullcontext():
-            check(device, args.share_text, out)
-            report["completed"].append("incoming series link and guest back stack")
-            if args.share_text:
-                report["completed"].append("incoming shared text")
-            if args.search_panes:
-                search_panes(device, out)
-                report["completed"].append("64-bit direct search on phone and tablet")
-            if args.outgoing:
-                outgoing(device)
-                report["completed"].append("outgoing links through the system clipboard and local recipient")
+            if args.tablet_back:
+                search_panes(device, out, (("1180x820", True),), settle_account=args.tablet_back == "settled")
+                report["completed"].append("tablet account back: " + args.tablet_back)
+            else:
+                check(device, args.share_text, out)
+                report["completed"].append("incoming series link and guest back stack")
+                if args.share_text:
+                    report["completed"].append("incoming shared text")
+                if args.search_panes:
+                    search_panes(device, out)
+                    report["completed"].append("64-bit direct search on phone and tablet")
+                if args.outgoing:
+                    outgoing(device)
+                    report["completed"].append("outgoing links through the system clipboard and local recipient")
         report.update(status="passed", share_text=args.share_text, search_panes=args.search_panes, outgoing=args.outgoing)
     except Exception as error:
         report.update(status="failed", error=str(error))

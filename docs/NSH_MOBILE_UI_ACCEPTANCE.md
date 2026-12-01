@@ -7,8 +7,8 @@
 | 0 设计系统 | 通过 | 实现 `486e62ad`。`nsh check` 退出 0，Node 24/24 通过。45 个 SVG 全部映射，浅色/深色最小正文对比度为 6.00/6.89，控件为 3.20/3.13。Headless 面板取消/应用、开关和分段选择测试 1/1 通过；双端实测见下。 |
 | 1 信息架构 | 通过 | Android Headless 导航 1/1、首页 2/2、启动恢复 1/1、账号 1/1 通过。双端三尺寸访客导航、留白、首页与草稿恢复均通过。双端固定数据登录首页封面与两个合成账号间的草稿隔离均已验证。 |
 | 2 Rust 接口 | 通过 | 实现 `8f9e7ec4`，测试修复 `ceb05b39`。固定详情 5/5、发现 9/9、实际 QuickJS 桥 1/1 通过，`nsh check` 退出 0。完整锁定 Rust 测试 104/104 通过，所有预期测试目标均有结果。 |
-| 3 浏览 | 已实现，设备验收中 | 实现 `902a178c`，修复 `a4890a6b` 和 `a1abf315`。四项 Headless 10/10 通过。首轮固定包已在两端验证作品网格、下拉、分页失败重试、详情大图与热门封面。正在验证最终候选和普通包链接、平板流程。 |
-| 4 阅读与评论 | 待运行 | 漫画、小说、动图、字体及读屏任务流，悬浮控件的画布稳定性。 |
+| 3 浏览 | 通过 | 定版产品 `6ee9b9c6`。两端固定应用的真实浏览、封面像素、分页与重试，普通应用链接和手机/平板详情全部通过。独立网格四语两端通过，API 26 输入聚焦后的筛选和 API 37 作者详情经账号页返回均有修复前后证据。 |
+| 4 阅读与评论 | 进行中 | 正在迁移漫画、小说、动图、评论与回复。待验证字体及读屏任务流、悬浮控件的画布稳定性。 |
 | 5 下载、工具与设置 | 待运行 | 队列、订阅、本地库、账号、编辑器及设置任务流。 |
 | 6 综合门禁 | 待运行 | 静态检查、Rust 与 Headless 全量及双端视觉、几何与性能矩阵。 |
 
@@ -98,13 +98,21 @@ API 37 首轮下拉起点位于两列卡片的间隙，未触发刷新。保留�
 
 第三版普通包的手机和平板收藏列表在两端均可选中两件作品、旋转并保留选项。另一个 API 37 的搜索流程在 1180 × 820 平板上发现账号页尚在转场时返回会清空背景详情。失败的设备 XML 为 `phase3-r3-links/api-37/1180x820-back-failed.xml`。`e9ab9353` 修复了这种情况，只允许前台浏览器或首页处理返回。`search_pane_back.rs` 的 Android Headless 在三个连续返回中验证账号 → 同一个 16 位 ID 的详情 → 保留输入的搜索分栏 → 首页，1/1 通过，见 `phase3-search-pane-back-r1.log`。
 
+另用第三版等账号页三项控件的几何位置连续两次一致，再按系统返回，仍能复现问题，见 `phase3-r3-stable-account/api-37`。第四版普通包与固定包从修复后的源树 `e9ab9353` 独立生成，分别为 `phase3-r4-candidate/Pixeval.apk`（SHA-256 `f1c1c6bff04494282c5aad4c13d8ddd302c886ae6456874c4732ac1050bf1c17`）和 `phase3-r4-offline/Pixeval UI Offline Fixture.apk`（SHA-256 `30f68434918eb7d233899a3b853be8220e4add42e3c9ebba176b4d397ebaa607`）。API 37 的快速返回复测在新普通包通过，见 `phase3-r4-quick-account/api-37/quick-back.json`。第四版的七项 Rust/Headless 测试目标共 14/14 通过，日志为 `phase3-r4-host.log`。
+
+第四版双端 `work_grid.py --app`、`pixeval_links.py --share-text --search-panes`、`tablet_details.py` 均通过。API 26 和 37 还在本地测试接收器精确读回四类分享链接，分别把插画、小说、作者、系列 URL 粘贴到真实输入框后重新打开。API 26 的扩展筛选发现另一项回归。输入 `fox` 并关闭键盘后，普通触摸排序选项被滚动视图拦截，计数仍为 0。在同一 APK 同一坐标清除焦点作对照，选中与计数均正常。`phase3-r4-search/filter-diagnostic` 和 `unfocused-control` 保存对照。
+
+第五版 `6ee9b9c6` 让底部面板把可处理的触摸交给子控件。普通包 SHA-256 为 `1b4c57c9c65c1a424345201f8520b0d747f190fda0eb96783a0b983662880453`，固定包为 `7145756316d4f3e0620644a16c243cf7fdbee8cf7801abf3a12fd12d261a8305`。API 26 在真实搜索框聚焦且内容为 `fox` 时，程序普通点击「人气」，验证其选中、默认项取消、应用后计数为 1、访客得到会员提示。见 `phase3-r5-search/api-26/result.json` 和同目录截图、原生布局、复跑脚本。第五版相关 Headless 4/4 通过，见 `phase3-r5-sheets-host.log`。
+
+第五版 `nsh check` 退出 0，Node 26/26 通过。两端均在已核验 SHA 的第五版重新跑通真实 `work_grid.py --app`、`pixeval_links.py --share-text` 与 `tablet_details.py`，六组原始证据为 `phase3-r5-{browse,links,tablet}/api-{26,37}`。独立组件在两端用四语切换、旋转、筛选和排序验证已手动追加至 120 项，期间自动追加及刷新次数均为 0，见 `phase3-component/api-{26,37}/component.json`。`phase3-device-status.json` 汇总十项对应 APK、SDK 和测量文件。
+
 在本地 PowerShell 从工作树根目录运行。以下设备命令假设对应的三个已核验 APK 已安装，每次重跑使用新的输出目录。
 
 ```powershell
 $proof = "$env:LOCALAPPDATA/PixevalNshValidation/evidence/ui-33d1f6ce"
 $replay = Join-Path $proof ("replay-browse-" + (Get-Date -Format yyyyMMdd-HHmmss))
-$normal = "$proof/phase3-r3-candidate/Pixeval.apk"
-$fixed = "$proof/phase3-r3-offline/Pixeval UI Offline Fixture.apk"
+$normal = "$proof/phase3-r5-candidate/Pixeval.apk"
+$fixed = "$proof/phase3-r5-offline/Pixeval UI Offline Fixture.apk"
 $grid = (Get-ChildItem "$proof/phase3-r2-component/*.apk").FullName
 cargo test --locked --manifest-path mobile-nsh/native/Cargo.toml --test discovery --test search --test links --test work_activity -- --test-threads=1
 foreach ($serial in "emulator-5594", "emulator-5572") {
