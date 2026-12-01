@@ -2,6 +2,7 @@ package io.github.pixeval.tests.imagesender;
 
 import android.content.ContentProvider;
 import android.content.ContentValues;
+import android.content.Intent;
 import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.net.Uri;
@@ -13,6 +14,12 @@ import java.io.IOException;
 
 public final class Image extends ContentProvider {
     static final Uri URI = Uri.parse("content://io.github.pixeval.tests.imagesender.image/fixture.png");
+    static String target(Intent intent) {
+        String selected = intent.getStringExtra("target");
+        if (selected == null) return "io.github.pixeval.nativeshell";
+        if ("io.github.pixeval.tests.uicandidate".equals(selected) || "io.github.pixeval.nativeshell".equals(selected)) return selected;
+        throw new IllegalArgumentException("Unsupported fixture recipient");
+    }
     @Override public boolean onCreate() { return true; }
     @Override public String getType(Uri uri) { return URI.equals(uri) ? "image/png" : null; }
     @Override public Cursor query(Uri uri, String[] cols, String where, String[] args, String order) { return null; }

@@ -1,0 +1,30 @@
+{
+  "_version": 2,
+  "homeUi.Welcome": {
+    "zh": "欢迎使用 Pixeval", "en": "Welcome to Pixeval", "fr": "Bienvenue sur Pixeval", "ru": "Добро пожаловать в Pixeval"
+  },
+  "homeUi.WelcomeBody": {
+    "zh": "登录以查看为你推荐的作品、关注的画师和收藏。",
+    "en": "Sign in to see your recommendations, followed artists and bookmarks.",
+    "fr": "Connectez-vous pour retrouver vos recommandations, vos artistes suivis et vos favoris.",
+    "ru": "Войдите, чтобы увидеть рекомендации, подписки на авторов и закладки."
+  },
+  "homeUi.Offline": {
+    "zh": "离线与本地", "en": "Offline and local", "fr": "Hors ligne et sur l’appareil", "ru": "Офлайн и на устройстве"
+  },
+  "homeUi.Downloads": {
+    "zh": "下载与本地库", "en": "Downloads and library", "fr": "Téléchargements et bibliothèque", "ru": "Загрузки и библиотека"
+  },
+  "homeUi.Tools": {
+    "zh": "工具", "en": "Tools", "fr": "Outils", "ru": "Инструменты"
+  },
+  "homeUi.ViewAll": {
+    "zh": "查看全部", "en": "View all", "fr": "Tout voir", "ru": "Смотреть все"
+  },
+  "homeUi.ViewAllIn": {
+    "zh": "查看全部 · %{name}", "en": "View all · %{name}", "fr": "Tout voir · %{name}", "ru": "Смотреть все · %{name}"
+  },
+  "homeUi.PreviewSaved": {
+    "zh": "预览已保存的布局", "en": "Preview saved layout", "fr": "Aperçu de la disposition enregistrée", "ru": "Посмотреть сохранённую раскладку"
+  }
+}

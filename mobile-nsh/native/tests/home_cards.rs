@@ -4,11 +4,18 @@ use nsh_core::{ImageData, picker::PickedFile};
 #[test]
 fn cards_reflow_in_reading_order_across_phone_and_tablet_sizes() {
     use nsh_core::{geometry::Size, prelude::px};
+    let _guard = common::exclusive_runtime();
     let root = tempfile::tempdir().unwrap();
     let mut app = common::start(root.path());
     app.set_viewport(Size::new(px(390.0), px(844.0))).unwrap();
-    app.wait_for("首页卡片").unwrap();
-    app.press("首页卡片").unwrap();
+    app.wait_for("id:home-welcome").unwrap();
+    for tile in ["home-download", "home-local-feed", "home-illustrations", "home-books"] {
+        app.wait_for(&format!("id:{tile}")).unwrap();
+    }
+    app.press("id:home-edit").unwrap();
+    app.wait_for("id:home-layout-preview").unwrap();
+    app.press("id:home-layout-preview").unwrap();
+    app.wait_for("登录后可加载卡片预览").unwrap();
     app.wait_for("id:home-preview-2").unwrap();
     let arrange = |app: &mut nsh_testing::Headless, width, height| {
         app.set_viewport(Size::new(px(width), px(height))).unwrap();
@@ -33,16 +40,16 @@ fn cards_reflow_in_reading_order_across_phone_and_tablet_sizes() {
 
 #[test]
 fn desktop_cards_keep_parameters_and_order_after_edit_and_reopen() {
+    let _guard = common::exclusive_runtime();
     let root = tempfile::tempdir().unwrap();
     let mut app = common::start(root.path());
     app.set_environment("use native test menus", |e| {
         e.os = nsh_core::platform::Os::Windows
     })
     .unwrap();
-    app.wait_for("首页卡片").unwrap();
-    app.press("首页卡片").unwrap();
-    app.wait_for("推荐作品").unwrap();
-    app.press("编辑首页卡片").unwrap();
+    app.wait_for("id:home-edit").unwrap();
+    app.press("id:home-edit").unwrap();
+    app.wait_for("导入首页 YAML").unwrap();
     let yaml = "- SourceKind: SingleImage\n  EntryId: 9007199254740993\n  Row: 4\n- SourceKind: WorkSearch\n  SearchText: watercolor\n- SourceKind: DesktopOnly\n";
     app.on_pick(move |_| {
         vec![PickedFile::new(
@@ -81,9 +88,11 @@ fn desktop_cards_keep_parameters_and_order_after_edit_and_reopen() {
     assert_eq!(read(), previous);
     drop(app);
     let mut reopened = common::start(root.path());
-    reopened.wait_for("首页卡片").unwrap();
-    reopened.press("首页卡片").unwrap();
+    reopened.wait_for("id:home-edit").unwrap();
+    reopened.press("id:home-edit").unwrap();
+    reopened.wait_for("id:home-layout-preview").unwrap();
+    reopened.press("id:home-layout-preview").unwrap();
     reopened.wait_for("指定插画").unwrap();
-    reopened.press("作品搜索").unwrap();
+    reopened.press("查看全部 · 作品搜索").unwrap();
     reopened.wait_for("登录以浏览作品").unwrap();
 }

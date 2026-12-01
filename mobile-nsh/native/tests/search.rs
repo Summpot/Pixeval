@@ -9,8 +9,8 @@ fn search_remembers_queries_and_default_type_and_opens_large_numeric_ids() {
             env.os = nsh_core::platform::Os::Windows
         })
         .unwrap();
-        app.wait_for("搜索 Pixiv").unwrap();
-        app.press("搜索 Pixiv").unwrap();
+        app.wait_for("id:nav-tab-Search").unwrap();
+        app.press("id:nav-tab-Search").unwrap();
         app.wait_for("登录以查看热门标签和联想").unwrap();
         app
     };

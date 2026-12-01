@@ -9,7 +9,7 @@ use std::{
 };
 
 const FILE: &str = "navigation_menu.yaml";
-const DEFAULT: &str = "newTab: Home\nheader:\n  - page: WorkRecommended\n  - page: Search\n  - page: Download\nfooter:\n  - page: WorkRanking\n  - page: BrowsingHistory\n  - page: WatchLater\n  - page: Settings\n";
+const DEFAULT: &str = "newTab: Home\nheader:\n  - page: Home\n  - page: WorkRecommended\n  - page: Search\n  - page: Download\nfooter:\n  - page: WorkRanking\n  - page: BrowsingHistory\n  - page: WatchLater\n  - page: Settings\n";
 const PAGES: &[&str] = &[
     "Home",
     "Search",

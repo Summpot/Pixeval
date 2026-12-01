@@ -6,7 +6,7 @@ fn blocked_authors_survive_reopen_and_duplicate_ids_remain_one_record() {
     let uid = "9007199254740993";
     let open = || {
         let mut app = common::start(root.path());
-        app.wait_for_within("本地作品流", std::time::Duration::from_secs(30)).unwrap();
+        common::open_settings(&mut app);
         app.wait_for("屏蔽作者").unwrap();
         app.press("屏蔽作者").unwrap();
         app

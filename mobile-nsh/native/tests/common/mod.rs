@@ -40,3 +40,19 @@ pub fn exclusive_runtime() -> std::sync::MutexGuard<'static, ()> {
     static RUNTIME: std::sync::Mutex<()> = std::sync::Mutex::new(());
     RUNTIME.lock().unwrap_or_else(|e| e.into_inner())
 }
+
+#[allow(dead_code)]
+pub fn open_downloads(app: &mut Headless) {
+    app.wait_for_within("id:nav-tab-Download", std::time::Duration::from_secs(30)).unwrap();
+    app.press("id:nav-tab-Download").unwrap();
+    app.wait_for("id:download-center").unwrap();
+}
+
+#[allow(dead_code)]
+pub fn open_settings(app: &mut Headless) {
+    app.wait_for_within("id:nav-tab-More", std::time::Duration::from_secs(30)).unwrap();
+    app.press("id:nav-tab-More").unwrap();
+    app.wait_for("id:more-Settings").unwrap();
+    app.press("id:more-Settings").unwrap();
+    app.wait_for("id:settings-center").unwrap();
+}

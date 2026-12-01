@@ -6,17 +6,8 @@ from chapter_turns import Device, PACKAGE
 
 def open_discovery(device):
     device.shell("am", "start", "-S", "-W", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
-    device.wait("本地作品流")
-    width, height = device.screenshot().size
-    for _ in range(6):
-        screen = device.screen()
-        if "发现作品" in screen:
-            device.tap(screen["发现作品"])
-            device.wait("登录以浏览作品")
-            return
-        device.shell("input", "swipe", str(width // 2), str(int(height * .8)),
-                     str(width // 2), str(int(height * .25)), "350")
-    raise RuntimeError("Discovery entry unavailable on the home page")
+    device.choose("导航 · 推荐")
+    device.wait("登录以浏览作品")
 
 
 def check(device):

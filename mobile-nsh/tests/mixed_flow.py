@@ -14,7 +14,7 @@ import zipfile
 from pathlib import Path
 
 from PIL import Image
-from chapter_turns import Device, PACKAGE, frames
+from chapter_turns import Device, PACKAGE, frames, open_settings, reveal
 
 
 ROOT = f"/data/user/0/{PACKAGE}/files/nsh/{PACKAGE}"
@@ -150,7 +150,7 @@ def seed(device, raw_zip=False):
 
 def check_raw_animation(device):
     device.shell("am", "start", "-S", "-W", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
-    device.choose("本地作品流")
+    device.tap(reveal(device, "本地作品流"))
     device.choose("阅读《M0 9999》")
     expect_pixels(device, [(200, 60, 90), (40, 170, 150)])
     # uiautomator waits for an idle window. Backgrounding the app pauses
@@ -194,26 +194,15 @@ def expect_pixels(device, colors):
 def measure(device, cold, rounds, restart=True, repeat_ugoira=False):
     if restart:
         device.shell("am", "start", "-S", "-W", "-f", "0x10008000", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
-    def home_button(label, towards_bottom):
-        image = screen_image(device)
-        x, height = str(image.width // 2), image.height
-        first, last = (.77, .32) if towards_bottom else (.32, .77)
-        for _ in range(5):
-            screen = device.screen()
-            if label in screen:
-                device.tap(screen[label])
-                return
-            device.shell("input", "swipe", x, str(int(height * first)), x, str(int(height * last)), "280")
-        device.choose(label)
-
-    device.wait("本地作品流")
+    device.wait("账号 · 本地访客", "更多")
     pid = device.shell("pidof", PACKAGE)
     if not pid.isdecimal():
         raise RuntimeError("Expected one Pixeval process")
     if cold:
         if device.shell("getprop", "ro.kernel.qemu") != "1":
             raise RuntimeError("Use a disposable emulator for the cache-clearing run")
-        home_button("图片缓存", True)
+        open_settings(device)
+        device.tap(reveal(device, "图片缓存"))
         device.choose("清理图片缓存")
         confirm = device.wait("清理图片缓存？")
         resources = json.loads((Path(__file__).resolve().parents[1] / "locales/data.json").read_text(encoding="utf-8"))
@@ -221,7 +210,10 @@ def measure(device, cold, rounds, restart=True, repeat_ugoira=False):
         button = next(bounds for label, bounds in confirm.items() if label.casefold() in buttons)
         device.tap(button)
         device.wait("已清理图片缓存")
-        device.shell("input", "keyevent", "4")
+        device.shell("input", "keyevent", "4")  # Settings
+        device.shell("input", "keyevent", "4")  # More tab
+        device.shell("input", "keyevent", "4")  # Home tab
+        device.wait("账号 · 本地访客", "更多")
     def memory_usage():
         output = device.shell("dumpsys", "meminfo", PACKAGE)
         match = re.search(r"TOTAL PSS:\s+(\d+)", output) or re.search(r"^\s*TOTAL\s+(\d+)", output, re.MULTILINE)
@@ -242,7 +234,7 @@ def measure(device, cold, rounds, restart=True, repeat_ugoira=False):
     def collect():
         timings.update(frames(device.shell("dumpsys", "gfxinfo", PACKAGE, "framestats")))
     initial = dict(frames(device.shell("dumpsys", "gfxinfo", PACKAGE, "framestats")))
-    home_button("本地作品流", False)
+    device.tap(reveal(device, "本地作品流"))
     device.wait("刷新")
     deadline = time.monotonic() + 60
     while time.monotonic() < deadline:
@@ -310,7 +302,7 @@ def measure(device, cold, rounds, restart=True, repeat_ugoira=False):
         visited.append(index)
         collect()
     device.shell("input", "keyevent", "4")
-    device.wait("本地作品流")
+    device.wait("账号 · 本地访客", "更多")
     time.sleep(2)
     home = memory_usage()
     time.sleep(8)

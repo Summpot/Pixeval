@@ -9,7 +9,7 @@ def run(device):
     activity = PACKAGE + "/com.longbridge.nsh.AppActivity"
     device.shell("am", "start", "-S", "-W", "-n", activity)
     device.wait("导航 · 搜索", "更多")
-    device.choose("更多")
+    device.choose("id:nav-tab-More")
     device.tap(reveal(device, "自定义导航"))
     device.tap(reveal(device, "编排 · 搜索", "搜索"))
     device.choose("移入更多")
@@ -17,8 +17,8 @@ def run(device):
     device.wait("导航已保存")
     device.shell("am", "start", "-S", "-W", "-n", activity)
     screen = device.wait("更多", "导航 · 推荐")
-    assert "导航 · 搜索" not in screen, screen
-    device.choose("更多")
+    assert "导航 · 搜索" not in screen and "id:nav-tab-Search" not in screen, screen
+    device.choose("id:nav-tab-More")
     device.tap(reveal(device, "导航 · 搜索"))
     device.wait("搜索关键词")
     device.shell("input", "keyevent", "4")
@@ -27,7 +27,7 @@ def run(device):
     device.tap(reveal(device, "保存导航"))
     device.wait("导航已保存")
     device.shell("am", "start", "-S", "-W", "-n", activity)
-    device.wait("更多", "导航 · 搜索")
+    device.wait("更多", "导航 · 搜索", "id:nav-tab-Search")
     print(device.serial, "moved search to overflow, reopened it after restart and restored the default bar")
 
 

@@ -14,7 +14,7 @@ fn older_profile_settings_survive_request_option_edits_and_reopen() {
     )
     .unwrap();
     let mut app = common::start(root.path());
-    app.wait_for("API request settings").unwrap();
+    common::open_settings(&mut app);
     app.set_environment("use headless popup menu", |env| {
         env.os = nsh_core::platform::Os::Windows
     }).unwrap();
@@ -58,7 +58,7 @@ fn older_profile_settings_survive_request_option_edits_and_reopen() {
     drop(runtime);
 
     let mut reopened = common::start(root.path());
-    reopened.wait_for("API request settings").unwrap();
+    common::open_settings(&mut reopened);
     reopened.press("API request settings").unwrap();
     reopened.wait_for("Request interval · 1500 ms").unwrap();
     reopened.wait_for("Target platform · iOS").unwrap();

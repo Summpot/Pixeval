@@ -14,7 +14,7 @@ def check(d):
         raise RuntimeError("Use a rooted, isolated emulator with a guest profile")
     activity = PACKAGE + "/com.longbridge.nsh.AppActivity"
     d.shell("am", "start", "-S", "-W", "-n", activity)
-    d.wait("普通下载")
+    d.wait("更多", "导航 · 下载")
     d.shell("am", "force-stop", PACKAGE)
     uid = d.shell("stat", "-c", "%u", ROOT)
     assert uid.isdigit()

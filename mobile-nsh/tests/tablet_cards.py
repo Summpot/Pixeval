@@ -16,9 +16,10 @@ def check(d):
         for size, columns in [("390x844", 1), ("768x1024", 2), ("1180x820", 3)]:
             d.shell("wm", "size", size)
             d.shell("am", "start", "-S", "-W", "-n", PACKAGE+"/com.longbridge.nsh.AppActivity")
-            d.tap(reveal(d, "首页卡片"))
+            d.tap(reveal(d, "编辑首页卡片"))
+            d.tap(reveal(d, "预览已保存的布局"))
             d.wait("登录后可加载卡片预览")
-            labels = ("特辑", "推荐画师", "推荐作品")
+            labels = tuple("查看全部 · " + name for name in ("特辑", "推荐画师", "推荐作品"))
             screen = d.wait(*labels)
             a, b, c = [screen[label] for label in labels]
             if columns == 1:

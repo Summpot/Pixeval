@@ -12,11 +12,12 @@ from contextlib import ExitStack
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from PIL import Image
 
-from chapter_turns import Device, reveal
+from chapter_turns import Device, reveal, open_settings, open_downloads
 
 
 def proxy_mode(d):
     d.shell("am", "start", "-S", "-W", "-n", d.package + "/com.longbridge.nsh.AppActivity")
+    open_settings(d)
     d.tap(reveal(d, "API 请求设置"))
     labels = ["代理模式 · " + mode for mode in ["系统代理", "直连", "自定义 HTTP 代理"]]
     reveal(d, *labels)
@@ -40,7 +41,7 @@ def check(d, use_proxy=False, export_root=None, system_proxy=False):
         raise RuntimeError("Use a rooted, isolated Android test emulator")
     activity = d.package + "/com.longbridge.nsh.AppActivity"
     d.shell("am", "start", "-S", "-W", "-n", activity)
-    d.wait("普通下载")
+    d.wait("更多", "导航 · 下载")
     d.shell("am", "force-stop", d.package)
     uid = d.shell("stat", "-c", "%u", d.data_root)
     assert uid.isdigit()
@@ -95,6 +96,7 @@ def check(d, use_proxy=False, export_root=None, system_proxy=False):
 
     def open_folder():
         d.shell("am", "start", "-S", "-W", "-n", activity)
+        open_downloads(d)
         d.tap(reveal(d, "订阅下载"))
         d.tap(reveal(d, "展开文件夹 " + str(first)))
 

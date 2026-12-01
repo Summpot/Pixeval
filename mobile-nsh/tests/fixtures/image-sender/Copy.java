@@ -16,7 +16,7 @@ public final class Copy extends Activity {
         copy.setOnClickListener(v -> {
             ClipboardManager clipboard = getSystemService(ClipboardManager.class);
             if (getIntent().getBooleanExtra("grant", false)) {
-                grantUriPermission("io.github.pixeval.nativeshell", Image.URI, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                grantUriPermission(Image.target(getIntent()), Image.URI, Intent.FLAG_GRANT_READ_URI_PERMISSION);
             }
             ClipData data = getIntent().getBooleanExtra("text", false)
                 ? ClipData.newPlainText("fixture", "Pixeval clipboard test")

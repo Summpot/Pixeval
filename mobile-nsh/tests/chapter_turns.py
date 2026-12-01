@@ -10,6 +10,7 @@ import csv
 import io
 import json
 import math
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -18,7 +19,9 @@ import xml.etree.ElementTree as ET
 from PIL import Image, ImageChops, ImageStat
 
 
-PACKAGE = "io.github.pixeval.nativeshell"
+PACKAGE = os.environ.get("PIXEVAL_ANDROID_PACKAGE", "io.github.pixeval.nativeshell")
+if PACKAGE not in {"io.github.pixeval.nativeshell", "io.github.pixeval.tests.uicandidate"}:
+    raise ValueError("PIXEVAL_ANDROID_PACKAGE must identify the product or its isolated UI candidate")
 BOOK = Path(__file__).parent / "fixtures" / "Pixeval-Chapters-75.epub"
 
 
@@ -92,6 +95,9 @@ class Device:
         for node in root.iter("node"):
             bounds = tuple(map(int, re.findall(r"-?\d+", node.get("bounds", ""))))
             if len(bounds) == 4 and bounds[2] > bounds[0] and bounds[3] > bounds[1]:
+                resource = node.get("resource-id")
+                if resource and node.get("package") == self.package:
+                    labels.setdefault("id:" + resource, bounds)
                 for label in (node.get("content-desc"), node.get("text")):
                     if label:
                         labels.setdefault(label, bounds)
@@ -185,6 +191,27 @@ def reveal(device, *labels):
     raise RuntimeError(f"Missing {labels} in {list(screen)}")
 
 
+def open_downloads(device):
+    device.choose("导航 · 下载")
+
+
+def open_more(device):
+    device.choose("更多")
+
+
+def open_settings(device):
+    open_more(device)
+    device.tap(reveal(device, "导航 · 设置"))
+
+
+def open_discovery(device):
+    device.choose("导航 · 推荐")
+
+
+def open_search(device):
+    device.choose("导航 · 搜索")
+
+
 def downloads(d):
     screen = d.wait("Show roots")
     drawer_open = "Open from" in screen or "Save to" in screen
@@ -212,16 +239,9 @@ def downloads(d):
 
 def open_epub(device, name=BOOK.name):
     device.shell("am", "start", "-S", "-W", "-f", "0x10008000", "-n",
-                 PACKAGE + "/com.longbridge.nsh.AppActivity")
-    screen = device.wait("本地作品流")
-    button = screen.get("选择小说文件")
-    if not button or button[3] - button[1] < 16:
-        # At 2x text scale this action can be clipped by the navigation bar.
-        width, height = device.input_size()
-        device.shell("input", "swipe", str(width // 2), str(height * 2 // 3),
-                     str(width // 2), str(height // 3), "420")
-        button = reveal(device, "选择小说文件")
-    device.tap(button)
+                 device.package + "/com.longbridge.nsh.AppActivity")
+    open_downloads(device)
+    device.tap(reveal(device, "选择小说文件"))
     downloads(device)
     device.tap(reveal(device, name))
     device.wait("打开小说目录")

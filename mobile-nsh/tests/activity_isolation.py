@@ -13,7 +13,7 @@ from functools import partial
 from pathlib import Path
 from zipfile import ZipFile
 
-from chapter_turns import Device, reveal
+from chapter_turns import Device, reveal, open_discovery
 from offline_candidate import PACKAGE
 from offline_responses import responses
 from offline_social import account, app_file, login_token, recording, without_network
@@ -174,11 +174,11 @@ def recreate(d, proof, cleanup):
 def home(d):
     for _ in range(5):
         screen = d.screen()
-        if "首页" in screen:
+        if "id:home-edit" in screen:
             return
         if screen:
             d.shell("input", "keyevent", "4")
-    d.wait("首页")
+    d.wait("id:home-edit")
 
 
 def check(d, out, proof):
@@ -301,7 +301,7 @@ def check_feed_changes(d, out, proof):
         app_file(d, "write", "gate-events.tsv", b"")
         cleanup.callback(lambda: (out / "gate-events.tsv").write_bytes(app_file(d, "read", "gate-events.tsv")))
         account(d, A, "offline-refresh")
-        d.tap(reveal(d, "发现作品"))
+        open_discovery(d)
         for index, (source, source_label, menu, selection, _, first_id) in enumerate(cases):
             d.choose("作品来源")
             d.choose(source_label)

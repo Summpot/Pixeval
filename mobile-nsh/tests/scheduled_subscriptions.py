@@ -14,7 +14,7 @@ import threading
 import time
 from zipfile import ZipFile
 
-from chapter_turns import Device, reveal
+from chapter_turns import Device, open_downloads, reveal
 from system_vault import PACKAGE
 
 
@@ -90,25 +90,9 @@ def check(d, seed, candidate):
 
             def open_subscriptions():
                 d.shell("am", "start", "-W", "-n", activity)
-                width, height = d.screenshot().size
-                for _ in range(8):
-                    screen = d.screen()
-                    if "添加订阅" in screen and "同步设置" in screen:
-                        return
-                    if "下载设置" in screen and "普通下载" in screen and "订阅下载" not in screen:
-                        # On cold startup the asynchronously populated home cards
-                        # can move between the accessibility dump and the tap.
-                        d.shell("input", "keyevent", "4")
-                        d.wait("本地作品流")
-                    bounds = reveal(d, "订阅下载")
-                    center = (bounds[1] + bounds[3]) // 2
-                    if height * .18 < center < height * .75:
-                        stable = d.screen().get("订阅下载")
-                        if stable == bounds:
-                            d.tap(bounds)
-                    else:
-                        start, end = (.65, .43) if center >= height * .75 else (.4, .63)
-                        d.shell("input","swipe", str(width//2),str(int(height*start)),str(width//2),str(int(height*end)),"300")
+                if "添加订阅" not in d.screen():
+                    open_downloads(d)
+                    d.tap(reveal(d, "订阅下载"))
                 d.wait("添加订阅", "同步设置")
 
             def scheduled():
@@ -179,4 +163,4 @@ if __name__ == "__main__":
     parser.add_argument("seed", type=Path)
     parser.add_argument("candidate", type=Path)
     args = parser.parse_args()
-    check(Device(args.serial), args.seed, args.candidate)
+    check(Device(args.serial, PACKAGE), args.seed, args.candidate)

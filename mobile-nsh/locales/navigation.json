@@ -97,7 +97,7 @@
     "ru": "Посмотреть позже"
   },
   "navigation.Download": {
-    "zh": "普通下载",
+    "zh": "下载",
     "en": "Downloads",
     "fr": "Téléchargements",
     "ru": "Загрузки"
@@ -113,6 +113,18 @@
     "en": "More",
     "fr": "Plus",
     "ru": "Ещё"
+  },
+  "navigation.ManageAccounts": {
+    "zh": "管理账号",
+    "en": "Manage accounts",
+    "fr": "Gérer les comptes",
+    "ru": "Управление аккаунтами"
+  },
+  "navigation.Shortcuts": {
+    "zh": "快捷工具",
+    "en": "Shortcuts",
+    "fr": "Raccourcis",
+    "ru": "Быстрые действия"
   },
   "navigation.MoreEntries": {
     "zh": "更多入口",

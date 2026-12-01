@@ -81,7 +81,7 @@ fn preview_import_export_cancel_and_reset_portable_fields_in_one_profile() {
     assert_eq!(prefs()["mcp_port"], 18111);
     drop(app);
     let mut reopened = common::start(root.path());
-    reopened.wait_for("API 请求设置").unwrap();
+    common::open_settings(&mut reopened);
     reopened.press("API 请求设置").unwrap();
     reopened.wait_for("请求冷却 · 700 毫秒").unwrap();
 }

@@ -8,7 +8,7 @@ import uuid
 from pathlib import Path
 from zipfile import ZipFile
 
-from chapter_turns import Device, PACKAGE, downloads, reveal
+from chapter_turns import Device, PACKAGE, downloads, reveal, open_downloads
 from mixed_flow import expect_pixels, picture
 
 
@@ -58,7 +58,8 @@ def check(device, visits, check_errors=False):
             for path, target in zip(files, remote):
                 device.adb("push", str(path), target)
             device.shell("am","start","-S","-W","-n",activity)
-            device.wait("本地作品流")
+            open_downloads(device)
+            reveal(device, "选择 Ugoira 动图")
             home = pss()
             results = []
             for _ in range(visits):

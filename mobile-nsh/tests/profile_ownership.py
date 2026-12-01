@@ -21,7 +21,7 @@ from activity_isolation import (
     verified_package,
     wait_until,
 )
-from chapter_turns import Device, reveal
+from chapter_turns import Device, reveal, open_downloads
 from offline_candidate import PACKAGE
 from offline_responses import responses
 from offline_social import DEFERRED_READER, account, app_file, blocked_fixtures, recording
@@ -93,6 +93,7 @@ def queue_work(d, owner, work):
 
 def queue(d):
     home(d)
+    open_downloads(d)
     d.tap(reveal(d, "普通下载"))
 
 

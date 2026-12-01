@@ -9,17 +9,7 @@ def check(device):
     if not device.serial.startswith("emulator-") or device.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Use an Android test emulator with the guest profile")
     device.shell("am", "start", "-S", "-W", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
-    device.wait("本地作品流")
-    image = device.screenshot()
-    x = str(image.width // 2)
-    for _ in range(6):
-        screen = device.screen()
-        if "账号 · 本地访客" in screen:
-            device.tap(screen["账号 · 本地访客"])
-            break
-        device.shell("input", "swipe", x, str(int(image.height * .8)), x, str(int(image.height * .25)), "350")
-    else:
-        raise RuntimeError("Guest account entry unavailable")
+    device.choose("账号 · 本地访客")
     for attempt in range(2):
         device.choose("使用浏览器登录 Pixiv")
         deadline = time.monotonic() + 20

@@ -16,7 +16,7 @@ import uuid
 import zipfile
 from PIL import Image
 import pymupdf
-from chapter_turns import Device, PACKAGE, reveal
+from chapter_turns import Device, PACKAGE, reveal, open_downloads
 from mixed_flow import ROOT
 
 
@@ -25,7 +25,7 @@ def check(d, background=False, timeout=False, handover=False):
         raise RuntimeError("Use a rooted disposable emulator")
     activity = PACKAGE + "/com.longbridge.nsh.AppActivity"
     d.shell("am", "start", "-S", "-W", "-n", activity)
-    d.wait("普通下载")
+    d.wait("更多", "导航 · 下载")
     uid = d.shell("stat", "-c", "%u", ROOT)
     assert uid.isdigit()
     def app(args, data=b""):
@@ -132,6 +132,7 @@ def check(d, background=False, timeout=False, handover=False):
                 f" VALUES(last_insert_rowid(),'Mako.Model.Illustration','{path}',3,'{ext.title()}'); COMMIT;")
             try:
                 d.shell("am", "start", "-S", "-W", "-n", activity)
+                open_downloads(d)
                 d.choose("普通下载")
                 d.tap(reveal(d, "搜索标题或作品 ID"))
                 d.shell("input", "text", title)

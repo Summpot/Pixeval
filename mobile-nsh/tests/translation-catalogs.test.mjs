@@ -8,6 +8,7 @@ test("each mobile translation keeps the Chinese resource's parameters in all fou
   const parameters = text => [...text.matchAll(/%\{(\w+)\}/g)].map(match => match[1]).sort();
   for (const name of readdirSync(folder).filter(name => name.endsWith(".json"))) {
     const catalog = JSON.parse(readFileSync(new URL(name, folder), "utf8"));
+    assert.equal(catalog._version, 2, `${name} must declare NSH's multilingual catalog format`);
     for (const [key, entry] of Object.entries(catalog)) {
       if (key.startsWith("_")) continue;
       assert.ok(!seen.has(key), `Duplicate translation key ${key} in ${name}`);

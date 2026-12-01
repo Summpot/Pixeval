@@ -8,7 +8,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from zipfile import ZipFile
 
-from chapter_turns import BOOK, Device, PACKAGE, open_epub, reveal
+from chapter_turns import BOOK, Device, PACKAGE, open_epub, reveal, open_downloads
 from navigation_language import LANGUAGES
 
 
@@ -112,6 +112,7 @@ def check_large_controls(d, activity, reader_only=False, evidence=None):
         d.shell("input", "swipe", "195", "180", "195", "698", "480")
         reveal(d, "排序 · 最新")
         d.shell("input", "keyevent", "4")
+        open_downloads(d)
         d.tap(reveal(d, "普通下载"))
         d.tap(reveal(d, "下载设置"))
         reveal(d, "下载路径宏")
@@ -148,9 +149,13 @@ def check(d, large_controls=False, reader_only=False, evidence=None):
         for scale in ["1.0", "1.5"]:
             d.shell("settings", "put", "system", "font_scale", scale)
             d.shell("am", "start", "-S", "-W", "-n", activity)
-            heading = "阅读已下载的作品"
+            heading = "欢迎使用 Pixeval"
             screen = d.wait(heading, "更多")
-            image = d.screenshot().crop(screen[heading])
+            screenshot = d.screenshot()
+            width, height = d.input_size()
+            box = tuple(round(p * (screenshot.width/width if i % 2 == 0 else screenshot.height/height))
+                        for i, p in enumerate(screen[heading]))
+            image = screenshot.crop(box)
             background = image.getpixel((0, 0))
             mask = image.point(lambda p: 255 if abs(p - background) > 48 else 0)
             bounds = mask.getbbox()

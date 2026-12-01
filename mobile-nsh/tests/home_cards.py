@@ -11,8 +11,7 @@ def run(device):
         raise RuntimeError("Use an isolated Android emulator")
     activity = PACKAGE + "/com.longbridge.nsh.AppActivity"
     device.shell("am", "start", "-S", "-W", "-n", activity)
-    device.choose("首页卡片")
-    device.choose("编辑首页卡片")
+    device.choose("id:home-edit")
     first, second = "编排 · 特辑", "编排 · 推荐画师"
     screen = device.wait(first, second, "拖动排序")
     if screen[first][1] >= screen[second][1]:
@@ -38,13 +37,14 @@ def run(device):
     device.tap(reveal(device, "保存首页卡片"))
     device.wait("首页卡片已保存")
     device.shell("am", "start", "-S", "-W", "-n", activity)
-    device.choose("首页卡片")
+    device.choose("id:home-edit")
+    device.tap(reveal(device, "id:home-layout-preview"))
     screen = device.wait("推荐画师", "特辑")
     assert screen["推荐画师"][1] < screen["特辑"][1], screen
-    device.choose("推荐画师")
+    device.tap(reveal(device, "id:home-all-0"))
     device.wait("登录以浏览作品")
-    device.shell("input", "keyevent", "4")
-    device.choose("编辑首页卡片")
+    device.shell("am", "start", "-S", "-W", "-n", activity)
+    device.choose("id:home-edit")
     parameters()
     work_type("subscriptions.Novels")
     device.tap(reveal(device, "还原默认卡片"))

@@ -85,7 +85,7 @@ def search_panes(d):
             d.tap(reveal(d, "管理 · " + target))
             d.choose("删除历史")
             d.shell("input", "keyevent", "4")
-            d.wait("普通下载")
+            d.wait("账号 · 本地访客", "更多")
             print(d.serial, geometry, "returned to the same search after opening an author ID above 2^53 and guest sign-in", flush=True)
     finally:
         d.shell("wm", "size", size)
@@ -109,7 +109,7 @@ def check(device, share_text=False):
     device.shell("am", "start", *intent)
     device.wait("ID · 91")
     device.shell("input", "keyevent", "4")
-    device.wait("本地作品流")
+    device.wait("账号 · 本地访客", "更多")
     if share_text:
         send = ("--include-stopped-packages", "-a", "android.intent.action.SEND",
                 "-t", "text/plain", "-p", PACKAGE, "--es", "android.intent.extra.TEXT")
@@ -121,7 +121,7 @@ def check(device, share_text=False):
         device.shell("am", "start", *send, url)
         device.wait("ID · 82")
         device.shell("input", "keyevent", "4")
-        device.wait("本地作品流")
+        device.wait("账号 · 本地访客", "更多")
         device.shell("am", "start", *send, "https://example.invalid/")
         device.wait("无法识别此 Pixiv 作品、用户或系列链接")
         print(device.serial, "cold and repeated text share, caption and unknown URL passed")

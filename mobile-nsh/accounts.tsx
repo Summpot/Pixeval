@@ -11,7 +11,7 @@ export function profileName(list: Accounts) {
   return current ? `${current.name} · ${current.uid}` : "本地访客";
 }
 
-export function AccountSettings(props: { changed: (next: Accounts) => void; close: () => void; showProfile: (uid: string) => void }) {
+export function AccountSettings(props: { changed: (next: Accounts) => void; close: () => void; showProfile: (uid: string) => void; login?: "browser" | "token" }) {
   const list = signal<Accounts | null>(null);
   const token = signal("");
   const busy = signal(false);
@@ -48,11 +48,15 @@ export function AccountSettings(props: { changed: (next: Accounts) => void; clos
     });
     if (active && answer.action === "logout") await run(() => MobileAccounts.logout(), true);
   }
-  void run(() => MobileAccounts.list());
+  async function open() {
+    await run(() => MobileAccounts.list());
+    if (active && props.login === "browser") await run(() => MobileAccounts.loginBrowser(), true);
+  }
+  void open();
   return (
-    <NavPage title={t("account.Title")}>
+    <NavPage title={props.login === "token" ? t("account.Token") : t("account.Title")}>
       <Scroll class="flex-1" contentClass="gap-3 p-4">
-        <If when={list()}>
+        <If when={list() && props.login !== "token"}>
           <Text>{t("account.Current", { name: list()!.activeUid ? profileName(list()!) : t("shell.Guest") })}</Text>
           <Each of={list()!.accounts}>
             {(item) => <Button class="min-h-11 justify-center" disabled={busy() || item().uid === list()!.activeUid}
@@ -66,10 +70,10 @@ export function AccountSettings(props: { changed: (next: Accounts) => void; clos
             <Button class="min-h-11 justify-center" disabled={busy()} onPress={logout}><Text>{t("account.SignOut")}</Text></Button>
           </If>
         </If>
-        <Button class="min-h-11 justify-center" disabled={busy()} onPress={() => run(() => MobileAccounts.loginBrowser(), true)}>
+        <If when={props.login !== "token"}><Button class="min-h-11 justify-center" disabled={busy()} onPress={() => run(() => MobileAccounts.loginBrowser(), true)}>
           <Text>{t("account.Browser")}</Text>
-        </Button>
-        <Input class="min-h-11" masked autoComplete="off" autoCorrect={false} autoCapitalize="none"
+        </Button></If>
+        <Input class="min-h-11" masked autoFocus={props.login === "token"} autoComplete="off" autoCorrect={false} autoCapitalize="none"
           placeholder="Refresh Token" accessibilityLabel="Refresh Token" value={token()}
           onChange={({ value }) => token.set(value)} />
         <Button class="min-h-11 justify-center" disabled={busy() || !token().trim()} onPress={() => {

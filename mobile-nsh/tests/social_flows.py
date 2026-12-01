@@ -3,7 +3,7 @@
 import argparse
 import time
 
-from chapter_turns import PACKAGE, Device, reveal
+from chapter_turns import PACKAGE, Device, reveal, open_more
 
 
 def start(d):
@@ -14,8 +14,8 @@ def start(d):
 
 def guest(d):
     start(d)
-    d.wait("本地作品流")
-    d.tap(reveal(d, "Pixiv 特辑"))
+    open_more(d)
+    d.tap(reveal(d, "导航 · 特辑"))
     d.choose("特辑分类 · 全部特辑")
     d.choose("教程")
     d.wait("特辑分类 · 教程", "登录以浏览此列表")

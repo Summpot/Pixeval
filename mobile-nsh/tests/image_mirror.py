@@ -4,15 +4,16 @@ import re
 import time
 import xml.etree.ElementTree as ET
 
-from chapter_turns import Device, PACKAGE, reveal
+from chapter_turns import Device, PACKAGE, reveal, open_settings
 
 
 def check(d):
     if not d.serial.startswith("emulator-") or d.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Use a disposable emulator")
 
-    def open_settings():
+    def open_mirror():
         d.shell("am", "start", "-S", "-W", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
+        open_settings(d)
         d.tap(reveal(d, "API 请求设置"))
         d.wait("保存设置")
 
@@ -44,25 +45,25 @@ def check(d):
             previous = bounds
         raise RuntimeError("Save control did not settle after editing")
 
-    open_settings()
+    open_mirror()
     hint = "留空使用 i.pximg.net"
     if field()[0] not in ("", hint):
         raise RuntimeError("This test requires a profile with an empty mirror")
     try:
         set_host("images.example/path")
         reveal(d, "图片镜像须为主机名，可带端口", "Error: 图片镜像须为主机名，可带端口")
-        open_settings()
+        open_mirror()
         assert field()[0] in ("", hint)
         set_host("images.example")
         d.wait("已保存 API 请求设置")
-        open_settings()
+        open_mirror()
         assert field()[0] == "images.example"
     finally:
-        open_settings()
+        open_mirror()
         if field()[0] == "images.example":
             set_host("")
             d.wait("已保存 API 请求设置")
-    open_settings()
+    open_mirror()
     assert field()[0] in ("", hint)
     print(d.serial, "invalid mirror rejected, valid host survived restart, original direct routing restored")
 

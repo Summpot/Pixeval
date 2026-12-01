@@ -5,7 +5,7 @@ import tempfile
 import time
 import uuid
 from pathlib import Path
-from chapter_turns import Device, PACKAGE
+from chapter_turns import Device, PACKAGE, open_settings
 from navigation import reveal
 
 
@@ -20,6 +20,7 @@ def run(device):
 
     def cooldown():
         start()
+        open_settings(device)
         device.tap(reveal(device, "API 请求设置"))
         screen = device.wait("保存设置")
         return next(int(m[1]) for label in screen if (m := re.fullmatch(r"请求冷却 · (\d+) 毫秒", label)))

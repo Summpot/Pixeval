@@ -2,7 +2,7 @@ import {watchFolderDownloads} from "./export-folder";
 import { followSystemPalette } from "./system-theme";
 import {t} from "nsh/i18n";
 import { cleanup, effect, horizontalSizeClass, type JSX, lifecycle, mount, openUrl, platform, safeArea, Scroll, signal, Text, untracked, UrlScheme, View } from "nsh";
-import { Button, createNavStack, MenuButton, NavPage, NavStack, Slider, SplitView } from "nsh/base";
+import { Avatar, Button, createNavStack, MenuButton, NavPage, NavStack, Slider, SplitView } from "nsh/base";
 import { Window } from "nsh/desktop";
 import { Bookshelf, Manga, MobileSession, Novel, NovelPage, OnlineArt, OnlineNovel, Ugoira, UgoiraPlayer } from "pixeval/reader";
 import { ComicGallery } from "./gallery";
@@ -20,6 +20,10 @@ import { BlockedArtists } from "./blocked-users";
 import { ReverseImageSearch } from "./image-search";
 import {EditHome,HomeFeed,type HomeCard} from "./home-cards";
 import {NavigationBar,NavigationMenu} from "./navigation";
+import { GuestHome } from "./guest-home";
+import { DownloadCenter, SettingsCenter } from "./centers";
+import { AppButton, IconButton } from "./ui/button";
+import { EmptyState, ErrorBanner, NoticeBar } from "./ui/controls";
 import {Help} from "./help";
 import {About} from "./about";
 import {Diagnostics} from "pixeval/reader";
@@ -46,7 +50,7 @@ type Route =
   | { name: "library" }
   | { name: "discover"; source?:string; homeCard?:HomeCard; query?: SearchQuery; collection?: Collection }
   | { name:"navigation"; edit:boolean }
-  | { name:"settings" }
+  | { name:"settings" | "download-center" }
   | { name:"home-cards"; edit:boolean }
   | { name:"series-menu" }
   | { name:"own-collection"; source:Collection["source"] }
@@ -65,7 +69,7 @@ type Route =
   | { name: "blocked-users" }
   | { name: "api-settings" }
   | { name: "settings-transfer" }
-  | { name: "accounts"; changed: (next: Accounts) => void }
+  | { name: "accounts"; login?: "browser" | "token"; changed: (next: Accounts) => void }
   | { name: "links"; input?: string }
   | { name: "linked-item"; target: LinkTarget; flow?: ReaderFlow }
   | { name: "own-profile"; uid: string }
@@ -78,7 +82,21 @@ type Route =
   | { name: "reader"; title: string; pages: number; start: number; online?: boolean };
 
 const nav = createNavStack<Route>([{ name: "library" }]);
-const homeProfile = signal("本地访客");
+const accounts = signal<Accounts | null>(null);
+const homeProfile = () => accounts()?.activeUid ?? "guest";
+const profileLabel = () => accounts()?.activeUid ? profileName(accounts()!) : t("shell.Guest");
+const ready = signal(false);
+const startupError = signal("");
+
+function changeAccount(next: Accounts) {
+  accounts.set(next);
+  ready.set(true);
+  startupError.set("");
+}
+
+function requestLogin(resume: (next: Accounts) => void) {
+  nav.push({ name: "accounts", changed: next => { changeAccount(next); resume(next); } });
+}
 
 function openLinkedItem(target: LinkTarget, flow?: ReaderFlow) {
   const stack = nav.routes();
@@ -101,7 +119,7 @@ function WorkDetail(route: WorkSelection) {
     comments={(uid,work) => nav.push({name:"comments",comment:{uid,thread:{work,parent:null},title:t("links.Comments")}})}
     collection={collection => nav.push({name:"discover",collection})}
     search={(kind, word) => nav.push({ name: "discover", query: { kind: kind === "novel" ? "novel" : "illust", word, filters: { ...defaults, target: "exact" } } })}
-    login={(resume) => nav.push({ name: "accounts", changed: (next) => { homeProfile.set(profileName(next)); resume(next); } })}
+    login={requestLogin}
     open={openLinkedItem} />;
 }
 
@@ -112,7 +130,7 @@ function WorkBrowser(props: { list: (open: typeof openLinkedItem) => JSX.Element
   effect(() => {
     const next = homeProfile();
     if (next === profile) return;
-    const wasGuest = profile === "本地访客";
+    const wasGuest = profile === "guest";
     profile = next;
     untracked(() => {
       const selected = detail.routes()[0];
@@ -136,7 +154,7 @@ function WorkBrowser(props: { list: (open: typeof openLinkedItem) => JSX.Element
     sidebar={<NavStack state={sidebar}>{() => props.list(select)}</NavStack>}
     detail={<NavStack state={detail}>{item => item
       ? <WorkDetail {...item} />
-      : <NavPage title={t("links.Detail")}><Text class="p-4">{t("links.SelectWork")}</Text></NavPage>}
+      : <NavPage title={t("links.Detail")}><View class="flex-1 justify-center bg-background p-4"><EmptyState icon="image" title={t("links.SelectWork")} /></View></NavPage>}
     </NavStack>} />
   </NavPage>;
 }
@@ -146,145 +164,215 @@ function readBook(book: NonNullable<Awaited<ReturnType<typeof Bookshelf.open>>>,
   else nav.push({ name: "pages", title: book.title, pages: book.pages });
 }
 
-function openMenuPage(page:string) {
-  const feeds:Record<string,string>={WorkRecommended:"recommend",WorkRanking:"ranking",WorkBookmarks:"bookmarks",WorkFollowing:"following",WorkMyPixiv:"mypixiv",WorkNew:"new"};
-  const relations:Record<string,Collection["source"]>={UserFollowing:"following",UserFollower:"followers",UserMyPixiv:"friends"};
-  if(feeds[page]){nav.push({name:"discover",source:feeds[page]});return;}
-  if(relations[page]){nav.push({name:"own-collection",source:relations[page]});return;}
-  switch(page){
-    case "Home": nav.push({name:"home-cards",edit:false});break;
-    case "Search": nav.push({name:"search"});break;
-    case "Download": nav.push({name:"queue"});break;
-    case "Settings": nav.push({name:"settings"});break;
-    case "Series": nav.push({name:"series-menu"});break;
-    case "BrowsingHistory": case "WatchLater": nav.push({name:"activity",later:page==="WatchLater"});break;
-    case "UserRecommended":case "Spotlight":nav.push({name:"discover",collection:{source:page==="Spotlight"?"spotlight-all":"recommended",id:"0"}});break;
+const feeds: Record<string, string> = {
+  WorkRecommended: "recommend", WorkRanking: "ranking", WorkBookmarks: "bookmarks",
+  WorkFollowing: "following", WorkMyPixiv: "mypixiv", WorkNew: "new",
+};
+const collections: Record<string, Collection["source"]> = {
+  UserFollowing: "following", UserFollower: "followers", UserMyPixiv: "friends",
+};
+const files: Record<string, "comic" | "novel" | "animation"> = {
+  OpenComic: "comic", OpenNovel: "novel", OpenAnimation: "animation",
+};
+const opening = signal(false);
+const fileError = signal("");
+async function pickFile(kind: "comic" | "novel" | "animation") {
+  if (opening()) return;
+  opening.set(true);
+  fileError.set("");
+  try {
+    if (kind === "comic") {
+      const book = await Manga.open();
+      if (book) nav.push({ name: "pages", ...book });
+    } else if (kind === "novel") {
+      const book = await Novel.open();
+      if (book) nav.push({ name: "novel", ...book });
+    } else {
+      const animation = await Ugoira.open();
+      if (animation) nav.push({ name: "animation", ...animation });
+    }
+  } catch (error) {
+    fileError.set(error instanceof Error ? error.message : String(error));
+  } finally {
+    opening.set(false);
   }
 }
 
-function OwnCollection(props:{source:Collection["source"]}){
-  const message=signal(t("works.AccountLoading"));let live=true;cleanup(()=>{live=false;});
-  function enter(accounts:Accounts){
-    if(!live)return;
-    if(accounts.activeUid)nav.replace({name:"discover",collection:{source:props.source,id:accounts.activeUid}});
-    else message.set(t("works.SignIn"));
+function routeFor(page: string): Route | undefined {
+  if (feeds[page]) return { name: "discover", source: feeds[page] };
+  if (collections[page]) return { name: "own-collection", source: collections[page] };
+  switch (page) {
+    case "Search": return { name: "search" };
+    case "Download": return { name: "download-center" };
+    case "Settings": return { name: "settings" };
+    case "Series": return { name: "series-menu" };
+    case "BrowsingHistory": case "WatchLater": return { name: "activity", later: page === "WatchLater" };
+    case "UserRecommended": case "Spotlight": return {
+      name: "discover", collection: { source: page === "Spotlight" ? "spotlight-all" : "recommended", id: "0" },
+    };
+    case "OpenLink": return { name: "links" };
+    case "ImageSearch": return { name: "image-search" };
+    case "Accounts": return { name: "accounts", changed: changeAccount };
+    case "BrowserLogin": case "TokenLogin": return {
+      name: "accounts", login: page === "BrowserLogin" ? "browser" : "token", changed: changeAccount,
+    };
+    case "EditHome": return { name: "home-cards", edit: true };
+    case "EditNavigation": return { name: "navigation", edit: true };
+    case "Cache": return { name: "cache" };
+    case "ApiSettings": return { name: "api-settings" };
+    case "BlockedUsers": return { name: "blocked-users" };
+    case "Transfer": return { name: "settings-transfer" };
+    case "DownloadSettings": return { name: "download-settings" };
+    case "Help": return { name: "help" };
+    case "About": return { name: "about" };
+    case "LocalFeed": case "Illustrations": return { name: "artworks", mixed: page === "LocalFeed" };
+    case "Books": return { name: "downloads" };
+    case "Subscriptions": return { name: "subscriptions" };
+    case "Queue": return { name: "queue" };
   }
-  void MobileAccounts.list().then(enter).catch(e=>{if(live)message.set(String(e));});
-  return <NavPage title={t("works.Lists")}><View class="gap-2 p-4"><Text>{message()}</Text>
-    <Button class="min-h-11" onPress={()=>nav.push({name:"accounts",changed:next=>{homeProfile.set(profileName(next));void Promise.resolve().then(()=>enter(next));}})}><Text>{t("works.OpenAccount")}</Text></Button>
-  </View></NavPage>;
+}
+
+function openPage(page: string) {
+  if (files[page]) { void pickFile(files[page]); return; }
+  const route = routeFor(page);
+  if (route) nav.push(route);
+}
+
+function OwnCollection(props: { source: Collection["source"] }) {
+  const owner = signal<Accounts | null>(null);
+  const error = signal("");
+  let live = true;
+  cleanup(() => { live = false; });
+  void MobileAccounts.list().then(next => { if (live) owner.set(next); })
+    .catch(e => { if (live) error.set(String(e)); });
+  return <>
+    <If when={owner()?.activeUid}>{() => renderPage({
+      name: "discover", collection: { source: props.source, id: owner()!.activeUid! },
+    })}</If>
+    <If when={!owner()?.activeUid}><NavPage title={t("works.Lists")}>
+      <View class="gap-2 p-4"><Text>{error() || (owner() ? t("works.SignIn") : t("works.AccountLoading"))}</Text>
+        <AppButton label={t("works.OpenAccount")} onPress={() => requestLogin(next => { if (live) owner.set(next); })} />
+      </View>
+    </NavPage></If>
+  </>;
 }
 
 function HomePanel() {
-  return <HomeFeed profile={homeProfile()} edit={()=>nav.push({name:"home-cards",edit:true})} open={openLinkedItem}
+  return <HomeFeed profile={homeProfile()} open={openLinkedItem}
     list={homeCard=>nav.push({name:"discover",homeCard})} article={(title,url)=>nav.push({name:"article",title,url})}/>;
 }
 
+function Home(props: { go: (page: string) => void }) {
+  return <NavPage headerVisible={false}>
+    <View testID="home-ready" class="flex-1 bg-background">
+      <View class="min-h-14 flex-row items-center gap-1 px-3">
+        <Text class="flex-1 text-2xl font-semibold text-foreground">{t("navigation.Home")}</Text>
+        <If when={accounts()?.activeUid}>
+          <AppButton variant="ghost" testID="home-account" accessibilityLabel={t("shell.Account", { name: profileLabel() })}
+            onPress={() => props.go("Accounts")} class="px-1">
+            <Avatar name={accounts()?.accounts.find(row => row.uid === accounts()?.activeUid)?.name}
+              accessibilityLabel="" class="size-8 overflow-hidden rounded-full"
+              fallbackClass="items-center justify-center bg-accent text-accent-foreground" />
+          </AppButton>
+        </If>
+        <If when={!accounts()?.activeUid}><IconButton icon="user" testID="home-account"
+          accessibilityLabel={t("shell.Account", { name: profileLabel() })} onPress={() => props.go("Accounts")} /></If>
+        <IconButton testID="home-edit" icon="edit" accessibilityLabel={t("shell.EditCards")} onPress={() => props.go("EditHome")} />
+      </View>
+      <Scroll class="flex-1" contentClass="gap-3 px-4 pb-4">
+        <If when={accounts()?.activeUid}><HomePanel /></If>
+        <If when={!accounts()?.activeUid}><GuestHome go={props.go} /></If>
+      </Scroll>
+    </View>
+  </NavPage>;
+}
+
+function DownloadPage(props: { go: (page: string) => void }) {
+  return <NavPage title={t("navigation.Download")}>
+    <DownloadCenter go={props.go} />
+    <If when={opening()}><NoticeBar message={t("shell.Opening")} /></If>
+    <If when={fileError()}><ErrorBanner message={fileError()} /></If>
+  </NavPage>;
+}
+
 function Library() {
-  const ready = signal(false);
-  const startupError = signal("");
-  const opening = signal(false);
-  const error = signal("");
-  async function startSession() {
+  const activeTab = signal("Home");
+  const visited = signal(["Home"]);
+  let barPages: string[] = [];
+  let sessionGeneration = 0;
+  let owner = homeProfile();
+  effect(() => {
+    const next = homeProfile();
+    if (owner === next) return;
+    owner = next;
+    untracked(() => {
+      visited.set([activeTab()]);
+      fileError.set("");
+    });
+  });
+  cleanup(() => { ++sessionGeneration; });
+  async function start() {
+    const generation = ++sessionGeneration;
     startupError.set("");
     try {
       await MobileSession.start();
-      homeProfile.set(profileName(await MobileAccounts.list()));
-      ready.set(true);
-    } catch (failure) {
-      startupError.set(failure instanceof Error ? failure.message : String(failure));
+      const next = await MobileAccounts.list();
+      if (sessionGeneration === generation) changeAccount(next);
+    } catch (error) {
+      if (sessionGeneration === generation) startupError.set(error instanceof Error ? error.message : String(error));
     }
   }
-  void startSession();
-  async function openBook(kind: "comic" | "novel" | "animation") {
-    if (opening()) return;
-    opening.set(true);
-    error.set("");
-    try {
-      if (kind === "comic") {
-        const book = await Manga.open();
-        if (book) nav.push({ name: "pages", ...book });
-      } else if (kind === "novel") {
-        const book = await Novel.open();
-        if (book) nav.push({ name: "novel", ...book });
-      } else {
-        const animation = await Ugoira.open();
-        if (animation) nav.push({ name: "animation", ...animation });
-      }
-    } catch (failure) {
-      error.set(failure instanceof Error ? failure.message : String(failure));
-    } finally {
-      opening.set(false);
-    }
+  void start();
+  function select(page: string) {
+    if (!visited().includes(page)) visited.set([...visited(), page]);
+    activeTab.set(page);
   }
-  return (
-    <NavPage title={t("navigation.Home")}>
-      <Scroll class="flex-1" contentClass="grow justify-center gap-4 p-6">
-        <If when={!ready() && !startupError()}><Text>{t("shell.OpeningProfile")}</Text></If>
-        <If when={startupError()}>
-          <Text>{t("shell.ProfileError", {name: startupError()})}</Text>
-          <Button class="min-h-11 justify-center" onPress={startSession}><Text>{t("shell.Retry")}</Text></Button>
-        </If>
-        <If when={ready()}>
-          <If when={homeProfile()!=="本地访客"}><HomePanel/></If>
-          <If when={homeProfile()==="本地访客"}><Button class="min-h-11" onPress={()=>nav.push({name:"home-cards",edit:false})}><Text>{t("shell.HomeCards")}</Text></Button></If>
-          <Text class="text-xl font-semibold">{t("shell.DownloadedWorks")}</Text>
-          <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "artworks", mixed: true })}>
-            <Text>{t("shell.LocalFeed")}</Text>
-          </Button>
-          <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "artworks", mixed: false })}>
-            <Text>{t("shell.Illustrations")}</Text>
-          </Button>
-          <Button testID="library-ordinary-queue" class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "queue" })}>
-            <Text>{t("shell.Queue")}</Text>
-          </Button>
-          <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "subscriptions" })}>
-            <Text>{t("shell.Subscriptions")}</Text>
-          </Button>
-          <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "downloads" })}>
-            <Text>{t("shell.Books")}</Text>
-          </Button>
-          <Text>{t("shell.BookHint")}</Text>
-          <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => openBook("comic")}>
-            <Text>{t("shell.OpenComic")}</Text>
-          </Button>
-          <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => openBook("novel")}>
-            <Text>{t("shell.OpenNovel")}</Text>
-          </Button>
-          <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => openBook("animation")}>
-            <Text>{t("shell.OpenAnimation")}</Text>
-          </Button>
-          <Text>{t("shell.AnimationHint")}</Text>
-          <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "cache" })}>
-            <Text>{t("shell.Cache")}</Text>
-          </Button>
-          <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "blocked-users" })}>
-            <Text>{t("shell.BlockedUsers")}</Text>
-          </Button>
-          <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({ name: "api-settings" })}>
-            <Text>{t("shell.Api")}</Text>
-          </Button>
-          <If when={opening()}><Text>{t("shell.Opening")}</Text></If>
-          <If when={error()}><Text>{error()}</Text></If>
-        </If>
-        <Button class="min-h-11 justify-center" disabled={opening()} onPress={() => nav.push({
-          name: "accounts", changed: (next) => {
-            homeProfile.set(profileName(next)); ready.set(true); startupError.set("");
-          },
-        })}><Text>{t("shell.Account", {name: homeProfile() === "本地访客" ? t("shell.Guest") : homeProfile()})}</Text></Button>
-        <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "links" })}><Text>{t("shell.OpenLink")}</Text></Button>
-        <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "discover" })}><Text>{t("shell.Discover")}</Text></Button>
-        <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "discover", collection: {source:"recommended", id:"0"} })}><Text>{t("navigation.UserRecommended")}</Text></Button>
-        <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "discover", collection: {source:"spotlight-all", id:"0"} })}><Text>{t("shell.Spotlights")}</Text></Button>
-        <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "search" })}><Text>{t("shell.Search")}</Text></Button>
-        <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "image-search" })}><Text>{t("shell.ImageSearch")}</Text></Button>
-        <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "activity", later: true })}><Text>{t("navigation.WatchLater")}</Text></Button>
-        <Button class="min-h-11 justify-center" onPress={() => nav.push({ name: "activity", later: false })}><Text>{t("navigation.BrowsingHistory")}</Text></Button>
-        <Button class="min-h-11 justify-center" onPress={()=>nav.push({name:"help"})}><Text>{t("shell.Help")}</Text></Button>
-      </Scroll>
-      <If when={ready()}><NavigationBar profile={homeProfile()} go={openMenuPage} more={()=>nav.push({name:"navigation",edit:false})}/></If>
-    </NavPage>
-  );
+  function menuChanged(pages: string[]) {
+    barPages = pages;
+    const allowed = new Set(["Home", "More", ...pages]);
+    if (!allowed.has(activeTab())) select("Home");
+    visited.set(visited().filter(page => allowed.has(page)));
+  }
+  function go(page: string) {
+    if (page === "Home" || page === "More" || barPages.includes(page)) select(page);
+    else openPage(page);
+  }
+  function TabContent(props: { page: string }) {
+    // A single-entry stack owns the platform header. All detail pushes use the outer stack.
+    const state = createNavStack([props.page]);
+    return <NavStack state={state} class="flex-1">{page => {
+      if (page === "Home") return <Home go={go} />;
+      if (page === "More") return <NavPage title={t("navigation.More")}><NavigationMenu edit={false}
+        profile={homeProfile()} profileLabel={profileLabel()} go={go} customize={() => go("EditNavigation")} /></NavPage>;
+      if (page === "Download") return <DownloadPage go={go} />;
+      if (page === "Settings") return <NavPage title={t("navigation.Settings")}><SettingsCenter go={go} /></NavPage>;
+      const route = routeFor(page);
+      return route ? renderPage(route, () => activeTab() === page && nav.routes().length === 1) : null;
+    }}</NavStack>;
+  }
+  return <NavPage headerVisible={false} popOnBack={activeTab() === "Home"} popOnSwipe={activeTab() === "Home"}
+    onBackPress={() => { if (activeTab() !== "Home") select("Home"); }}>
+    <If when={!ready()}><View class="flex-1 justify-center gap-3 bg-background p-4">
+      <If when={!startupError()}><NoticeBar message={t("shell.OpeningProfile")} /></If>
+      <If when={startupError()}><ErrorBanner message={t("shell.ProfileError", { name: startupError() })}
+        action={<AppButton label={t("shell.Retry")} onPress={start} />} />
+        <AppButton label={t("shell.Account", { name: profileLabel() })} onPress={() => openPage("Accounts")} />
+      </If>
+    </View></If>
+    <If when={ready()}>
+      <View class={horizontalSizeClass() === "regular" ? "flex-1 flex-row bg-background" : "flex-1 flex-col-reverse bg-background"}>
+        <NavigationBar profile={homeProfile()} active={activeTab()} rail={horizontalSizeClass() === "regular"}
+          go={select} onEntriesChange={menuChanged} />
+        <View class="flex-1">
+          <Each of={visited().map(page => ({ page, owner: homeProfile() }))} key={tab => `${tab.owner}/${tab.page}`}>
+            {tab => <View class="flex-1" style={{ display: activeTab() === tab().page ? "flex" : "none" }}>
+              <TabContent page={tab().page} />
+            </View>}
+          </Each>
+        </View>
+      </View>
+    </If>
+  </NavPage>;
 }
 
 function AnimationReader(props: { title: string; frames: number; durationMs: number }) {
@@ -424,6 +512,64 @@ function Pages(props: { title: string; pages: number; online?: boolean; work?: s
   );
 }
 
+function renderPage(route: Route, visible = () => nav.routes().at(-1) === route): JSX.Element {
+  switch (route.name) {
+    case "library": return <Library />;
+    case "activity":
+      return <WorkBrowser list={open => <ActivityList later={route.later} visible={visible()} open={open} />} />;
+    case "search":
+      return <WorkBrowser list={open => <SearchInput open={open} login={requestLogin}
+        results={query => nav.push({ name: "discover", query })} />} />;
+    case "own-collection": return <OwnCollection source={route.source} />;
+    case "settings": return <NavPage title={t("navigation.Settings")}><SettingsCenter go={openPage} /></NavPage>;
+    case "download-center": return <DownloadPage go={openPage} />;
+    case "series-menu":
+      return <NavPage title={t("navigation.Series")}><View class="gap-2 p-4">
+        <AppButton label={t("discovery.WatchedManga")} icon="layers" onPress={() => nav.push({ name: "own-collection", source: "watching-manga" })} />
+        <AppButton label={t("discovery.WatchedNovels")} icon="book" onPress={() => nav.push({ name: "own-collection", source: "watching-novels" })} />
+      </View></NavPage>;
+    case "home-cards":
+      return route.edit ? <EditHome preview={() => nav.push({ name: "home-cards", edit: false })} />
+        : <NavPage title={t("shell.HomeCards")}><Scroll class="flex-1 bg-background" contentClass="p-4"><HomePanel /></Scroll></NavPage>;
+    case "navigation":
+      return <NavigationMenu edit={route.edit} go={openPage} customize={() => nav.push({ name: "navigation", edit: true })} />;
+    case "discover":
+      return <WorkBrowser list={open => <DiscoverWorks open={open} source={route.source} homeCard={route.homeCard}
+        query={route.query} collection={route.collection} login={requestLogin}
+        subscribe={initial => nav.push({ name: "subscriptions", initial })}
+        article={(title, url) => nav.push({ name: "article", title, url })} />} />;
+    case "subscriptions": return <Subscriptions initial={route.initial} />;
+    case "queue": return <OrdinaryDownloads open={openLinkedItem} settings={() => nav.push({ name: "download-settings" })} />;
+    case "download-settings": return <QueueSettings />;
+    case "article": return <Spotlight title={route.title} url={route.url} open={openLinkedItem} />;
+    case "comments": return <Comments route={route.comment} open={openLinkedItem} thread={comment => nav.push({ name: "comments", comment })} />;
+    case "cache": return <CacheSettings />;
+    case "blocked-users": return <BlockedArtists />;
+    case "api-settings": return <ApiSettings />;
+    case "settings-transfer": return <SettingsTransferPage />;
+    case "links": return <LinkInput initial={route.input} open={openLinkedItem} />;
+    case "linked-item": return <WorkDetail {...route} />;
+    case "accounts":
+      return <AccountSettings changed={route.changed} login={route.login} close={() => nav.pop()}
+        showProfile={uid => nav.push({ name: "own-profile", uid })} />;
+    case "own-profile": return <OwnProfile uid={route.uid} collection={collection => nav.push({ name: "discover", collection })} />;
+    case "artworks":
+      return <ArtworkGallery mixed={route.mixed} readBook={readBook}
+        play={animation => nav.push({ name: "animation", ...animation })}
+        read={selection => nav.push({ name: "artwork", selection })} />;
+    case "artwork": return <ArtworkReader {...route.selection} imageSearch={file => nav.push({ name: "image-search", file })} />;
+    case "image-search": return <ReverseImageSearch file={route.file} shared={route.shared} open={openLinkedItem} />;
+    case "help": return <Help />;
+    case "about": return <About />;
+    case "downloads": return <DownloadedBooks read={readBook} />;
+    case "pages": return <Pages {...route} />;
+    case "online-reader": return <OnlinePageReader {...route} open={(uid, id) => OnlineArt.openPages(uid, id)} />;
+    case "novel": return <NovelReader {...route} />;
+    case "animation": return <AnimationReader title={route.title} frames={route.frames} durationMs={route.durationMs} />;
+    case "reader": return <Reader {...route} />;
+  }
+}
+
 mount(() => {
   followSystemPalette();
   watchFolderDownloads(homeProfile);
@@ -431,7 +577,7 @@ mount(() => {
   let scheduler = Promise.resolve();
   effect(() => {
     const active = lifecycle() === "active", owner = homeProfile();
-    if (owner !== "本地访客") scheduler = scheduler.then(() => MobileSubscriptions.foreground(active)).catch(() => {});
+    if (owner !== "guest") scheduler = scheduler.then(() => MobileSubscriptions.foreground(active)).catch(() => {});
   });
   let pending = Promise.resolve();
   async function openSystemShare(url: string) {
@@ -475,65 +621,9 @@ mount(() => {
   }
   return (
   <Window id="main">
-    <View class="flex-1" style={{paddingBottom: platform.os === "android" ? safeArea().bottom : 0}}>
+    <View class="flex-1" style={{paddingBottom: platform.os === "android" && nav.routes().length > 1 ? safeArea().bottom : 0}}>
     <NavStack state={nav} style={{ flex: 1 }}>
-      {(route) => {
-        switch (route.name) {
-          case "library": return <Library />;
-          case "activity": return <WorkBrowser list={open => <ActivityList later={route.later} visible={nav.routes()[nav.routes().length - 1].name === "activity"} open={open} />} />;
-          case "search": return <WorkBrowser list={open => <SearchInput open={open} results={query => nav.push({ name: "discover", query })}
-            login={(resume) => nav.push({ name: "accounts", changed: (next) => { homeProfile.set(profileName(next)); resume(next); } })} />} />;
-          case "own-collection": return <OwnCollection source={route.source}/>;
-          case "settings": return <NavPage title={t("navigation.Settings")}><Scroll class="flex-1" contentClass="gap-2 p-4">
-            <Button class="min-h-11" onPress={()=>nav.push({name:"api-settings"})}><Text>{t("shell.Api")}</Text></Button>
-            <Button class="min-h-11" onPress={()=>nav.push({name:"cache"})}><Text>{t("data.Title")}</Text></Button>
-            <Button class="min-h-11" onPress={()=>nav.push({name:"settings-transfer"})}><Text>{t("shell.Transfer")}</Text></Button>
-            <Button class="min-h-11" onPress={()=>nav.push({name:"blocked-users"})}><Text>{t("shell.BlockedUsers")}</Text></Button>
-            <Button class="min-h-11" onPress={()=>nav.push({name:"download-settings"})}><Text>{t("shell.DownloadSettings")}</Text></Button>
-            <Button class="min-h-11" onPress={()=>nav.push({name:"navigation",edit:true})}><Text>{t("navigation.Edit")}</Text></Button>
-            <Button class="min-h-11" onPress={()=>nav.push({name:"help"})}><Text>{t("shell.Help")}</Text></Button>
-            <Button class="min-h-11" onPress={()=>nav.push({name:"about"})}><Text>{t("shell.About")}</Text></Button>
-            <Button class="min-h-11" onPress={()=>nav.push({name:"home-cards",edit:true})}><Text>{t("shell.EditCards")}</Text></Button>
-          </Scroll></NavPage>;
-          case "series-menu": return <NavPage title={t("navigation.Series")}><View class="gap-2 p-4">
-            <Button class="min-h-11" onPress={()=>nav.push({name:"own-collection",source:"watching-manga"})}><Text>{t("discovery.WatchedManga")}</Text></Button>
-            <Button class="min-h-11" onPress={()=>nav.push({name:"own-collection",source:"watching-novels"})}><Text>{t("discovery.WatchedNovels")}</Text></Button>
-          </View></NavPage>;
-          case "home-cards": return route.edit ? <EditHome/> : <NavPage title={t("shell.HomeCards")}><Scroll class="flex-1" contentClass="p-4"><HomePanel/></Scroll></NavPage>;
-          case "navigation": return <NavigationMenu edit={route.edit} go={openMenuPage} customize={()=>nav.push({name:"navigation",edit:true})}/>;
-          case "discover": return <WorkBrowser list={open => <DiscoverWorks open={open} source={route.source} homeCard={route.homeCard} query={route.query} collection={route.collection}
-            subscribe={initial => nav.push({name:"subscriptions",initial})}
-            article={(title, url) => nav.push({name:"article",title,url})}
-            login={(resume) => nav.push({ name: "accounts", changed: (next) => { homeProfile.set(profileName(next)); resume(next); } })} />} />;
-          case "subscriptions": return <Subscriptions initial={route.initial} />;
-          case "queue": return <OrdinaryDownloads open={openLinkedItem} settings={() => nav.push({name:"download-settings"})} />;
-          case "download-settings": return <QueueSettings />;
-          case "article": return <Spotlight title={route.title} url={route.url} open={openLinkedItem} />;
-          case "comments": return <Comments route={route.comment} open={openLinkedItem} thread={comment => nav.push({name:"comments",comment})} />;
-          case "cache": return <CacheSettings />;
-            case "blocked-users": return <BlockedArtists />;
-          case "api-settings": return <ApiSettings />;
-          case "settings-transfer": return <SettingsTransferPage />;
-          case "links": return <LinkInput initial={route.input} open={openLinkedItem} />;
-          case "linked-item": return <WorkDetail {...route} />;
-          case "accounts": return <AccountSettings changed={route.changed} close={() => nav.pop()}
-            showProfile={(uid) => nav.push({ name: "own-profile", uid })} />;
-          case "own-profile": return <OwnProfile uid={route.uid} collection={collection => nav.push({name:"discover",collection})} />;
-          case "artworks": return <ArtworkGallery mixed={route.mixed} readBook={readBook}
-            play={(animation) => nav.push({ name: "animation", ...animation })}
-            read={(selection) => nav.push({ name: "artwork", selection })} />;
-          case "artwork": return <ArtworkReader {...route.selection} imageSearch={file=>nav.push({name:"image-search",file})} />;
-          case "image-search": return <ReverseImageSearch file={route.file} shared={route.shared} open={openLinkedItem}/>;
-          case "help": return <Help/>;
-          case "about": return <About/>;
-          case "downloads": return <DownloadedBooks read={readBook} />;
-          case "pages": return <Pages {...route} />;
-          case "online-reader": return <OnlinePageReader {...route} open={(uid, id) => OnlineArt.openPages(uid, id)} />;
-          case "novel": return <NovelReader {...route} />;
-          case "animation": return <AnimationReader title={route.title} frames={route.frames} durationMs={route.durationMs} />;
-          case "reader": return <Reader {...route} />;
-        }
-      }}
+      {route => renderPage(route)}
     </NavStack>
     </View>
   </Window>

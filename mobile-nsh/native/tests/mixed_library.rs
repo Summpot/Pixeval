@@ -109,7 +109,7 @@ fn mixed_downloads_open_from_one_flow_and_return_to_the_selected_card() {
     drop(runtime);
 
     let mut app = common::start(root.path());
-    app.wait_for("本地作品流").unwrap();
+    common::open_downloads(&mut app);
     app.press("本地作品流").unwrap();
     app.wait_for("共 4 件作品").unwrap();
     for (title, reader) in [

@@ -3,7 +3,7 @@ import argparse
 import re
 import time
 import uuid
-from chapter_turns import BOOK, Device, PACKAGE, open_epub, reveal
+from chapter_turns import BOOK, Device, PACKAGE, open_discovery, open_downloads, open_epub, open_search, open_settings, reveal
 
 
 LANGUAGES = {
@@ -90,8 +90,7 @@ def check(d, reader=False, cards=False, image_search=False, account=False, searc
 
     def help_page(language=None):
         d.shell("am", "start", "-S", "-W", "-n", activity)
-        d.choose("更多")
-        d.tap(reveal(d, "导航 · 设置"))
+        open_settings(d)
         if language:
             settings = SHELL[language][1]
             reveal(d, settings)
@@ -123,6 +122,7 @@ def check(d, reader=False, cards=False, image_search=False, account=False, searc
             actual = raw_labels()
             assert nav in actual and more in actual, (nav, more, actual)
             queue = SHELL[name][0]
+            open_downloads(d)
             reveal(d, queue)
             assert queue in raw_labels()
             if management:
@@ -132,6 +132,8 @@ def check(d, reader=False, cards=False, image_search=False, account=False, searc
                     "Русский": ("UID автора", "Заблокировать автора", "Введите положительный целочисленный UID", "Разблокировать"),
                     "简体中文": ("作者 UID", "添加屏蔽", "请输入有效的正整数 UID", "解除屏蔽"),
                 }[name]
+                d.shell("am", "start", "-S", "-W", "-n", activity)
+                open_settings(d)
                 d.tap(reveal(d, "屏蔽作者"))
                 d.choose(field)
                 d.shell("input", "text", "0")
@@ -167,6 +169,7 @@ def check(d, reader=False, cards=False, image_search=False, account=False, searc
                     "简体中文": ("打开链接", "无法识别此 Pixiv 作品、用户或系列链接", "登录以查看此条目", "顺时针旋转 90°", "水平镜像"),
                 }[name]
                 open_link, invalid, sign_in, rotate, mirror = labels
+                d.shell("am", "start", "-S", "-W", "-n", activity)
                 d.tap(reveal(d, "打开 Pixiv 链接"))
                 d.choose("Pixiv 链接")
                 d.shell("input", "text", "invalid")
@@ -199,11 +202,13 @@ def check(d, reader=False, cards=False, image_search=False, account=False, searc
                 d.choose("取消")
             if cards:
                 d.shell("am", "start", "-S", "-W", "-n", activity)
-                d.tap(reveal(d, "首页卡片"))
+                d.choose("id:home-edit")
+                d.tap(reveal(d, "id:home-layout-preview"))
                 title, edit = CARDS[name]
                 reveal(d, title)
                 assert title in raw_labels()
-                d.tap(reveal(d, "编辑首页卡片"))
+                d.shell("am", "start", "-S", "-W", "-n", activity)
+                d.choose("id:home-edit")
                 d.tap(reveal(d, "编排 · 特辑"))
                 reveal(d, edit)
                 assert edit in raw_labels()
@@ -218,7 +223,7 @@ def check(d, reader=False, cards=False, image_search=False, account=False, searc
                 assert error in raw_labels()
             if discovery:
                 d.shell("am", "start", "-S", "-W", "-n", activity)
-                d.tap(reveal(d, "发现作品"))
+                open_discovery(d)
                 source, rankings, monthly, private, untagged, visibility, tag = DISCOVERY[name]
                 d.choose(source)
                 d.wait(rankings)
@@ -248,7 +253,7 @@ def check(d, reader=False, cards=False, image_search=False, account=False, searc
                 assert token in raw_labels()
             if search:
                 d.shell("am", "start", "-S", "-W", "-n", activity)
-                d.tap(reveal(d, "搜索 Pixiv"))
+                open_search(d)
                 term, filters, sort, premium, error = SEARCH[name]
                 d.wait(term, filters)
                 assert {term, filters}.issubset(raw_labels())

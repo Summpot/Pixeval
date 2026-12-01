@@ -8,7 +8,7 @@ import time
 import uuid
 from urllib.parse import quote, unquote
 import xml.etree.ElementTree as ET
-from chapter_turns import Device, reveal
+from chapter_turns import Device, reveal, open_downloads
 
 
 def check(device, export_tree=None, automatic_root=None):
@@ -16,7 +16,7 @@ def check(device, export_tree=None, automatic_root=None):
         raise RuntimeError("An isolated, rooted userdebug emulator is required")
     activity = device.package + "/com.longbridge.nsh.AppActivity"
     device.shell("am", "start", "-S", "-W", "-n", activity)
-    device.wait("普通下载")
+    device.wait("更多", "导航 · 下载")
     device.shell("am", "force-stop", device.package)
     uid = device.shell("stat", "-c", "%u", device.data_root)
     assert uid.isdigit()
@@ -76,6 +76,7 @@ def check(device, export_tree=None, automatic_root=None):
 
     def open_file():
         device.shell("am", "start", "-S", "-W", "-n", activity)
+        open_downloads(device)
         device.choose("普通下载")
         device.choose("搜索标题或作品 ID")
         device.shell("input", "text", title)

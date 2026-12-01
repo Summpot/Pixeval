@@ -3,19 +3,29 @@
 import argparse
 import json
 import os
-import shutil
 import subprocess
 import tempfile
 from pathlib import Path
 from zipfile import ZipFile
 
-PACKAGE = "io.github.pixeval.tests.offline"
+LEGACY_PACKAGE = "io.github.pixeval.tests.offline"
+UI_PACKAGE = "io.github.pixeval.tests.uioffline"
+# Device tests import PACKAGE. Only these two isolated fixture packages are selectable.
+PACKAGE = UI_PACKAGE if os.environ.get("PIXEVAL_UI_OFFLINE") == "1" else LEGACY_PACKAGE
 
 
-def add_decode_probe(project):
+def install_fixture_source(name, destination, package_id):
+    source = (Path(__file__).parent / "fixtures" / name).read_text(encoding="utf-8")
+    directory = f"/data/user/0/{LEGACY_PACKAGE}/files"
+    if source.count(directory) != 1 or package_id not in (LEGACY_PACKAGE, UI_PACKAGE):
+        raise ValueError(f"Review the private fixture directory in {name}")
+    destination.write_text(source.replace(directory, f"/data/user/0/{package_id}/files"), encoding="utf-8")
+
+
+def add_decode_probe(project, package_id):
     source = project / "native/src/original_pixels.rs"
     gate = source.parent / "offline_decode_probe.rs"
-    shutil.copyfile(Path(__file__).parent / "fixtures/offline_decode_probe.rs", gate)
+    install_fixture_source("offline_decode_probe.rs", gate, package_id)
     code = source.read_text(encoding="utf-8")
     guard = "        if epoch() != owner || global::<Selection>().get_untracked().0 != key {"
     selection = "        let info = PixelInfo {"
@@ -38,7 +48,7 @@ def add_decode_probe(project):
     )
 
 
-def build(revision, staging, output, nsh, decode_probe=False):
+def build(revision, staging, output, nsh, decode_probe=False, ui_fixture=False):
     root = Path(__file__).resolve().parents[2]
     # Use committed sources and a new directory so the production build never sees the transport.
     staging.mkdir(parents=True, exist_ok=False)
@@ -54,7 +64,8 @@ def build(revision, staging, output, nsh, decode_probe=False):
         raise ValueError("Review the Maho constructor before building this fixture")
     module = client.parent / "client/m6_transport.rs"
     module.parent.mkdir(exist_ok=True)
-    shutil.copyfile(Path(__file__).parent / "fixtures/m6_transport.rs", module)
+    package_id = UI_PACKAGE if ui_fixture else LEGACY_PACKAGE
+    install_fixture_source("m6_transport.rs", module, package_id)
     client.write_text(
         source.replace(original, "transport: Arc::new(RwLock::new(Some(Arc::new(m6_transport::Offline)))),")
         + "\nmod m6_transport;\n",
@@ -62,10 +73,10 @@ def build(revision, staging, output, nsh, decode_probe=False):
     )
     project = staging / "mobile-nsh"
     if decode_probe:
-        add_decode_probe(project)
+        add_decode_probe(project, package_id)
     manifest = project / "nsh.json"
     config = json.loads(manifest.read_text(encoding="utf-8"))
-    config.update(id=PACKAGE, name="Pixeval Offline Fixture")
+    config.update(id=package_id, name="Pixeval UI Offline Fixture" if ui_fixture else "Pixeval Offline Fixture")
     manifest.write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8")
     package(project, output, nsh)
 
@@ -87,9 +98,13 @@ def package(project, output, nsh):
 
 
 def verify_apk(project, apk):
+    package_id = json.loads((project / "nsh.json").read_text(encoding="utf-8"))["id"]
+    if package_id not in (LEGACY_PACKAGE, UI_PACKAGE):
+        raise ValueError("Expected a dedicated offline fixture package")
     with ZipFile(apk) as archive:
         native = archive.read("lib/x86_64/libnsh.so")
-    if not all(marker in native for marker in (b"No fixture response", b"responses.json", b"fixture_png")):
+    directory = f"/data/user/0/{package_id}/files".encode()
+    if not all(marker in native for marker in (b"No fixture response", b"responses.json", b"fixture_png", directory)):
         raise ValueError("Packaged native library lacks the offline transport")
     if native != (project / ".nsh/rust/android-release/lib/x86_64/libnsh.so").read_bytes():
         raise ValueError("The packaged ELF differs from this build's Android library")
@@ -101,8 +116,10 @@ if __name__ == "__main__":
     parser.add_argument("staging", type=Path, help="new directory for the selected revision")
     parser.add_argument("output", type=Path)
     parser.add_argument("--nsh", default="nsh")
+    parser.add_argument("--ui-fixture", action="store_true",
+                        help="build the separate UI acceptance package; run its tests with PIXEVAL_UI_OFFLINE=1")
     parser.add_argument(
         "--decode-probe", action="store_true", help="pause an actual decoded original before publication"
     )
     args = parser.parse_args()
-    build(args.revision, args.staging, args.output, args.nsh, args.decode_probe)
+    build(args.revision, args.staging, args.output, args.nsh, args.decode_probe, args.ui_fixture)

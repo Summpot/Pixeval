@@ -36,8 +36,7 @@ fn confirmed_group_actions_keep_finished_outputs_and_other_folders() {
     let mut app = common::start(root.path());
     app.set_environment("native menu", |e| e.os = nsh_core::platform::Os::Windows)
         .unwrap();
-    app.wait_for_within("订阅下载", Duration::from_secs(30))
-        .unwrap();
+    common::open_downloads(&mut app);
     app.press("订阅下载").unwrap();
     app.wait_for("展开文件夹 41").unwrap();
     app.press("展开文件夹 41").unwrap();
@@ -84,8 +83,7 @@ fn editing_and_removing_sources_preserves_queued_files_and_profile_preferences()
     drop(db);
     drop(runtime);
     let mut app = common::start(root.path());
-    app.wait_for_within("订阅下载", Duration::from_secs(30))
-        .unwrap();
+    common::open_downloads(&mut app);
     app.press("订阅下载").unwrap();
     app.wait_for("投稿 · 插画 · 900719925474099").unwrap();
     app.press("编辑来源").unwrap();

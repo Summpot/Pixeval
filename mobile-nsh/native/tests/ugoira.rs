@@ -51,7 +51,7 @@ fn pick(app: &mut Headless, metadata: &str, archive: Option<Vec<u8>>) {
 fn play_pause_replay_and_recover_from_bad_files() {
     let profile = tempfile::tempdir().unwrap();
     let mut app = common::start(profile.path());
-    app.wait_for("选择 Ugoira 动图").unwrap();
+    common::open_downloads(&mut app);
     pick(&mut app, "{}", None);
     app.wait_for("无法读取动图帧元数据").unwrap();
     let missing = r#"{"frames":[{"file":"lost.png","delay":50}]}"#;

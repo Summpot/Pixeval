@@ -58,8 +58,8 @@ fn guest_can_change_discovery_sources_and_return_from_login() {
         env.os = nsh_core::platform::Os::Windows
     })
     .unwrap();
-    app.wait_for("发现作品").unwrap();
-    app.press("发现作品").unwrap();
+    app.wait_for("id:nav-tab-WorkRecommended").unwrap();
+    app.press("id:nav-tab-WorkRecommended").unwrap();
     app.wait_for("登录以浏览作品").unwrap();
     app.press("作品来源").unwrap();
     app.choose_menu_item("关注新作").unwrap();
@@ -99,21 +99,22 @@ fn guest_can_change_discovery_sources_and_return_from_login() {
             env.os = nsh_core::platform::Os::Windows
         })
         .unwrap();
-    reopened.wait_for("发现作品").unwrap();
-    reopened.press("发现作品").unwrap();
+    reopened.wait_for("id:nav-tab-WorkRecommended").unwrap();
+    reopened.press("id:nav-tab-WorkRecommended").unwrap();
     reopened.wait_for("登录以浏览作品").unwrap();
     reopened.press("作品来源").unwrap();
     reopened.choose_menu_item("排行榜").unwrap();
     reopened.wait_for("月榜").unwrap();
     reopened.back().unwrap();
-    reopened.press("推荐画师").unwrap();
+    reopened.press("id:nav-tab-More").unwrap();
+    reopened.press("id:more-UserRecommended").unwrap();
     reopened.wait_for("登录以浏览此列表").unwrap();
     reopened.press("登录以浏览此列表").unwrap();
     reopened.wait_for("使用 Refresh Token 登录").unwrap();
     reopened.back().unwrap();
     reopened.wait_for("登录以浏览此列表").unwrap();
     reopened.back().unwrap();
-    reopened.press("Pixiv 特辑").unwrap();
+    reopened.press("id:more-Spotlight").unwrap();
     reopened.wait_for("特辑分类 · 全部特辑").unwrap();
     reopened.press("特辑分类 · 全部特辑").unwrap();
     reopened.choose_menu_item("教程").unwrap();

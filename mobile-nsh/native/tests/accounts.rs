@@ -9,7 +9,7 @@ fn a_failed_saved_login_leaves_the_guest_library_available() {
         br#"{"active":null,"saved":[{"uid":31,"name":"First"},{"uid":42,"name":"Second"}]}"#;
     fs::write(base.path().join("mobile-accounts.json"), metadata).unwrap();
     let mut app = common::start(base.path());
-    app.wait_for("本地作品流").unwrap();
+    app.wait_for("id:home-ready").unwrap();
     app.press("账号 · 本地访客").unwrap();
     app.wait_for("当前资料 · 本地访客").unwrap();
     app.wait_for("使用 Refresh Token 登录").unwrap();
@@ -19,7 +19,7 @@ fn a_failed_saved_login_leaves_the_guest_library_available() {
     app.wait_for("此宿主未提供移动系统凭据存储").unwrap();
     app.wait_for("Second · 42").unwrap();
     app.back().unwrap();
-    app.wait_for("本地作品流").unwrap();
+    app.wait_for("id:home-ready").unwrap();
     assert_eq!(
         fs::read(base.path().join("mobile-accounts.json")).unwrap(),
         metadata
@@ -44,7 +44,7 @@ fn a_failed_saved_login_leaves_the_guest_library_available() {
     app.press("查看 AI 作品显示设置").unwrap();
     app.wait_for("此宿主未提供移动系统凭据存储").unwrap();
     app.press("使用本地访客资料").unwrap();
-    app.wait_for("本地作品流").unwrap();
+    app.wait_for("id:home-ready").unwrap();
     let stored: serde_json::Value =
         serde_json::from_slice(&fs::read(base.path().join("mobile-accounts.json")).unwrap())
             .unwrap();

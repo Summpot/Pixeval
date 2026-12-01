@@ -79,7 +79,7 @@ fn completed_private_books_open_in_the_readers_and_share_imported_progress() {
     fs::write(path("downloads/44.cbz"), b"paused").unwrap();
     drop(runtime);
     let mut app = common::start(root.path());
-    app.wait_for("选择小说文件").unwrap();
+    common::open_downloads(&mut app);
     let epub = ImageData::new(epub);
     app.on_pick(move |_| {
         vec![PickedFile::new(

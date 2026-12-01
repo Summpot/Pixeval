@@ -63,7 +63,7 @@ fn cold_start_retries_profile_and_recovers_only_interrupted_downloads() {
             .unwrap();
     });
     app.press("重试").unwrap();
-    app.wait_for("选择漫画文件").unwrap();
+    app.wait_for("id:home-ready").unwrap();
     let state = |path: &str| {
         history
             .get_download_history_by_destination(path.into())

@@ -1,6 +1,6 @@
 """Exercise guest artist blocking with a 64-bit UID on an isolated emulator."""
 import argparse
-from chapter_turns import Device, PACKAGE
+from chapter_turns import Device, PACKAGE, open_settings, reveal
 
 
 def check(device):
@@ -11,17 +11,9 @@ def check(device):
 
     def open_list():
         device.shell("am", "start", "-S", "-W", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
-        device.wait("本地作品流")
-        width, height = device.screenshot().size
-        for _ in range(8):
-            screen = device.screen()
-            if "屏蔽作者" in screen:
-                device.tap(screen["屏蔽作者"])
-                device.wait("添加屏蔽")
-                return
-            device.shell("input", "swipe", str(width // 2), str(height * 3 // 4),
-                         str(width // 2), str(height // 3), "300")
-        raise RuntimeError("Cannot reach author settings")
+        open_settings(device)
+        device.tap(reveal(device, "屏蔽作者"))
+        device.wait("添加屏蔽")
 
     open_list()
     device.wait("暂无屏蔽作者")

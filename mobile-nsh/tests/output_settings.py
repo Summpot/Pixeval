@@ -1,6 +1,6 @@
 """Preview four real download paths on a guest Android emulator without saving settings."""
 import argparse
-from chapter_turns import Device, PACKAGE, reveal
+from chapter_turns import Device, PACKAGE, reveal, open_downloads
 
 
 def check(device, mp4=False):
@@ -8,6 +8,7 @@ def check(device, mp4=False):
         raise RuntimeError("Use an Android guest test emulator")
     def open_settings():
         device.shell("am", "start", "-S", "-W", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
+        open_downloads(device)
         device.tap(reveal(device, "普通下载"))
         device.tap(reveal(device, "下载设置"))
     open_settings()

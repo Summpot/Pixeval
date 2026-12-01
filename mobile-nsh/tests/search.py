@@ -1,24 +1,14 @@
 """Run the Pixiv search-to-details and search-to-login routes on a guest emulator."""
 import argparse
 
-from chapter_turns import Device, PACKAGE
+from chapter_turns import Device, PACKAGE, open_search
 
 
 def check(device, filters=False):
     if not device.serial.startswith("emulator-") or device.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Use an Android test emulator with a guest profile")
     device.shell("am", "start", "-S", "-W", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
-    device.wait("本地作品流")
-    width, height = device.screenshot().size
-    for _ in range(6):
-        screen = device.screen()
-        if "搜索 Pixiv" in screen:
-            device.tap(screen["搜索 Pixiv"])
-            break
-        device.shell("input", "swipe", str(width // 2), str(int(height * .8)),
-                     str(width // 2), str(int(height * .25)), "350")
-    else:
-        raise RuntimeError("Search entry missing")
+    open_search(device)
     screen = device.wait("登录以查看热门标签和联想")
     if filters:
         device.choose("关键词或 ID")

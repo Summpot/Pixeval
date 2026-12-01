@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 from diagnostic_share import build
 
-from chapter_turns import Device, PACKAGE, reveal
+from chapter_turns import Device, PACKAGE, open_downloads, open_settings, reveal
 
 
 def check(d, scenario="queue"):
@@ -31,10 +31,12 @@ def check(d, scenario="queue"):
     activity = d.package + "/com.longbridge.nsh.AppActivity"
     if scenario not in ("reader", "comments"):
         d.shell("am", "start", "-S", "-W", "-n", activity)
-        d.wait("普通下载", "阅读已下载的作品")
-    if scenario == "editor":
-        d.choose("更多")
-        d.tap(reveal(d, "导航 · 设置"))
+        d.wait("更多", "账号 · 本地访客")
+    if scenario == "queue":
+        open_downloads(d)
+        d.wait("普通下载", "订阅下载")
+    elif scenario == "editor":
+        open_settings(d)
         d.tap(reveal(d, "自定义导航"))
         d.wait("编排 · 推荐")
     elif scenario == "search":
@@ -54,7 +56,10 @@ def check(d, scenario="queue"):
         end = time.monotonic() + 40
         while time.monotonic() < end:
             dump = d.shell("dumpsys", "accessibility")
-            if "touchExplorationEnabled=true" in dump and re.search(r"Bound services:.*?TalkBack", dump, re.I | re.S):
+            # Android 8 calls this section "services"; newer releases use "Bound services".
+            bound = (re.search(r"^\s*services:\s*\{Service\[label=TalkBack\b", dump, re.M | re.I)
+                     or re.search(r"Bound services:.*?TalkBack", dump, re.I | re.S))
+            if "touchExplorationEnabled=true" in dump and bound:
                 break
             time.sleep(.5)
         else:
@@ -73,8 +78,8 @@ def check(d, scenario="queue"):
                 for source in (Path(__file__).resolve().parents[1] / "locales").glob("*.json"):
                     catalog.update(json.loads(source.read_text(encoding="utf-8")))
                 expected = {key: list(catalog.get(key, {"zh": fallback}).values()) for key, fallback in [
-                    ("shell.Queue", "普通下载"), ("shell.DownloadedWorks", "阅读已下载的作品"),
-                    ("shell.DownloadSettings", "下载设置")]}
+                    ("shell.Queue", "普通下载"), ("shell.Subscriptions", "订阅下载"),
+                    ("homeUi.Welcome", "欢迎使用 Pixeval"), ("shell.DownloadSettings", "下载设置")]}
                 if scenario == "editor":
                     for key in ("navigation.Edit", "navigation.Down"):
                         expected[key] = list(catalog[key].values())

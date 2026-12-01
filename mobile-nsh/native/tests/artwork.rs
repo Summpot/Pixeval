@@ -72,7 +72,7 @@ fn read_private_art_and_return_to_the_same_card_after_scrolling() {
 
     let mut app = common::start(root.path());
     app.set_viewport(Size::new(px(390.0), px(844.0))).unwrap();
-    app.wait_for("已下载的插画").unwrap();
+    common::open_downloads(&mut app);
     app.press("已下载的插画").unwrap();
     app.wait_for("共 72 件作品").unwrap();
     app.wait_for("id:artwork-flow").unwrap();

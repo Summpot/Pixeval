@@ -22,7 +22,7 @@ def check_external(device, clipboard):
                 device.shell("am", "start", "-S", "-W", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
                 device.tap(reveal(device, "以图搜图"))
                 def paste(text=False, grant=False):
-                    device.shell("am", "start", "-W", "-n", sender + "/.Copy",
+                    device.shell("am", "start", "-W", "-n", sender + "/.Copy", "--es", "target", device.package,
                                  "--ez", "text", str(text).lower(), "--ez", "grant", str(grant).lower())
                     device.choose("Copy test clip")
                     device.choose("粘贴图片")
@@ -42,12 +42,12 @@ def check_external(device, clipboard):
                 return
             device.shell("am", "force-stop", PACKAGE)
             for _ in range(2):
-                device.shell("am", "start", "-n", sender + "/.Send")
+                device.shell("am", "start", "-n", sender + "/.Send", "--es", "target", device.package)
                 device.wait("系统分享的图片", "发送图片并检索")
                 device.choose("发送图片并检索")
                 device.wait("请填写 SauceNAO API 密钥")
                 device.shell("input", "keyevent", "4")
-                device.wait("本地作品流")
+                device.wait("账号 · 本地访客", "更多")
         finally:
             device.adb("uninstall", sender)
     print(device.serial, "external app shared its private image by URI grant on cold and warm starts")

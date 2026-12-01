@@ -1,0 +1,8 @@
+{
+  "_version": 2,
+  "hub.Transfers": {"zh": "下载任务", "en": "Download tasks", "fr": "Tâches de téléchargement", "ru": "Задачи загрузки"},
+  "hub.OpenFile": {"zh": "打开本地文件", "en": "Open a local file", "fr": "Ouvrir un fichier local", "ru": "Открыть локальный файл"},
+  "hub.Preferences": {"zh": "偏好设置", "en": "Preferences", "fr": "Préférences", "ru": "Настройки приложения"},
+  "hub.NetworkData": {"zh": "网络与数据", "en": "Network and data", "fr": "Réseau et données", "ru": "Сеть и данные"},
+  "hub.Support": {"zh": "帮助与信息", "en": "Help and information", "fr": "Aide et informations", "ru": "Справка и информация"}
+}

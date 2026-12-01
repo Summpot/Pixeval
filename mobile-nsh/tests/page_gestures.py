@@ -9,7 +9,7 @@ import uuid
 import zipfile
 from pathlib import Path
 from PIL import Image, ImageDraw
-from chapter_turns import Device
+from chapter_turns import Device, open_downloads, open_more
 from navigation import reveal
 import re
 
@@ -171,6 +171,7 @@ def check(device, export=False, clipboard=False, album=False, zoom=False, orient
         device.adb("push", str(file), remote)
     try:
         device.shell("am", "start", "-S", "-W", "-n", device.package + "/com.longbridge.nsh.AppActivity")
+        open_downloads(device)
         device.tap(reveal(device,"选择漫画文件"))
         picker = device.wait("Show roots")
         def entry(screen):
@@ -234,7 +235,8 @@ def check(device, export=False, clipboard=False, album=False, zoom=False, orient
             device.shell("input","keyevent","4")
             device.wait("阅读第 1 页")
             device.shell("input","keyevent","4")
-            device.tap(reveal(device,"以图搜图"))
+            open_more(device)
+            device.tap(reveal(device, "以图搜图"))
             device.choose("粘贴图片")
             device.wait("剪贴板图片", "发送图片并检索")
             if device.shell("id","-u")=="0":

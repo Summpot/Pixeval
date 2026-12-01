@@ -14,7 +14,7 @@ from functools import partial
 from pathlib import Path
 from zipfile import ZipFile
 
-from chapter_turns import Device, navigation_alias, reveal
+from chapter_turns import Device, PACKAGE as PRODUCT_PACKAGE, navigation_alias, open_discovery, open_downloads, open_search, reveal
 from image_search import check as pick_image
 from offline_candidate import PACKAGE
 from offline_responses import responses
@@ -35,10 +35,9 @@ def blocked_fixtures(d, packages):
 
 @contextmanager
 def blocked_uids(d, packages):
-    candidate = "io.github.pixeval.nativeshell"
     if d.package not in packages or not (
         (d.package == PACKAGE and set(packages) <= {PACKAGE, DEFERRED_READER})
-        or (d.package == candidate and packages == [candidate])
+        or (d.package == PRODUCT_PACKAGE and packages == [PRODUCT_PACKAGE])
     ):
         raise RuntimeError("Unexpected packages for the Android acceptance guard")
     if not d.serial.startswith("emulator-") or d.shell("getprop", "ro.kernel.qemu") != "1":
@@ -166,7 +165,7 @@ def check(d, trace):
     d.shell("am", "force-stop", PACKAGE)
     with recording(d, trace):
         account(d, "Fixture Reader · 42", "offline-refresh")
-        d.tap(reveal(d, "发现作品"))
+        open_discovery(d)
         d.wait("Fixture work 71")
         d.choose("下一页")
         d.wait("当前账号无权查看此内容", "Fixture work 71")
@@ -231,7 +230,7 @@ def check(d, trace):
 def check_navigation(d, trace):
     with recording(d, trace):
         account(d, "Fixture Reader · 42", "offline-refresh")
-        d.tap(reveal(d, "搜索 Pixiv"))
+        open_search(d)
         search = d.wait("关键词或 ID")
         selector = next(key for key in search if key.startswith("搜索类型 · "))
         d.choose(selector)
@@ -281,7 +280,7 @@ def check_tablet(d, trace):
             restore.callback(d.shell, "wm", setting, override(setting))
             d.shell("wm", setting, dimension)
         start(d)
-        d.tap(reveal(d, "发现作品"))
+        open_discovery(d)
         d.wait("Fixture work 71", "选择作品查看详情")
         d.tap(reveal(d, "下一页"))
         d.wait("当前账号无权查看此内容", "Fixture work 71")
@@ -346,7 +345,7 @@ def check_resume(d, trace):
 def check_feeds(d, trace):
     with recording(d, trace):
         account(d, "Fixture Reader · 42", "offline-refresh")
-        d.tap(reveal(d, "发现作品"))
+        open_discovery(d)
         previous = None
         for label, first in (("发现新作", 121), ("关注新作", 131), ("好 P 友作品", 141), ("排行榜", 111)):
             d.choose("作品来源")
@@ -490,7 +489,7 @@ def check_membership(d, trace):
             ("Fixture Premium · 44", "offline-premium", True),
         ]:
             account(d, name, key)
-            d.tap(reveal(d, "搜索 Pixiv"))
+            open_search(d)
             type_in(d, "关键词或 ID", "fox")
             d.choose("搜索条件")
             d.choose("排序 · 最新")
@@ -592,6 +591,7 @@ def check_subscriptions(d, trace):
     )
     with recording(d, trace, routes):
         account(d, "Fixture Reader · 42", "offline-refresh")
+        open_downloads(d)
         d.tap(reveal(d, "订阅下载"))
         d.choose("添加订阅")
         type_in(d, "订阅来源 ID", target)

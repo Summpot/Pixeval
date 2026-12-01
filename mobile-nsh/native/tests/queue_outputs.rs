@@ -84,7 +84,7 @@ fn deleting_one_confirmed_output_preserves_the_shared_copy_other_files_and_histo
         e.os = nsh_core::platform::Os::Windows
     })
     .unwrap();
-    app.wait_for("普通下载").unwrap();
+    common::open_downloads(&mut app);
     app.press("id:library-ordinary-queue").unwrap();
     app.wait_for("已下载").unwrap();
     app.press("《已下载》的更多操作").unwrap();

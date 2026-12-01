@@ -55,7 +55,7 @@ fn open_comic_read_pages_and_return_to_the_grid() {
         &[serde_json::json!({"action": "dismissed"})],
     )
     .unwrap();
-    app.wait_for("选择漫画文件").unwrap();
+    common::open_downloads(&mut app);
     app.on_pick(|_| vec![]);
     app.press("选择漫画文件").unwrap();
     app.wait_for("选择漫画文件").unwrap();

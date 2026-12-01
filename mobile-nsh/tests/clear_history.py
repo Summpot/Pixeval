@@ -13,7 +13,7 @@ def check(device):
 
     def launch():
         device.shell("am", "start", "-S", "-W", "-n", activity)
-        device.wait("普通下载")
+        device.wait("更多", "导航 · 下载")
 
     launch()
     device.shell("am", "force-stop", device.package)
@@ -48,7 +48,7 @@ def check(device):
     launch()
     device.choose("更多")
     device.tap(reveal(device, "导航 · 设置"))
-    device.tap(reveal(device, "缓存与历史记录"))
+    device.tap(reveal(device, "图片缓存"))
     for label, expected in [
         ("清除搜索历史", [0, 1, 1, 1, 1]),
         ("清除浏览历史", [0, 0, 1, 1, 1]),

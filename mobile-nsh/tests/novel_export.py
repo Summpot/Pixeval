@@ -8,7 +8,7 @@ import uuid
 import zipfile
 from pathlib import Path
 
-from chapter_turns import BOOK, Device, PACKAGE, downloads, reveal
+from chapter_turns import BOOK, Device, PACKAGE, downloads, reveal, open_downloads
 
 
 def check(d, link_only=False, render=False):
@@ -34,6 +34,7 @@ def check(d, link_only=False, render=False):
         d.adb("push", str(file), folder + name)
     try:
         d.shell("am", "start", "-S", "-W", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
+        open_downloads(d)
         d.tap(reveal(d, "选择小说文件"))
         downloads(d)
         d.tap(reveal(d, name))

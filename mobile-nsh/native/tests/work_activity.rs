@@ -81,8 +81,9 @@ fn history_and_watch_later_preserve_types_order_and_profile_across_restarts() {
         env.idiom = nsh_core::platform::Idiom::Phone;
     })
     .unwrap();
-    app.wait_for("稍后再看").unwrap();
-    app.press("稍后再看").unwrap();
+    app.wait_for("id:nav-tab-More").unwrap();
+    app.press("id:nav-tab-More").unwrap();
+    app.press("id:more-WatchLater").unwrap();
     app.wait_for("Novel 42").unwrap();
     app.press("Novel 42").unwrap();
     app.wait_for("ID · 42").unwrap();
@@ -90,7 +91,7 @@ fn history_and_watch_later_preserve_types_order_and_profile_across_restarts() {
     app.back().unwrap();
     app.wait_for("Novel 42").unwrap();
     app.back().unwrap();
-    app.press("浏览历史").unwrap();
+    app.press("id:more-BrowsingHistory").unwrap();
     app.wait_for("Novel 42").unwrap();
     app.wait_for("Artwork 42").unwrap();
     drop(app);

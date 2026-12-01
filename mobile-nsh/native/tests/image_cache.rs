@@ -87,7 +87,7 @@ fn clearing_reader_images_preserves_profile_and_download_files() {
         e.os = nsh_core::platform::Os::Windows
     })
     .unwrap();
-    app.wait_for("图片缓存").unwrap();
+    common::open_settings(&mut app);
     app.press("图片缓存").unwrap();
     app.wait_for("内存缓存 · 1 项").unwrap();
     app.on_dialog(|_| nsh_testing::DialogAnswer::Dismiss);

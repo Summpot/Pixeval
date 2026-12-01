@@ -7,7 +7,7 @@ use sha2::{Digest, Sha256};
 use std::io::Cursor;
 
 fn select_novel(app: &mut Headless, bytes: ImageData) {
-    app.wait_for("选择小说文件").unwrap();
+    common::open_downloads(app);
     app.on_pick(move |_| {
         vec![PickedFile::new(
             "export.epub",
@@ -104,7 +104,7 @@ fn open_exported_novel_follow_spine_and_cache_local_illustration() {
     let digest = hex::encode(Sha256::digest(&epub));
     let profile = tempfile::tempdir().unwrap();
     let mut app = start(profile.path());
-    app.wait_for("选择小说文件").unwrap();
+    common::open_downloads(&mut app);
     app.on_pick(|_| vec![]);
     app.press("选择小说文件").unwrap();
     app.wait_for("选择小说文件").unwrap();

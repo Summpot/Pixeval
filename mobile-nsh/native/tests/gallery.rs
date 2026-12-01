@@ -48,7 +48,7 @@ fn playback_advances_one_page_and_stays_stopped_after_background() {
     let mut app = common::start(profile.path());
     let data = ImageData::new(mixed_comic());
     app.on_pick(move |_| vec![PickedFile::new("播放.cbz", "application/zip", data.clone())]);
-    app.wait_for_within("选择漫画文件",Duration::from_secs(30)).unwrap();
+    common::open_downloads(&mut app);
     app.press("选择漫画文件").unwrap();
     app.wait_for("阅读第 1 页").unwrap();
     app.press("阅读第 1 页").unwrap();
@@ -71,7 +71,7 @@ fn mixed_gallery_recycles_cards_and_preserves_the_visible_page() {
     let mut app = common::start(profile.path());
     let data = ImageData::new(mixed_comic());
     app.on_pick(move |_| vec![PickedFile::new("千页.cbz", "application/zip", data.clone())]);
-    app.wait_for("选择漫画文件").unwrap();
+    common::open_downloads(&mut app);
     app.press("选择漫画文件").unwrap();
     app.wait_for("切换到瀑布流").unwrap();
     app.press("切换到瀑布流").unwrap();

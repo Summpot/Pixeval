@@ -13,6 +13,7 @@ fn offline_help_keeps_the_selected_topic_and_saved_language() {
         })
         .unwrap();
         app.wait_for(navigation_label).unwrap();
+        common::open_settings(&mut app);
         app.wait_for(help).unwrap();
         app.press(help).unwrap();
         app
@@ -40,6 +41,8 @@ fn offline_help_keeps_the_selected_topic_and_saved_language() {
     app.press("Русский").unwrap();
     app.choose_menu_item("简体中文").unwrap();
     app.wait_for("筛选示例").unwrap();
+    app.back().unwrap();
+    app.wait_for("id:settings-center").unwrap();
     app.back().unwrap();
     app.wait_for("导航 · 搜索").unwrap();
     app.press("更多").unwrap();

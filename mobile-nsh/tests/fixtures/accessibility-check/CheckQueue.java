@@ -126,7 +126,7 @@ public final class CheckQueue extends Instrumentation {
                 activate("search.HideFilters");
                 action("search.Filters");
                 back();
-                waitFor("shell.DownloadedWorks");
+                waitFor("homeUi.Welcome");
             } else if ("comments".equals(scenario)) {
                 activate("links.Comments");
                 waitFor("thread");
@@ -164,7 +164,7 @@ public final class CheckQueue extends Instrumentation {
                 activate("shell.Queue");
                 waitFor("shell.DownloadSettings");
                 back();
-                waitFor("shell.DownloadedWorks");
+                waitFor("shell.Subscriptions");
             }
             result.putString("verification", scenario + " accessibility focus, activation and return passed");
             finish(Activity.RESULT_OK, result);

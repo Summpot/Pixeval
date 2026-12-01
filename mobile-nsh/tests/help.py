@@ -1,6 +1,6 @@
 """Read four localized offline help topics and restore device language on a test emulator."""
 import argparse
-from chapter_turns import Device, PACKAGE, reveal
+from chapter_turns import Device, PACKAGE, reveal, open_settings
 
 
 LANGUAGE = ["跟随系统", "Use device language", "Langue de l’appareil", "Язык устройства"]
@@ -8,16 +8,8 @@ LANGUAGE = ["跟随系统", "Use device language", "Langue de l’appareil", "Я
 
 def open_help(device):
     device.shell("am", "start", "-S", "-W", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
-    device.wait("本地作品流")
-    width, height = device.screenshot().size
-    for _ in range(12):
-        screen = device.screen()
-        if "使用帮助" in screen:
-            device.tap(screen["使用帮助"])
-            return
-        device.shell("input", "swipe", str(width // 2), str(height * 3 // 4),
-                     str(width // 2), str(height // 3), "300")
-    raise RuntimeError("Could not find help in the library")
+    open_settings(device)
+    device.tap(reveal(device, "使用帮助"))
 
 
 def run(device):

@@ -13,7 +13,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 from PIL import Image
-from chapter_turns import BOOK, PACKAGE, Device, open_epub, reveal
+from chapter_turns import BOOK, PACKAGE, Device, open_epub, reveal, open_downloads
 from offline_social import blocked_uids
 from social_flows import start, type_in
 
@@ -65,7 +65,8 @@ def queue(d, out, proof):
 
     def find_row(action):
         start(d)
-        d.choose("普通下载")
+        open_downloads(d)
+        d.tap(reveal(d, "普通下载"))
         reveal(d, "搜索标题或作品 ID")
         type_in(d, "搜索标题或作品 ID", title)
         d.wait(title, action)

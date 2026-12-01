@@ -85,7 +85,7 @@ fn pause_resume_and_retry_a_restored_task_from_the_queue() {
         environment.os = nsh_core::platform::Os::Windows;
     })
     .unwrap();
-    app.wait_for("普通下载").unwrap();
+    common::open_downloads(&mut app);
     app.press("id:library-ordinary-queue").unwrap();
     app.wait_for("河边").unwrap();
     app.wait_for("已暂停").unwrap();

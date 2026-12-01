@@ -2,7 +2,7 @@
 import argparse
 import time
 import uuid
-from chapter_turns import Device, PACKAGE, reveal
+from chapter_turns import Device, PACKAGE, reveal, open_downloads
 
 
 def check(device):
@@ -14,17 +14,9 @@ def check(device):
 
     def open_list():
         device.shell("am", "start", "-S", "-W", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
-        device.wait("本地作品流")
-        width, height = device.screenshot().size
-        for _ in range(8):
-            screen = device.screen()
-            if "订阅下载" in screen:
-                device.tap(screen["订阅下载"])
-                device.wait("添加订阅")
-                return
-            device.shell("input", "swipe", str(width // 2), str(height * 3 // 4),
-                         str(width // 2), str(height // 3), "300")
-        raise RuntimeError("Cannot reach subscriptions")
+        open_downloads(device)
+        device.tap(reveal(device, "订阅下载"))
+        device.wait("添加订阅")
 
     open_list()
     assert label not in device.screen()

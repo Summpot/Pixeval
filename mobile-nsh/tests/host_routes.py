@@ -7,7 +7,7 @@ import threading
 import time
 from urllib.request import Request, urlopen
 
-from chapter_turns import Device, PACKAGE, reveal
+from chapter_turns import Device, PACKAGE, reveal, open_settings
 from folder_downloads import proxy_mode, select_proxy
 from mixed_flow import ROOT
 
@@ -64,6 +64,7 @@ def check(d):
 
     def open_routes():
         d.shell("am", "start", "-S", "-W", "-n", activity)
+        open_settings(d)
         d.tap(reveal(d, "API 请求设置"))
         d.tap(reveal(d, "自定义主机 IP"))
         reveal(d, field)
