@@ -1,6 +1,7 @@
 import { t } from "nsh/i18n";
 import { signal, Text, View } from "nsh";
-import { Button, MenuButton } from "nsh/base";
+import { AppButton } from "./ui/button";
+import { GroupedList, ListRow, SectionHeader } from "./ui/surface";
 import type { LinkTarget } from "./pixiv-links";
 
 const names = {
@@ -17,24 +18,40 @@ export const collectionTitle = (source: Collection["source"]) => t(names[source]
 
 export function Biography(props: {text: string}) {
   const expanded = signal(false);
-  const long = props.text.length > 80 || props.text.split(/\r?\n/).length > 3;
-  return <View><Text style={{numberOfLines: long && !expanded() ? 3 : 0}}>{props.text}</Text>
-    <If when={long}><Button class="min-h-11 justify-center" onPress={() => expanded.set(!expanded())}>
-      <Text>{expanded() ? t("discovery.CollapseBio") : t("discovery.ExpandBio")}</Text></Button></If>
+  const long = () => props.text.length > 80 || props.text.split(/\r?\n/).length > 3;
+  return <View class="gap-1">
+    <Text class="text-base text-card-foreground" style={{numberOfLines: long() && !expanded() ? 3 : 0}}>{props.text}</Text>
+    <If when={long()}><AppButton icon={expanded() ? "minus" : "chevron-down"} variant="ghost"
+      label={expanded() ? t("discovery.CollapseBio") : t("discovery.ExpandBio")}
+      onPress={() => expanded.set(!expanded())} /></If>
   </View>;
 }
 
 export function CollectionLinks(props: {target: LinkTarget; uid: string; open: (value: Collection) => void}) {
-  const {kind, id} = props.target;
-  const artist: Collection["source"][] = ["illustrations", "manga", "novels", "bookmarked-art", "bookmarked-novels",
-    "following", ...(id === props.uid ? ["private-following", "watching-manga", "watching-novels"] as const : []), "followers", "friends", "related-users"];
-  const entries: Collection["source"][] = kind === "user" ? artist : kind === "novel" ? ["related-novels"] :
-    kind === "artwork" ? ["related-art"] : kind === "novel-series" ? ["novel-series"] : kind === "manga-series" ? ["manga-series"] : [];
-  if (entries.length === 1) return <Button class="min-h-11 justify-center" onPress={() => props.open({source:entries[0], id})}>
-    <Text>{collectionTitle(entries[0])}</Text></Button>;
-  return <If when={entries.length}><MenuButton accessibilityLabel={t("discovery.Lists")} class="min-h-11 justify-center"
-    items={entries.map(source => ({id:source,label:collectionTitle(source)}))}
-    onSelect={({id:source}) => { const selected = entries.find(key => key === source); if (selected) props.open({source:selected,id}); }}>
-    <Text>{t("discovery.PostsLinks")}</Text>
-  </MenuButton></If>;
+  type Source = Collection["source"];
+  const group = (title: string, sources: Source[]) => ({ title, sources });
+  function groups() {
+    const {kind, id} = props.target;
+    if (kind === "user") {
+      const own = id === props.uid;
+      return [
+        group(t("relations.Posts"), ["illustrations", "manga", "novels"]),
+        group(t("subscriptions.Bookmarks"), ["bookmarked-art", "bookmarked-novels"]),
+        group(t("relations.Connections"), ["following", ...(own ? ["private-following"] as const : []), "followers", "friends", "related-users"]),
+        ...(own ? [group(t("relations.FollowedSeries"), ["watching-manga", "watching-novels"])] : []),
+      ];
+    }
+    const source = ({artwork: "related-art", novel: "related-novels", "novel-series": "novel-series", "manga-series": "manga-series"} as Record<string, Source | undefined>)[kind];
+    return source ? [group("", [source])] : [];
+  }
+  return <View class="gap-3">
+    <Each of={groups()} key={entry => entry.sources[0]}>{entry => <View class="gap-1">
+      <If when={entry().title}><SectionHeader title={entry().title} /></If>
+      <GroupedList><Each of={entry().sources} key={source => source}>{(source, index) =>
+        <ListRow testID={"collection-" + source()} title={collectionTitle(source())}
+          divider={index() < entry().sources.length - 1}
+          onPress={() => props.open({ source: source(), id: props.target.id })} />
+      }</Each></GroupedList>
+    </View>}</Each>
+  </View>;
 }

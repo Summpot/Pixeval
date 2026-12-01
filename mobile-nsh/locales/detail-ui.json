@@ -1,0 +1,63 @@
+{
+  "_version": 2,
+  "detailUi.More": {
+    "zh": "更多操作",
+    "en": "More actions",
+    "fr": "Autres actions",
+    "ru": "Другие действия"
+  },
+  "detailUi.Description": {
+    "zh": "简介",
+    "en": "Description",
+    "fr": "Description",
+    "ru": "Описание"
+  },
+  "detailUi.Tags": {
+    "zh": "标签",
+    "en": "Tags",
+    "fr": "Mots-clés",
+    "ru": "Теги"
+  },
+  "detailUi.Views": {
+    "zh": "%{count} 次浏览",
+    "en": "%{count} views",
+    "fr": "%{count} vues",
+    "ru": "Просмотры · %{count}"
+  },
+  "detailUi.Bookmarks": {
+    "zh": "%{count} 次收藏",
+    "en": "%{count} bookmarks",
+    "fr": "%{count} favoris",
+    "ru": "Закладки · %{count}"
+  },
+  "detailUi.Words": {
+    "zh": "%{count} 字",
+    "en": "%{count} characters",
+    "fr": "%{count} caractères",
+    "ru": "Знаки · %{count}"
+  },
+  "detailUi.Pages": {
+    "zh": "%{count} 页",
+    "en": "%{count} pages",
+    "fr": "%{count} pages",
+    "ru": "Страницы · %{count}"
+  },
+  "detailUi.Ai": {
+    "zh": "AI 生成",
+    "en": "AI-generated",
+    "fr": "Généré par IA",
+    "ru": "Создано ИИ"
+  },
+  "detailUi.Series": {
+    "zh": "所属系列",
+    "en": "Series",
+    "fr": "Série",
+    "ru": "Серия"
+  },
+  "detailUi.Totals": {
+    "zh": "统计",
+    "en": "Statistics",
+    "fr": "Statistiques",
+    "ru": "Статистика"
+  }
+}

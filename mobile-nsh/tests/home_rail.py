@@ -84,7 +84,7 @@ def sample_tile(d, out, index):
     raise AssertionError(f"{title}: both fixture colors must occupy 8% of the tile, measured {fractions}, bounds {box}")
 
 
-def run(d, apk, output):
+def fixture_identity(d, apk):
     check(PACKAGE == d.package == FIXTURE, "Set PIXEVAL_UI_OFFLINE=1 and install the isolated file-response APK")
     sdk = d.shell("getprop", "ro.build.version.sdk")
     check(sdk in ("26", "37") and d.shell("getprop", "ro.product.cpu.abi") == "x86_64" and
@@ -97,6 +97,11 @@ def run(d, apk, output):
         lib = archive.read("lib/x86_64/libnsh.so")
         check(all(s in lib for s in (b"No fixture response", b"fixture_png", FIXTURE.encode())),
               "The candidate lacks the isolated offline transport")
+    return sdk, digest
+
+
+def run(d, apk, output):
+    sdk, digest = fixture_identity(d, apk)
     out = output / ("api-"+sdk)
     out.mkdir(parents=True, exist_ok=True)
     # New image URLs guarantee the requested bytes cross the real cache/decoder on reruns.

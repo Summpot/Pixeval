@@ -51,6 +51,32 @@ fn online_work_grid_appends_sorts_and_preserves_the_visible_work_on_resize() {
 }
 
 #[test]
+fn online_work_grid_exposes_badges_selection_pull_to_refresh_and_end_pagination() {
+    use nsh_core::geometry::{Point, Size};
+    use nsh_core::prelude::px;
+
+    let profile = tempfile::tempdir().unwrap();
+    let mut app = common::start_entry_on(profile.path(), "../tests/fixtures/WorkGrid.tsx",
+        Some(nsh_core::platform::Os::Android));
+    app.set_viewport(Size::new(px(390.0), px(740.0))).unwrap();
+    let first = "id:work-card-artwork-1";
+    app.wait_for(first).unwrap();
+    app.wait_for("4P · GIF · AI").unwrap();
+    app.press("id:fixture-select").unwrap();
+    app.press(first).unwrap();
+    assert!(app.screen().accessibility_state(first).unwrap().selected);
+    app.wait_for("id:work-choice-artwork-1").unwrap();
+    app.press("id:fixture-select").unwrap();
+    app.drag(first, Point::new(px(0.0), px(480.0)), Default::default()).unwrap();
+    app.wait_for("pages:0 refreshes:1").unwrap();
+    app.scroll("id:online-work-grid", px(100000.0)).unwrap();
+    app.wait_for("pages:1 refreshes:1").unwrap();
+    app.scroll("id:online-work-grid", px(100000.0)).unwrap();
+    app.wait_for("id:work-card-artwork-120").unwrap();
+    app.wait_for("pages:1 refreshes:1").unwrap();
+}
+
+#[test]
 fn guest_can_change_discovery_sources_and_return_from_login() {
     let profile = tempfile::tempdir().unwrap();
     let mut app = common::start(profile.path());
@@ -78,20 +104,21 @@ fn guest_can_change_discovery_sources_and_return_from_login() {
     app.wait_for("未分类").unwrap();
     app.press("作品来源").unwrap();
     app.choose_menu_item("排行榜").unwrap();
+    app.press("id:discover-date").unwrap();
     app.wait_for("应用日期").unwrap();
+    app.back().unwrap();
     app.press("榜单模式 · 日榜").unwrap();
     app.choose_menu_item("月榜").unwrap();
     app.wait_for("月榜").unwrap();
     app.press("设为此类型默认榜单").unwrap();
-    app.press("作品类型").unwrap();
-    app.choose_menu_item("小说").unwrap();
+    app.press("id:discover-type-novel").unwrap();
     app.wait_for("小说").unwrap();
     app.wait_for("日榜").unwrap();
     app.press("登录以浏览作品").unwrap();
     app.wait_for("使用 Refresh Token 登录").unwrap();
     app.back().unwrap();
     app.wait_for("小说").unwrap();
-    app.wait_for("应用日期").unwrap();
+    app.wait_for("id:discover-date").unwrap();
     drop(app);
     let mut reopened = common::start(profile.path());
     reopened

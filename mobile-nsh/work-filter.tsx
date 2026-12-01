@@ -1,8 +1,12 @@
 import { t } from "nsh/i18n";
 import { cleanup, signal, Text, View } from "nsh";
-import { Button, Input, MenuButton } from "nsh/base";
+import { MenuButton } from "nsh/base";
 import { Discovery } from "pixeval/reader";
 import { workFilterChanges } from "./relations";
+import { AppButton } from "./ui/button";
+import { Chip } from "./ui/chip";
+import { TextField } from "./ui/input";
+import { BottomSheet } from "./ui/sheet";
 
 export type AppliedFilter = Awaited<ReturnType<typeof Discovery.filterWorks>>;
 
@@ -59,17 +63,22 @@ export function WorkFilter(props: { handle: number; saved: AppliedFilter; close:
     finally { if (active) saving.set(false); }
   }
   void inspect(expression());
-  return <View class="gap-2">
-    <Input class="min-h-11" accessibilityLabel={t("works.Expression")} placeholder={t("works.Example")}
-      value={expression()} onChange={({value}) => inspect(value)} />
-    <If when={suggestions().length > 0}><MenuButton class="min-h-11" accessibilityLabel={t("works.Complete")}
-      items={suggestions().map((label,i) => ({id:String(i),label}))}
-      onSelect={({id}) => { const text = suggestions()[Number(id)]; if (text !== undefined) void inspect(text); }}>
-      <Text>{t("works.Complete")}</Text></MenuButton></If>
-    <Input class="min-h-11" multiline accessibilityLabel={t("works.Tags")} placeholder={t("works.TagLines")}
-      value={tags()} onChange={({value}) => tags.set(value)} />
-    <If when={error()}><Text>{error()}</Text></If>
-    <View class="flex-row gap-2"><Button class="min-h-11" disabled={saving()} onPress={props.close}><Text>{t("files.Cancel")}</Text></Button>
-      <Button class="min-h-11" disabled={saving()} onPress={save}><Text>{t("works.Apply")}</Text></Button></View>
-  </View>;
+  const blocked = () => [...new Set(tags().split(/\r?\n/).map(tag => tag.trim()).filter(Boolean))];
+  return <BottomSheet open title={t("discovery.Filter")} testID="work-filter-sheet"
+    onOpenChange={open => { if (!open && !saving()) props.close(); }}
+    footer={<View class="flex-row gap-2 pt-2">
+      <AppButton variant="outline" class="flex-1" disabled={saving()} label={t("files.Cancel")} onPress={props.close}/>
+      <AppButton class="flex-1" loading={saving()} disabled={saving()} label={t("works.Apply")} onPress={save}/>
+    </View>}>
+    <TextField testID="work-filter-expression" label={t("works.Expression")} error={error()}
+      placeholder={t("works.Example")} value={expression()} onChange={({value})=>void inspect(value)}/>
+    <If when={suggestions().length}><Text class="text-sm text-muted-foreground">{t("works.Complete")}</Text>
+      <View class="flex-row flex-wrap gap-2"><Each of={suggestions()} key={word=>word}>{word=>
+        <Chip label={word()} onPress={()=>void inspect(word())}/>}</Each></View></If>
+    <TextField multiline label={t("works.Tags")} placeholder={t("works.TagLines")} value={tags()}
+      onChange={({value})=>tags.set(value)}/>
+    <View class="flex-row flex-wrap gap-2"><Each of={blocked()} key={tag=>tag}>{tag=>
+      <Chip label={tag()} removeLabel={t("relations.RemoveTag",{name:tag()})}
+        onRemove={()=>tags.set(blocked().filter(item=>item!==tag()).join("\n"))}/>}</Each></View>
+  </BottomSheet>;
 }

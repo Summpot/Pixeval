@@ -1,8 +1,12 @@
 import { t } from "nsh/i18n";
 import { cleanup, signal, Text, View } from "nsh";
-import { Button, Input, MenuButton } from "nsh/base";
 import { PixivRelations } from "pixeval/reader";
-import { type LinkTarget } from "./pixiv-links";
+import type { LinkTarget } from "./pixiv-links";
+import { AppButton, IconButton } from "./ui/button";
+import { Chip } from "./ui/chip";
+import { ErrorBanner, NoticeBar, SegmentedControl } from "./ui/controls";
+import { TextField } from "./ui/input";
+import { BottomSheet } from "./ui/sheet";
 
 type Relation = Awaited<ReturnType<typeof PixivRelations.read>>;
 function changes() {
@@ -17,75 +21,122 @@ export const onBookmarkChange = bookmarks.subscribe, bookmarksChanged = bookmark
 export const watchlist = changes();
 export const workFilterChanges = changes();
 
-export function RelationEditor(props: { uid: string; target: LinkTarget }) {
-  return <RelationControls user={props.target.kind === "user"}
-    read={() => PixivRelations.read(props.uid, props.target)}
-    write={value => PixivRelations.update(props.uid, props.target, value)} />;
+export function RelationEditor(props: { uid: string; target: LinkTarget; initialActive?: boolean | null; compact?: boolean }) {
+  return <Each of={[{uid: props.uid, target: props.target}]} key={item => item.uid + "/" + item.target.kind + "/" + item.target.id}>
+    {item => <RelationControls user={item().target.kind === "user"} compact={props.compact} initialActive={props.initialActive}
+      read={() => PixivRelations.read(item().uid, item().target)}
+      write={value => PixivRelations.update(item().uid, item().target, value)} />}
+  </Each>;
 }
 
-export function RelationControls(props: { user: boolean; read: () => Promise<Relation>; write: (value: Relation) => Promise<void> }) {
-  const user = props.user;
-  const open = signal(false), busy = signal(false), confirmed = signal<Relation | null>(null);
-  const privateMode = signal(false), tags = signal(""), error = signal("");
-  let active = true;
-  cleanup(() => { active = false; });
+export function RelationControls(props: {
+  user: boolean;
+  compact?: boolean;
+  initialActive?: boolean | null;
+  read: () => Promise<Relation>;
+  write: (value: Relation) => Promise<void>;
+}) {
+  const open = signal(false), busy = signal<"read" | "write" | null>(null);
+  const confirmed = signal<Relation | null>(null), error = signal("");
+  const privateMode = signal(false), labels = signal<string[]>([]), input = signal("");
+  const title = () => props.user ? t("relations.ManageFollow") : t("relations.ManageBookmark");
+  const trigger = () => props.user ? "relation-follow" : "relation-bookmark";
+  const selected = () => confirmed()?.active ?? props.initialActive ?? false;
+  let generation = 0, live = true;
+  cleanup(() => { live = false; ++generation; });
+
   function show(value: Relation) {
-    confirmed.set(value); privateMode.set(value.private); tags.set(value.tags.join("\n"));
+    confirmed.set(value);
+    privateMode.set(value.private);
+    labels.set([...value.tags]);
+    input.set("");
   }
-  function relationStatus() {
-    const value = confirmed();
-    if (!value?.active) return user ? t("relations.NoFollow") : t("relations.NoBookmark");
-    if (value.private) return user ? t("relations.PrivateFollow") : t("relations.PrivateBookmark");
-    return user ? t("relations.PublicFollow") : t("relations.PublicBookmark");
+  function status() {
+    if (!confirmed()?.active) return props.user ? t("relations.NoFollow") : t("relations.NoBookmark");
+    if (confirmed()!.private) return props.user ? t("relations.PrivateFollow") : t("relations.PrivateBookmark");
+    return props.user ? t("relations.PublicFollow") : t("relations.PublicBookmark");
+  }
+  function draftTags() {
+    return [...new Set([...labels(), ...input().split(/\r?\n/).map(tag => tag.trim()).filter(Boolean)])];
+  }
+  function dismiss() {
+    open.set(false);
+    if (busy() === "read") { ++generation; busy.set(null); }
   }
   async function read() {
     if (busy()) return;
-    open.set(true); busy.set(true); error.set("");
-    try { const value = await props.read(); if (active) show(value); }
-    catch (e) { if (active) error.set(String(e)); }
-    finally { if (active) busy.set(false); }
+    const version = ++generation;
+    open.set(true); error.set(""); busy.set("read");
+    try {
+      const next = await props.read();
+      if (live && generation === version) show(next);
+    } catch (e) {
+      if (live && generation === version) { confirmed.set(null); error.set(String(e)); }
+    } finally {
+      if (live && generation === version) busy.set(null);
+    }
   }
   async function save(keep: boolean) {
     if (busy() || !confirmed()) return;
-    const list = [...new Set(tags().split(/\r?\n/).map(tag => tag.trim()).filter(Boolean))];
-    busy.set(true); error.set("");
+    const isFollow = props.user;
+    busy.set("write"); error.set("");
     try {
-      await props.write({ active: keep, private: privateMode(), tags: list });
-      if (!active) return;
+      await props.write({ active: keep, private: privateMode(), tags: isFollow ? [] : draftTags() });
+      if (!live) return;
       const next = await props.read();
-      if (active) show(next);
+      if (live) { show(next); open.set(false); }
     } catch (e) {
-      if (!active) return;
-      // A transport failure can occur after Pixiv has applied the write.
-      // Reconcile with a read; never automatically send the write again.
+      if (!live) return;
+      // A lost acknowledgement can follow a committed write. Never send it a second time.
       try {
         const next = await props.read();
-        if (active) { show(next); error.set(t("relations.Reconciled", { error: String(e) })); }
+        if (live) { show(next); error.set(t("relations.Reconciled", { error: String(e) })); }
       } catch {
-        if (active) { confirmed.set(null); error.set(t("relations.Unconfirmed")); }
+        if (live) { confirmed.set(null); error.set(t("relations.Unconfirmed")); }
       }
     } finally {
-      // The detail view may have closed after Pixiv applied the write but before its reply arrived.
-      if (!user) bookmarksChanged();
-      if (active) busy.set(false);
+      if (!isFollow) bookmarksChanged();
+      if (live) busy.set(null);
     }
   }
-  return <View class="gap-2">
-    <If when={!open()}><Button class="min-h-11 justify-center" onPress={read}><Text>{user ? t("relations.ManageFollow") : t("relations.ManageBookmark")}</Text></Button></If>
-    <If when={open()}>
-      <If when={busy()}><Text>{t("relations.Syncing")}</Text></If>
-      <If when={error()}><Text>{error()}</Text></If>
-      <If when={!busy() && !confirmed()}><Button class="min-h-11 justify-center" onPress={read}><Text>{user ? t("relations.ReloadFollow") : t("relations.ReloadBookmark")}</Text></Button></If>
-      <If when={confirmed()}>
-        <Text>{relationStatus()}</Text>
-        <MenuButton class="min-h-11 justify-center" accessibilityLabel={user ? t("discovery.FollowingVisibility") : t("discovery.BookmarkVisibility")} disabled={busy()}
-          items={[{ id:"public", label:t("home.Public"), checked:!privateMode() }, { id:"private", label:t("home.Private"), checked:privateMode() }]}
-          onSelect={({id}) => privateMode.set(id === "private")}><Text>{privateMode() ? t("home.Private") : t("home.Public")}</Text></MenuButton>
-        <If when={!user}><Input multiline class="min-h-11" value={tags()} accessibilityLabel={t("home.BookmarkTag")}
-          placeholder={t("relations.TagLines")} onChange={({value}) => tags.set(value)} /></If>
-        <Button class="min-h-11 justify-center" disabled={busy()} onPress={() => save(true)}><Text>{user ? t("relations.SaveFollow") : t("relations.SaveBookmark")}</Text></Button>
-        <If when={confirmed()!.active}><Button class="min-h-11 justify-center" disabled={busy()} onPress={() => save(false)}><Text>{user ? t("relations.RemoveFollow") : t("relations.RemoveBookmark")}</Text></Button></If>
+  return <>
+    <If when={props.compact} else={
+      <AppButton testID={trigger()} variant={selected() ? "tonal" : "outline"} icon={props.user ? "user" : "bookmark"}
+        label={title()} disabled={busy() === "write"} onPress={read} />
+    }><IconButton testID={trigger()} variant={selected() ? "tonal" : "ghost"} icon={props.user ? "user" : "bookmark"}
+      accessibilityLabel={title()} disabled={busy() === "write"} onPress={read} /></If>
+    <BottomSheet title={title()} testID={trigger() + "-sheet"} open={open()} onOpenChange={next => { if (!next) dismiss(); }}>
+      <If when={busy() === "read"}><NoticeBar message={t("relations.Syncing")} /></If>
+      <If when={error()}><ErrorBanner message={error()} /></If>
+      <If when={!busy() && !confirmed()}>
+        <AppButton icon="refresh" onPress={read} label={props.user ? t("relations.ReloadFollow") : t("relations.ReloadBookmark")} />
       </If>
-    </If>
-  </View>;
+      <If when={confirmed() && busy() !== "read"}>
+        <Text class="text-sm text-muted-foreground" accessibilityLiveRegion="polite">{status()}</Text>
+        <SegmentedControl testID="relation-visibility" value={privateMode() ? "private" : "public"}
+          accessibilityLabel={props.user ? t("discovery.FollowingVisibility") : t("discovery.BookmarkVisibility")}
+          options={[{value:"public", label:t("home.Public"), disabled:!!busy()}, {value:"private", label:t("home.Private"), disabled:!!busy()}]}
+          onChange={value => privateMode.set(value === "private")} />
+        <If when={!props.user}>
+          <View class="flex-row flex-wrap gap-2">
+            <Each of={labels()} key={tag => tag}>{tag => <Chip label={tag()} disabled={!!busy()}
+              removeLabel={t("relations.RemoveTag", { name: tag() })}
+              onRemove={() => labels.set(labels().filter(other => other !== tag()))} />}</Each>
+          </View>
+          <View class="flex-row items-end gap-2">
+            <TextField class="flex-1" multiline label={t("home.BookmarkTag")} value={input()} disabled={!!busy()}
+              onChange={({value}) => input.set(value)} placeholder={t("relations.TagLines")} />
+            <IconButton icon="plus" variant="tonal" disabled={!!busy() || !input().trim()} accessibilityLabel={t("relations.AddTag")}
+              onPress={() => { labels.set(draftTags()); input.set(""); }} />
+          </View>
+        </If>
+        <AppButton testID="relation-save" variant="primary" icon="check" loading={busy() === "write"}
+          label={props.user ? t("relations.SaveFollow") : t("relations.SaveBookmark")} onPress={() => save(true)} />
+        <If when={confirmed()!.active}>
+          <AppButton testID="relation-remove" variant="destructive" icon="minus" disabled={!!busy()}
+            label={props.user ? t("relations.RemoveFollow") : t("relations.RemoveBookmark")} onPress={() => save(false)} />
+        </If>
+      </If>
+    </BottomSheet>
+  </>;
 }

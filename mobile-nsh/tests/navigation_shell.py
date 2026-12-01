@@ -176,7 +176,7 @@ def guest_return(d, out, width, height):
     return {"login_bounds": target, "route": ["WorkRecommended", "Accounts", "WorkRecommended", "Home"]}
 
 
-def run(d, apk, output, account_return=False):
+def candidate_identity(d, apk):
     sdk, abi = d.shell("getprop", "ro.build.version.sdk"), d.shell("getprop", "ro.product.cpu.abi")
     check(d.serial.startswith("emulator-") and d.shell("getprop", "ro.kernel.qemu") == "1" and
           sdk in ("26", "37") and abi == "x86_64", f"Wrong target {d.serial} {sdk} {abi}")
@@ -185,10 +185,15 @@ def run(d, apk, output, account_return=False):
     digest = hashlib.sha256(apk.read_bytes()).hexdigest()
     installed = d.shell("sha256sum", device_apk.removeprefix("package:")).split()[0]
     check(digest == installed, f"Installed APK SHA-256 differs: {installed} vs {digest}")
+    return {"serial": d.serial, "api": sdk, "abi": abi, "package": d.package, "sha256": installed}
+
+
+def run(d, apk, output, account_return=False):
+    identity = candidate_identity(d, apk)
+    sdk = identity["api"]
     output = output / ("api-"+sdk)
     output.mkdir(parents=True, exist_ok=True)
-    report = {"serial": d.serial, "api": sdk, "abi": abi, "package": d.package, "sha256": installed,
-              "account": "local guest", "scenarios": {}}
+    report = {**identity, "account": "local guest", "scenarios": {}}
     overrides = {}
     for key in ("density", "size"):
         prior = re.search(r"Override [^:]+:\s*(\S+)", d.shell("wm", key))

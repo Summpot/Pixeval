@@ -1,4 +1,4 @@
-import { computed, Scroll, type ScrollRef, signal, View } from "nsh";
+import { computed, effect, Scroll, type ScrollRef, signal, untracked, View } from "nsh";
 import type { JSX } from "nsh";
 import { anchorAt, type GalleryAnchor, type GalleryCard, visibleCards, type WaterfallLayout } from "./gallery-layout";
 
@@ -6,6 +6,9 @@ export function VirtualPages(props: {
   layout: (width: number) => WaterfallLayout;
   testID: string;
   render: (card: GalleryCard) => JSX.Element;
+  onEndReached?: () => void;
+  onRefresh?: () => void;
+  refreshing?: boolean;
   onJumpReady?: (jump: (page: number) => void) => void;
   alignLastPage?: boolean;
   anchor: GalleryAnchor;
@@ -46,6 +49,18 @@ export function VirtualPages(props: {
             if (card) scroll.scrollTo({ y: card.y, animated: false });
           });
           const cards = computed(() => visibleCards(layout, top() - height() / 2, top() + height() * 1.5));
+          let notified = false;
+          effect(() => {
+            const load = props.onEndReached;
+            const viewport = height();
+            const gap = layout.height - top() - viewport;
+            if (gap > Math.min(160, viewport / 3)) {
+              notified = false;
+            } else if (load && !notified) {
+              notified = true;
+              untracked(load);
+            }
+          });
           function remember(y: number) {
             top.set(y);
             anchor = anchorAt(layout, y);
@@ -53,6 +68,7 @@ export function VirtualPages(props: {
           }
           return (
             <Scroll ref={scroll} testID={props.testID} class="flex-1" contentOffset={{ y: start }}
+              onRefresh={props.onRefresh} refreshing={props.refreshing}
               onScroll={({ offset }) => remember(offset.y)}>
               <View style={{ height: contentHeight(layout, height()) }}>
                 <Each of={cards()} key={(card) => card.page}>

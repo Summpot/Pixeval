@@ -1,7 +1,7 @@
 import { t } from "nsh/i18n";
 import { searchError } from "./search-filters";
-import { cleanup, computed, List, signal, Text, View } from "nsh";
-import { Button, Input, MenuButton, NavPage } from "nsh/base";
+import { cleanup, computed, List, Scroll, signal, Text, View } from "nsh";
+import { NavPage } from "nsh/base";
 import { Discovery, DiscoveryCover, HomeCards, MobileAccounts, PixivCollections, PixivSearch } from "pixeval/reader";
 import { collectionTitle, type Collection } from "./collections";
 import { type Accounts } from "./accounts";
@@ -10,7 +10,12 @@ import { type SearchQuery } from "./search";
 import { bookmarksChanged, onBookmarkChange, watchlist, workFilterChanges } from "./relations";
 import { BulkWorks } from "./bulk-works";
 import { selectable, workKey } from "./bulk-operation";
-import { WorkGrid } from "./work-grid";
+import { createGridPreferences, GridMenuChip, WorkGrid, WorkGridOptions } from "./work-grid";
+import { AppButton, IconButton } from "./ui/button";
+import { Chip } from "./ui/chip";
+import { EmptyState, ErrorBanner, SegmentedControl } from "./ui/controls";
+import { TextField } from "./ui/input";
+import { BottomSheet } from "./ui/sheet";
 import { readerFlow, type ReaderFlow } from "./reader-flow";
 import { WorkFilter, type AppliedFilter } from "./work-filter";
 import { subscriptionFor, type SubscriptionSpec } from "./subscriptions";
@@ -56,6 +61,8 @@ export function DiscoverWorks(props: { source?:string; homeCard?:HomeCard; query
   const maxDate = signal("");
   const date = signal("");
   const busy = signal(false);
+  const refreshing = signal(false), dateOpen = signal(false), stalled = signal(false);
+  const grid = createGridPreferences();
   const error = signal("");
   const end = signal(false);
   const defaultRank = signal("");
@@ -64,6 +71,7 @@ export function DiscoverWorks(props: { source?:string; homeCard?:HomeCard; query
   const bookmarkTags = signal<string[]>([]), tagError = signal("");
   const popular = signal<Card[]>([]), previewError = signal("");
   let handle: number | undefined, generation = 0, active = true;
+  let firstPage = true;
   function close() {
     if (handle !== undefined) { Discovery.close(handle); handle = undefined; }
   }
@@ -146,35 +154,52 @@ export function DiscoverWorks(props: { source?:string; homeCard?:HomeCard; query
     } catch (e) { if (current(version)) tagError.set(String(e)); }
   }
   async function page(version: number, id: number, uid: string) {
-    const result = await Discovery.next(uid, id);
-    if (!current(version)) return;
-    const seen = new Set(loaded().map(cardKey));
-    const fresh = result.items.filter(item => {
-      const key = cardKey(item);
-      if (seen.has(key)) return false;
-      seen.add(key); return true;
-    });
-    const merged = [...loaded(), ...fresh];
-    try {
-      await readRules(version, id);
+    const skippedPages = new Set<string>();
+    while (current(version)) {
+      const result = await Discovery.next(uid, id);
       if (!current(version)) return;
-      loaded.set(merged); end.set(result.exhausted);
-    } catch (reason) {
-      if (current(version)) { rules.set(null); loaded.set(merged); }
-      throw reason;
+      const previous = firstPage ? [] : loaded();
+      const seen = new Set(previous.map(cardKey));
+      const fresh = result.items.filter(item => {
+        const key = cardKey(item);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      firstPage = false;
+      const merged = [...previous, ...fresh];
+      try {
+        await readRules(version, id);
+      } catch (reason) {
+        if (current(version)) { rules.set(null); loaded.set(merged); }
+        throw reason;
+      }
+      if (!current(version)) return;
+      loaded.set(merged);
+      end.set(result.exhausted);
+      const hidden = new Set(rules()?.hidden);
+      if (result.exhausted || fresh.some(item => !hidden.has(cardKey(item)))) return;
+      // Empty, filtered and duplicate-only pages may still lead to new work.
+      // Stop a repeating response before it can request the same page forever.
+      const signature = result.items.map(cardKey).join(",");
+      if (skippedPages.has(signature)) { stalled.set(true); return; }
+      skippedPages.add(signature);
     }
   }
-  async function restart(next: Options = options(), nextAccount?: Accounts) {
+  async function restart(next: Options = options(), nextAccount?: Accounts, refresh = false) {
     const version = ++generation;
     multi.set(false); selected.set([]); selectionLocked.set(false); bookmarksDirty = false;
     const useDefault = !!nextAccount || next.source !== options().source || next.kind !== options().kind;
     if (next.source !== options().source) next = { ...next, private: false };
     if (useDefault || next.private !== options().private) next = { ...next, bookmarkTag: "" };
     if (grouped(next.source) && next.kind === "manga") next = { ...next, kind: "illust" };
-    close(); options.set(next); loaded.set([]); rules.set(null); editingFilter.set(false); popular.set([]); previewError.set(""); error.set(""); busy.set(true); end.set(false);
+    close(); firstPage = true; options.set(next); editingFilter.set(false); dateOpen.set(false);
+    if (!refresh) { loaded.set([]); rules.set(null); popular.set([]); }
+    refreshing.set(refresh); stalled.set(false); busy.set(true); previewError.set(""); error.set(""); end.set(false);
     try {
       const list = nextAccount ?? await MobileAccounts.list();
       if (!current(version)) return;
+      if (list.activeUid !== accounts()?.activeUid) { loaded.set([]); rules.set(null); popular.set([]); }
       accounts.set(list);
       if (next.source === "ranking") {
         const [modes, maximum, preferred] = await Promise.all([Discovery.rankModes(next.kind), Discovery.maxDate(), Discovery.defaultRank(next.kind)]);
@@ -191,16 +216,19 @@ export function DiscoverWorks(props: { source?:string; homeCard?:HomeCard; query
       void loadPreview(version, list.activeUid);
       await page(version, opened, list.activeUid);
     } catch (failure) { failed(version, failure); }
-    finally { if (current(version)) busy.set(false); }
+    finally { if (current(version)) { busy.set(false); refreshing.set(false); } }
   }
   async function more() {
-    if (busy()) return;
+    if (busy() || end() || multi()) return;
     const id = handle, uid = accounts()?.activeUid, version = generation;
     if (id === undefined || !uid) { void restart(); return; }
-    busy.set(true); error.set("");
+    busy.set(true); stalled.set(false); error.set("");
     try { await page(version, id, uid); }
     catch (failure) { failed(version, failure); }
     finally { if (current(version)) busy.set(false); }
+  }
+  function refresh() {
+    if (!busy() && !multi()) void restart(options(), undefined, true);
   }
   async function saveDefaultRank() {
     const version = generation, { kind, rank } = options();
@@ -209,91 +237,106 @@ export function DiscoverWorks(props: { source?:string; homeCard?:HomeCard; query
       if (current(version)) defaultRank.set(rank);
     } catch (failure) { failed(version, failure); }
   }
+  const baseFeed = !props.homeCard && !props.query && !props.collection;
+  const title = () => props.homeCard ? cardName(props.homeCard.kind) : spotlight ? t("discovery.Spotlight")
+    : props.collection ? collectionTitle(props.collection.source) : props.query ? props.query.word : t("shell.Discover");
+  const sourceLabel = () => sources().find(item => item.id === options().source)?.label ?? "";
+  const tagLabel = () => options().bookmarkTag === "未分類" ? t("discovery.Untagged") : options().bookmarkTag || t("discovery.AllTags");
+  const filterLabel = () => rules()?.hidden.length ? t("discovery.HiddenCount", { count: rules()!.hidden.length }) : t("discovery.Filter");
+  const emptyLabel = () => loaded().length ? t("discovery.AllHidden") : props.collection ? t("discovery.EmptyList")
+    : props.query ? t("discovery.EmptySearch") : options().source === "ranking" ? t("discovery.EmptyRank") : t("discovery.EmptyWorks");
+  const signInLabel = () => props.collection ? t("discovery.SignInList") : t("discovery.SignInWorks");
+  const canAppend = () => !!accounts()?.activeUid && !busy() && !end() && !error() && !stalled() && !multi() && !editingFilter();
+  function HeaderActions() {
+    return <View class="flex-row items-center">
+      <If when={!multi() && cards().some(selectable)}><IconButton testID="discover-select" icon="check-circle"
+        accessibilityLabel={t("discovery.Select")} onPress={() => multi.set(true)}/></If>
+      <If when={!multi() && accounts()?.activeUid}><IconButton testID="discover-refresh" icon="refresh" disabled={busy()}
+        accessibilityLabel={t("discovery.Refresh")} onPress={refresh}/></If>
+      <If when={!multi() && rules() && loaded().some(selectable)}><IconButton testID="discover-filter" icon="filter" disabled={busy()}
+        accessibilityLabel={filterLabel()} onPress={() => editingFilter.set(true)}/></If>
+    </View>;
+  }
   void restart({...initial,source:props.source??initial.source});
-  return <NavPage title={props.homeCard?cardName(props.homeCard.kind):spotlight ? t("discovery.Spotlight") : props.collection ? collectionTitle(props.collection.source) : props.query ? t("discovery.Results") : t("shell.Discover")}>
-    <View class="flex-1 gap-2 p-3">
+  return <NavPage title={title()} headerRight={<HeaderActions/>}
+    header={<View class="min-h-11 flex-row items-center gap-2 bg-background px-3">
+      <Text class="flex-1 text-lg font-semibold text-foreground">{title()}</Text><HeaderActions/></View>}>
+    <View testID="discover-page" class="flex-1 gap-2 bg-background px-3 pt-2">
       <If when={!multi()}>
-      <If when={spotlight}><MenuButton class="min-h-11 justify-center" accessibilityLabel={`${t("discovery.Category")} · ${collectionTitle(category())}`}
-        items={categories.map(source => ({id:source,label:collectionTitle(source),checked:source === category()}))}
-        onSelect={({id}) => { const next = categories.find(source => source === id); if (next) { category.set(next); void restart(); } }}>
-        <Text>{collectionTitle(category())}</Text></MenuButton></If>
-      <If when={props.query}><Text>{props.query?.word}</Text></If>
-      <If when={subscription && accounts()?.activeUid}><Button class="min-h-11" onPress={() => props.subscribe(subscription!)}><Text>{t("discovery.Subscribe")}</Text></Button></If>
-      <If when={!props.homeCard && !props.query && !props.collection}><View class="flex-row gap-2">
-        <MenuButton class="min-h-11 flex-1 justify-center" accessibilityLabel={t("discovery.Source")}
-          items={sources().map(item => ({ ...item, checked: item.id === options().source }))}
-          onSelect={({ id }) => restart({ ...options(), source: id })}>
-          <Text>{sources().find(item => item.id === options().source)!.label}</Text></MenuButton>
-        <MenuButton class="min-h-11 flex-1 justify-center" accessibilityLabel={t("home.WorkType")}
-          items={choices().map(item => ({ ...item, checked: item.id === options().kind }))}
-          onSelect={({ id }) => restart({ ...options(), kind: id })}>
-          <Text>{choices().find(item => item.id === options().kind)?.label}</Text></MenuButton>
-      </View></If>
-      <If when={popular().length}>
-        <Text class="font-semibold">{t("discovery.Popular")}</Text>
-        <List horizontal each={popular()} keyExtractor={cardKey} estimatedItemSize={100} style={{ height: 96 }}>
-          {(item) => <Button class="w-24 items-center" onPress={() => props.open({ kind: item().kind, id: item().id })}>
-            <If when={item().cover}><View class="w-14 h-14"><DiscoveryCover url={item().cover!} /></View></If>
-            <Text>{item().title}</Text></Button>}
-        </List>
-      </If>
-      <If when={previewError()}><Button class="min-h-11" onPress={() => loadPreview(generation, accounts()!.activeUid!)}>
-        <Text>{t("discovery.RetryPopular") + " · " + previewError()}</Text></Button></If>
-      <If when={options().source === "ranking"}>
-        <MenuButton class="min-h-11 justify-center" accessibilityLabel={`${t("discovery.RankMode")} · ${rankName(options().rank)}`}
-          items={rankModes().map(id => ({ id, label: rankName(id), checked: id === options().rank }))}
-          onSelect={({ id }) => restart({ ...options(), rank: id })}><Text>{rankName(options().rank)}</Text></MenuButton>
-        <If when={defaultRank() && options().rank !== defaultRank()}>
-          <Button class="min-h-11 justify-center" onPress={saveDefaultRank}><Text>{t("discovery.SaveRank")}</Text></Button>
+        <If when={baseFeed}><SegmentedControl value={options().kind} accessibilityLabel={t("home.WorkType")}
+          options={choices().map(item => ({ value:item.id, label:item.label, testID:"discover-type-" + item.id }))}
+          onChange={kind => void restart({...options(), kind})}/></If>
+        <If when={baseFeed || spotlight || subscription || cards().length}>
+          <Scroll horizontal testID="discover-options" scrollbar={false} style={{height: 48, flexShrink: 0}}
+            contentClass="flex-row items-center gap-2">
+            <If when={baseFeed}><GridMenuChip testID="discover-source" label={t("discovery.Source")} value={sourceLabel()}
+              accessibilityLabel={t("discovery.Source")} items={sources().map(item=>({...item,checked:item.id===options().source}))}
+              onSelect={source=>void restart({...options(),source})}/></If>
+            <If when={spotlight}><GridMenuChip label={t("discovery.Category")} value={collectionTitle(category())}
+              items={categories.map(id=>({id,label:collectionTitle(id),checked:id===category()}))}
+              onSelect={id=>{ const next=categories.find(source=>source===id); if(next){category.set(next);void restart();} }}/></If>
+            <If when={options().source === "ranking"}>
+              <GridMenuChip testID="discover-rank" label={t("discovery.RankMode")} value={rankName(options().rank)}
+                items={rankModes().map(id=>({id,label:rankName(id),checked:id===options().rank}))}
+                onSelect={rank=>void restart({...options(),rank})}/>
+              <Chip testID="discover-date" label={options().date || t("discovery.RankDate")} onPress={()=>{date.set(options().date);dateOpen.set(true);}}/>
+              <If when={defaultRank() && options().rank !== defaultRank()}><Chip label={t("discovery.SaveRank")} onPress={saveDefaultRank}/></If>
+            </If>
+            <If when={options().source === "following"}>
+              <GridMenuChip label={t("discovery.FollowingVisibility")} accessibilityLabel={t("discovery.FollowingVisibility")}
+                value={options().private ? t("discovery.PrivateFollowing") : t("discovery.PublicFollowing")}
+                items={[{id:"public",label:t("discovery.PublicFollowing"),checked:!options().private},{id:"private",label:t("discovery.PrivateFollowing"),checked:options().private}]}
+                onSelect={id=>void restart({...options(),private:id==="private"})}/>
+            </If>
+            <If when={options().source === "bookmarks"}>
+              <GridMenuChip label={t("discovery.BookmarkVisibility")}
+                accessibilityLabel={t("discovery.BookmarkVisibility") + " · " + (options().private ? t("home.Private") : t("home.Public"))}
+                value={options().private ? t("discovery.PrivateBookmarks") : t("discovery.PublicBookmarks")}
+                items={[{id:"public",label:t("discovery.PublicBookmarks"),checked:!options().private},{id:"private",label:t("discovery.PrivateBookmarks"),checked:options().private}]}
+                onSelect={id=>void restart({...options(),private:id==="private"})}/>
+              <GridMenuChip label={t("home.BookmarkTag")} value={tagLabel()}
+                items={[{id:"all",label:t("discovery.AllTags"),checked:!options().bookmarkTag},{id:"uncategorized",label:t("discovery.Untagged"),checked:options().bookmarkTag==="未分類"},
+                  ...bookmarkTags().map(tag=>({id:"tag:"+tag,label:tag,checked:options().bookmarkTag===tag}))]}
+                onSelect={id=>void restart({...options(),bookmarkTag:id==="all"?"":id==="uncategorized"?"未分類":id.slice(4)})}/>
+            </If>
+            <If when={cards().length}><WorkGridOptions preferences={grid} sortable={cards().some(selectable)}/></If>
+            <If when={subscription && accounts()?.activeUid}><Chip icon="plus" label={t("discovery.Subscribe")} onPress={()=>props.subscribe(subscription!)}/></If>
+          </Scroll>
         </If>
-        <View class="flex-row gap-2"><Input class="flex-1 min-h-11" testID="discovery-date" accessibilityLabel={t("discovery.RankDate")}
-          placeholder={maxDate()} value={date()} onChange={({ value }) => date.set(value)} />
-          <Button class="min-h-11 justify-center" onPress={() => restart({ ...options(), date: date().trim() })}><Text>{t("discovery.ApplyDate")}</Text></Button></View>
-      </If>
-      <If when={options().source === "following"}>
-        <MenuButton class="min-h-11 justify-center" accessibilityLabel={t("discovery.FollowingVisibility")}
-          items={[{ id: "public", label: t("discovery.PublicFollowing"), checked: !options().private }, { id: "private", label: t("discovery.PrivateFollowing"), checked: options().private }]}
-          onSelect={({ id }) => restart({ ...options(), private: id === "private" })}>
-          <Text>{options().private ? t("discovery.PrivateFollowing") : t("discovery.PublicFollowing")}</Text></MenuButton>
-      </If>
-      <If when={options().source === "bookmarks"}>
-        <View class="flex-row gap-2">
-          <MenuButton class="min-h-11 flex-1 justify-center" accessibilityLabel={`${t("discovery.BookmarkVisibility")} · ${options().private ? t("home.Private") : t("home.Public")}`}
-            items={[{id:"public",label:t("discovery.PublicBookmarks"),checked:!options().private},{id:"private",label:t("discovery.PrivateBookmarks"),checked:options().private}]}
-            onSelect={({id}) => restart({...options(),private:id === "private"})}><Text>{options().private ? t("discovery.PrivateBookmarks") : t("discovery.PublicBookmarks")}</Text></MenuButton>
-          <MenuButton class="min-h-11 flex-1 justify-center" accessibilityLabel={`${t("home.BookmarkTag")} · ${options().bookmarkTag === "未分類" ? t("discovery.Untagged") : options().bookmarkTag || t("discovery.AllTags")}`}
-            items={[{id:"all",label:t("discovery.AllTags"),checked:!options().bookmarkTag},{id:"uncategorized",label:t("discovery.Untagged"),checked:options().bookmarkTag === "未分類"},
-              ...bookmarkTags().map(tag => ({id:"tag:"+tag,label:tag,checked:options().bookmarkTag === tag}))]}
-            onSelect={({id}) => restart({...options(),bookmarkTag:id === "all" ? "" : id === "uncategorized" ? "未分類" : id.slice(4)})}>
-            <Text>{options().bookmarkTag === "未分類" ? t("discovery.Untagged") : options().bookmarkTag || t("discovery.AllTags")}</Text></MenuButton>
-        </View>
-        <If when={tagError() && accounts()?.activeUid}><Button class="min-h-11" onPress={() => loadTags(generation, accounts()!.activeUid!, options())}>
-          <Text>{t("discovery.RetryTags") + " · " + tagError()}</Text></Button></If>
-      </If>
+        <If when={popular().length}>
+          <Text class="font-semibold text-foreground">{t("discovery.Popular")}</Text>
+          <List horizontal each={popular()} keyExtractor={cardKey} estimatedItemSize={100} style={{height:96}}>
+            {item=><AppButton class="w-24" variant="ghost" accessibilityLabel={item().title} onPress={()=>props.open({kind:item().kind,id:item().id})}>
+              <View class="items-center gap-1"><If when={item().cover}><View class="h-12 w-16 overflow-hidden rounded-lg bg-muted"><DiscoveryCover url={item().cover!}/></View></If>
+                <Text class="truncate text-sm text-foreground">{item().title}</Text></View></AppButton>}
+          </List>
+        </If>
+        <If when={previewError() && accounts()?.activeUid}>
+          <ErrorBanner message={previewError()} action={<AppButton variant="ghost" label={t("discovery.RetryPopular")} onPress={()=>loadPreview(generation, accounts()!.activeUid!)}/>}/>
+        </If>
+        <If when={options().source === "bookmarks" && tagError() && accounts()?.activeUid}>
+          <ErrorBanner message={tagError()} action={<AppButton variant="ghost" label={t("discovery.RetryTags")} onPress={()=>loadTags(generation, accounts()!.activeUid!, options())}/>}/>
+        </If>
       </If>
       <If when={accounts() && !accounts()!.activeUid}>
-        <Button testID="discovery-login" class="min-h-11 justify-center"
-          accessibilityLabel={props.collection ? t("discovery.SignInList") : t("discovery.SignInWorks")}
-          onPress={() => props.login(next => { void restart(options(), next); })}>
-          <Text>{props.collection ? t("discovery.SignInList") : t("discovery.SignInWorks")}</Text></Button>
+        <EmptyState icon="compass" title={title()} action={<AppButton testID="discovery-login" label={signInLabel()}
+          onPress={()=>props.login(next=>void restart(options(),next))}/>}/>
       </If>
-      <If when={error()}><Text>{error()}</Text></If>
-      <If when={busy()}><Text>{t("discovery.Loading")}</Text></If>
-      <If when={!multi() && handle !== undefined && rules() && loaded().some(selectable)}>
-        <If when={!editingFilter()}><Button class="min-h-11" disabled={busy()} onPress={() => editingFilter.set(true)}>
-          <Text>{rules()!.hidden.length ? t("discovery.HiddenCount", { count: rules()!.hidden.length }) : t("discovery.Filter")}</Text></Button></If>
-        <If when={editingFilter()}><WorkFilter handle={handle!} saved={rules()!} close={() => editingFilter.set(false)} /></If>
-      </If>
-      <If when={!busy() && !error() && end() && !cards().length}><Text>{loaded().length ? t("discovery.AllHidden") : props.collection ? t("discovery.EmptyList") : props.query ? t("discovery.EmptySearch") : options().source === "ranking" ? t("discovery.EmptyRank") : t("discovery.EmptyWorks")}</Text></If>
+      <If when={!busy() && !error() && end() && !cards().length}><EmptyState icon="image" title={emptyLabel()}/></If>
+      <If when={cards().length}><WorkGrid preferences={grid} items={cards()} press={pressItem} multi={multi()} selected={selected()}
+        onEndReached={canAppend() ? more : undefined} onRefresh={!multi() ? refresh : undefined} refreshing={refreshing()}/></If>
+      <If when={busy() && !refreshing()}><Text testID="discover-loading" accessibilityLiveRegion="polite" class="py-1 text-center text-sm text-muted-foreground">{t("discovery.Loading")}</Text></If>
+      <If when={error()}><ErrorBanner testID="discover-error" message={error()} action={<AppButton testID="discover-retry"
+        variant="ghost" label={t("shell.Retry")} onPress={()=>end() ? refresh() : more()}/>}/></If>
+      <If when={stalled() && !busy() && !end() && !error()}><AppButton testID="discover-continue" variant="ghost"
+        label={t("discovery.Next")} onPress={more}/></If>
       <If when={multi() && accounts()?.activeUid}><BulkWorks uid={accounts()!.activeUid!} items={cards()} selected={selected()}
-        select={keys => selected.set(keys)} lock={value => selectionLocked.set(value)} exit={exitSelection} changed={bookmarksChanged} /></If>
-      <If when={cards().length > 0}><WorkGrid items={cards()} press={pressItem} multi={multi()} selected={selected()} /></If>
-      <If when={!multi() && !editingFilter() && (accounts()?.activeUid || error())}><View class="flex-row gap-2">
-        <If when={cards().some(selectable)}><Button class="min-h-11 flex-1 justify-center" onPress={() => multi.set(true)}><Text>{t("discovery.Select")}</Text></Button></If>
-        <Button class="min-h-11 flex-1 justify-center" onPress={() => restart()}><Text>{t("discovery.Refresh")}</Text></Button>
-        <If when={!end()}><Button class="min-h-11 flex-1 justify-center" disabled={busy()} onPress={more}>
-          <Text>{error() ? t("shell.Retry") : t("discovery.Next")}</Text></Button></If>
-      </View></If>
+        select={keys=>selected.set(keys)} lock={value=>selectionLocked.set(value)} exit={exitSelection} changed={bookmarksChanged}/></If>
+      <If when={editingFilter() && handle !== undefined && rules()}><WorkFilter handle={handle!} saved={rules()!} close={()=>editingFilter.set(false)}/></If>
+      <BottomSheet open={dateOpen()} title={t("discovery.RankDate")} onOpenChange={dateOpen.set}>
+        <TextField testID="discovery-date" label={t("discovery.RankDate")} placeholder={maxDate()} value={date()} onChange={({value})=>date.set(value)}/>
+        <AppButton label={t("discovery.ApplyDate")} onPress={()=>{dateOpen.set(false);void restart({...options(),date:date().trim()});}}/>
+      </BottomSheet>
     </View>
   </NavPage>;
 }

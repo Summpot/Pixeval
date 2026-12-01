@@ -1,5 +1,20 @@
 {
   "_version": 2,
+  "relations.AddTag": {
+    "zh": "添加收藏标签", "en": "Add bookmark tag", "fr": "Ajouter un tag de favori", "ru": "Добавить тег закладки"
+  },
+  "relations.RemoveTag": {
+    "zh": "移除标签 %{name}", "en": "Remove tag %{name}", "fr": "Retirer le tag %{name}", "ru": "Убрать тег %{name}"
+  },
+  "relations.Posts": {
+    "zh": "投稿作品", "en": "Works", "fr": "Publications", "ru": "Публикации"
+  },
+  "relations.Connections": {
+    "zh": "用户关系", "en": "Connections", "fr": "Relations", "ru": "Связи"
+  },
+  "relations.FollowedSeries": {
+    "zh": "追更系列", "en": "Followed series", "fr": "Séries suivies", "ru": "Отслеживаемые серии"
+  },
   "relations.ManageBookmark": {
     "zh": "管理收藏",
     "en": "Manage bookmark",

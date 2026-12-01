@@ -1,6 +1,9 @@
 import { t } from "nsh/i18n";
 import { cleanup, signal, Text, View } from "nsh";
-import { Button, Input, MenuButton } from "nsh/base";
+import { AppButton, IconButton } from "./ui/button";
+import { Chip } from "./ui/chip";
+import { TextField } from "./ui/input";
+import { BottomSheet } from "./ui/sheet";
 import { PixivRelations, WorkActivity } from "pixeval/reader";
 import { type LinkTarget } from "./pixiv-links";
 
@@ -15,6 +18,7 @@ export function BulkWorks(props: {
   exit: () => void; changed: () => void; lock: (value: boolean) => void;
 }) {
   const action = signal("public"), tags = signal(""), pending = signal<LinkTarget[]>([]);
+  const editing = signal(false);
   const running = signal(false), status = signal(""), stop = signal(false);
   let active = true;
   cleanup(() => { active = false; });
@@ -44,25 +48,40 @@ export function BulkWorks(props: {
     status.set([progress(done, items.length, errors), stop() && t("relations.Stopped"),
       firstError === "relations.BookmarkUnconfirmed" ? t("relations.BookmarkUnconfirmed") : firstError].filter(Boolean).join(" · "));
   }
-  return <View class="gap-1">
-    <Text>{t("relations.Selected", { selected: props.selected.length, loaded: available().length })}</Text>
-    <If when={!running() && !pending().length}>
-      <View class="flex-row gap-1">
-        <Button class="min-h-11 flex-1 justify-center" onPress={() => props.select(available().map(workKey))}><Text>{t("relations.SelectAll")}</Text></Button>
-        <Button class="min-h-11 flex-1 justify-center" onPress={() => props.select(available().map(workKey).filter(key => !props.selected.includes(key)))}><Text>{t("relations.Invert")}</Text></Button>
-        <Button class="min-h-11 flex-1 justify-center" onPress={props.exit}><Text>{t("relations.Exit")}</Text></Button>
+  function cancelReview() {
+    pending.set([]);
+    props.lock(false);
+  }
+  return <View testID="discover-bulk" class="mb-2 gap-1 rounded-2xl border border-input bg-card px-2 py-1 shadow">
+    <View class="min-h-11 flex-row items-center gap-1">
+      <Text class="flex-1 font-semibold text-card-foreground">{t("relations.Selected", {selected:props.selected.length,loaded:available().length})}</Text>
+      <If when={!running() && !pending().length}>
+        <IconButton icon="check-circle" accessibilityLabel={t("relations.SelectAll")} onPress={()=>props.select(available().map(workKey))}/>
+        <IconButton icon="rotate" accessibilityLabel={t("relations.Invert")}
+          onPress={()=>props.select(available().map(workKey).filter(key=>!props.selected.includes(key)))}/>
+        <IconButton icon="close" accessibilityLabel={t("relations.Exit")} onPress={props.exit}/>
+      </If>
+    </View>
+    <If when={!running()}>
+      <View class="flex-row items-center gap-2">
+        <AppButton class="flex-1" variant="outline" icon="chevron-down" label={label()} accessibilityLabel={t("relations.Action")}
+          onPress={()=>editing.set(true)}/>
+        <AppButton class="flex-1" testID="bulk-review" label={t("relations.Review")} disabled={!props.selected.length} onPress={confirm}/>
       </View>
-      <MenuButton class="min-h-11 justify-center" accessibilityLabel={t("relations.Action")} items={actions().map(item => ({...item,checked:item.id===action()}))}
-        onSelect={({id}) => action.set(id)}><Text>{label()}</Text></MenuButton>
-      <If when={action() !== "download"}><Input multiline value={tags()} placeholder={t("relations.ExtraTagLines")} accessibilityLabel={t("relations.ExtraTags")}
-        onChange={({value}) => tags.set(value)} /></If>
-      <Button class="min-h-11 justify-center" disabled={!props.selected.length} onPress={confirm}><Text>{t("relations.Review")}</Text></Button>
     </If>
-    <If when={pending().length}><Text>{t("relations.ConfirmPrompt", { count: pending().length, action: label() })}</Text>
-      <View class="flex-row"><Button class="min-h-11 flex-1" onPress={() => { pending.set([]); props.lock(false); }}><Text>{t("relations.Back")}</Text></Button>
-        <Button class="min-h-11 flex-1" onPress={apply}><Text>{t("relations.Confirm")}</Text></Button></View>
-    </If>
-    <If when={running()}><Button class="min-h-11" disabled={stop()} onPress={() => stop.set(true)}><Text>{t("relations.Stop")}</Text></Button></If>
-    <If when={status()}><Text>{status()}</Text></If>
+    <If when={status()}><Text class="text-sm text-muted-foreground" accessibilityLiveRegion="polite">{status()}</Text></If>
+    <If when={running()}><AppButton variant="outline" disabled={stop()} label={t("relations.Stop")} onPress={()=>stop.set(true)}/></If>
+    <BottomSheet open={editing()} title={t("relations.Action")} onOpenChange={editing.set}>
+      <View class="flex-row flex-wrap gap-2"><Each of={actions()} key={item=>item.id}>{item=>
+        <Chip label={item().label} selected={action()===item().id} onPress={()=>action.set(item().id)}/>}</Each></View>
+      <If when={action()!=="download"}><TextField multiline value={tags()} label={t("relations.ExtraTags")}
+        placeholder={t("relations.ExtraTagLines")} onChange={({value})=>tags.set(value)}/></If>
+      <AppButton label={t("relations.Back")} onPress={()=>editing.set(false)}/>
+    </BottomSheet>
+    <BottomSheet open={pending().length>0} title={t("relations.Review")} onOpenChange={open=>{if(!open)cancelReview();}}>
+      <Text class="text-card-foreground">{t("relations.ConfirmPrompt", {count:pending().length,action:label()})}</Text>
+      <View class="flex-row gap-2"><AppButton class="flex-1" variant="outline" label={t("relations.Back")} onPress={cancelReview}/>
+        <AppButton class="flex-1" label={t("relations.Confirm")} onPress={apply}/></View>
+    </BottomSheet>
   </View>;
 }

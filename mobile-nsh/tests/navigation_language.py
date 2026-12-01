@@ -66,10 +66,10 @@ ACCOUNT = {
 
 
 SEARCH = {
-    "English": ("Keyword or ID", "Search filters", "Sort order · Newest first", "Popularity · Premium", "Sorting by popularity requires Pixiv Premium"),
-    "Français": ("Mot-clé ou ID", "Filtres de recherche", "Ordre de tri · Plus récentes d’abord", "Popularité · Premium", "Le tri par popularité nécessite Pixiv Premium"),
-    "Русский": ("Ключевое слово или ID", "Фильтры поиска", "Сортировка · Сначала новые", "Популярность · Premium", "Для сортировки по популярности нужен Pixiv Premium"),
-    "简体中文": ("关键词或 ID", "搜索条件", "排序 · 最新", "人气 · Premium", "按人气排序需要 Pixiv Premium"),
+    "English": ("Keyword or ID", "Search filters", "Sort order", "Popularity · Premium", "Sorting by popularity requires Pixiv Premium"),
+    "Français": ("Mot-clé ou ID", "Filtres de recherche", "Ordre de tri", "Popularité · Premium", "Le tri par popularité nécessite Pixiv Premium"),
+    "Русский": ("Ключевое слово или ID", "Фильтры поиска", "Сортировка", "Популярность · Premium", "Для сортировки по популярности нужен Pixiv Premium"),
+    "简体中文": ("关键词或 ID", "搜索条件", "排序", "人气 · Premium", "按人气排序需要 Pixiv Premium"),
 }
 
 
@@ -261,11 +261,11 @@ def check(d, reader=False, cards=False, image_search=False, account=False, searc
                 d.shell("input", "text", "fox")
                 d.shell("input", "keyevent", "4")
                 d.tap(reveal(d, filters))
-                d.tap(reveal(d, sort))
-                d.wait(premium)
+                reveal(d, sort)
+                reveal(d, premium)
                 assert premium in raw_labels()
                 d.choose(premium)
-                d.tap(reveal(d, "收起搜索条件"))
+                d.choose("id:search-filter-apply")
                 d.choose("搜索关键词")
                 d.wait(error)
                 assert error in raw_labels()

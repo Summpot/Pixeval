@@ -15,7 +15,7 @@ export function columnCount(width: number, minimum = 155) {
   return Math.max(1, Math.min(8, Math.floor(width / minimum)));
 }
 
-export function waterfallLayout(ratios: number[], width: number, minimum = 155) {
+export function waterfallLayout(ratios: number[], width: number, minimum = 155, footerHeight = 40) {
   const count = columnCount(width, minimum);
   const columns: GalleryCard[][] = Array.from({ length: count }, () => []);
   const heights = Array<number>(count).fill(0);
@@ -25,7 +25,7 @@ export function waterfallLayout(ratios: number[], width: number, minimum = 155) 
     // Keep both panoramic and very long pages easy to select. The image
     // itself uses contain and is never cropped to these gallery bounds.
     const preview = Math.max(1, cell - 12) * Math.max(0.5, Math.min(2.5, ratio));
-    const card = { page, x: column * cell, y: heights[column], width: cell, height: Math.ceil(preview) + 40 };
+    const card = { page, x: column * cell, y: heights[column], width: cell, height: Math.ceil(preview) + footerHeight };
     columns[column].push(card);
     heights[column] += card.height;
     return card;

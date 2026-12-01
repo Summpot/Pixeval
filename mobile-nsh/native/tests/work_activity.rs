@@ -87,7 +87,10 @@ fn history_and_watch_later_preserve_types_order_and_profile_across_restarts() {
     app.wait_for("Novel 42").unwrap();
     app.press("Novel 42").unwrap();
     app.wait_for("ID · 42").unwrap();
+    app.press("id:detail-more").unwrap();
     app.wait_for("复制 ID").unwrap();
+    app.back().unwrap();
+    app.wait_for("ID · 42").unwrap();
     app.back().unwrap();
     app.wait_for("Novel 42").unwrap();
     app.back().unwrap();
@@ -108,25 +111,38 @@ fn bookmark_visibility_and_list_reconcile_once_even_when_an_acknowledgement_is_l
     let mut app = common::start_entry_on(
         profile.path(),
         "../tests/fixtures/Relations.tsx",
-        Some(nsh_core::platform::Os::Windows),
+        Some(nsh_core::platform::Os::Android),
     );
     app.wait_for("打开详情").unwrap();
     app.press("打开详情").unwrap();
     app.press("管理收藏").unwrap();
     app.wait_for("尚未收藏").unwrap();
-    app.press("收藏可见性").unwrap();
-    app.choose_menu_item("私密").unwrap();
+    app.press("私密").unwrap();
+    app.type_text("收藏标签", "暂存").unwrap();
+    app.back().unwrap();
+    app.wait_for("列表：未收藏；写入 0；刷新 0").unwrap();
+    app.press("管理收藏").unwrap();
+    app.wait_for("尚未收藏").unwrap();
+    app.press("私密").unwrap();
     app.type_text("收藏标签", "海").unwrap();
+    app.press("添加收藏标签").unwrap();
+    app.wait_for("移除标签 海").unwrap();
     app.press("保存收藏").unwrap();
-    app.wait_for("已私密收藏").unwrap();
     app.wait_for("列表：私密 · 海；写入 1；刷新 1").unwrap();
     app.press("拒绝更改").unwrap();
+    app.press("管理收藏").unwrap();
+    app.wait_for("已私密收藏").unwrap();
     app.press("取消收藏").unwrap();
+    app.back().unwrap();
     app.press("结束请求").unwrap();
     app.wait_for("列表：私密 · 海；写入 2；刷新 2").unwrap();
+    app.press("管理收藏").unwrap();
     app.wait_for("已私密收藏").unwrap();
+    app.back().unwrap();
     app.press("丢失回执").unwrap();
+    app.press("管理收藏").unwrap();
     app.press("取消收藏").unwrap();
+    app.back().unwrap();
     app.press("返回列表").unwrap();
     app.press("结束请求").unwrap();
     app.wait_for("列表：未收藏；写入 3；刷新 3").unwrap();
@@ -198,6 +214,7 @@ fn relation_and_batch_controls_use_the_current_language_without_changing_targets
         app.press("Author fixture").unwrap();
         app.press(follow).unwrap();
         app.wait_for(inactive).unwrap();
+        app.back().unwrap();
         app.press("返回列表").unwrap();
         app.press("Batch fixture").unwrap();
         app.press(all).unwrap();

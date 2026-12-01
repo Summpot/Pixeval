@@ -1,7 +1,7 @@
 """Run the Pixiv search-to-details and search-to-login routes on a guest emulator."""
 import argparse
 
-from chapter_turns import Device, PACKAGE, open_search
+from chapter_turns import Device, PACKAGE, open_search, reveal
 
 
 def check(device, filters=False):
@@ -9,22 +9,20 @@ def check(device, filters=False):
         raise RuntimeError("Use an Android test emulator with a guest profile")
     device.shell("am", "start", "-S", "-W", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
     open_search(device)
-    screen = device.wait("登录以查看热门标签和联想")
+    device.wait("登录以查看热门标签和联想")
     if filters:
         device.choose("关键词或 ID")
         device.shell("input", "text", "fox")
         device.shell("input", "keyevent", "4")
         device.choose("搜索条件")
-        device.choose("排序 · 最新")
-        device.choose("人气 · Premium")
-        device.choose("收起搜索条件")
+        device.tap(reveal(device, "id:search-option-sort-popular_desc"))
+        device.choose("id:search-filter-apply")
+        device.wait("搜索条件 · 1")
         device.choose("搜索关键词")
         device.wait("按人气排序需要 Pixiv Premium")
         print(device.serial, "guest saw the membership requirement before navigating")
         return
-    kind = next(label for label in screen if label.startswith("搜索类型 · "))
-    device.choose(kind)
-    device.choose("用户")
+    device.choose("id:search-kind-user")
     device.choose("关键词或 ID")
     device.shell("input", "text", "9007199254740993")
     device.shell("input", "keyevent", "4")

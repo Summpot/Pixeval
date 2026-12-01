@@ -118,12 +118,13 @@ public final class CheckQueue extends Instrumentation {
                 if (rowTop() != before) throw new AssertionError("Leaving the draft persisted its move");
             } else if ("search".equals(scenario)) {
                 activate("search.Filters");
-                activate("sortNewest");
                 activate("search.Oldest");
-                activate("sortOldest");
+                if (!action("search.Oldest").isSelected())
+                    throw new AssertionError("Oldest sort chip was not selected");
                 activate("search.Newest");
-                action("sortNewest");
-                activate("search.HideFilters");
+                if (!action("search.Newest").isSelected())
+                    throw new AssertionError("Newest sort chip was not selected");
+                activate("search.ApplyFilters");
                 action("search.Filters");
                 back();
                 waitFor("homeUi.Welcome");

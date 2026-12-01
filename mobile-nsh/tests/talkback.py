@@ -87,12 +87,8 @@ def check(d, scenario="queue"):
                         pattern.replace("%{name}", catalog["navigation.WorkRecommended"][lang])
                         for lang, pattern in catalog["navigation.EditItem"].items()]
                 elif scenario == "search":
-                    for key in ("search.Filters", "search.HideFilters", "search.Newest", "search.Oldest"):
+                    for key in ("search.Filters", "search.ApplyFilters", "search.Newest", "search.Oldest"):
                         expected[key] = list(catalog[key].values())
-                    for option in ("Newest", "Oldest"):
-                        expected["sort" + option] = [
-                            name + " · " + catalog["search." + option][lang]
-                            for lang, name in catalog["search.Sort"].items()]
                 elif scenario == "reader":
                     for key in ("reader.PrevPage", "reader.NextPage", "reader.OpenContents"):
                         expected[key] = list(catalog[key].values())

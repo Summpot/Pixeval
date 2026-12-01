@@ -4,7 +4,7 @@ mod common;
 fn search_remembers_queries_and_default_type_and_opens_large_numeric_ids() {
     let profile = tempfile::tempdir().unwrap();
     let open = || {
-        let mut app = common::start(profile.path());
+        let mut app = common::start_entry_on(profile.path(), "../App.tsx", Some(nsh_core::platform::Os::Android));
         app.set_environment("open popup menus", |env| {
             env.os = nsh_core::platform::Os::Windows
         })
@@ -17,12 +17,18 @@ fn search_remembers_queries_and_default_type_and_opens_large_numeric_ids() {
     let mut app = open();
     app.type_text("id:search-words", "book").unwrap();
     app.press("搜索条件").unwrap();
-    app.press("排序 · 最新").unwrap();
-    app.choose_menu_item("人气 · Premium").unwrap();
+    app.press("id:search-option-sort-popular_desc").unwrap();
+    app.back().unwrap();
+    app.wait_for("搜索条件").unwrap();
+    app.press("id:search-filter-trigger").unwrap();
+    app.press("id:search-option-sort-popular_desc").unwrap();
+    app.press("id:search-filter-apply").unwrap();
+    app.wait_for("搜索条件 · 1").unwrap();
     app.press("搜索关键词").unwrap();
     app.wait_for("按人气排序需要 Pixiv Premium").unwrap();
-    app.press("重置搜索条件").unwrap();
-    app.press("收起搜索条件").unwrap();
+    app.press("id:search-filter-trigger").unwrap();
+    app.press("id:search-filter-reset").unwrap();
+    app.press("id:search-filter-apply").unwrap();
     app.press("搜索关键词").unwrap();
     app.wait_for("book").unwrap();
     app.wait_for("登录以浏览作品").unwrap();
@@ -31,13 +37,12 @@ fn search_remembers_queries_and_default_type_and_opens_large_numeric_ids() {
     app.press("管理 · book").unwrap();
     app.choose_menu_item("置顶").unwrap();
     app.wait_for("置顶标签").unwrap();
-    app.press("搜索类型 · 插画与漫画").unwrap();
-    app.choose_menu_item("用户").unwrap();
+    app.press("id:search-kind-user").unwrap();
     app.press("设为默认搜索类型").unwrap();
     app.wait_for("已保存默认搜索类型").unwrap();
     drop(app);
     let mut app = open();
-    app.wait_for("搜索类型 · 用户").unwrap();
+    app.wait_for("id:search-kind-user").unwrap();
     app.wait_for("置顶标签").unwrap();
     app.press("管理 · book").unwrap();
     app.choose_menu_item("取消置顶").unwrap();
@@ -50,8 +55,7 @@ fn search_remembers_queries_and_default_type_and_opens_large_numeric_ids() {
     app.wait_for("ID · 9007199254740993").unwrap();
     app.wait_for("登录以查看此条目").unwrap();
     app.back().unwrap();
-    app.press("搜索类型 · 用户").unwrap();
-    app.choose_menu_item("小说").unwrap();
+    app.press("id:search-kind-novel").unwrap();
     app.press("小说 ID 直达").unwrap();
     app.wait_for("ID · 9007199254740993").unwrap();
 }

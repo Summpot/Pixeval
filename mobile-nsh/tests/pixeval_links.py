@@ -1,12 +1,17 @@
 """Open a Pixeval series link cold, repeat it warm, and check the guest navigation stack."""
 import argparse
+import json
 import re
 import tempfile
+import time
 import uuid
+from contextlib import nullcontext
 from pathlib import Path
 
 from chapter_turns import Device, PACKAGE, reveal
 from diagnostic_share import build, choose_recipient
+from navigation_shell import candidate_identity, snapshot
+from offline_social import blocked_uids
 
 
 def outgoing(d):
@@ -24,7 +29,9 @@ def outgoing(d):
                 d.shell("am", "force-stop", PACKAGE)
                 d.shell("am", "start", "-W", "--include-stopped-packages", "-a", "android.intent.action.VIEW",
                         "-c", "android.intent.category.BROWSABLE", "-d", "pixeval://" + route, "-p", PACKAGE)
+                d.choose("id:detail-more")
                 d.choose("复制链接")
+                d.choose("id:detail-more")
                 d.choose("分享链接")
                 choose_recipient(d)
                 d.wait(url)
@@ -42,7 +49,7 @@ def outgoing(d):
             d.adb("uninstall", recipient)
 
 
-def search_panes(d):
+def search_panes(d, out=None):
     """Keep a 64-bit search target through guest login and both back-stack layouts."""
     def override(key):
         value = re.search(r"Override [^:]+:\s*(\S+)", d.shell("wm", key))
@@ -62,13 +69,17 @@ def search_panes(d):
             target = str((1 << 53) + 1 + 2 * int(uuid.uuid4().hex[:8], 16))
             id_label = "ID · " + target
             d.choose("关键词或 ID")
-            d.shell("input", "text", target)
+            time.sleep(.8)
+            for digit in target:
+                d.shell("input", "text", digit)
+                time.sleep(.10)
+            d.wait(target)
             d.shell("input", "keyevent", "4")
-            type_label = next(k for k in d.wait("搜索关键词") if k.startswith("搜索类型 · "))
-            d.choose(type_label)
-            d.choose("用户")
+            d.choose("id:search-kind-user")
             d.tap(reveal(d, "用户 ID 直达"))
             opened = d.wait(id_label, "登录以查看此条目")
+            if out:
+                snapshot(d, out, geometry+"-search-detail", ids=("detail-more",), text=id_label)
             if wide:
                 assert opened["用户 ID 直达"][2] <= opened[id_label][0]
             else:
@@ -92,7 +103,7 @@ def search_panes(d):
         d.shell("wm", "density", density)
 
 
-def check(device, share_text=False):
+def check(device, share_text=False, out=None):
     if not device.serial.startswith("emulator-") or device.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Use a disposable Android emulator")
     intent = ("-W", "--include-stopped-packages", "-a", "android.intent.action.VIEW", "-c", "android.intent.category.BROWSABLE",
@@ -100,6 +111,8 @@ def check(device, share_text=False):
     device.shell("am", "force-stop", PACKAGE)
     device.shell("am", "start", *intent)
     device.wait("ID · 91", "登录以查看此条目")
+    if out:
+        snapshot(device, out, "cold-series", ids=("detail-more",), text="ID · 91")
     device.choose("登录以查看此条目")
     device.wait("当前资料 · 本地访客")
     device.shell("am", "start", *intent)
@@ -134,10 +147,27 @@ if __name__ == "__main__":
     parser.add_argument("--share-text", action="store_true")
     parser.add_argument("--search-panes", action="store_true")
     parser.add_argument("--outgoing", action="store_true", help="read back outgoing web links in the clipboard and a separate recipient")
+    parser.add_argument("--apk", type=Path, help="verify installed APK identity and capture evidence with --output")
+    parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     device = Device(args.serial)
-    check(device, args.share_text)
-    if args.search_panes:
-        search_panes(device)
-    if args.outgoing:
-        outgoing(device)
+    if bool(args.apk) != bool(args.output):
+        parser.error("use --apk and --output together")
+    report = candidate_identity(device, args.apk) if args.apk else {}
+    out = args.output / ("api-"+report["api"]) if args.output else None
+    if out:
+        out.mkdir(parents=True, exist_ok=True)
+    try:
+        with blocked_uids(device, [device.package]) if args.apk else nullcontext():
+            check(device, args.share_text, out)
+            if args.search_panes:
+                search_panes(device, out)
+            if args.outgoing:
+                outgoing(device)
+        report.update(status="passed", share_text=args.share_text, search_panes=args.search_panes, outgoing=args.outgoing)
+    except Exception as error:
+        report.update(status="failed", error=str(error))
+        raise
+    finally:
+        if out:
+            (out / "links.json").write_text(json.dumps(report, indent=2)+"\n", encoding="utf-8")

@@ -171,9 +171,9 @@ def check(d, trace):
         account(d, "Fixture Reader · 42", "offline-refresh")
         open_discovery(d)
         d.wait("Fixture work 71")
-        d.choose("下一页")
+        # The one-item first page fits the viewport, so its end is already visible.
         d.wait("当前账号无权查看此内容", "Fixture work 71")
-        d.choose("重试")
+        d.choose("id:discover-retry")
         d.wait("Fixture work 71", "Fixture work 72")
         if b"recommend-next\t403" not in app_file(d, "read", "requests.tsv"):
             raise AssertionError("The offline transport did not handle the feed request")
@@ -235,10 +235,7 @@ def check_navigation(d, trace):
     with recording(d, trace):
         account(d, "Fixture Reader · 42", "offline-refresh")
         open_search(d)
-        search = d.wait("关键词或 ID")
-        selector = next(key for key in search if key.startswith("搜索类型 · "))
-        d.choose(selector)
-        d.choose("用户")
+        d.choose("id:search-kind-user")
         type_in(d, "关键词或 ID", "sea")
         d.choose("搜索关键词")
         first_page = d.wait("Search artist 00")
@@ -248,15 +245,14 @@ def check_navigation(d, trace):
         assert "Search artist 00" not in anchored
         d.tap(anchored["Fixture Artist"])
         d.wait("ID · 43")
-        d.tap(reveal(d, "浏览关联列表"))
-        d.choose("投稿漫画")
+        d.tap(reveal(d, "id:collection-manga"))
         d.choose("Fixture manga 73")
         d.wait("ID · 73", "Fixture manga 73")
         for labels in (
             ("投稿漫画", "Fixture manga 73"),
             ("ID · 43",),
             ("sea", "Fixture Artist"),
-            ("sea", "搜索类型 · 用户"),
+            ("sea", "id:search-kind-user"),
         ):
             d.shell("input", "keyevent", "4")
             screen = d.wait(*labels)
@@ -286,9 +282,8 @@ def check_tablet(d, trace):
         start(d)
         open_discovery(d)
         d.wait("Fixture work 71", "选择作品查看详情")
-        d.tap(reveal(d, "下一页"))
         d.wait("当前账号无权查看此内容", "Fixture work 71")
-        d.choose("重试")
+        d.choose("id:discover-retry")
         d.wait("Fixture work 72")
         for work_id in (71, 72):
             d.choose(f"Fixture work {work_id}")
@@ -357,9 +352,8 @@ def check_feeds(d, trace):
             first_card, second_card = (f"Fixture work {n}" for n in (first, first + 1))
             screen = d.wait(first_card)
             assert previous not in screen
-            d.tap(reveal(d, "下一页"))
             d.wait("当前账号无权查看此内容", first_card)
-            d.tap(reveal(d, "重试"))
+            d.choose("id:discover-retry")
             d.wait(first_card, second_card)
             previous = second_card
         mode = next(text for text in d.screen() if text.startswith("榜单模式 · "))
@@ -496,9 +490,9 @@ def check_membership(d, trace):
             open_search(d)
             type_in(d, "关键词或 ID", "fox")
             d.choose("搜索条件")
-            d.choose("排序 · 最新")
-            d.choose("人气 · Premium")
-            d.choose("收起搜索条件")
+            d.tap(reveal(d, "id:search-option-sort-popular_desc"))
+            d.choose("id:search-filter-apply")
+            d.wait("搜索条件 · 1")
             d.choose("搜索关键词")
             if allowed:
                 d.wait("Fixture work 71")

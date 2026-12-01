@@ -4,14 +4,17 @@ From mobile-nsh, package tests/fixtures/WorkGrid.tsx with the usual Android
 build flags and --id io.github.pixeval.tests.workgrid. Install that test APK.
 """
 import argparse
+from pathlib import Path
 import re
 import time
 
 from chapter_turns import Device
+from navigation_shell import candidate_identity
 
 
 def check(d, languages=False):
-    package = "io.github.pixeval.tests.workgrid"
+    package = d.package
+    assert package in ("io.github.pixeval.tests.workgrid", "io.github.pixeval.tests.uiworkgrid")
     assert d.serial.startswith("emulator-") and d.shell("getprop", "ro.kernel.qemu") == "1"
     def override(key):
         value = re.search(r"Override [^:]+:\s*(\S+)", d.shell("wm", key))
@@ -78,6 +81,21 @@ def check(d, languages=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("serial")
+    parser.add_argument("--app", action="store_true", help="use the full App.tsx with file-backed image and API responses")
+    parser.add_argument("--apk", type=Path, help="file-backed full APK to match with the installed package")
+    parser.add_argument("--output", type=Path, help="folder for native layout, screenshot, request and pixel evidence")
+    parser.add_argument("--component-package", choices=("io.github.pixeval.tests.workgrid", "io.github.pixeval.tests.uiworkgrid"),
+                        default="io.github.pixeval.tests.workgrid")
     parser.add_argument("--languages", action="store_true", help="switch the isolated grid among all four UI languages")
     args = parser.parse_args()
-    check(Device(args.serial, "io.github.pixeval.tests.workgrid"), args.languages)
+    if args.app:
+        if not args.apk or not args.output:
+            parser.error("--app requires --apk and --output")
+        from browse_flow import run
+        from offline_candidate import PACKAGE
+        run(Device(args.serial, PACKAGE), args.apk, args.output)
+    else:
+        device = Device(args.serial, args.component_package)
+        if args.apk:
+            print(candidate_identity(device, args.apk), flush=True)
+        check(device, args.languages)

@@ -5,26 +5,36 @@ use pixeval_cache::ImageCache;
 use std::io::Cursor;
 
 const EDGE: u16 = 256;
+pub(crate) const DETAIL_EDGE: u16 = 1280;
 
 pub fn load(
     cache: &ImageCache,
     page_key: &str,
     original: impl FnOnce() -> Result<Vec<u8>, String>,
 ) -> Result<Vec<u8>, String> {
-    let key = format!("{page_key}:thumb:{EDGE}:png:v1");
+    load_at(cache, page_key, EDGE, original)
+}
+
+pub(crate) fn load_at(
+    cache: &ImageCache,
+    page_key: &str,
+    edge: u16,
+    original: impl FnOnce() -> Result<Vec<u8>, String>,
+) -> Result<Vec<u8>, String> {
+    let key = format!("{page_key}:thumb:{edge}:png:v1");
     if let Some(bytes) = cache.get(key.clone())
-        && valid_cached_png(&bytes)
+        && valid_cached_png(&bytes, edge)
     {
         return Ok(bytes);
     }
 
     let bytes = original()?;
     let page = if bytes.starts_with(&[0xff, 0xd8]) {
-        scaled_jpeg(&bytes)?
+        scaled_jpeg(&bytes, edge)?
     } else {
         decode_page(&bytes)?
     };
-    let edge = u32::from(EDGE);
+    let edge = u32::from(edge);
     let preview = if page.width().max(page.height()) > edge {
         page.thumbnail(edge, edge)
     } else {
@@ -40,18 +50,18 @@ pub fn load(
     Ok(png)
 }
 
-fn valid_cached_png(bytes: &[u8]) -> bool {
+fn valid_cached_png(bytes: &[u8], edge: u16) -> bool {
     let Ok(decoder) = image::codecs::png::PngDecoder::new(Cursor::new(bytes)) else {
         return false;
     };
     let (width, height) = decoder.dimensions();
-    if width.max(height) > u32::from(EDGE) {
+    if width.max(height) > u32::from(edge) {
         return false;
     }
     DynamicImage::from_decoder(decoder).is_ok()
 }
 
-fn scaled_jpeg(bytes: &[u8]) -> Result<DynamicImage, String> {
+fn scaled_jpeg(bytes: &[u8], edge: u16) -> Result<DynamicImage, String> {
     let mut decoder = Decoder::new(bytes);
     // Use the normal reader for JPEG encodings unsupported by this decoder.
     if decoder.read_info().is_err() {
@@ -65,7 +75,7 @@ fn scaled_jpeg(bytes: &[u8]) -> Result<DynamicImage, String> {
         return decode_page(bytes);
     }
     // Reduce the IDCT output before allocating the color image.
-    let (width, height) = decoder.scale(EDGE, EDGE).map_err(|e| e.to_string())?;
+    let (width, height) = decoder.scale(edge, edge).map_err(|e| e.to_string())?;
     let pixels = match decoder.decode() {
         Ok(pixels) => pixels,
         Err(_) => return decode_page(bytes),
@@ -87,11 +97,29 @@ mod tests {
         let source = image::RgbImage::from_pixel(2048, 1024, image::Rgb([210, 30, 55]));
         let mut jpeg = Cursor::new(Vec::new());
         source.write_to(&mut jpeg, ImageFormat::Jpeg).unwrap();
-        let reduced = scaled_jpeg(jpeg.get_ref()).unwrap().into_rgb8();
+        let reduced = scaled_jpeg(jpeg.get_ref(), EDGE).unwrap().into_rgb8();
         assert_eq!(reduced.dimensions(), (256, 128));
         let [r, g, b] = reduced.get_pixel(128, 64).0;
         assert!(r.abs_diff(210) < 4 && g.abs_diff(30) < 4 && b.abs_diff(55) < 4);
         assert_eq!(decode_page(jpeg.get_ref()).unwrap().width(), 2048);
+    }
+
+    #[test]
+    fn detail_and_grid_have_separate_bounded_cached_images() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = ImageCache::new(directory.path().display().to_string(), None).unwrap();
+        let source = image::RgbImage::from_pixel(1600, 800, image::Rgb([21, 64, 120]));
+        let mut jpeg = Cursor::new(Vec::new());
+        source.write_to(&mut jpeg, ImageFormat::Jpeg).unwrap();
+        for (edge, dimensions) in [(EDGE, (256, 128)), (DETAIL_EDGE, (1280, 640))] {
+            let png = load_at(&cache, "cover", edge, || Ok(jpeg.get_ref().clone())).unwrap();
+            let image = image::load_from_memory(&png).unwrap().into_rgb8();
+            assert_eq!(image.dimensions(), dimensions);
+            assert_eq!(
+                load_at(&cache, "cover", edge, || panic!("cached cover missing")).unwrap(),
+                png
+            );
+        }
     }
 
     #[test]

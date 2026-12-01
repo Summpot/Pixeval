@@ -604,6 +604,12 @@ pub(super) fn filtered_previews(
 pub struct DiscoveryCoverProps {
     /// HTTPS address supplied by the work's image metadata.
     pub url: Prop<String>,
+    /// Retain up to 1280 pixels on the long edge for the detail cover.
+    #[prop(default)]
+    pub detail: Prop<bool>,
+    /// Leave the caller's avatar initials or placeholder showing on failure.
+    #[prop(default)]
+    pub quiet: Prop<bool>,
 }
 
 /// Displays a gallery-size thumbnail from the active account's image cache.
@@ -612,9 +618,9 @@ pub fn DiscoveryCover(props: DiscoveryCoverProps) -> impl IntoElement {
     let image_result = resource(
         move || {
             let url = props.url.get();
-            Some((global::<crate::Session>().get()?, url))
+            Some((global::<crate::Session>().get()?, url, props.detail.get()))
         },
-        |(session, url), _| async move {
+        |(session, url, detail), _| async move {
             if !preview_url(&url) {
                 return Err("无预览图".to_owned());
             }
@@ -628,8 +634,13 @@ pub fn DiscoveryCover(props: DiscoveryCoverProps) -> impl IntoElement {
                 .await
                 .map_err(|_| "图像解码已停止")?;
             blocking(move || {
-                crate::thumbnail::load(&session.cache(), &url, || Ok(bytes))
-                    .map(|png| crate::png_source(&png))
+                let cache = session.cache();
+                let png = if detail {
+                    crate::thumbnail::load_at(&cache, &url, crate::thumbnail::DETAIL_EDGE, || Ok(bytes))
+                } else {
+                    crate::thumbnail::load(&cache, &url, || Ok(bytes))
+                }?;
+                Ok(crate::png_source(&png))
             })
             .await
             .map_err(|e| e.to_string())?
@@ -645,6 +656,7 @@ pub fn DiscoveryCover(props: DiscoveryCoverProps) -> impl IntoElement {
                 .h_full()
                 .object_fit(ResizeMode::Cover)
                 .into_element(),
+            None if props.quiet.get() => view().into_element(),
             None => text(nsh_core::t!("gallery.NoPreview")).into_element(),
         }
     })

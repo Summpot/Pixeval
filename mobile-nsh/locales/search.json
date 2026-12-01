@@ -557,5 +557,23 @@
     "en": "Could not remove the search history entry",
     "fr": "Impossible de supprimer cette entrée de l’historique",
     "ru": "Не удалось удалить запись из истории поиска"
+  },
+  "search.FilterCount": {
+    "zh": "搜索条件 · %{count}",
+    "en": "Search filters · %{count}",
+    "fr": "Filtres de recherche · %{count}",
+    "ru": "Фильтры поиска · %{count}"
+  },
+  "search.ApplyFilters": {
+    "zh": "应用筛选",
+    "en": "Apply filters",
+    "fr": "Appliquer les filtres",
+    "ru": "Применить фильтры"
+  },
+  "search.ClearInput": {
+    "zh": "清除搜索词",
+    "en": "Clear search term",
+    "fr": "Effacer la recherche",
+    "ru": "Очистить поисковый запрос"
   }
 }

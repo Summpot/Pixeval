@@ -4,12 +4,15 @@ import json
 import re
 import subprocess
 import uuid
+from pathlib import Path
 
 from chapter_turns import Device, PACKAGE, reveal
 from mixed_flow import ROOT
+from navigation_shell import candidate_identity, snapshot
+from offline_social import blocked_uids
 
 
-def check(d):
+def check(d, out=None):
     if not d.serial.startswith("emulator-") or d.shell("getprop", "ro.kernel.qemu") != "1" or d.shell("id", "-u") != "0":
         raise RuntimeError("Use a rooted, isolated emulator with a guest profile")
     activity = PACKAGE + "/com.longbridge.nsh.AppActivity"
@@ -45,8 +48,8 @@ def check(d):
         for geometry, wide in [("390x844", False), ("1024x768", True)]:
             d.shell("wm", "size", geometry)
             d.shell("am", "start", "-S", "-W", "-n", activity)
-            d.choose("更多")
-            d.tap(reveal(d, "导航 · 稍后再看"))
+            d.choose("id:nav-tab-More")
+            d.tap(reveal(d, "id:more-WatchLater"))
             screen = d.wait(*titles)
             if wide:
                 screen = d.wait(*titles, "选择作品查看详情")
@@ -55,6 +58,8 @@ def check(d):
                 d.choose(title)
                 label = f"ID · {i}"
                 screen = d.wait(label, "登录以查看此条目")
+                if out:
+                    snapshot(d, out, geometry+"-"+str(i), ids=("detail-more",), text=label)
                 if wide:
                     assert screen[titles[0]][2] <= screen[label][0], screen
                 else:
@@ -65,6 +70,8 @@ def check(d):
                 d.shell("wm", "size", "768x1024")
                 screen = d.wait(*titles, label)
                 assert screen[titles[0]][2] <= screen[label][0], screen
+                if out:
+                    snapshot(d, out, "768x1024-retained", ids=("detail-more",), text=label)
                 d.shell("input", "keyevent", "4")
                 d.wait(*titles)
             print(d.serial, geometry, "selected both works and retained the list", flush=True)
@@ -80,4 +87,23 @@ def check(d):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("serial")
-    check(Device(parser.parse_args().serial))
+    parser.add_argument("--apk", type=Path, help="verify installed APK identity and capture evidence with --output")
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    d = Device(args.serial)
+    if bool(args.apk) != bool(args.output):
+        parser.error("use --apk and --output together")
+    report = candidate_identity(d, args.apk) if args.apk else {}
+    out = args.output / ("api-"+report["api"]) if args.output else None
+    if out:
+        out.mkdir(parents=True, exist_ok=True)
+    try:
+        with blocked_uids(d, [d.package]):
+            check(d, out)
+        report.update(status="passed", geometries=["390x844", "1024x768", "768x1024"])
+    except Exception as error:
+        report.update(status="failed", error=str(error))
+        raise
+    finally:
+        if out:
+            (out / "tablet.json").write_text(json.dumps(report, indent=2)+"\n", encoding="utf-8")
