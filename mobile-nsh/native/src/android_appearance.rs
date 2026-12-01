@@ -12,8 +12,8 @@ static CURRENT: LazyLock<watch::Sender<Option<SystemAppearance>>> =
     LazyLock::new(|| watch::channel(None).0);
 
 extern "system" fn changed(env: JNIEnv, _: JClass, dark: jboolean, colors: JIntArray) {
-    let mut argb = [0; 6];
-    let tones = if matches!(env.get_array_length(&colors), Ok(6))
+    let mut argb = [0; 18];
+    let tones = if env.get_array_length(&colors).ok() == Some(argb.len() as i32)
         && env.get_int_array_region(&colors, 0, &mut argb).is_ok()
     {
         argb.map(|v| format!("#{:06x}", v & 0x00ff_ffff)).into()

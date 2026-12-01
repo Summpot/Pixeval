@@ -15,11 +15,15 @@ public final class PixevalAppearance implements ComponentCallbacks {
 
     private PixevalAppearance(Context app) {
         this.app = app;
-        int[] steps = {0, 100, 200, 600, 800, 900};
-        ids = new int[Build.VERSION.SDK_INT >= 31 ? steps.length : 0];
-        for (int i = 0; i < ids.length; ++i) {
-            ids[i] = app.getResources().getIdentifier("system_accent1_" + steps[i], "color", "android");
-        }
+        // The order is shared with the palette mapping in system-theme.ts.
+        String[] palette = {
+            "accent1_0", "accent1_100", "accent1_200", "accent1_600", "accent1_800", "accent1_900",
+            "neutral1_0", "neutral1_50", "neutral1_100", "neutral1_800", "neutral1_900", "neutral1_1000",
+            "neutral2_100", "neutral2_200", "neutral2_400", "neutral2_500", "neutral2_600", "neutral2_800"
+        };
+        ids = new int[Build.VERSION.SDK_INT >= 31 ? palette.length : 0];
+        for (int i = 0; i < ids.length; ++i)
+            ids[i] = app.getResources().getIdentifier("system_" + palette[i], "color", "android");
     }
 
     public static synchronized void start(Context context) {

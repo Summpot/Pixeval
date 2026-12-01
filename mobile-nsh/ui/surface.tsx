@@ -1,0 +1,79 @@
+import { type JSX, pixelRatio, split, Text, token, View, type ViewProps } from "nsh";
+import { Button, type ButtonProps } from "nsh/base";
+import { AppButton } from "./button";
+import { Icon, type IconName } from "./icon";
+
+export function Card(props: ViewProps) {
+  const [own, view] = split(props, ["class", "children"]);
+  return <View {...view} class={`bg-card rounded-2xl border border-border p-4 gap-3 ${own.class ?? ""}`}>{own.children}</View>;
+}
+
+export function SectionHeader(props: {
+  title: string; subtitle?: string; actionLabel?: string; onAction?: () => void;
+}) {
+  return <View class="flex-row flex-wrap items-center gap-2">
+    <View class="flex-1 gap-1">
+      <Text role="header" class="text-lg font-semibold text-card-foreground">{props.title}</Text>
+      <If when={props.subtitle}><Text class="text-sm text-muted-foreground">{props.subtitle}</Text></If>
+    </View>
+    <If when={props.actionLabel && props.onAction}>
+      <AppButton variant="ghost" size="sm" label={props.actionLabel} onPress={props.onAction}/>
+    </If>
+  </View>;
+}
+
+export function GroupedList(props: ViewProps) {
+  const [own, view] = split(props, ["class", "children"]);
+  return <View {...view} class={`bg-card rounded-2xl border border-border overflow-hidden ${own.class ?? ""}`}>{own.children}</View>;
+}
+
+export function Divider(props: ViewProps) {
+  const [own, view] = split(props, ["class", "style"]);
+  return <View importantForAccessibility="no" {...view} class={`bg-border ${own.class ?? ""}`}
+    style={[{ height: 1 / pixelRatio() }, ...(Array.isArray(own.style) ? own.style : [own.style])]}/>;
+}
+
+export interface ListRowProps {
+  title: string;
+  subtitle?: string;
+  icon?: IconName;
+  value?: string;
+  badge?: JSX.Element;
+  onPress?: () => void;
+  disabled?: boolean;
+  accessibilityLabel?: string;
+  accessibilityState?: ButtonProps["accessibilityState"];
+  testID?: string;
+  divider?: boolean;
+}
+
+function RowContents(props: ListRowProps) {
+  return <>
+    <If when={props.icon}><Icon name={props.icon!} size={21} color={token("primary")}/></If>
+    <View class="flex-1 gap-1">
+      <Text class="text-base font-medium text-card-foreground">{props.title}</Text>
+      <If when={props.subtitle}><Text class="text-sm text-muted-foreground">{props.subtitle}</Text></If>
+    </View>
+    <If when={props.value}><Text class="shrink text-sm text-muted-foreground">{props.value}</Text></If>
+    {props.badge}
+    <If when={props.onPress}><Icon name="chevron-right" size={18} color={token("muted-foreground")}/></If>
+  </>;
+}
+
+export function ListRow(props: ListRowProps) {
+  const rowClass = "min-h-11 px-4 py-3 flex-row items-center gap-3";
+  return <View>
+    <If when={props.onPress} else={
+      <View class={rowClass} testID={props.testID} accessibilityLabel={props.accessibilityLabel}>
+        <RowContents {...props}/>
+      </View>
+    }>
+      <Button class={rowClass + " active:bg-muted disabled:opacity-40"} testID={props.testID}
+        accessibilityLabel={props.accessibilityLabel ?? [props.title, props.subtitle, props.value].filter(Boolean).join(" · ")}
+        accessibilityState={props.accessibilityState} onPress={props.onPress} disabled={props.disabled}>
+        <RowContents {...props}/>
+      </Button>
+    </If>
+    <If when={props.divider !== false}><Divider class="mx-4"/></If>
+  </View>;
+}

@@ -1,6 +1,59 @@
 {
   "name": "Pixeval",
   "id": "io.github.pixeval.nativeshell",
+  "theme": {
+    "cssVars": {
+      "theme": { "radius": "12px" },
+      "light": {
+        "background": "#edf2f8",
+        "foreground": "#192b40",
+        "card": "#ffffff",
+        "card-foreground": "#192b40",
+        "field": "#e2eaf3",
+        "primary": "#12558d",
+        "primary-foreground": "#ffffff",
+        "secondary": "#d6e1ed",
+        "secondary-foreground": "#253d53",
+        "muted": "#e4eaf1",
+        "muted-foreground": "#465968",
+        "accent": "#cfe8fc",
+        "accent-foreground": "#153c5b",
+        "border": "#758390",
+        "input": "#677989",
+        "ring": "#12558d",
+        "destructive": "#a32b3c",
+        "destructive-foreground": "#ffffff",
+        "success": "#176343",
+        "success-foreground": "#ffffff",
+        "warning": "#82510a",
+        "warning-foreground": "#ffffff"
+      },
+      "dark": {
+        "background": "#101820",
+        "foreground": "#e9eff7",
+        "card": "#1f2b38",
+        "card-foreground": "#e9eff7",
+        "field": "#344454",
+        "primary": "#a3d2ff",
+        "primary-foreground": "#073150",
+        "secondary": "#344759",
+        "secondary-foreground": "#e3eef8",
+        "muted": "#2c3947",
+        "muted-foreground": "#b9c8d6",
+        "accent": "#2a4860",
+        "accent-foreground": "#d7edff",
+        "border": "#8292a1",
+        "input": "#9aaaba",
+        "ring": "#a3d2ff",
+        "destructive": "#ffabb4",
+        "destructive-foreground": "#53101d",
+        "success": "#86ddb1",
+        "success-foreground": "#063a22",
+        "warning": "#f5c67a",
+        "warning-foreground": "#432a02"
+      }
+    }
+  },
   "schemes": ["pixeval"],
   "ios": {
     "entitlements": {
