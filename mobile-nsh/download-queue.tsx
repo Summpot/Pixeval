@@ -34,7 +34,8 @@ function tone(state: string) {
 const filters = [
   { id: "all", label: "queue.All" }, { id: "running", label: "queue.Active" },
   { id: "completed", label: "queue.Completed" }, { id: "cancelled", label: "queue.Cancelled" },
-  { id: "error", label: "queue.Failed" },
+  { id: "error", label: "queue.Failed" }, { id: "paused", label: "queue.Paused" },
+  { id: "queued", label: "queue.Queued" }, { id: "pending", label: "queue.Processing" },
 ] as const;
 
 function TaskRow(props: {
@@ -233,10 +234,10 @@ export function OrdinaryDownloads(props: { settings: () => void; open:(target:Li
           <SearchBar testID="queue-search" class="flex-1" placeholder={t("queue.Search")} accessibilityLabel={t("queue.Search")}
             value={query()} autoCapitalize="none" autoCorrect={false} disabled={applying()}
             clearLabel={t("queue.ClearSearch")} onClear={() => { resetSelection(); query.set(""); }}
-            onChange={({value}) => { resetSelection(); query.set(value); }}/>
+            onChange={({value}) => { if (!applying()) { resetSelection(); query.set(value); } }}/>
           <IconButton testID="queue-multi" icon={selecting() ? "check" : "check-circle"} variant={selecting() ? "tonal" : "ghost"}
             selected={selecting()} accessibilityLabel={t(selecting() ? "queue.FinishSelection" : "queue.SelectSeveral")}
-            disabled={applying() || !items().length} onPress={() => { resetSelection(); selecting.set(!selecting()); }}/>
+            disabled={applying() || (!selecting() && !items().length)} onPress={() => { resetSelection(); selecting.set(!selecting()); }}/>
           <IconButton testID="queue-settings" icon="settings" disabled={applying()} accessibilityLabel={t("shell.DownloadSettings")} onPress={props.settings}/>
         </View>
         <Scroll horizontal testID="queue-filter" accessibilityLabel={t("queue.Filter")} style={{flexGrow:0}} contentClass="flex-row gap-2">
