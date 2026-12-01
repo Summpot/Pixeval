@@ -13,10 +13,10 @@ def run(device):
     device.shell("am", "start", "-S", "-W", "-n", activity)
     device.choose("id:home-edit")
     first, second = "编排 · 特辑", "编排 · 推荐画师"
-    screen = device.wait(first, second, "拖动排序")
+    screen = device.wait(first, second, "id:home-reorder-0")
     if screen[first][1] >= screen[second][1]:
         raise RuntimeError("Use the default test card layout")
-    left, top, right, bottom = screen["拖动排序"]
+    left, top, right, bottom = screen["id:home-reorder-0"]
     x, y = (left + right) // 2, (top + bottom) // 2
     device.shell("input", "swipe", str(x), str(y), str(x), str(y + screen[second][1] - screen[first][1]), "440")
     screen = device.wait(first, second)

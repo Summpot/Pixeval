@@ -1,9 +1,9 @@
 import { t } from "nsh/i18n";
-import {cleanup,effect,PanResponder,Scroll,signal,Text,View,windowSize} from "nsh";
+import {cleanup,effect,Scroll,signal,Text,View,windowSize} from "nsh";
 import {NavPage} from "nsh/base";
 import { AppButton } from "./ui/button";
-import { Card, SectionHeader } from "./ui/surface";
-import { EmptyState, ErrorBanner, Skeleton } from "./ui/controls";
+import { Card, Divider, GroupedList, SectionHeader } from "./ui/surface";
+import { EmptyState, ErrorBanner, NoticeBar, Skeleton } from "./ui/controls";
 import { TextField } from "./ui/input";
 import { Icon } from "./ui/icon";
 import {Discovery,DiscoveryCover,HomeCards,MobileAccounts} from "pixeval/reader";
@@ -186,11 +186,6 @@ function Parameters(props:{card:HomeCard;flags:number;set:(c:HomeCard)=>void;men
   </View>;
 }
 
-function DragHandle(props:{move:(steps:number)=>void}){
-  const drag=PanResponder.create({onStartShouldSetPanResponder:()=>true,onPanResponderRelease:(_,g)=>props.move(Math.round(g.dy/52))});
-  return <View {...drag.panHandlers} class="min-h-11 min-w-11 items-center justify-center" accessibilityLabel={t("home.Drag")}><Text>↕</Text></View>;
-}
-
 export function EditHome(props: { preview?: () => void }){
   const saved=signal<Saved|null>(null),cards=signal<HomeCard[]>([]),warnings=signal<string[]>([]),editing=signal(-1),notice=signal(""),busy=signal(false);
   const openMenu = signal<HomeMenu | null>(null);
@@ -202,32 +197,50 @@ export function EditHome(props: { preview?: () => void }){
   const load=()=>run(async()=>{const state=await HomeCards.list();if(active){saved.set(state);draft(state.layout);}});
   void load();
   function move(from:number,steps:number){const to=Math.max(0,Math.min(cards().length-1,from+steps));if(from===to)return;
-    const next=[...cards()];next.splice(to,0,...next.splice(from,1));cards.set(next);editing.set(-1);}
+    const next=[...cards()];next.splice(to,0,...next.splice(from,1));cards.set(next);editing.set(-1);openMenu.set(null);}
   const modify=(index:number,card:HomeCard)=>cards.set(cards().map((old,i)=>i===index?card:old));
   return <NavPage title={t("shell.EditCards")} popOnBack={openMenu() === null}
-    popOnSwipe={openMenu() === null} onBackPress={() => openMenu.set(null)}><Scroll class="flex-1" contentClass="gap-2 p-4">
+    popOnSwipe={openMenu() === null} onBackPress={() => openMenu.set(null)}><Scroll class="flex-1 bg-background" contentClass="gap-3 p-4" keyboardShouldPersistTaps="handled">
     <If when={props.preview && saved()}><AppButton testID="home-layout-preview" variant="outline" icon="eye" label={t("homeUi.PreviewSaved")} onPress={props.preview}/></If>
     <If when={!saved()&&!busy()}><AppButton onPress={load}><Text>{t("home.Reload")}</Text></AppButton></If>
-    <Each of={cards()}>{(card,index)=><View class="gap-1">
-      <View class="flex-row gap-2 items-center"><DragHandle move={steps=>move(index(),steps)}/>
-        <View class="flex-1"><EditorActions title={cardName(card().kind)} name={t("navigation.EditItem", {name: cardName(card().kind)})}
-          open={openMenu()===index()} toggle={()=>toggle(index())}
-          items={[{id:"edit",label:t("home.EditParams")},...(index()>0?[{id:"up",label:t("navigation.Up")}]:[]),...(index()+1<cards().length?[{id:"down",label:t("navigation.Down")}]:[]),{id:"remove",label:t("home.Remove")}]}
-          choose={id=>{openMenu.set(null);const i=index();if(id==="up"||id==="down")move(i,id==="up"?-1:1);else if(id==="remove"){cards.set(cards().filter((_,j)=>j!==i));editing.set(-1);}else editing.set(editing()===i?-1:i);}}/></View></View>
-    </View>}</Each>
-    <If when={editing()>=0&&cards()[editing()]}><View class="gap-1"><Text>{t("home.Parameters", {name: cardName(cards()[editing()].kind)})}</Text>
+    <If when={saved()}><SectionHeader title={t("editor.HomeOrder")}/></If>
+    <If when={cards().length}><GroupedList><Each of={cards()}>{(card, index) => <View>
+      <EditorActions title={cardName(card().kind)} name={t("navigation.EditItem", {name: cardName(card().kind)})}
+        subtitle={filterSummary(card(), saved()?.sources.find(source => source.kind === card().kind)?.flags ?? 0)}
+        dragID={`home-reorder-${index()}`} move={steps => move(index(), steps)}
+        open={openMenu() === index()} toggle={() => toggle(index())}
+        items={[{id:"edit", label:t("home.EditParams")}, ...(index() > 0 ? [{id:"up", label:t("navigation.Up")}] : []),
+          ...(index() + 1 < cards().length ? [{id:"down", label:t("navigation.Down")}] : []), {id:"remove", label:t("home.Remove")}]}
+        choose={id => {
+          openMenu.set(null);
+          const i = index();
+          if (id === "up" || id === "down") move(i, id === "up" ? -1 : 1);
+          else if (id === "remove") { cards.set(cards().filter((_, j) => j !== i)); editing.set(-1); }
+          else editing.set(editing() === i ? -1 : i);
+        }}/>
+      <If when={index() + 1 < cards().length}><Divider/></If>
+    </View>}</Each></GroupedList></If>
+    <If when={editing()>=0&&cards()[editing()]}><Card><SectionHeader title={t("home.Parameters", {name: cardName(cards()[editing()].kind)})}/>
       <Parameters card={cards()[editing()]} flags={saved()?.sources.find(d=>d.kind===cards()[editing()].kind)?.flags??0}
         menu={openMenu()} toggle={toggle} close={()=>openMenu.set(null)} set={card=>modify(editing(),card)}/>
-      <AppButton onPress={()=>editing.set(-1)}><Text>{t("home.Finish")}</Text></AppButton></View></If>
-    <Each of={warnings()}>{warning=><Text>{warning()}</Text>}</Each>
-    <If when={saved()}><EditorActions name={t("home.Add")} title={t("home.Add")} open={openMenu()==="add"} toggle={()=>toggle("add")}
+      <AppButton variant="tonal" icon="check" label={t("home.Finish")} onPress={()=>editing.set(-1)}/></Card></If>
+    <Each of={warnings()}>{warning=><NoticeBar message={warning()}/>}</Each>
+    <If when={saved()}><GroupedList><EditorActions name={t("home.Add")} title={t("home.Add")} open={openMenu()==="add"} toggle={()=>toggle("add")}
       items={saved()!.sources.map(d=>({id:d.kind,label:cardName(d.kind)}))}
       choose={id=>{openMenu.set(null);const row=cards().reduce((max,c)=>Math.max(max,c.row+c.rows),0);cards.set([...cards(),newCard(id,row)]);editing.set(cards().length-1);}}/>
-      <AppButton class="min-h-11" disabled={busy()} onPress={()=>run(async()=>{const value=await HomeCards.importFile();if(active&&value)draft(value);})}><Text>{t("home.Import")}</Text></AppButton>
-      <ShareFile label={t("home.Export")} title="home_page_cards.yaml" file={()=>HomeCards.exportFile()}/>
-      <AppButton class="min-h-11" disabled={busy()} onPress={()=>run(async()=>{const value=await HomeCards.defaults();if(active)draft(value);})}><Text>{t("home.Restore")}</Text></AppButton>
-      <AppButton class="min-h-11" disabled={busy()} onPress={()=>run(async()=>{const s=saved()!;const value=await HomeCards.save(s.profile,s.revision,cards());
-        if(active){saved.set(value);draft(value.layout);changes.set(changes()+1);notice.set(t("home.Saved"));}})}><Text>{t("home.Save")}</Text></AppButton>
+      </GroupedList>
+      <Card><SectionHeader title={t("editor.LayoutFiles")}/>
+        <AppButton variant="outline" icon="download" label={t("home.Import")} disabled={busy()}
+          onPress={() => run(async () => { const value = await HomeCards.importFile(); if (active && value) draft(value); })}/>
+        <ShareFile label={t("home.Export")} title="home_page_cards.yaml" file={() => HomeCards.exportFile()}/>
+        <AppButton variant="tonal" icon="refresh" label={t("home.Restore")} disabled={busy()}
+          onPress={() => run(async () => { const value = await HomeCards.defaults(); if (active) draft(value); })}/>
+      </Card>
+      <AppButton variant="primary" icon="check" label={t("home.Save")} disabled={busy()} onPress={() => run(async () => {
+        const current = saved()!;
+        const value = await HomeCards.save(current.profile, current.revision, cards());
+        if (active) { saved.set(value); draft(value.layout); changes.set(changes()+1); notice.set(t("home.Saved")); }
+      })}/>
     </If>
-  </Scroll><If when={notice()}><Text class="p-2" testID="home-notice">{notice()}</Text></If></NavPage>;
+  </Scroll><If when={notice()}><NoticeBar testID="home-notice" message={notice()}/></If></NavPage>;
 }

@@ -8,7 +8,7 @@ import { refreshLanguage } from "./ui-language";
 import { AppButton } from "./ui/button";
 import { ErrorBanner, NoticeBar } from "./ui/controls";
 import { Icon, type IconName } from "./ui/icon";
-import { Card, GroupedList, ListRow, SectionHeader } from "./ui/surface";
+import { Card, Divider, GroupedList, ListRow, SectionHeader } from "./ui/surface";
 
 type Saved = Awaited<ReturnType<typeof MobileNavigation.list>>;
 type Menu = Saved["menu"];
@@ -165,39 +165,55 @@ export function NavigationMenu(props: {
     <If when={failed()}><ErrorBanner message={message()}
       action={<AppButton label={t("navigation.Reload")} onPress={load}/>}/></If>
   </Scroll>;
-  function change(zone:Zone,index:number,action:string){
-    const old=draft();if(!old)return;
-    const next:Menu={bar:[...old.bar],more:[...old.more],warnings:[]}, list=next[zone], selected=list[index];
-    if(action==="up" && index>0)[list[index-1],list[index]]=[selected,list[index-1]];
-    if(action==="down" && index+1<list.length)[list[index+1],list[index]]=[selected,list[index+1]];
-    if(action==="other"){list.splice(index,1);next[zone==="bar"?"more":"bar"].push(selected);}
-    if(action==="remove")list.splice(index,1);
+  function reorder(zone: Zone, from: number, steps: number) {
+    const old = draft();
+    if (!old) return;
+    const list = [...old[zone]], to = Math.max(0, Math.min(list.length - 1, from + steps));
+    if (to === from) return;
+    list.splice(to, 0, ...list.splice(from, 1));
+    openMenu.set("");
+    draft.set({...old, [zone]: list, warnings: []});
+  }
+  function change(zone: Zone, index: number, action: string) {
+    if (action === "up" || action === "down") return reorder(zone, index, action === "up" ? -1 : 1);
+    const old = draft();
+    if (!old) return;
+    const next: Menu = {bar:[...old.bar], more:[...old.more], warnings:[]};
+    const [entry] = next[zone].splice(index, 1);
+    if (action === "other") next[zone === "bar" ? "more" : "bar"].push(entry);
     draft.set(next);
   }
   const addable=()=>saved()?.pages.filter(p=>![...(draft()?.bar??[]),...(draft()?.more??[])].some(e=>e.page===p))??[];
   return <NavPage title={t("navigation.Edit")} popOnBack={!openMenu()}
-    popOnSwipe={!openMenu()} onBackPress={() => openMenu.set("")}><Scroll class="flex-1 bg-background" contentClass="p-4 gap-3">
+    popOnSwipe={!openMenu()} onBackPress={() => openMenu.set("")}><Scroll class="flex-1 bg-background" contentClass="p-4 gap-3" keyboardShouldPersistTaps="handled">
     <If when={!draft() && !busy()}><AppButton icon="refresh" label={t("navigation.Reload")} onPress={load}/></If>
     <If when={draft()}>
-      <Each of={["bar","more"] as Zone[]}>{section=><View class="rounded-2xl border border-border bg-card p-3 gap-1">
-        <Text>{section()==="bar"?t("navigation.BarLimit"):t("navigation.MoreEntries")}</Text>
-        <Each of={draft()![section()]} key={e=>e.page}>{(entry,index)=><EditorActions title={label(entry())}
+      <Each of={["bar","more"] as Zone[]}>{section=><View class="gap-2">
+        <SectionHeader title={section()==="bar"?t("navigation.BarLimit"):t("navigation.MoreEntries")}/>
+        <GroupedList><Each of={draft()![section()]} key={e=>e.page}>{(entry,index)=><View>
+          <EditorActions title={label(entry())} dragID={`navigation-reorder-${entry().page}`}
+          subtitle={label(entry()) !== pageLabel(entry().page) ? pageLabel(entry().page) : undefined}
+          move={steps => reorder(section(), index(), steps)}
           name={t("navigation.EditItem", {name: label(entry())})}
           open={openMenu()===entry().page} toggle={()=>toggle(entry().page)} items={[
             ...(index()>0?[{id:"up",label:t("navigation.Up")}]:[]),...(index()+1<draft()![section()].length?[{id:"down",label:t("navigation.Down")}]:[]),
             ...(section()==="bar"||draft()!.bar.length<4?[{id:"other",label:section()==="bar"?t("navigation.ToMore"):t("navigation.ToBar")}]:[]),
             ...(entry().page!=="Settings"?[{id:"remove",label:t("navigation.Remove")}]:[])]}
-          choose={id=>{openMenu.set("");change(section(),index(),id);}}/>}</Each>
+          choose={id=>{openMenu.set("");change(section(),index(),id);}}/>
+          <If when={index()+1 < draft()![section()].length}><Divider/></If>
+        </View>}</Each></GroupedList>
       </View>}</Each>
-      <If when={addable().length}><EditorActions title={t("navigation.Add")} name={t("navigation.Add")}
+      <If when={addable().length}><GroupedList><EditorActions title={t("navigation.Add")} name={t("navigation.Add")}
         open={openMenu()==="add"} toggle={()=>toggle("add")} items={addable().map(id=>({id,label:pageLabel(id)}))}
-        choose={id=>{openMenu.set("");draft.set({...draft()!,more:[...draft()!.more,{page:id,title:""}]});}}/></If>
-      <Each of={draft()!.warnings}>{warning=><Text>{warning()}</Text>}</Each>
-      <AppButton icon="download" label={t("navigation.Import")} disabled={busy()} onPress={()=>run(async()=>{
+        choose={id=>{openMenu.set("");draft.set({...draft()!,more:[...draft()!.more,{page:id,title:""}]});}}/></GroupedList></If>
+      <Each of={draft()!.warnings}>{warning=><NoticeBar message={warning()}/>}</Each>
+      <Card><SectionHeader title={t("editor.LayoutFiles")}/>
+      <AppButton variant="outline" icon="download" label={t("navigation.Import")} disabled={busy()} onPress={()=>run(async()=>{
         const imported=await MobileNavigation.importFile();if(active && imported)draft.set(imported);
       })} />
       <ShareFile label={t("navigation.Export")} title="navigation_menu.yaml" file={()=>MobileNavigation.exportFile()}/>
       <AppButton icon="refresh" label={t("navigation.Restore")} disabled={busy()} onPress={()=>run(async()=>{const defaults=await MobileNavigation.defaults();if(active)draft.set(defaults);})} />
+      </Card>
       <AppButton icon="check" variant="primary" label={t("navigation.Save")} disabled={busy()} onPress={()=>run(async()=>{
         const value=await MobileNavigation.save(saved()!.profile,saved()!.revision,draft()!);
         if(active){saved.set(value);draft.set(value.menu);changed.set(changed()+1);message.set(t("navigation.Saved"));}

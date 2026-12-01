@@ -11,6 +11,17 @@ def run(device):
     device.wait("导航 · 搜索", "更多")
     device.choose("id:nav-tab-More")
     device.tap(reveal(device, "自定义导航"))
+    # Drag moves within this draft. Moving the same handle back must restore the original order.
+    first, second = "id:navigation-reorder-WorkRecommended", "id:navigation-reorder-Search"
+    positions = device.wait(first, second)
+    before = positions[first][1] < positions[second][1]
+    for expected in (not before, before):
+        left, top, right, bottom = positions[first]
+        x, y = (left + right) // 2, (top + bottom) // 2
+        other_top, other_bottom = positions[second][1], positions[second][3]
+        device.shell("input", "swipe", str(x), str(y), str(x), str((other_top + other_bottom) // 2), "440")
+        positions = device.wait(first, second)
+        assert (positions[first][1] < positions[second][1]) == expected, positions
     device.tap(reveal(device, "编排 · 搜索", "搜索"))
     device.choose("移入更多")
     device.tap(reveal(device, "保存导航"))
