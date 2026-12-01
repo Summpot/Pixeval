@@ -1,7 +1,7 @@
 """Check the accessible API platform control, save, relaunch and restore on a test emulator."""
 import argparse
 
-from chapter_turns import Device, PACKAGE
+from chapter_turns import Device, PACKAGE, reveal
 
 
 def check(device):
@@ -28,7 +28,8 @@ def check(device):
         device.choose(f"目标平台 · {current}")
         device.choose(target)
         device.choose("保存设置")
-        device.wait("已保存 API 请求设置", f"目标平台 · {target}")
+        device.wait(f"目标平台 · {target}")
+        reveal(device, "已保存 API 请求设置")
 
     initial = open_settings()
     previous = platform(initial)
@@ -43,6 +44,7 @@ def check(device):
         restored = platform(open_settings())
         if restored != previous:
             select(restored, previous)
+            assert platform(open_settings()) == previous
     print(device.serial, "platform label, persistence and restore passed")
 
 

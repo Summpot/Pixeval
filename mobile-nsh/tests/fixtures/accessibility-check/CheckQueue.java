@@ -20,12 +20,13 @@ public final class CheckQueue extends Instrumentation {
     private UiAutomation ui;
     private String labels;
     private String scenario;
-    private static final String APP = "io.github.pixeval.nativeshell";
+    private String app;
 
     @Override public void onCreate(Bundle arguments) {
         super.onCreate(arguments);
         labels = arguments.getString("labels");
         scenario = arguments.getString("scenario", "queue");
+        app = arguments.getString("app", "io.github.pixeval.nativeshell");
         start();
     }
 
@@ -41,7 +42,7 @@ public final class CheckQueue extends Instrumentation {
         while (SystemClock.uptimeMillis() < limit) {
             AccessibilityNodeInfo root = ui.getRootInActiveWindow();
             if (root != null) last = String.valueOf(root.getPackageName());
-            if (root != null && APP.equals(last)) {
+            if (root != null && app.equals(last)) {
                 ArrayDeque<AccessibilityNodeInfo> stack = new ArrayDeque<>();
                 stack.add(root);
                 StringBuilder labels = new StringBuilder();
@@ -103,7 +104,7 @@ public final class CheckQueue extends Instrumentation {
         Bundle result = new Bundle();
         try {
             ui = getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES);
-            Intent open = new Intent(Intent.ACTION_MAIN).setComponent(new ComponentName(APP, "com.longbridge.nsh.AppActivity"));
+            Intent open = new Intent(Intent.ACTION_MAIN).setComponent(new ComponentName(app, "com.longbridge.nsh.AppActivity"));
             getContext().startActivity(open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             if ("editor".equals(scenario)) {
                 int before = rowTop();
@@ -126,6 +127,15 @@ public final class CheckQueue extends Instrumentation {
                 action("search.Filters");
                 back();
                 waitFor("shell.DownloadedWorks");
+            } else if ("comments".equals(scenario)) {
+                activate("links.Comments");
+                waitFor("thread");
+                activate("comments.ViewReplies");
+                waitFor("reply");
+                back();
+                waitFor("thread");
+                back();
+                action("links.Comments");
             } else if ("reader".equals(scenario)) {
                 waitFor("chapter1");
                 activate("reader.NextPage");

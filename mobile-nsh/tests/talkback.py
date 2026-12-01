@@ -28,8 +28,8 @@ def check(d, scenario="queue"):
                    if permission + ": granted=" in line), "")
     flags = [arg for flag, arg in [("USER_SET", "user-set"), ("USER_FIXED", "user-fixed")]
              if "granted=false" in record and flag not in record]
-    activity = PACKAGE + "/com.longbridge.nsh.AppActivity"
-    if scenario != "reader":
+    activity = d.package + "/com.longbridge.nsh.AppActivity"
+    if scenario not in ("reader", "comments"):
         d.shell("am", "start", "-S", "-W", "-n", activity)
         d.wait("普通下载", "阅读已下载的作品")
     if scenario == "editor":
@@ -96,13 +96,18 @@ def check(d, scenario="queue"):
                                                            for v in catalog["reader.ContentsPage"].values()]
                     expected["secondRow"] = [v.replace("%{page}", "2").replace("%{title}", "Chapter 02")
                                              for v in catalog["reader.PageTitle"].values()]
+                elif scenario == "comments":
+                    for key in ("links.Comments", "comments.ViewReplies"):
+                        expected[key] = list(catalog[key].values())
+                    expected.update(thread=["Public thread"], reply=["First reply"])
                 elif scenario == "detail":
                     for key in ("links.CopyLink", "links.ShareLink", "links.SignIn", "account.Browser"):
                         expected[key] = list(catalog[key].values())
                     expected["seriesId"] = ["ID · 91"]
                     expected["copyFeedback"] = list(catalog["links.CopiedLink"].values()) + list(catalog["search.CopyRequested"].values())
                 labels = base64.b64encode(json.dumps(expected, ensure_ascii=False).encode()).decode()
-                result = d.shell("am","instrument","-w","-e","labels",labels,"-e","scenario",scenario,package + "/.CheckQueue")
+                result = d.shell("am","instrument","-w","-e","labels",labels,"-e","scenario",scenario,
+                                 "-e","app",d.package,package + "/.CheckQueue")
                 assert "verification=" + scenario + " accessibility focus, activation and return passed" in result, result
                 assert "INSTRUMENTATION_CODE: -1" in result, result
                 assert "touchExplorationEnabled=true" in d.shell("dumpsys", "accessibility")

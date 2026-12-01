@@ -76,16 +76,9 @@ def check(device, share=False, clipboard=False):
                 time.sleep(.5)
         if not row:
             raise RuntimeError("MediaStore did not index the image fixture")
-        device.shell("am", "start", "-S", "-W", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
-        device.wait("本地作品流")
-        width, height = device.screenshot().size
-        for _ in range(10):
-            screen = device.screen()
-            if "以图搜图" in screen:
-                device.tap(screen["以图搜图"])
-                break
-            device.shell("input", "swipe", str(width // 2), str(height * 3 // 4),
-                         str(width // 2), str(height // 3), "300")
+        device.shell("am", "start", "-S", "-W", "-n", device.package + "/com.longbridge.nsh.AppActivity")
+        device.wait("首页")
+        device.tap(reveal(device, "以图搜图"))
         device.choose("发送图片并检索")
         device.wait("请填写 SauceNAO API 密钥")
         device.choose("选择图片")
