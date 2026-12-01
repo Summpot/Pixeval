@@ -165,13 +165,19 @@ if __name__ == "__main__":
     out = args.output / ("api-"+report["api"]) if args.output else None
     if out:
         out.mkdir(parents=True, exist_ok=True)
+    report["completed"] = []
     try:
         with blocked_uids(device, [device.package]) if args.apk else nullcontext():
             check(device, args.share_text, out)
+            report["completed"].append("incoming series link and guest back stack")
+            if args.share_text:
+                report["completed"].append("incoming shared text")
             if args.search_panes:
                 search_panes(device, out)
+                report["completed"].append("64-bit direct search on phone and tablet")
             if args.outgoing:
                 outgoing(device)
+                report["completed"].append("outgoing links through the system clipboard and local recipient")
         report.update(status="passed", share_text=args.share_text, search_panes=args.search_panes, outgoing=args.outgoing)
     except Exception as error:
         report.update(status="failed", error=str(error))

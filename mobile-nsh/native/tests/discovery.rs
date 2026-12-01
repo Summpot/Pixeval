@@ -1,6 +1,144 @@
 mod common;
 
 #[test]
+fn appending_a_page_preserves_the_bookmark_confirmed_while_filtering_it() {
+    use nsh_core::{
+        geometry::Size,
+        host_channel::ModuleFake,
+        platform::{Idiom, Locale, Os},
+        prelude::px,
+    };
+    use nsh_engine::{EngineConfig, HostCall};
+    use nsh_testing::Headless;
+    use serde_json::{Value, json};
+    use std::{sync::mpsc, time::Duration};
+
+    let dir = tempfile::tempdir().unwrap();
+    let sets = vec![
+        nsh_base::registry(),
+        nsh_extra::registry(),
+        pixeval_nsh::registry(),
+    ];
+    // Cargo runs integration tests in the package directory. The same test
+    // executable can also replay an archived mobile-nsh/native directory.
+    let app_entry = std::env::current_dir().unwrap().join("../App.tsx");
+    let mut config = EngineConfig::new(nsh_testing::compile_tsx(app_entry, &sets).unwrap());
+    config.ui_sets = sets;
+    config.data_dir = Some(dir.path().to_owned());
+    config.environment.os = Os::Android;
+    config.environment.idiom = Idiom::Phone;
+    config.environment.locale = Locale::parse("zh-Hans").unwrap();
+    config.environment.locale_settings.languages =
+        nsh_core::platform::Languages::parse(["zh-Hans"]).unwrap();
+
+    let module = "pixeval/reader";
+    for (method, result) in [
+        (
+            "MobileAccounts.list",
+            json!({"activeUid":"42","accounts":[{"uid":"42","name":"Fixture"}]}),
+        ),
+        (
+            "HomeCards.list",
+            json!({"layout":{"cards":[]},"sources":[]}),
+        ),
+        ("Discovery.open", json!(1)),
+        (
+            "PixivLinks.detail",
+            json!({"title":"First","summary":"","links":[],"tags":[],"stats":[],"tagTranslations":[],"bookmarked":false}),
+        ),
+        ("WorkActivity.isSaved", json!(false)),
+    ] {
+        config
+            .host
+            .fake_module_export(module, method, ModuleFake::Call(method.into()));
+        config
+            .host
+            .handle_module_fake(method, move |call| call.resolve(result.clone()));
+    }
+    let (send, calls) = mpsc::channel::<HostCall>();
+    for method in [
+        "Discovery.next",
+        "Discovery.filterWorks",
+        "PixivRelations.read",
+        "PixivRelations.update",
+    ] {
+        config
+            .host
+            .fake_module_export(module, method, ModuleFake::Call(method.into()));
+        let send = send.clone();
+        config
+            .host
+            .handle_module_fake(method, move |call| send.send(call).unwrap());
+    }
+    let timeout = Duration::from_secs(10);
+    let receive = |method: &str, args: Value| {
+        let call = calls
+            .recv_timeout(timeout)
+            .unwrap_or_else(|error| panic!("Waiting for {method}: {error}"));
+        assert_eq!(call.name(), method);
+        assert_eq!(call.data(), &args);
+        call
+    };
+    let page = |id: &str, title: &str, exhausted: bool| {
+        json!({
+            "items":[{"kind":"artwork","id":id,"title":title,"author":"Artist","ratio":1,"published":"",
+                "bookmarks":0,"pageCount":1,"animated":false,"isAi":false,"isR18":false,"bookmarked":false}],
+            "exhausted":exhausted
+        })
+    };
+    let filters = json!({"expression":"","blockedTags":[],"hidden":[]});
+    let first = "id:work-card-artwork-71";
+    let second = "id:work-card-artwork-72";
+    let description = |app: &Headless, card| {
+        app.screen()
+            .accessibility_description(card)
+            .unwrap()
+            .unwrap()
+    };
+    let mut app = Headless::start(config).unwrap();
+    app.set_viewport(Size::new(px(390.), px(844.))).unwrap();
+    app.wait_for("id:nav-tab-WorkRecommended").unwrap();
+    app.press("id:nav-tab-WorkRecommended").unwrap();
+    receive("Discovery.next", json!(["42", 1])).resolve(page("71", "First", false));
+    receive("Discovery.filterWorks", json!([1])).resolve(filters.clone());
+    app.wait_for(first).unwrap();
+    assert!(!description(&app, first).contains("已收藏"));
+
+    // This short page naturally starts the next load. Its data has arrived,
+    // but page() must still await filterWorks before publishing the merged list.
+    receive("Discovery.next", json!(["42", 1])).resolve(page("72", "Second", true));
+    let pending_filters = receive("Discovery.filterWorks", json!([1]));
+    assert!(!app.shows(second));
+    app.press(first).unwrap();
+    app.wait_for("id:relation-bookmark").unwrap();
+    app.press("id:relation-bookmark").unwrap();
+    let target = json!({"kind":"artwork","id":"71"});
+    let relation = |active| json!({"active":active,"private":false,"tags":[]});
+    receive("PixivRelations.read", json!(["42", target])).resolve(relation(false));
+    app.wait_for("尚未收藏").unwrap();
+    app.press("保存收藏").unwrap();
+    receive(
+        "PixivRelations.update",
+        json!(["42", target, relation(true)]),
+    )
+    .resolve(Value::Null);
+    receive("PixivRelations.read", json!(["42", target])).resolve(relation(true));
+    app.wait_for_gone("保存收藏", timeout).unwrap();
+    app.back().unwrap();
+    app.wait_for(first).unwrap();
+    assert!(description(&app, first).contains("已收藏"));
+    assert!(!app.shows(second));
+
+    pending_filters.resolve(filters);
+    app.wait_for(second).unwrap();
+    assert!(
+        description(&app, first).contains("已收藏"),
+        "A stale page replaced the confirmed bookmark"
+    );
+    assert!(!description(&app, second).contains("已收藏"));
+}
+
+#[test]
 fn online_work_grid_appends_sorts_and_preserves_the_visible_work_on_resize() {
     use nsh_core::{geometry::Size, prelude::px};
     let profile = tempfile::tempdir().unwrap();
