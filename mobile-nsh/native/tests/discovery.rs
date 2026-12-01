@@ -46,6 +46,7 @@ fn online_work_grid_appends_sorts_and_preserves_the_visible_work_on_resize() {
     app.wait_for("本地排序 · 收藏数降序").unwrap();
     app.scroll("id:online-work-grid", px(-100000.0)).unwrap();
     app.wait_for("作品 101").unwrap();
+    assert!(!app.shows("id:work-caption-artwork-101"));
     app.press("作品 101").unwrap();
     app.wait_for("已选 101").unwrap();
 }
@@ -61,6 +62,7 @@ fn online_work_grid_exposes_badges_selection_pull_to_refresh_and_end_pagination(
     app.set_viewport(Size::new(px(390.0), px(740.0))).unwrap();
     let first = "id:work-card-artwork-1";
     app.wait_for(first).unwrap();
+    app.wait_for("id:work-caption-artwork-1").unwrap();
     app.wait_for("4P · GIF · AI").unwrap();
     app.press("id:fixture-select").unwrap();
     app.press(first).unwrap();
@@ -68,12 +70,12 @@ fn online_work_grid_exposes_badges_selection_pull_to_refresh_and_end_pagination(
     app.wait_for("id:work-choice-artwork-1").unwrap();
     app.press("id:fixture-select").unwrap();
     app.drag(first, Point::new(px(0.0), px(480.0)), Default::default()).unwrap();
-    app.wait_for("pages:0 refreshes:1").unwrap();
+    app.wait_for("text:pages:0 refreshes:1").unwrap();
     app.scroll("id:online-work-grid", px(100000.0)).unwrap();
-    app.wait_for("pages:1 refreshes:1").unwrap();
+    app.wait_for("text:pages:1 refreshes:1").unwrap();
     app.scroll("id:online-work-grid", px(100000.0)).unwrap();
     app.wait_for("id:work-card-artwork-120").unwrap();
-    app.wait_for("pages:1 refreshes:1").unwrap();
+    app.wait_for("text:pages:1 refreshes:1").unwrap();
 }
 
 #[test]

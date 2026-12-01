@@ -84,7 +84,7 @@ function WorkTile(props: { card: Card; compact: boolean; multi: boolean; selecte
         </If>
       </View>
       <If when={!props.compact}>
-        <View class="justify-center gap-1 px-2" style={{height:49}}>
+        <View testID={"work-caption-" + suffix} class="justify-center gap-1 px-2" style={{height:49}}>
           <Text class="truncate text-sm font-semibold text-card-foreground">{card.title}</Text>
           <View class="flex-row items-center gap-1">
             <Text class="flex-1 truncate text-xs text-muted-foreground">{card.author}</Text>

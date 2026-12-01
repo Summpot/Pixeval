@@ -7,13 +7,13 @@ import { collectionTitle, type Collection } from "./collections";
 import { type Accounts } from "./accounts";
 import { type LinkTarget } from "./pixiv-links";
 import { type SearchQuery } from "./search";
-import { bookmarksChanged, onBookmarkChange, watchlist, workFilterChanges } from "./relations";
+import { bookmarksChanged, onBookmarkChange, onWorkBookmarkRead, watchlist, workFilterChanges } from "./relations";
 import { BulkWorks } from "./bulk-works";
 import { selectable, workKey } from "./bulk-operation";
 import { createGridPreferences, GridMenuChip, WorkGrid, WorkGridOptions } from "./work-grid";
 import { AppButton, IconButton } from "./ui/button";
 import { Chip } from "./ui/chip";
-import { EmptyState, ErrorBanner, SegmentedControl } from "./ui/controls";
+import { EmptyState, ErrorBanner, NoticeBar, SegmentedControl } from "./ui/controls";
 import { TextField } from "./ui/input";
 import { BottomSheet } from "./ui/sheet";
 import { readerFlow, type ReaderFlow } from "./reader-flow";
@@ -67,6 +67,7 @@ export function DiscoverWorks(props: { source?:string; homeCard?:HomeCard; query
   const end = signal(false);
   const defaultRank = signal("");
   const multi = signal(false), selected = signal<string[]>([]), selectionLocked = signal(false);
+  const bulkHeight = signal(0);
   let bookmarksDirty = false;
   const bookmarkTags = signal<string[]>([]), tagError = signal("");
   const popular = signal<Card[]>([]), previewError = signal("");
@@ -82,6 +83,14 @@ export function DiscoverWorks(props: { source?:string; homeCard?:HomeCard; query
     else void restart();
   });
   cleanup(unsubscribe);
+  cleanup(onWorkBookmarkRead(({uid, target, active: bookmarked}) => {
+    if (!active || uid !== accounts()?.activeUid) return;
+    const matches = (item: Card) => item.kind === target.kind && item.id === target.id && item.bookmarked !== bookmarked;
+    for (const list of [loaded, popular]) {
+      const items = list();
+      if (items.some(matches)) list.set(items.map(item => matches(item) ? {...item, bookmarked} : item));
+    }
+  }));
   cleanup(watchlist.subscribe(() => {
     if (active && props.collection?.source.startsWith("watching-")) void restart();
   }));
@@ -319,19 +328,25 @@ export function DiscoverWorks(props: { source?:string; homeCard?:HomeCard; query
         </If>
       </If>
       <If when={accounts() && !accounts()!.activeUid}>
-        <EmptyState icon="compass" title={title()} action={<AppButton testID="discovery-login" label={signInLabel()}
+        <EmptyState icon="user" title={t("shell.Guest")} action={<AppButton testID="discovery-login" label={signInLabel()}
           onPress={()=>props.login(next=>void restart(options(),next))}/>}/>
       </If>
       <If when={!busy() && !error() && end() && !cards().length}><EmptyState icon="image" title={emptyLabel()}/></If>
       <If when={cards().length}><WorkGrid preferences={grid} items={cards()} press={pressItem} multi={multi()} selected={selected()}
-        onEndReached={canAppend() ? more : undefined} onRefresh={!multi() ? refresh : undefined} refreshing={refreshing()}/></If>
+        onEndReached={canAppend() ? more : undefined}
+        onRefresh={!multi() && (!busy() || refreshing()) ? refresh : undefined} refreshing={refreshing()}/></If>
       <If when={busy() && !refreshing()}><Text testID="discover-loading" accessibilityLiveRegion="polite" class="py-1 text-center text-sm text-muted-foreground">{t("discovery.Loading")}</Text></If>
       <If when={error()}><ErrorBanner testID="discover-error" message={error()} action={<AppButton testID="discover-retry"
         variant="ghost" label={t("shell.Retry")} onPress={()=>end() ? refresh() : more()}/>}/></If>
-      <If when={stalled() && !busy() && !end() && !error()}><AppButton testID="discover-continue" variant="ghost"
-        label={t("discovery.Next")} onPress={more}/></If>
-      <If when={multi() && accounts()?.activeUid}><BulkWorks uid={accounts()!.activeUid!} items={cards()} selected={selected()}
-        select={keys=>selected.set(keys)} lock={value=>selectionLocked.set(value)} exit={exitSelection} changed={bookmarksChanged}/></If>
+      <If when={stalled() && !busy() && !end() && !error()}><NoticeBar message={t("discovery.RepeatedPage")}
+        action={<AppButton testID="discover-continue" variant="ghost" label={t("shell.Retry")} onPress={more}/>}/></If>
+      <If when={multi() && accounts()?.activeUid}>
+        <View style={{height:bulkHeight(),flexShrink:0}}/>
+        <View class="absolute bottom-0 left-3 right-3" onLayout={({bounds})=>bulkHeight.set(bounds.size.height)}>
+          <BulkWorks uid={accounts()!.activeUid!} items={cards()} selected={selected()}
+            select={keys=>selected.set(keys)} lock={value=>selectionLocked.set(value)} exit={exitSelection} changed={bookmarksChanged}/>
+        </View>
+      </If>
       <If when={editingFilter() && handle !== undefined && rules()}><WorkFilter handle={handle!} saved={rules()!} close={()=>editingFilter.set(false)}/></If>
       <BottomSheet open={dateOpen()} title={t("discovery.RankDate")} onOpenChange={dateOpen.set}>
         <TextField testID="discovery-date" label={t("discovery.RankDate")} placeholder={maxDate()} value={date()} onChange={({value})=>date.set(value)}/>

@@ -7,7 +7,7 @@
 | 0 设计系统 | 通过 | 实现 `486e62ad`。`nsh check` 退出 0，Node 24/24 通过。45 个 SVG 全部映射，浅色/深色最小正文对比度为 6.00/6.89，控件为 3.20/3.13。Headless 面板取消/应用、开关和分段选择测试 1/1 通过；双端实测见下。 |
 | 1 信息架构 | 通过 | Android Headless 导航 1/1、首页 2/2、启动恢复 1/1、账号 1/1 通过。双端三尺寸访客导航、留白、首页与草稿恢复均通过。双端固定数据登录首页封面与两个合成账号间的草稿隔离均已验证。 |
 | 2 Rust 接口 | 通过 | 实现 `8f9e7ec4`，测试修复 `ceb05b39`。固定详情 5/5、发现 9/9、实际 QuickJS 桥 1/1 通过，`nsh check` 退出 0。完整锁定 Rust 测试 104/104 通过，所有预期测试目标均有结果。 |
-| 3 浏览 | 待运行 | 发现、搜索、详情任务流及固定图片的实际绘制。 |
+| 3 浏览 | 已实现，验收中 | 首次实现检查点 `902a178c`。发现、作品网格、搜索、作品/用户/系列详情、收藏关系与选页面板已接入。正在运行四个专项 Headless 测试并打包设备候选。 |
 | 4 阅读与评论 | 待运行 | 漫画、小说、动图、字体及读屏任务流，悬浮控件的画布稳定性。 |
 | 5 下载、工具与设置 | 待运行 | 队列、订阅、本地库、账号、编辑器及设置任务流。 |
 | 6 综合门禁 | 待运行 | 静态检查、Rust 与 Headless 全量及双端视觉、几何与性能矩阵。 |
@@ -72,7 +72,9 @@ foreach ($serial in "emulator-5594", "emulator-5572") {
 
 `phase2-link-details.log`、`phase2-discovery.log` 和 `phase2-native-js-bridge.log` 分别记录上述定向测试。首轮全量运行使用较早的测试二进制，有五个依赖 NSH 语言环境的用例失败，原始记录在 `phase2-full-r1`。详情测试改为初始化真实 NSH Core，桥测试改为通过和产品一致的异步原生模块调用。第二轮全量运行的命令、Git 版本和日志在 `phase2-full-r2`。
 
-两种候选均从 `8f9e7ec4` 的产品输入打包、校验调试签名和 x86_64 ELF 后归档。正常包 `phase2-candidate/Pixeval.apk` 的 SHA-256 为 `4fcfe74f8bb578757735263d91d363b82ab127c8b81d3ca74a3c688c67fc190e`，固定服务包 `phase2-offline/Pixeval UI Offline Fixture.apk` 为 `ea4b6f5e3716823d7de2e4af525a68e9d85f127c56d8eacd5670d5fa10e3332f`。`phase2-offline/frozen-source.json` 记录 1520 个输入，`phase2-reader.d.ts` 保存实际生成的 TS 接口。此阶段门禁验证主机数据接口，两个 APK 在本阶段仅作归档。
+两种候选均从 `8f9e7ec4` 的产品输入打包、校验调试签名和 x86_64 ELF 后归档。正常包 `phase2-candidate/Pixeval.apk` 的 SHA-256 为 `4fcfe74f8bb578757735263d91d363b82ab127c8b81d3ca74a3c688c67fc190e`，固定服务包 `phase2-offline/Pixeval UI Offline Fixture.apk` 为 `ea4b6f5e3716823d7de2e4af525a68e9d85f127c56d8eacd5670d5fa10e3332f`。`phase2-offline/frozen-source.json` 记录 1520 个输入，`phase2-reader.d.ts` 保存实际生成的 TS 接口。
+
+双端另安装固定服务包，实际打开 ID 为 `9007199254740993`、带 HTML 简介的作品。文件传输记录得到精确 ID 的 200 响应，作品标题正确显示，返回首页后进程保持。阶段 2 的旧详情界面没有呈现该简介，正文呈现留给阶段 3 验证。`phase2-caption-r1/api-26` 和 `api-37` 保存截图、XML 与请求，复跑入口为 `mobile-nsh/tests/detail_caption.py`。
 
 ## 主机复跑
 

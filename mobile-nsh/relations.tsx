@@ -9,15 +9,17 @@ import { TextField } from "./ui/input";
 import { BottomSheet } from "./ui/sheet";
 
 type Relation = Awaited<ReturnType<typeof PixivRelations.read>>;
-function changes() {
-  const subscribers = new Set<() => void>();
+function changes<T = void>() {
+  const subscribers = new Set<(value: T) => void>();
   return {
-    subscribe(fn: () => void) { subscribers.add(fn); return () => { subscribers.delete(fn); }; },
-    notify() { for (const fn of subscribers) fn(); },
+    subscribe(fn: (value: T) => void) { subscribers.add(fn); return () => { subscribers.delete(fn); }; },
+    notify(value: T) { for (const fn of subscribers) fn(value); },
   };
 }
 const bookmarks = changes();
 export const onBookmarkChange = bookmarks.subscribe, bookmarksChanged = bookmarks.notify;
+const confirmedBookmarks = changes<{ uid: string; target: LinkTarget; active: boolean }>();
+export const onWorkBookmarkRead = confirmedBookmarks.subscribe;
 export const watchlist = changes();
 export const workFilterChanges = changes();
 
@@ -25,6 +27,9 @@ export function RelationEditor(props: { uid: string; target: LinkTarget; initial
   return <Each of={[{uid: props.uid, target: props.target}]} key={item => item.uid + "/" + item.target.kind + "/" + item.target.id}>
     {item => <RelationControls user={item().target.kind === "user"} compact={props.compact} initialActive={props.initialActive}
       read={() => PixivRelations.read(item().uid, item().target)}
+      onConfirmed={value => {
+        if (item().target.kind !== "user") confirmedBookmarks.notify({...item(), active: value.active});
+      }}
       write={value => PixivRelations.update(item().uid, item().target, value)} />}
   </Each>;
 }
@@ -33,6 +38,7 @@ export function RelationControls(props: {
   user: boolean;
   compact?: boolean;
   initialActive?: boolean | null;
+  onConfirmed?: (value: Relation) => void;
   read: () => Promise<Relation>;
   write: (value: Relation) => Promise<void>;
 }) {
@@ -50,6 +56,7 @@ export function RelationControls(props: {
     privateMode.set(value.private);
     labels.set([...value.tags]);
     input.set("");
+    props.onConfirmed?.(value);
   }
   function status() {
     if (!confirmed()?.active) return props.user ? t("relations.NoFollow") : t("relations.NoBookmark");
