@@ -15,6 +15,7 @@ export function BottomSheet(props: {
   footer?: JSX.Element;
 }) {
   const panel = "rounded-t-2xl bg-card px-4 pt-2";
+  const backdrop = { backgroundColor: "rgba(0,0,0,0.50)", backdropFilter: "blur(3px)" };
   const insets = () => ({ paddingBottom: safeArea().bottom + 8, maxHeight: windowSize().height - safeArea().top - 16 });
   const contents = () => <>
       <If when={props.activityAttached} else={<View class="h-1 w-10 self-center rounded-full bg-muted-foreground"/>}>
@@ -35,14 +36,14 @@ export function BottomSheet(props: {
   return <If when={props.activityAttached} else={
     <Sheet open={props.open} side="bottom" closeOnSwipe testID={props.testID} accessibilityLabel={props.title}
       onOpenChange={({ open }) => props.onOpenChange(open)} onClose={() => props.onClose?.()}
-      backdropStyle={{ backgroundColor: "rgba(0,0,0,0.50)" }} popupClass={panel} popupStyle={insets()}>
+      backdropStyle={backdrop} popupClass={panel} popupStyle={insets()}>
       {contents()}
     </Sheet>
   }>
     <If when={props.open}>{() => {
       cleanup(() => props.onClose?.());
       return <Overlay class="inset-0 justify-end" onCancel={() => props.onOpenChange(false)}>
-      <View role="button" class="absolute inset-0" style={{backgroundColor:"rgba(0,0,0,0.50)"}}
+      <View role="button" class="absolute inset-0" style={backdrop}
         accessibilityLabel={t("reader.ClosePanel", { name: props.title })} onPress={() => props.onOpenChange(false)}/>
       <View class={panel} style={insets()} testID={props.testID} accessibilityLabel={props.title}>
         {contents()}

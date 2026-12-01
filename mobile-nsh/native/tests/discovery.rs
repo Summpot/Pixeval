@@ -111,6 +111,7 @@ fn appending_a_page_preserves_the_bookmark_confirmed_while_filtering_it() {
     assert!(!app.shows(second));
     app.press(first).unwrap();
     app.wait_for("id:relation-bookmark").unwrap();
+    assert!(!app.screen().accessibility_state("id:relation-bookmark").unwrap().selected);
     app.press("id:relation-bookmark").unwrap();
     let target = json!({"kind":"artwork","id":"71"});
     let relation = |active| json!({"active":active,"private":false,"tags":[]});
@@ -124,6 +125,7 @@ fn appending_a_page_preserves_the_bookmark_confirmed_while_filtering_it() {
     .resolve(Value::Null);
     receive("PixivRelations.read", json!(["42", target])).resolve(relation(true));
     app.wait_for_gone("保存收藏", timeout).unwrap();
+    assert!(app.screen().accessibility_state("id:relation-bookmark").unwrap().selected);
     app.back().unwrap();
     app.wait_for(first).unwrap();
     assert!(description(&app, first).contains("已收藏"));

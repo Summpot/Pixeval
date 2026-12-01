@@ -25,7 +25,7 @@ export function GridMenuChip(props: {
   onSelect: (id: string) => void; testID?: string; accessibilityLabel?: string;
 }) {
   return <MenuButton testID={props.testID}
-    class="min-h-11 min-w-11 shrink-0 flex-row items-center justify-center gap-1 rounded-full border border-input bg-card px-3"
+    class="min-h-[46px] min-w-[46px] shrink-0 flex-row items-center justify-center gap-1 rounded-full border border-input bg-card px-3"
     accessibilityLabel={props.accessibilityLabel ?? [props.label, props.value].join(" · ")}
     items={props.items} onSelect={({id}) => props.onSelect(id)}>
     <Text class="text-sm font-medium text-card-foreground">{props.value}</Text>
