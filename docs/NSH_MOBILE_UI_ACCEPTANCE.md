@@ -86,6 +86,41 @@ API 37 首轮下拉起点位于两列卡片的间隙，未触发刷新。保留�
 
 `a744c3f4` 补齐旧详情元数据的呈现。缺失新字段时保留原有摘要、个人简介和作者入口。对应 Node 2/2 与真实 App 链接 Headless 1/1 通过。新加的发现回归测试在第二页等待筛选结果时打开第一项、保存收藏、返回列表，再放行第二页。对修复前 `a4890a6b` 运行同一测试，在末次收藏断言失败。对修复后的候选运行完整发现测试，4/4 通过。复跑见 `phase3-bookmark-paging/red.log` 和 `green.log`。
 
+定版产品源为 `a744c3f4`，候选与固定包均通过签名、x86_64 原生库和已安装哈希检查。正常包与固定包核对了 49 个字节码、DEX 和资源项，差异规则与文件响应传输分别记录在 `phase3-r3-offline/comparison.json` 和 `frozen-source.json`。两端固定包复跑完整浏览流程通过。API 37 的首次滚动遇到 ADB 连接中断，新目录保留完整复跑证据。
+
+| 包 | APK SHA-256 | 本地证据目录 |
+|---|---|---|
+| 完整实际应用，普通传输 | `0b6b91694e61bc94728986d441629664a210fc6de47dadde060376a84ab2b7af` | `phase3-r3-candidate` |
+| 完整实际应用，固定文件传输 | `8ef16fd043e46cd15ae4082431696469c9e444454daeba1d5ac64b596b103925` | `phase3-r3-offline` |
+| 独立作品网格组件 | `02c9e511c6324fb563afebf83ac96fd0db06260d9239cee54aef173ab04a9bf9` | `phase3-r2-component` |
+
+选页下载的补充 Headless 测试从实际作品深链进入面板。取消或输入无效页码均未发起入队调用。固定服务收到去重排序后的 `[2,3,4]`，拒绝后可以重试，处理部分回执后只重试未完成的 `[4]`。该项 1/1，另有两项本地队列文件测试通过，见 `phase3-download-page-sheet-r1.log` 和 `phase3-final-page-selection.log`。
+
+在本地 PowerShell 从工作树根目录运行。以下设备命令假设对应的三个已核验 APK 已安装，每次重跑使用新的输出目录。
+
+```powershell
+$proof = "$env:LOCALAPPDATA/PixevalNshValidation/evidence/ui-33d1f6ce"
+$replay = Join-Path $proof ("replay-browse-" + (Get-Date -Format yyyyMMdd-HHmmss))
+$normal = "$proof/phase3-r3-candidate/Pixeval.apk"
+$fixed = "$proof/phase3-r3-offline/Pixeval UI Offline Fixture.apk"
+$grid = (Get-ChildItem "$proof/phase3-r2-component/*.apk").FullName
+cargo test --locked --manifest-path mobile-nsh/native/Cargo.toml --test discovery --test search --test links --test work_activity -- --test-threads=1
+foreach ($serial in "emulator-5594", "emulator-5572") {
+    $env:PIXEVAL_ANDROID_PACKAGE = "io.github.pixeval.tests.uioffline"
+    $env:PIXEVAL_UI_OFFLINE = "1"
+    python -X utf8 mobile-nsh/tests/work_grid.py $serial --app --apk $fixed --output "$replay/fixed"
+    if ($LASTEXITCODE) { throw "Full-app browse failed on $serial" }
+    Remove-Item Env:PIXEVAL_UI_OFFLINE
+    $env:PIXEVAL_ANDROID_PACKAGE = "io.github.pixeval.tests.uicandidate"
+    python -X utf8 mobile-nsh/tests/pixeval_links.py $serial --share-text --search-panes --outgoing --apk $normal --output "$replay/links"
+    if ($LASTEXITCODE) { throw "Link flow failed on $serial" }
+    python -X utf8 mobile-nsh/tests/tablet_details.py $serial --apk $normal --output "$replay/tablet"
+    if ($LASTEXITCODE) { throw "Tablet detail failed on $serial" }
+    python -X utf8 mobile-nsh/tests/work_grid.py $serial --component-package io.github.pixeval.tests.uiworkgrid --languages --apk $grid --output "$replay/component"
+    if ($LASTEXITCODE) { throw "Component flow failed on $serial" }
+}
+```
+
 ## 主机复跑
 
 以下命令在本地工作树根目录的 PowerShell 中运行。`nsh.exe` 与 `runtime` 路径对应本机已安装的固定版本。

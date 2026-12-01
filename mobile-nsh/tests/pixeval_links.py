@@ -5,6 +5,7 @@ import re
 import tempfile
 import time
 import uuid
+import xml.etree.ElementTree as ET
 from contextlib import nullcontext
 from pathlib import Path
 
@@ -38,7 +39,16 @@ def outgoing(d):
                 assert url in Device(d.serial, recipient).raw_labels(), "Recipient did not receive the exact URL"
                 d.shell("am", "start", "-S", "-W", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
                 d.tap(reveal(d, "打开 Pixiv 链接"))
-                d.choose("Pixiv 链接")
+                d.choose("id:pixiv-link")
+                for _ in range(8):
+                    d.screen()
+                    tree = ET.fromstring(d.adb("exec-out", "cat", "/data/local/tmp/pixeval-chapter-window.xml"))
+                    field = tree.find(".//node[@resource-id='pixiv-link']")
+                    if field is not None and any(node.get("class") == "android.widget.EditText" and node.get("focused") == "true"
+                                                 for node in field.iter("node")):
+                        break
+                else:
+                    raise AssertionError("Pixiv link field did not receive native editor focus")
                 d.shell("input", "keyevent", "279")  # KEYCODE_PASTE
                 d.wait(url)
                 d.shell("input", "keyevent", "4")
