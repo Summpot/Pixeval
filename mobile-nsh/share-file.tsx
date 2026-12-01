@@ -1,6 +1,8 @@
 import { t } from "nsh/i18n";
-import { cleanup, platform, signal, Text, View, type ViewRef } from "nsh";
-import { AlertDialog, Button } from "nsh/base";
+import { cleanup, platform, signal, View, type ViewRef } from "nsh";
+import { AlertDialog } from "nsh/base";
+import { AppButton } from "./ui/button";
+import { NoticeBar } from "./ui/controls";
 import { Share } from "nsh-extra";
 import { Diagnostics, DocumentExport, ExportFolder } from "pixeval/reader";
 
@@ -62,21 +64,18 @@ export function ShareFile(props: { title: string; file: () => string | Promise<s
   return (
     <View class="gap-1">
       <View class="flex-row flex-wrap gap-1" ref={anchor}>
-        <If when={available()}><Button class="min-h-11 min-w-20 items-center justify-center" disabled={busy()} onPress={()=>share()}>
-          <Text>{busy() ? t("files.Sharing") : props.label}</Text>
-        </Button></If>
-        <If when={platform.os==="android" || platform.os==="ios"}><Button class="min-h-11" disabled={busy()} onPress={()=>share("save")}>
-          <Text>{t("files.SaveAs")}</Text>
-        </Button></If>
-        <If when={platform.os==="android" || platform.os==="ios"}><Button class="min-h-11" disabled={busy()} onPress={()=>share("folder")}><Text>{t("files.SaveFolder")}</Text></Button></If>
-        <If when={props.image}><Button class="min-h-11" disabled={busy()} onPress={()=>share("copy")}>
-          <Text>{t("files.Copy")}</Text>
-        </Button></If>
-        <If when={props.image && (platform.os==="android" || platform.os==="ios")}><Button class="min-h-11" disabled={busy()} onPress={()=>share("album")}>
-          <Text>{t("files.Album")}</Text>
-        </Button></If>
+        <If when={available()}><AppButton icon="share" variant="primary" disabled={busy()}
+          label={busy() ? t("files.Sharing") : props.label} onPress={() => share()} /></If>
+        <If when={platform.os === "android" || platform.os === "ios"}>
+          <AppButton icon="download" disabled={busy()} label={t("files.SaveAs")} onPress={() => share("save")} />
+          <AppButton icon="folder" disabled={busy()} label={t("files.SaveFolder")} onPress={() => share("folder")} />
+        </If>
+        <If when={props.image}><AppButton icon="copy" disabled={busy()} label={t("files.Copy")} onPress={() => share("copy")} /></If>
+        <If when={props.image && (platform.os === "android" || platform.os === "ios")}>
+          <AppButton icon="image" disabled={busy()} label={t("files.Album")} onPress={() => share("album")} />
+        </If>
       </View>
-      <If when={notice()}><Text>{notice()}</Text></If>
+      <If when={notice()}><NoticeBar message={notice()} /></If>
     </View>
   );
 }

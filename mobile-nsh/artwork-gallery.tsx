@@ -1,7 +1,10 @@
 import { t } from "nsh/i18n";
 import { PixelReader } from "./pixel-reader";
 import { cleanup, Scroll, signal, Text, View } from "nsh";
-import { Button, NavPage } from "nsh/base";
+import { NavPage } from "nsh/base";
+import { AppButton } from "./ui/button";
+import { OrientationActions, ReaderFrame } from "./reader-frame";
+import { Icon } from "./ui/icon";
 import { ArtworkImage, Bookshelf, DownloadedArt } from "pixeval/reader";
 import { type GalleryAnchor, waterfallLayout } from "./gallery-layout";
 import { VirtualPages } from "./virtual-pages";
@@ -80,9 +83,9 @@ export function ArtworkGallery(props: {
   void refresh();
   return (
     <NavPage title={props.mixed ? t("shell.LocalFeed") : t("shell.Illustrations")}>
-      <View class="flex-row items-center justify-between px-3">
+      <View class="min-h-12 flex-row items-center justify-between bg-background px-3">
         <Text>{loading() ? t("gallery.LoadingWorks") : t("gallery.Count", { count: galleries()[0]?.items.length ?? 0 })}</Text>
-        <Button class="min-h-11 min-w-14 items-center justify-center" disabled={loading() || opening()} onPress={refresh}><Text>{t("discovery.Refresh")}</Text></Button>
+        <AppButton size="sm" icon="refresh" label={t("discovery.Refresh")} disabled={loading() || opening()} onPress={refresh}/>
       </View>
       <If when={error()}><Text class="px-3">{error()}</Text></If>
       <If when={opening()}><Text class="px-3">{t("links.OpeningWork")}</Text></If>
@@ -99,12 +102,13 @@ export function ArtworkGallery(props: {
                   onPress={() => open(item, items, card.page)}>
                   <If when={item.kind === "image"}><ArtworkImage file={item.file} thumbnail /></If>
                   <If when={item.kind !== "image"}>
-                    <View class="flex-1 justify-center px-2">
+                    <View class="flex-1 justify-center items-center gap-1 rounded-xl bg-muted px-2">
+                      <Icon name={item.kind === "animation" ? "play" : item.kind === "novel" ? "book" : "layers"} size={24}/>
                       <Text>{item.kind === "animation" ? t("gallery.Animation") : item.kind === "novel" ? t("gallery.Novel") : item.file.toLowerCase().endsWith(".zip") ? t("gallery.Zip") : t("gallery.Cbz")}</Text>
                       <Text>{item.author}</Text>
                     </View>
                   </If>
-                  <Text class="truncate">{item.title}</Text>
+                  <Text class="truncate text-sm font-semibold text-foreground">{item.title}</Text>
                 </View>
               );
             }} />;
@@ -114,62 +118,58 @@ export function ArtworkGallery(props: {
   );
 }
 
-export function ArtworkReader(props: ArtworkSelection & {imageSearch:(file:string)=>void}) {
-  const index = signal(props.start);
+export function ArtworkReader(props: ArtworkSelection & {imageSearch: (file:string) => void; close?: () => void}) {
+  const index = signal(props.start), tools = signal(true), more = signal(false);
   const current = () => props.items[index()];
-  const width = signal(0);
-  const height = signal(0);
-  const fitWidth = signal(false);
-  cleanup(() => {
-    if (index() !== props.start) props.reveal(current().file);
-  });
-  return (
-    <NavPage title={current().title}>
-      <View class="flex-1" onLayout={({ bounds }) => {
-        width.set(bounds.size.width);
-        height.set(bounds.size.height);
-      }}>
+  const width = signal(0), height = signal(0), fitWidth = signal(false);
+  const rotation = signal(0), mirrored = signal(false);
+  cleanup(() => { if (index() !== props.start) props.reveal(current().file); });
+
+  function tap(x: number, edge: boolean) {
+    if (edge && x < width()*.18 && index() > 0) index.set(index() - 1);
+    else if (edge && x > width()*.82 && index()+1 < props.items.length) index.set(index()+1);
+    else tools.set(!tools());
+  }
+  function orient(change: () => void) { change(); more.set(false); }
+  return <NavPage headerVisible={false} title={current().title}>
+    <View class="flex-1 bg-black">
+      <ReaderFrame title={current().title} author={current().author} close={props.close} tools={tools()}
+        page={index()} total={props.items.length} move={index.set} prevLabel={t("gallery.PreviousItem")} nextLabel={t("gallery.NextItem")}
+        thumbnail={page => <ArtworkImage file={props.items[page].file} thumbnail/>}
+        resized={(w, h) => { width.set(w); height.set(h); }} more={() => more.set(true)}
+        modes={[{label:fitWidth() ? t("gallery.FitImage") : t("gallery.FitWidth"), icon:"expand", choose:() => fitWidth.set(!fitWidth())}]}
+        share={<Each of={[current().file]}>{file => <ShareFile image label={t("gallery.ShareOriginal")}
+          title={current().title} file={() => DownloadedArt.shareFile(file())}/>}</Each>}>
         <If when={width() > 0 && height() > 0}>
-          <Each of={[current().file]}>
-            {(file) => (
-              <View class="flex-1">
-                <If when={!fitWidth()}>
-                  <PixelReader width={width()} height={height()} file={()=>DownloadedArt.shareFile(file())}>
-                    <ArtworkImage file={file()} />
-                  </PixelReader>
-                </If>
-                <If when={fitWidth()}>
-                  <Scroll class="flex-1" testID="artwork-long-reader">
-                    <ArtworkImage file={file()} readingWidth={Math.max(1, Math.round(width()))} />
-                  </Scroll>
-                </If>
-              </View>
-            )}
-          </Each>
+          <Each of={[current().file]}>{file =>
+            <View class="flex-1">
+              <If when={!fitWidth()}>
+                <PixelReader width={width()} height={height()} file={() => DownloadedArt.shareFile(file())}
+                  rotation={rotation()} mirrored={mirrored()} tap={tap}>
+                  <ArtworkImage file={file()}/>
+                </PixelReader>
+              </If>
+              <If when={fitWidth()}>
+                <Scroll class="flex-1" testID="artwork-long-reader">
+                  <View accessibilityLabel={t("gallery.Canvas")} style={{minHeight:height()}}
+                    onPress={event => tap(event.position.x, event.clickCount > 0)}>
+                    <ArtworkImage file={file()} readingWidth={Math.max(1, Math.round(width()))}/>
+                  </View>
+                </Scroll>
+              </If>
+            </View>
+          }</Each>
         </If>
-      </View>
-      <View class="flex-row items-center justify-between px-3">
-        <Text class="flex-1 truncate">{current().author}</Text>
-        <Button class="min-h-11" onPress={()=>props.imageSearch(current().file)}><Text>{t("shell.ImageSearch")}</Text></Button>
-        <Button class="min-h-11 min-w-16 items-center justify-center" onPress={() => fitWidth.set(!fitWidth())}>
-          <Text>{fitWidth() ? t("gallery.FitImage") : t("gallery.FitWidth")}</Text>
-        </Button>
-      </View>
-      <View class="px-3">
-        <Each of={[current().file]}>
-          {(file) => <ShareFile image label={t("gallery.ShareOriginal")} title={current().title} file={() => DownloadedArt.shareFile(file())} />}
-        </Each>
-      </View>
-      <If when={props.items.length > 1}>
-        <ReaderPlayback position={index} count={props.items.length} move={to=>index.set(to)} scope={t("gallery.CurrentList")} />
-        <View class="flex-row items-center justify-between px-3">
-          <Button class="min-h-11 justify-center" disabled={index() === 0}
-            onPress={() => index.set(Math.max(0, index() - 1))}><Text>{t("gallery.PreviousItem")}</Text></Button>
-          <Text>{`${index() + 1} / ${props.items.length}`}</Text>
-          <Button class="min-h-11 justify-center" disabled={index() + 1 === props.items.length}
-            onPress={() => index.set(Math.min(props.items.length - 1, index() + 1))}><Text>{t("gallery.NextItem")}</Text></Button>
-        </View>
-      </If>
-    </NavPage>
-  );
+      </ReaderFrame>
+      <ReaderPlayback open={more()} onOpenChange={more.set} position={index} count={props.items.length} move={index.set}
+        scope={t("gallery.CurrentList")}>
+        <If when={!fitWidth()}><OrientationActions mirrored={mirrored()}
+          rotate={() => orient(() => rotation.set((rotation()+1)%4))}
+          mirror={() => orient(() => mirrored.set(!mirrored()))}
+          reset={() => orient(() => { rotation.set(0); mirrored.set(false); })}/></If>
+        <AppButton icon="search" label={t("shell.ImageSearch")}
+          onPress={() => { more.set(false); props.imageSearch(current().file); }}/>
+      </ReaderPlayback>
+    </View>
+  </NavPage>;
 }

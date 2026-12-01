@@ -1,9 +1,12 @@
 import { t } from "nsh/i18n";
-import { cleanup, List, signal, Text, View } from "nsh";
-import { Button, Input } from "nsh/base";
+import { cleanup, Keyboard, signal, Text, View, windowSize } from "nsh";
 import { DiscoveryCover, PixivComments } from "pixeval/reader";
 import { emoji, stamps } from "./comment-media";
 import type { CommentRoute } from "./comments";
+import { AppButton, IconButton } from "./ui/button";
+import { TextField } from "./ui/input";
+import { BottomSheet } from "./ui/sheet";
+import { Card } from "./ui/surface";
 
 const commentErrors = [
   "comments.InvalidId", "comments.NoThread", "comments.NextPage",
@@ -40,7 +43,10 @@ export function CommentEditor(props: {
 }) {
   const key = props.draftKey;
   const text = signal(""), ready = signal(false), busy = signal(false), status = signal("");
-  const picker = signal(""), stamp = signal<number | null>(null), uncertain = signal(false);
+  const picker = signal<"emoji" | "stamp" | "">(""), stamp = signal<number | null>(null), uncertain = signal(false);
+  const count = () => Array.from(text()).length;
+  const editable = () => ready() && !busy() && !uncertain();
+  const canSend = () => editable() && (stamp() != null || (text().trim().length > 0 && count() <= 140));
   let active = true, revision = 0;
   cleanup(() => { active = false; });
   function save(value: string) {
@@ -62,7 +68,7 @@ export function CommentEditor(props: {
     } catch (e) { if (active) status.set(commentError(e)); }
   }
   async function submit() {
-    if (!ready() || busy() || uncertain()) return;
+    if (!canSend()) return;
     busy.set(true); status.set("");
     const selected = stamp(), sent = text(), refresh = props.refresh;
     try { await pending.get(key); }
@@ -97,30 +103,58 @@ export function CommentEditor(props: {
     } catch (e) { if (active) status.set(commentError(e)); }
     finally { if (active) busy.set(false); }
   }
+  function openPicker(kind: "emoji" | "stamp") {
+    Keyboard.dismiss();
+    picker.set(kind);
+  }
+  function chooseEmoji(token: string) {
+    if (!editable()) return;
+    stamp.set(null); edit(text() + token); picker.set("");
+  }
+  function chooseStamp(id: number) {
+    if (!editable()) return;
+    stamp.set(id); picker.set("");
+  }
   void load();
-  const count = () => Array.from(text()).length;
-  return <View class="gap-1">
-    <If when={ready()}><If when={!busy() && !uncertain()} else={<Text>{text()}</Text>}>
-      <Input multiline value={text()} accessibilityLabel={t("comments.Draft")} placeholder={t("comments.Enter")} onChange={({value}) => edit(value)} />
+  return <Card class="gap-1 p-2">
+    <If when={ready()}>
+      <If when={editable()} else={<Text class="text-card-foreground">{text()}</Text>}>
+        <TextField testID="comment-draft" multiline style={{maxHeight:112}} value={text()} accessibilityLabel={t("comments.Draft")}
+          placeholder={t("comments.Enter")} onChange={({value}) => edit(value)} />
+      </If>
+      <View class="flex-row flex-wrap items-center gap-1">
+        <IconButton testID="comment-emoji" icon="heart" accessibilityLabel={t("comments.Emoji")} disabled={!editable()} onPress={() => openPicker("emoji")} />
+        <IconButton testID="comment-stickers" icon="image" accessibilityLabel={t("comments.Stickers")} disabled={!editable()} onPress={() => openPicker("stamp")} />
+        <Text testID="comment-count" class={"flex-1 text-sm " + (count() > 140 ? "text-destructive" : "text-muted-foreground")}>{`${count()}/140`}</Text>
+        <If when={!uncertain()}><AppButton testID="comment-send" variant="primary" size="sm" icon="arrow-up" disabled={!canSend()} loading={busy()}
+          label={busy() ? t("comments.Sending") : stamp() == null ? t("comments.Send") : t("comments.SendStamp")} onPress={submit} /></If>
+      </View>
+      <If when={stamp() != null}><AppButton size="sm" icon="close" label={t("comments.ClearStamp", {id:stamp()!})} disabled={!editable()} onPress={() => stamp.set(null)} /></If>
+      <If when={uncertain()}><AppButton icon="check" label={t("comments.Resume")} loading={busy()} onPress={acknowledge} /></If>
     </If>
-      <View class="flex-row gap-1"><Text>{`${count()}/140`}</Text>
-        <Button class="min-h-11 flex-1" disabled={busy() || uncertain()} onPress={() => picker.set(picker() === "emoji" ? "" : "emoji")}><Text>{t("comments.Emoji")}</Text></Button>
-        <Button class="min-h-11 flex-1" disabled={busy() || uncertain()} onPress={() => picker.set(picker() === "stamp" ? "" : "stamp")}><Text>{t("comments.Stickers")}</Text></Button></View>
-      <If when={picker() === "emoji"}><List horizontal each={emoji} keyExtractor={e => e.token} estimatedItemSize={64} style={{height:62}}>
-        {e => <Button class="w-16 items-center" accessibilityLabel={e().label} disabled={busy() || uncertain()} onPress={() => {
-          stamp.set(null); edit(text()+e().token); picker.set("");
-        }}><View class="w-9 h-9"><DiscoveryCover url={e().url} /></View><Text>{e().label}</Text></Button>}
-      </List></If>
-      <If when={picker() === "stamp"}><List horizontal each={stamps} keyExtractor={s => String(s.id)} estimatedItemSize={64} style={{height:64}}>
-        {s => <Button class="w-16 items-center" accessibilityLabel={t("comments.Stamp", { id: s().id })} disabled={busy() || uncertain()} onPress={() => { stamp.set(s().id); picker.set(""); }}>
-          <View class="h-14 w-14"><DiscoveryCover url={s().url} /></View></Button>}
-      </List></If>
-      <If when={stamp() != null}><Button class="min-h-11" disabled={busy() || uncertain()} onPress={() => stamp.set(null)}><Text>{t("comments.ClearStamp", { id: stamp()! })}</Text></Button></If>
-      <If when={!uncertain()}><Button class="min-h-11 justify-center" disabled={busy() || (stamp() == null && (!text().trim() || count()>140))} onPress={submit}>
-        <Text>{busy() ? t("comments.Sending") : stamp() == null ? t("comments.Send") : t("comments.SendStamp")}</Text></Button></If>
-      <If when={uncertain()}><Button class="min-h-11" disabled={busy()} onPress={acknowledge}><Text>{t("comments.Resume")}</Text></Button></If>
-    </If>
-    <If when={status()}><Text>{status()}</Text></If>
-    <If when={!ready() && status()}><Button class="min-h-11" onPress={load}><Text>{t("comments.ReloadDraft")}</Text></Button></If>
+    <If when={status()}><Text class="text-sm text-card-foreground" accessibilityLiveRegion="polite">{status()}</Text></If>
+    <If when={!ready() && status()}><AppButton icon="refresh" label={t("comments.ReloadDraft")} onPress={load} /></If>
+    <BottomSheet title={picker() === "emoji" ? t("comments.Emoji") : t("comments.Stickers")}
+      open={!!picker()} onOpenChange={open => { if (!open) picker.set(""); }}>
+      <View testID="comment-media-grid" class="flex-row flex-wrap">
+        <If when={picker() === "emoji"}><Each of={emoji} key={e => e.token}>{e =>
+          <MediaTile testID={"comment-emoji-" + e().label} caption={e().label} label={e().label} url={e().url} onPress={() => chooseEmoji(e().token)} />
+        }</Each></If>
+        <If when={picker() === "stamp"}><Each of={stamps} key={s => s.id}>{s =>
+          <MediaTile testID={"comment-stamp-" + s().id} caption={String(s().id)} label={t("comments.Stamp", {id:s().id})} url={s().url} onPress={() => chooseStamp(s().id)} />
+        }</Each></If>
+      </View>
+    </BottomSheet>
+  </Card>;
+}
+
+function MediaTile(props: {testID: string; caption: string; label: string; url: string; onPress: () => void}) {
+  return <View class={windowSize().width >= 600 ? "w-1/6 p-1" : "w-1/4 p-1"}>
+    <AppButton testID={props.testID} variant="secondary" size="sm" class="px-1" accessibilityLabel={props.label} onPress={props.onPress}>
+      <View class="w-full items-center gap-1" style={{pointerEvents:"none"}}>
+        <View class="h-9 w-9"><DiscoveryCover url={props.url} quiet /></View>
+        <Text class="text-center text-sm text-secondary-foreground">{props.caption}</Text>
+      </View>
+    </AppButton>
   </View>;
 }

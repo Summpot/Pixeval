@@ -7,6 +7,7 @@ import { Window } from "nsh/desktop";
 import { Bookshelf, Manga, MobileSession, Novel, NovelPage, OnlineArt, OnlineNovel, Ugoira, UgoiraPlayer } from "pixeval/reader";
 import { ComicGallery } from "./gallery";
 import { OnlinePageReader, Reader, type PagedWork } from "./reader";
+import { ReaderAction, readerBarColor } from "./reader-frame";
 import { DownloadedBooks } from "./bookshelf";
 import { OrdinaryDownloads } from "./download-queue";
 import { QueueSettings } from "./download-settings";
@@ -379,16 +380,16 @@ function Library() {
   </NavPage>;
 }
 
-function AnimationReader(props: { title: string; frames: number; durationMs: number }) {
+function AnimationReader(props: { title: string; frames: number; durationMs: number; close: () => void }) {
   const current = signal(0);
   const start = signal(0);
-  const playing = signal(true);
+  const playing = signal(props.frames > 1);
   const revision = signal(0);
   const error = signal("");
   function playFrom(frame: number, play: boolean) {
     error.set("");
     start.set(frame);
-    playing.set(play);
+    playing.set(play && props.frames > 1);
     revision.set(revision() + 1);
   }
   effect(() => {
@@ -399,24 +400,35 @@ function AnimationReader(props: { title: string; frames: number; durationMs: num
   });
   cleanup(() => Ugoira.close());
   return (
-    <NavPage title={props.title}>
-      <UgoiraPlayer start={start()} playing={playing()} revision={revision()}
-        onFrame={({ value }) => current.set(value)} onFailure={({ value }) => error.set(value)} />
-      <View class="gap-2 p-3">
-        <If when={error()}><Text>{error()}</Text></If>
-        <Text>{t("reader.FrameTime", {frame: current() + 1, total: props.frames, ms: props.durationMs})}</Text>
-        <If when={props.frames > 1}>
-          <Slider value={current()} min={0} max={props.frames - 1} step={1}
-            onChange={({ value }) => playFrom(Number(value), false)}
-            accessibilityLabel={t("reader.SeekFrame")} class="h-11 justify-center"
-            trackClass="h-11 justify-center px-2" indicatorClass="h-2 rounded-full bg-muted" rangeClass="h-full rounded-full bg-primary"
-            thumbClass="size-5 rounded-full bg-primary" />
-        </If>
-        <View class="flex-row justify-between">
-          <Button class="min-h-11 min-w-20 items-center justify-center" disabled={props.frames === 1} onPress={() => playFrom(current(), !playing() || !!error())}>
-            <Text>{playing() && !error() ? t("reader.Pause") : t("reader.Play")}</Text>
-          </Button>
-          <Button class="min-h-11 min-w-20 items-center justify-center" onPress={() => playFrom(0, true)}><Text>{t("reader.Replay")}</Text></Button>
+    <NavPage title={props.title} headerVisible={false}>
+      <View class="flex-1 bg-black">
+        <View testID="ugoira-canvas" class="absolute inset-0 bg-black">
+          <UgoiraPlayer start={start()} playing={playing()} revision={revision()}
+            onFrame={({ value }) => current.set(value)} onFailure={({ value }) => error.set(value)} />
+        </View>
+        <View class="absolute left-0 right-0 top-0 flex-row items-center px-2"
+          style={{ paddingTop: safeArea().top, backgroundColor: readerBarColor }}>
+          <ReaderAction id="ugoira-close" icon="back" label={t("readerUi.Back")} press={props.close} />
+          <Text class="flex-1 truncate px-1 text-base font-semibold text-white">{props.title}</Text>
+        </View>
+        <View testID="ugoira-controls" class="absolute bottom-0 left-0 right-0 px-3 pt-2"
+          style={{ paddingBottom: safeArea().bottom + 4, backgroundColor: readerBarColor }}>
+          <If when={error()}><Text class="text-sm text-white" accessibilityLiveRegion="polite">{error()}</Text></If>
+          <Text testID="ugoira-position" class="text-sm font-semibold text-white">
+            {t("reader.FrameTime", {frame: current() + 1, total: props.frames, ms: props.durationMs})}
+          </Text>
+          <View class="flex-row items-center gap-2">
+            <ReaderAction id="ugoira-play-pause" icon={playing() && !error() ? "pause" : "play"}
+              label={playing() && !error() ? t("reader.Pause") : t("reader.Play")} disabled={props.frames === 1}
+              press={() => playFrom(current(), !playing() || !!error())} />
+            <Slider testID="ugoira-seek" value={current()} min={0} max={Math.max(1, props.frames - 1)}
+              step={1} disabled={props.frames === 1}
+              onChange={({ value }) => playFrom(Number(value), false)}
+              accessibilityLabel={t("reader.SeekFrame")} class="h-11 flex-1 justify-center"
+              trackClass="h-11 justify-center px-2" indicatorClass="h-1 rounded-full bg-slate-500"
+              rangeClass="h-full rounded-full bg-white" thumbClass="size-5 rounded-full bg-white" />
+            <ReaderAction id="ugoira-replay" icon="refresh" label={t("reader.Replay")} press={() => playFrom(0, true)} />
+          </View>
         </View>
       </View>
     </NavPage>
@@ -485,18 +497,18 @@ function NovelReader(props: NovelRoute) {
               if (live) message.set(result.opened ? "" : t("reader.NoBrowser"));
             } catch (error) { if (live) message.set(String(error)); }
           }} />
-        <View class="flex-row flex-wrap items-center justify-between gap-y-1 p-3">
-          <Button class="min-h-11" disabled={page() === 0} onPress={() => go(page() - 1)}><Text>{t("reader.PrevPage")}</Text></Button>
+        <View testID="novel-toolbar" class="flex-row flex-wrap items-center justify-between gap-1 border-t border-border bg-card px-2 py-1"
+          style={{paddingBottom: Math.max(4, safeArea().bottom)}}>
+          <IconButton icon="back" testID="novel-previous" accessibilityLabel={t("reader.PrevPage")} disabled={page() === 0} onPress={() => go(page() - 1)}/>
           <NovelContents page={page()} titles={book().chapterTitles} choose={go}
             identity={book().identity} title={book().title} />
           <If when={entries.length > 0}><NovelNeighbours entries={entries} busy={busy()}
             choose={item => void change(item.uid, item.work, item.offline)} /></If>
           <NovelAppearanceSettings />
-          <Button class="min-h-11" disabled={page() + 1 === book().pages} onPress={() => go(page() + 1)}><Text>{t("reader.NextPage")}</Text></Button>
+          <IconButton icon="chevron-right" testID="novel-next" accessibilityLabel={t("reader.NextPage")} disabled={page() + 1 === book().pages} onPress={() => go(page() + 1)}/>
         </View>
         <If when={markerError()}><View class="px-3"><Text>{t("reader.Progress", {error: markerError()})}</Text>
-          <Button class="min-h-11" onPress={()=>{markerError.set("");if(touched)writer.change(page());else void restoreMarker();}}>
-            <Text>{t("reader.RetryProgress")}</Text></Button></View></If>
+          <AppButton variant="outline" icon="refresh" label={t("reader.RetryProgress")} onPress={()=>{markerError.set("");if(touched)writer.change(page());else void restoreMarker();}}/></View></If>
       </View>;
     }}</Each>
     <If when={message()}><Text class="p-2">{message()}</Text></If>
@@ -561,16 +573,16 @@ function renderPage(route: Route, visible = () => nav.routes().at(-1) === route)
       return <ArtworkGallery mixed={route.mixed} readBook={readBook}
         play={animation => nav.push({ name: "animation", ...animation })}
         read={selection => nav.push({ name: "artwork", selection })} />;
-    case "artwork": return <ArtworkReader {...route.selection} imageSearch={file => nav.push({ name: "image-search", file })} />;
+    case "artwork": return <ArtworkReader {...route.selection} close={() => nav.pop()} imageSearch={file => nav.push({ name: "image-search", file })} />;
     case "image-search": return <ReverseImageSearch file={route.file} shared={route.shared} open={openLinkedItem} />;
     case "help": return <Help />;
     case "about": return <About />;
     case "downloads": return <DownloadedBooks read={readBook} />;
     case "pages": return <Pages {...route} />;
-    case "online-reader": return <OnlinePageReader {...route} open={(uid, id) => OnlineArt.openPages(uid, id)} />;
+    case "online-reader": return <OnlinePageReader {...route} close={() => nav.pop()} open={(uid, id) => OnlineArt.openPages(uid, id)} />;
     case "novel": return <NovelReader {...route} />;
-    case "animation": return <AnimationReader title={route.title} frames={route.frames} durationMs={route.durationMs} />;
-    case "reader": return <Reader {...route} />;
+    case "animation": return <AnimationReader title={route.title} frames={route.frames} durationMs={route.durationMs} close={() => nav.pop()} />;
+    case "reader": return <Reader {...route} close={() => nav.pop()} />;
   }
 }
 
@@ -625,7 +637,8 @@ mount(() => {
   }
   return (
   <Window id="main">
-    <View class="flex-1" style={{paddingBottom: platform.os === "android" && nav.routes().length > 1 ? safeArea().bottom : 0}}>
+    <View class="flex-1" style={{paddingBottom: platform.os === "android" && nav.routes().length > 1
+      && !["artwork", "online-reader", "reader", "animation"].includes(nav.routes().at(-1)!.name) ? safeArea().bottom : 0}}>
     <NavStack state={nav} style={{ flex: 1 }}>
       {route => renderPage(route)}
     </NavStack>

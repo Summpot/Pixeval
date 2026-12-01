@@ -1,4 +1,4 @@
-import { type JSX, safeArea, Scroll, Text, View, windowSize } from "nsh";
+import { cleanup, type JSX, Overlay, safeArea, Scroll, Text, View, windowSize } from "nsh";
 import { Sheet } from "nsh/base";
 import { t } from "nsh/i18n";
 import { AppButton, IconButton } from "./button";
@@ -9,18 +9,19 @@ export function BottomSheet(props: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onClose?: () => void;
+  activityAttached?: boolean;
   testID?: string;
   children?: JSX.Element;
   footer?: JSX.Element;
 }) {
-  return (
-    <Sheet open={props.open} side="bottom" closeOnSwipe
-      testID={props.testID} accessibilityLabel={props.title}
-      onOpenChange={({ open }) => props.onOpenChange(open)} onClose={() => props.onClose?.()}
-      backdropStyle={{ backgroundColor: "rgba(0,0,0,0.50)" }}
-      popupClass="rounded-t-2xl bg-card px-4 pt-2"
-      popupStyle={{ paddingBottom: safeArea().bottom + 8, maxHeight: windowSize().height - safeArea().top - 16 }}>
-      <View class="h-1 w-10 self-center rounded-full bg-muted-foreground" />
+  const panel = "rounded-t-2xl bg-card px-4 pt-2";
+  const insets = () => ({ paddingBottom: safeArea().bottom + 8, maxHeight: windowSize().height - safeArea().top - 16 });
+  const contents = () => <>
+      <If when={props.activityAttached} else={<View class="h-1 w-10 self-center rounded-full bg-muted-foreground"/>}>
+        <View class="h-5 items-center justify-center" onPanEnd={({translation,cancelled}) => {
+          if (!cancelled && translation.y > 32 && translation.y > Math.abs(translation.x)) props.onOpenChange(false);
+        }}><View class="h-1 w-10 rounded-full bg-muted-foreground"/></View>
+      </If>
       <View class="min-h-11 flex-row items-center gap-2">
         <Text class="flex-1 text-lg font-semibold text-card-foreground">{props.title}</Text>
         <IconButton icon="close" accessibilityLabel={t("reader.ClosePanel", { name: props.title })}
@@ -30,8 +31,25 @@ export function BottomSheet(props: {
         {props.children}
       </Scroll>
       {props.footer}
+    </>;
+  return <If when={props.activityAttached} else={
+    <Sheet open={props.open} side="bottom" closeOnSwipe testID={props.testID} accessibilityLabel={props.title}
+      onOpenChange={({ open }) => props.onOpenChange(open)} onClose={() => props.onClose?.()}
+      backdropStyle={{ backgroundColor: "rgba(0,0,0,0.50)" }} popupClass={panel} popupStyle={insets()}>
+      {contents()}
     </Sheet>
-  );
+  }>
+    <If when={props.open}>{() => {
+      cleanup(() => props.onClose?.());
+      return <Overlay class="inset-0 justify-end" onCancel={() => props.onOpenChange(false)}>
+      <View role="button" class="absolute inset-0" style={{backgroundColor:"rgba(0,0,0,0.50)"}}
+        accessibilityLabel={t("reader.ClosePanel", { name: props.title })} onPress={() => props.onOpenChange(false)}/>
+      <View class={panel} style={insets()} testID={props.testID} accessibilityLabel={props.title}>
+        {contents()}
+      </View>
+      </Overlay>;
+    }}</If>
+  </If>;
 }
 
 export function PickerTrigger(props: {

@@ -1,10 +1,15 @@
 import { t } from "nsh/i18n";
 import { cleanup, List, signal, Text, View } from "nsh";
-import { Button, NavPage } from "nsh/base";
+import { NavPage } from "nsh/base";
 import { DiscoveryCover, PixivComments } from "pixeval/reader";
 import type { LinkTarget } from "./pixiv-links";
 import { CommentComposer, commentError } from "./comment-composer";
 import { parts } from "./comment-media";
+import { ProfileAvatar } from "./profile-avatar";
+import { AppButton, IconButton } from "./ui/button";
+import { EmptyState, ErrorBanner, NoticeBar } from "./ui/controls";
+import { BottomSheet } from "./ui/sheet";
+import { Divider } from "./ui/surface";
 
 type Thread = Parameters<typeof PixivComments.page>[1];
 type Comment = Awaited<ReturnType<typeof PixivComments.page>>["items"][number];
@@ -46,31 +51,53 @@ export function Comments(props: {route: CommentRoute; open: (target: LinkTarget)
     finally { if (active) deleting.set(false); }
   }
   void page(true);
-  return <NavPage title={props.route.title}><View class="flex-1 gap-2 p-3">
-    <Button class="min-h-11 justify-center" onPress={() => composing.set(!composing())}><Text>{composing() ? t("comments.Hide") : thread.parent ? t("comments.WriteReply") : t("comments.WriteComment")}</Text></Button>
+  return <NavPage title={props.route.title}><View class="flex-1 gap-2 bg-background p-3">
+    <View class="flex-row items-center gap-2">
+      <AppButton testID="comment-compose" class="flex-1" icon={composing() ? "close" : "edit"} variant="tonal"
+        label={composing() ? t("comments.Hide") : thread.parent ? t("comments.WriteReply") : t("comments.WriteComment")}
+        onPress={() => composing.set(!composing())} />
+      <IconButton icon="refresh" accessibilityLabel={t("comments.Refresh")} disabled={busy()} onPress={() => page(true)} />
+    </View>
     <If when={composing()}><CommentComposer route={props.route} refresh={() => { if (active) void page(true); }} /></If>
-    <If when={busy()}><Text>{t("comments.Loading")}</Text></If>
-    <If when={error()}><Text>{error()}</Text></If>
-    <If when={loaded() && !rows().length}><Text>{thread.parent ? t("comments.NoReplies") : t("comments.NoComments")}</Text></If>
-    <List each={rows()} keyExtractor={row => row.id} estimatedItemSize={128} style={{flex:1}}>
-      {row => <View class="gap-1 py-2">
-        <Button class="min-h-11 justify-center" onPress={() => props.open({kind:"user",id:row().userId})}><Text>{row().name}</Text></Button>
-        <Text>{row().date}</Text>
-        <If when={row().text}><View class="flex-row flex-wrap items-center">
-          <Each of={parts(row().text)}>{part => <If when={part().url} else={<Text>{part().value}</Text>}>
-            <View class="h-6 w-6" accessibilityLabel={part().value}><DiscoveryCover url={part().url!} /></View>
-          </If>}</Each></View></If>
-        <If when={row().stamp}><View class="h-20 w-20" accessibilityLabel={t("comments.PixivStamp")}><DiscoveryCover url={row().stamp!} /></View></If>
-        <Button class="min-h-11 justify-center" onPress={() => props.thread({
-          uid, thread:{work:thread.work,parent:row().id}, title:t("comments.Thread", { name: row().name }),
-        })}><Text>{row().replies ? t("comments.ViewReplies") : t("comments.Reply")}</Text></Button>
-        <If when={row().own}><Button class="min-h-11" disabled={deleting()} onPress={() => removing.set(row().id)}><Text>{t("comments.DeleteMine")}</Text></Button></If>
+    <If when={busy()}><NoticeBar message={t("comments.Loading")} /></If>
+    <If when={error()}><ErrorBanner message={error()} /></If>
+    <If when={loaded() && !rows().length}><EmptyState icon="message" title={thread.parent ? t("comments.NoReplies") : t("comments.NoComments")} /></If>
+    <List testID="comment-list" each={rows()} keyExtractor={row => row.id} estimatedItemSize={132} style={{flex:1}}
+      keyboardShouldPersistTaps="handled">
+      {row => <View testID={"comment-row-" + row().id} class="bg-card">
+        <View class="flex-row items-start gap-3 px-3 pt-3 pb-1">
+          <ProfileAvatar name={row().name} url={row().avatar} size={44} />
+          <View class="min-w-0 flex-1 gap-1">
+            <View class="flex-row flex-wrap items-center gap-x-2">
+              <AppButton testID={"comment-author-" + row().id} variant="ghost" size="sm" class="px-0" label={row().name}
+                onPress={() => props.open({kind:"user", id:row().userId})} />
+              <If when={row().date}><Text class="text-sm text-muted-foreground">{row().date.replace(/^(\d{4}-\d{2}-\d{2})T/, "$1 ")}</Text></If>
+            </View>
+            <If when={row().text}><View class="flex-row flex-wrap items-center">
+              <Each of={parts(row().text)}>{part => <If when={part().url} else={<Text class="max-w-full text-base text-card-foreground">{part().value}</Text>}>
+                <View role="image" accessible class="h-6 w-6" accessibilityLabel={part().value}><DiscoveryCover url={part().url!} quiet /></View>
+              </If>}</Each>
+            </View></If>
+            <If when={row().stamp}><View role="image" accessible class="h-20 w-20 rounded-lg bg-muted" accessibilityLabel={t("comments.PixivStamp")}>
+              <DiscoveryCover url={row().stamp!} />
+            </View></If>
+            <View class="flex-row flex-wrap items-center gap-1">
+              <AppButton testID={"comment-reply-" + row().id} icon="message" variant="ghost" size="sm"
+                label={row().replies ? t("comments.ViewReplies") : t("comments.Reply")} onPress={() => props.thread({
+                  uid, thread:{work:thread.work, parent:row().id}, title:t("comments.Thread", {name:row().name}),
+                })} />
+              <If when={row().own}><IconButton icon="trash" accessibilityLabel={t("comments.DeleteMine")} disabled={deleting()}
+                onPress={() => removing.set(row().id)} /></If>
+            </View>
+          </View>
+        </View>
+        <Divider />
       </View>}
     </List>
-    <If when={removing()}><Text>{t("comments.DeletePrompt")}</Text><View class="flex-row gap-2">
-      <Button class="min-h-11 flex-1" disabled={deleting()} onPress={() => removing.set("")}><Text>{t("comments.Keep")}</Text></Button>
-      <Button class="min-h-11 flex-1" disabled={deleting()} onPress={remove}><Text>{t("comments.Delete")}</Text></Button></View></If>
-    <View class="flex-row gap-2"><Button class="min-h-11 flex-1" disabled={busy()} onPress={() => page(true)}><Text>{t("comments.Refresh")}</Text></Button>
-      <If when={next()}><Button class="min-h-11 flex-1" disabled={busy()} onPress={() => page(false)}><Text>{t("comments.More")}</Text></Button></If></View>
+    <If when={next()}><AppButton size="sm" icon="chevron-down" label={t("comments.More")} disabled={busy()} onPress={() => page(false)} /></If>
+    <BottomSheet title={t("comments.DeletePrompt")} open={!!removing()} onOpenChange={open => { if (!open && !deleting()) removing.set(""); }}>
+      <AppButton variant="destructive" icon="trash" label={t("comments.Delete")} loading={deleting()} onPress={remove} />
+      <AppButton label={t("comments.Keep")} disabled={deleting()} onPress={() => removing.set("")} />
+    </BottomSheet>
   </View></NavPage>;
 }

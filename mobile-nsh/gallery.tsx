@@ -1,6 +1,6 @@
 import { t } from "nsh/i18n";
 import { cleanup, List, type ListRef, signal, Text, View } from "nsh";
-import { Button } from "nsh/base";
+import { AppButton } from "./ui/button";
 import { ComicPage, Manga } from "pixeval/reader";
 import { columnCount, waterfallLayout } from "./gallery-layout";
 
@@ -10,8 +10,8 @@ function Thumbnail(props: { page: number; open: (page: number) => void }) {
   return (
     <View role="button" accessibilityLabel={t("gallery.ReadPage", { page: props.page + 1 })}
       onPress={() => props.open(props.page)} style={{ flex: 1, padding: 6, gap: 4 }}>
-      <ComicPage page={props.page} thumbnail />
-      <Text style={{ textAlign: "center" }}>{t("reader.Page", { page: props.page + 1 })}</Text>
+      <View class="flex-1 overflow-hidden rounded-xl bg-muted"><ComicPage page={props.page} thumbnail /></View>
+      <Text class="text-center text-sm font-medium text-card-foreground">{t("reader.Page", { page: props.page + 1 })}</Text>
     </View>
   );
 }
@@ -51,9 +51,8 @@ export function ComicGallery(props: { pages: number; open: (page: number) => voi
   }
   return (
     <View class="flex-1" onLayout={({ bounds }) => columns.set(columnCount(bounds.size.width))}>
-      <Button class="min-h-11 justify-center px-3" disabled={loading()} onPress={switchLayout}>
-        <Text>{loading() ? t("gallery.LoadingSizes") : waterfall() ? t("gallery.Grid") : t("gallery.Waterfall")}</Text>
-      </Button>
+      <AppButton icon="grid" size="sm" variant="tonal" class="self-end mx-3" disabled={loading()} onPress={switchLayout}
+        label={loading() ? t("gallery.LoadingSizes") : waterfall() ? t("gallery.Grid") : t("gallery.Waterfall")}/>
       <If when={error()}><Text>{error()}</Text></If>
       <If when={!waterfall()}>
         <List ref={grid} each={items} numColumns={columns()} estimatedItemSize={178} initialScrollIndex={anchor.page} style={{ flex: 1 }}>

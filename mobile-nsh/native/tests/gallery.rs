@@ -52,13 +52,16 @@ fn playback_advances_one_page_and_stays_stopped_after_background() {
     app.press("选择漫画文件").unwrap();
     app.wait_for("阅读第 1 页").unwrap();
     app.press("阅读第 1 页").unwrap();
-    app.press("自动播放").unwrap();
+    app.press("id:reader-more").unwrap();
     app.wait_for("播放范围 · 当前作品的全部页面").unwrap();
     app.press("开始自动播放").unwrap();
     app.wait_for_within("id:page-1",Duration::from_secs(12)).unwrap();
     app.set_environment("background reader",|env|env.lifecycle=Lifecycle::Background).unwrap();
-    app.wait_for("自动播放").unwrap();
     app.set_environment("foreground reader",|env|env.lifecycle=Lifecycle::Active).unwrap();
+    app.press("id:reader-more").unwrap();
+    app.wait_for("id:playback-start").unwrap();
+    assert!(!app.shows("id:playback-stop"));
+    app.back().unwrap();
     app.wait(Duration::from_millis(5200)).unwrap();
     app.wait_for("id:page-1").unwrap();
     app.back().unwrap();

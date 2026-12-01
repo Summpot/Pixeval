@@ -1,10 +1,11 @@
 import { t } from "nsh/i18n";
-import { cleanup, Scroll, signal, Text, View } from "nsh";
-import { Button, MenuButton, NavPage } from "nsh/base";
+import { cleanup, Scroll, signal, type Signal, Text, View } from "nsh";
+import { NavPage } from "nsh/base";
+import { AppButton } from "./ui/button";
+import { OrientationActions, ReaderFrame } from "./reader-frame";
 import { ComicPage, Manga, OnlineArt } from "pixeval/reader";
 import { adjacentWorks, type ReaderFlow } from "./reader-flow";
 import { continuousLayout, type GalleryAnchor } from "./gallery-layout";
-import { PagePicker } from "./page-picker";
 import { VirtualPages } from "./virtual-pages";
 import { ShareFile } from "./share-file";
 import { PixelReader } from "./pixel-reader";
@@ -16,7 +17,7 @@ type WorkControls = {previous?: WorkChoice; next?: WorkChoice; busy: () => boole
   error: () => string; choose: (work: WorkChoice) => void};
 
 export function OnlinePageReader(props: {book: PagedWork; start: number; flow: ReaderFlow;
-  open: typeof OnlineArt.openPages; changed: (work: PagedWork) => void}) {
+  close?: () => void; open: typeof OnlineArt.openPages; changed: (work: PagedWork) => void}) {
   const current = signal({book:props.book, start:props.start});
   const tools = signal(true);
   const busy = signal(false), error = signal("");
@@ -36,20 +37,20 @@ export function OnlinePageReader(props: {book: PagedWork; start: number; flow: R
       if (active) error.set(String(reason));
     } finally { if (active) busy.set(false); }
   }
-  return <NavPage title={current().book.title} headerVisible={tools()}><Each of={[current()]} key={item => item.book.id}>{item => {
+  return <NavPage title={current().book.title} headerVisible={false}><Each of={[current()]} key={item => item.book.id}>{item => {
     const controls = {...adjacentWorks(props.flow, item().book.id), busy, error, choose};
-    return <ReadingPages title={item().book.title} pages={item().book.pages} start={item().start} online tools={tools} workControls={controls}/>;
+    return <ReadingPages title={item().book.title} pages={item().book.pages} start={item().start} online tools={tools} close={props.close} workControls={controls}/>;
   }}</Each></NavPage>;
 }
 
-type PageProps = { title: string; pages: number; start: number; online?: boolean };
+type PageProps = { title: string; pages: number; start: number; online?: boolean; close?: () => void };
 export function Reader(props: PageProps) {
   const tools = signal(true);
-  return <NavPage title={props.title} headerVisible={tools()}><ReadingPages {...props} tools={tools}/></NavPage>;
+  return <NavPage title={props.title} headerVisible={false}><ReadingPages {...props} tools={tools}/></NavPage>;
 }
 
-function ReadingPages(props: PageProps & {tools: ReturnType<typeof signal<boolean>>; workControls?: WorkControls}) {
-  const original = signal(false);
+function ReadingPages(props: PageProps & {tools: Signal<boolean>; workControls?: WorkControls}) {
+  const original = signal(false), more = signal(false);
   const rotation = signal(0), mirrored = signal(false), tools = props.tools;
 
   const page = signal(props.start);
@@ -99,17 +100,26 @@ function ReadingPages(props: PageProps & {tools: ReturnType<typeof signal<boolea
       if (active) loading.set(false);
     }
   }
-  return (
-    <View class="flex-1">
-      <View class="flex-1" onLayout={({ bounds }) => {
-        width.set(bounds.size.width);
-        height.set(bounds.size.height);
-      }}>
+  function applyOrientation(change: () => void) { change(); more.set(false); }
+  return <View class="flex-1 bg-black">
+    <ReaderFrame title={props.title} close={props.close} tools={tools()} page={page()} total={props.pages}
+      prevLabel={t("reader.PrevPage")} nextLabel={t("reader.NextPage")} move={move}
+      resized={(w, h) => { width.set(w); height.set(h); }} error={error()} more={() => more.set(true)}
+      modes={[
+        ...(!continuous() ? [{label: fitWidth() ? t("gallery.FitPage") : t("gallery.FitWidth"), icon:"expand" as const,
+          choose: () => { anchor = {page:page(), fraction:0}; fitWidth.set(!fitWidth()); }}] : []),
+        ...(props.pages > 1 ? [{label: loading() ? t("gallery.LoadingSizes") : continuous() ? t("gallery.Paged") : t("gallery.Continuous"),
+          icon:"layers" as const, choose:switchMode, disabled:loading()}] : []),
+      ]}
+      share={<ShareFile image label={t("gallery.SharePage")} title={props.title + " · " + t("reader.Page", {page:page()+1})}
+        file={() => Manga.shareFile(page())}/>}>
         <If when={continuous()}>
           <VirtualPages testID="continuous-reader" alignLastPage
             layout={(w) => continuousLayout(ratios, w)} anchor={anchor} remember={remember}
             onJumpReady={(fn) => { jump = fn; }}
-            render={(card) => <ComicPage page={card.page} original={original()} readingWidth={Math.max(1, Math.round(card.width))} />} />
+            render={card => <View class="flex-1" accessibilityLabel={t("gallery.Canvas")}
+              onPress={() => tools.set(!tools())}><ComicPage page={card.page} original={original()}
+                readingWidth={Math.max(1, Math.round(card.width))}/></View>} />
         </If>
         <If when={!continuous()}>
           <Each of={[page()]}>
@@ -141,46 +151,22 @@ function ReadingPages(props: PageProps & {tools: ReturnType<typeof signal<boolea
             }}
           </Each>
         </If>
-      </View>
-      <If when={error()}><Text>{error()}</Text></If>
-      <If when={tools()}><View class="px-3">
-        <If when={props.workControls}><View>
-          <View class="flex-row justify-between">
-            <If when={props.workControls!.previous}><Button class="min-h-11" disabled={props.workControls!.busy()}
-              accessibilityLabel={t("gallery.PrevNamed", { title: props.workControls!.previous!.title })} onPress={() => props.workControls!.choose(props.workControls!.previous!)}><Text>{t("gallery.Prev")}</Text></Button></If>
-            <If when={props.workControls!.next}><Button class="min-h-11" disabled={props.workControls!.busy()}
-              accessibilityLabel={t("gallery.NextNamed", { title: props.workControls!.next!.title })} onPress={() => props.workControls!.choose(props.workControls!.next!)}><Text>{t("gallery.Next")}</Text></Button></If>
-          </View>
-          <If when={props.workControls!.error()}><Text>{props.workControls!.error()}</Text></If>
-        </View></If>
-        <If when={props.pages > 1}><ReaderPlayback position={page} count={props.pages} move={move} scope={t("gallery.AllPages")} /></If>
-        <View class="flex-row items-center justify-between">
-          <Button class="min-h-11 justify-center" disabled={page() === 0} onPress={() => move(page() - 1)}><Text>{t("reader.PrevPage")}</Text></Button>
-          <If when={props.pages > 1}><PagePicker page={page()} total={props.pages} choose={move} /></If>
-          <If when={props.pages === 1}><Text>1 / 1</Text></If>
-          <Button class="min-h-11 justify-center" disabled={page() + 1 === props.pages} onPress={() => move(page() + 1)}><Text>{t("reader.NextPage")}</Text></Button>
-        </View>
-        <View class="flex-row flex-wrap items-center justify-center gap-2">
-          <If when={!fitWidth() && !continuous()}><MenuButton class="min-h-11" accessibilityLabel={t("gallery.Orientation")}
-            items={[{id:"rotate",label:t("gallery.Rotate")},{id:"mirror",label:t("gallery.Mirror"),checked:mirrored()},{id:"reset",label:t("gallery.Reset")}]}
-            onSelect={({id})=>{if(id==="rotate")rotation.set((rotation()+1)%4);else if(id==="mirror")mirrored.set(!mirrored());else{rotation.set(0);mirrored.set(false);}}}>
-            <Text>{t("gallery.Direction")}</Text></MenuButton></If>
-           <If when={props.online}><Button class="min-h-11" onPress={()=>original.set(!original())}>
-             <Text>{original()?t("gallery.PreviewImage"):t("gallery.Original")}</Text></Button></If>
-          <If when={!continuous()}>
-            <Button class="min-h-11 justify-center" onPress={() => {
-              anchor = { page: page(), fraction: 0 };
-              fitWidth.set(!fitWidth());
-            }}><Text>{fitWidth() ? t("gallery.FitPage") : t("gallery.FitWidth")}</Text></Button>
-          </If>
-          <If when={props.pages > 1}>
-            <Button class="min-h-11 justify-center" disabled={loading()} onPress={switchMode}>
-              <Text>{loading() ? t("gallery.LoadingSizes") : continuous() ? t("gallery.Paged") : t("gallery.Continuous")}</Text>
-            </Button>
-          </If>
-        </View>
-        <ShareFile image label={t("gallery.SharePage")} title={props.title + " · " + t("reader.Page", { page: page() + 1 })} file={() => Manga.shareFile(page())} />
-      </View></If>
-    </View>
-  );
+    </ReaderFrame>
+    <ReaderPlayback open={more()} onOpenChange={more.set} position={page} count={props.pages} move={move} scope={t("gallery.AllPages")}>
+      <If when={!continuous() && !fitWidth()}><OrientationActions mirrored={mirrored()}
+        rotate={() => applyOrientation(() => rotation.set((rotation()+1)%4))}
+        mirror={() => applyOrientation(() => mirrored.set(!mirrored()))}
+        reset={() => applyOrientation(() => { rotation.set(0); mirrored.set(false); })}/></If>
+      <If when={props.online}><AppButton testID="reader-original" icon="image"
+        label={original() ? t("gallery.PreviewImage") : t("gallery.Original")}
+        onPress={() => { original.set(!original()); more.set(false); }}/></If>
+      <If when={props.workControls?.previous}><AppButton icon="back" disabled={props.workControls!.busy()}
+        label={t("gallery.PrevNamed", {title:props.workControls!.previous!.title})}
+        onPress={() => props.workControls!.choose(props.workControls!.previous!)}/></If>
+      <If when={props.workControls?.next}><AppButton icon="chevron-right" disabled={props.workControls!.busy()}
+        label={t("gallery.NextNamed", {title:props.workControls!.next!.title})}
+        onPress={() => props.workControls!.choose(props.workControls!.next!)}/></If>
+      <If when={props.workControls?.error()}><Text class="text-destructive" accessibilityLiveRegion="polite">{props.workControls!.error()}</Text></If>
+    </ReaderPlayback>
+  </View>;
 }

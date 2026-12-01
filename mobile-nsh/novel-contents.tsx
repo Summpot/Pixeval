@@ -1,6 +1,7 @@
 import { t } from "nsh/i18n";
 import { List, platform, signal, Text, View, windowSize } from "nsh";
-import { Button } from "nsh/base";
+import { AppButton } from "./ui/button";
+import { Chip } from "./ui/chip";
 import { Novel } from "pixeval/reader";
 import { ReaderSheet } from "./reader-sheet";
 import { ShareFile } from "./share-file";
@@ -17,10 +18,8 @@ export function NovelContents(props: { page: number; titles: string[]; choose: (
   }
   return (
     <>
-      <Button class="min-h-11 min-w-20 items-center justify-center" accessibilityLabel={t("reader.OpenContents")}
-        accessibilityValue={{ text: label(props.page) }} onPress={() => { exporting.set(false); open.set(true); }}>
-        <Text>{t("reader.ContentsPage", {page: props.page + 1, total: pages.length})}</Text>
-      </Button>
+      <AppButton variant="tonal" icon="book" testID="novel-contents-trigger" label={t("reader.ContentsPage", {page: props.page + 1, total: pages.length})} accessibilityLabel={t("reader.OpenContents")}
+        accessibilityValue={{ text: label(props.page) }} onPress={() => { exporting.set(false); open.set(true); }}/>
       <ReaderSheet inline={inline} fullScreen={inline} open={open()} change={next => open.set(next)} name={t("reader.BookContents")} padding={12}
         closed={() => {
           if (pending === undefined) return;
@@ -28,18 +27,15 @@ export function NovelContents(props: { page: number; titles: string[]; choose: (
           pending = undefined;
           props.choose(next);
         }}>
-        <View class="flex-row items-center justify-between">
-          <Text class="text-lg font-semibold">{exporting() ? t("reader.Export") : t("reader.Contents")}</Text>
-          <Button class="min-h-11" onPress={() => exporting.set(!exporting())}>
-            <Text>{exporting() ? t("reader.BackToContents") : t("reader.Export")}</Text>
-          </Button>
-          <Button class="min-h-11 min-w-14 justify-center" onPress={() => open.set(false)}><Text>{t("files.Close")}</Text></Button>
+        <View class="flex-row flex-wrap items-center justify-between gap-2 py-2">
+          <Text role="header" class="shrink text-lg font-semibold text-card-foreground">{exporting() ? t("reader.Export") : t("reader.Contents")}</Text>
+          <AppButton variant="tonal" label={exporting() ? t("reader.BackToContents") : t("reader.Export")} onPress={() => exporting.set(!exporting())}/>
+          <AppButton variant="ghost" label={t("files.Close")} onPress={() => open.set(false)}/>
         </View>
         <If when={exporting()}><View class="gap-2 pb-3">
           <View class="flex-row flex-wrap gap-1">
             <Each of={["epub", "html", "md", "txt"]}>{item =>
-              <Button class="min-h-11" accessibilityState={{selected: format() === item()}} onPress={() => format.set(item())}>
-                <Text>{item() === "md" ? "Markdown" : item().toUpperCase()}</Text></Button>
+              <Chip selected={format() === item()} label={item() === "md" ? "Markdown" : item().toUpperCase()} onPress={() => format.set(item())}/>
             }</Each>
           </View>
           <ShareFile title={props.title} label={t("reader.Share")} file={() => Novel.export(props.identity, format())} />
@@ -48,14 +44,14 @@ export function NovelContents(props: { page: number; titles: string[]; choose: (
           initialScrollIndex={props.page} estimatedItemSize={48}
           style={inline ? { flex: 1 } : { height: Math.min(windowSize().height * 0.55, pages.length * 48) }}>
           {(page) => (
-            <Button class="h-12 justify-center px-2" accessibilityLabel={label(page())}
-              accessibilityState={{ selected: page() === props.page }}
+            <AppButton variant={page() === props.page ? "tonal" : "ghost"} class="h-12 justify-start px-2" accessibilityLabel={label(page())}
+              selected={page() === props.page}
               onPress={() => {
                 if (inline) { open.set(false); props.choose(page()); }
                 else { pending = page(); open.set(false); }
               }}>
-              <Text class={page() === props.page ? "truncate font-bold" : "truncate"}>{label(page())}</Text>
-            </Button>
+              <Text class={page() === props.page ? "truncate font-bold text-accent-foreground" : "truncate text-card-foreground"}>{label(page())}</Text>
+            </AppButton>
           )}
         </List></If>
       </ReaderSheet>
