@@ -5,7 +5,7 @@
 | 阶段 | 状态 | 本轮证据及剩余条件 |
 | --- | --- | --- |
 | 0 设计系统 | 通过 | 实现 `486e62ad`。`nsh check` 退出 0，Node 24/24 通过。45 个 SVG 全部映射，浅色/深色最小正文对比度为 6.00/6.89，控件为 3.20/3.13。Headless 面板取消/应用、开关和分段选择测试 1/1 通过；双端实测见下。 |
-| 1 信息架构 | 通过计划规定的退出门禁 | Android Headless 导航 1/1、首页 2/2、启动恢复 1/1、账号 1/1 通过。双端三尺寸访客导航、留白、首页与草稿恢复均通过。双端固定数据登录首页的封面已验证，双账号草稿隔离另行补测。 |
+| 1 信息架构 | 通过 | Android Headless 导航 1/1、首页 2/2、启动恢复 1/1、账号 1/1 通过。双端三尺寸访客导航、留白、首页与草稿恢复均通过。双端固定数据登录首页封面与两个合成账号间的草稿隔离均已验证。 |
 | 2 Rust 接口 | 接口和固定响应测试已实现，正在验收 | 作品/作者/系列详情、发现卡片、评论及账号头像已接入 Mako 模型。全量 Rust 与 QuickJS 桥测试结果待填。 |
 | 3 浏览 | 待运行 | 发现、搜索、详情任务流及固定图片的实际绘制。 |
 | 4 阅读与评论 | 待运行 | 漫画、小说、动图、字体及读屏任务流，悬浮控件的画布稳定性。 |
@@ -49,6 +49,8 @@ API 37 在输入单个字符时曾出现重复，原始失败记录保存在 `ph
 从实际应用打开推荐、进入登录、按两次系统返回的专项也在 API 37 通过，覆盖手机及平板两种尺寸。点击的登录按钮在平板为 296×44dp，在手机为 366×44dp，证据在 `phase1-guest-return-r3b/api-37`。导航 Headless 显式选用 Android 宿主，真实点击登录入口后返回自定义的 Weekly 页，再返回首页，见 `phase1-navigation-headless.log`。API 26 另通过导航编辑恢复、首页卡片拖动与重启持久化、四语入口检查。对应日志为 `phase1-navigation-r2-api26.log`、`phase1-home-editor-r3-api26.log` 和 `phase1-language-r3-api26.log`。
 
 已登录首页使用独立固定传输包 `phase1-offline-r3-rebuild/Pixeval UI Offline Fixture.apk`，安装 SHA-256 为 `98bb48e077902dcbb83e95e5e56b34a98ae8ee020138245492d303c603bcc26f`。手机从同一 `App.tsx` 打开合成账号首页，向左滑到第六张图片 8806，打开详情后返回原滚动位置。六张固定 PNG 均经应用图片管线解码。首尾图像各自的两种标志色占图块面积在 API 26 为 44.1% 与 43.5%，在 API 37 为 33.1% 与 32.5%。`phase1-home-rails/api-26` 与 `api-37` 保存像素、请求记录和原始截图，`phase1-offline-r3-rebuild/transport-separation.json` 记录固定包与正常包的传输隔离和 UI 字节码比较。
+
+相同固定包还在同一进程内验证了合成账号 42 → 44 → 42。账号 42 的草稿 `7` 在普通 Tab 切换后保留。切到账号 44 时输入框为空，输入 `4` 后回到账号 42，输入框也为空。每台设备有六份原生 XML、六张截图和请求记录，见 `phase1-tab-owner-ui-api26.tabs` 与 `phase1-tab-owner-ui-api37.tabs`。复跑时设置 `$env:PIXEVAL_UI_OFFLINE="1"`，执行 `python mobile-nsh/tests/offline_social.py emulator-5594 <新的日志路径.tsv> --tab-owners`，API 37 将 serial 换为 `emulator-5572`。
 
 复跑访客几何时先安装待测 APK，脚本会核对已安装文件的 SHA-256，并在结束时恢复设备几何与字号。示例使用 PowerShell。
 

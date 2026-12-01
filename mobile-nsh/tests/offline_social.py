@@ -16,7 +16,7 @@ from zipfile import ZipFile
 
 from chapter_turns import Device, PACKAGE as PRODUCT_PACKAGE, navigation_alias, open_discovery, open_downloads, open_search, reveal
 from image_search import check as pick_image
-from offline_candidate import PACKAGE
+from offline_candidate import PACKAGE, UI_PACKAGE
 from offline_responses import responses
 from PIL import Image
 from social_flows import start, type_in
@@ -748,6 +748,8 @@ if __name__ == "__main__":
         modes.add_argument("--" + name, dest="scenario", action="store_const", const=name)
     parser.set_defaults(scenario="social")
     args = parser.parse_args()
+    if args.scenario == "tab-owners" and PACKAGE != UI_PACKAGE:
+        parser.error("Set PIXEVAL_UI_OFFLINE=1 to select the isolated full-app UI fixture")
     device = Device(args.serial, PACKAGE)
     if not args.serial.startswith("emulator-") or device.shell("id", "-u") != "0":
         parser.error("Use a rooted, isolated emulator")
