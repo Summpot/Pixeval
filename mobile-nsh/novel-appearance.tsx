@@ -1,6 +1,6 @@
 import { t } from "nsh/i18n";
 import { cleanup, colorScheme, signal, Text, token, View } from "nsh";
-import { Slider } from "nsh/base";
+import { ReaderSlider } from "./ui/reader-slider";
 import { Novel } from "pixeval/reader";
 import { AppButton, IconButton } from "./ui/button";
 import { Chip } from "./ui/chip";
@@ -30,12 +30,10 @@ function RangeSetting(props: {
       <Text class="font-medium text-card-foreground">{props.label}</Text>
       <Text testID={"novel-value-" + props.id} class="text-muted-foreground">{String(props.value) + (props.unit ?? "")}</Text>
     </View>
-    <Slider testID={"novel-range-" + props.id} accessibilityLabel={props.label}
+    <ReaderSlider testID={"novel-range-" + props.id} accessibilityLabel={props.label}
       accessibilityValue={{min: props.min, max: props.max, now: props.value, text: String(props.value) + (props.unit ?? "")}}
       min={props.min} max={props.max} step={props.step} value={props.value}
-      onChange={({value}) => props.change(Number(value))}
-      class="min-h-11 justify-center" trackClass="h-11 justify-center px-2" indicatorClass="h-2 rounded-full bg-muted"
-      rangeClass="h-full rounded-full bg-primary" thumbClass="size-5 rounded-full bg-primary"/>
+      onChange={({value}) => props.change(Number(value))}/>
   </View>;
 }
 

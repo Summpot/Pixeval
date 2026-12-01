@@ -2,7 +2,8 @@ import {watchFolderDownloads} from "./export-folder";
 import { followSystemPalette } from "./system-theme";
 import {t} from "nsh/i18n";
 import { cleanup, effect, horizontalSizeClass, type JSX, lifecycle, mount, openUrl, platform, safeArea, Scroll, signal, Text, untracked, UrlScheme, View } from "nsh";
-import { Avatar, Button, createNavStack, MenuButton, NavPage, NavStack, Slider, SplitView } from "nsh/base";
+import { Avatar, Button, createNavStack, MenuButton, NavPage, NavStack, SplitView } from "nsh/base";
+import { ReaderSlider } from "./ui/reader-slider";
 import { Window } from "nsh/desktop";
 import { Bookshelf, Manga, MobileSession, Novel, NovelPage, OnlineArt, OnlineNovel, Ugoira, UgoiraPlayer } from "pixeval/reader";
 import { ComicGallery } from "./gallery";
@@ -421,12 +422,10 @@ function AnimationReader(props: { title: string; frames: number; durationMs: num
             <ReaderAction id="ugoira-play-pause" icon={playing() && !error() ? "pause" : "play"}
               label={playing() && !error() ? t("reader.Pause") : t("reader.Play")} disabled={props.frames === 1}
               press={() => playFrom(current(), !playing() || !!error())} />
-            <Slider testID="ugoira-seek" value={current()} min={0} max={Math.max(1, props.frames - 1)}
+            <ReaderSlider testID="ugoira-seek" value={current()} min={0} max={Math.max(1, props.frames - 1)}
               step={1} disabled={props.frames === 1}
               onChange={({ value }) => playFrom(Number(value), false)}
-              accessibilityLabel={t("reader.SeekFrame")} class="h-11 flex-1 justify-center"
-              trackClass="h-11 justify-center px-2" indicatorClass="h-1 rounded-full bg-slate-500"
-              rangeClass="h-full rounded-full bg-white" thumbClass="size-5 rounded-full bg-white" />
+              accessibilityLabel={t("reader.SeekFrame")} class="flex-1" onDarkCanvas />
             <ReaderAction id="ugoira-replay" icon="refresh" label={t("reader.Replay")} press={() => playFrom(0, true)} />
           </View>
         </View>
@@ -498,7 +497,7 @@ function NovelReader(props: NovelRoute) {
             } catch (error) { if (live) message.set(String(error)); }
           }} />
         <View testID="novel-toolbar" class="flex-row flex-wrap items-center justify-between gap-1 border-t border-border bg-card px-2 py-1"
-          style={{paddingBottom: Math.max(4, safeArea().bottom)}}>
+          style={{paddingBottom: platform.os === "android" ? 4 : Math.max(4, safeArea().bottom)}}>
           <IconButton icon="back" testID="novel-previous" accessibilityLabel={t("reader.PrevPage")} disabled={page() === 0} onPress={() => go(page() - 1)}/>
           <NovelContents page={page()} titles={book().chapterTitles} choose={go}
             identity={book().identity} title={book().title} />

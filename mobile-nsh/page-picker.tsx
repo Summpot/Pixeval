@@ -1,6 +1,6 @@
 import { t } from "nsh/i18n";
 import { type JSX, List, type ListRef, signal, Text, View } from "nsh";
-import { Slider } from "nsh/base";
+import { ReaderSlider } from "./ui/reader-slider";
 import { ComicPage } from "pixeval/reader";
 import { AppButton } from "./ui/button";
 import { Icon } from "./ui/icon";
@@ -59,13 +59,10 @@ export function PagePicker(props: {
           </View>}
         </List>
         <If when={props.total > 1}>
-          <Slider testID="reader-page-slider" accessibilityLabel={t("gallery.Number")}
+          <ReaderSlider testID="reader-page-slider" accessibilityLabel={t("gallery.Number")}
             value={selected() + 1} min={1} max={props.total} step={1}
             onChange={({value}) => selected.set(Number(value) - 1)}
-            onChangeEnd={({value}) => strip.scrollToIndex({index: Number(value) - 1, viewPosition: .5, animated: false})}
-            class="min-h-11 justify-center" trackClass="h-11 justify-center px-2"
-            indicatorClass="h-2 rounded-full bg-muted" rangeClass="h-full rounded-full bg-primary"
-            thumbClass="size-5 rounded-full bg-primary" />
+            onChangeEnd={({value}) => strip.scrollToIndex({index: Number(value) - 1, viewPosition: .5, animated: false})} />
         </If>
       </If>
     </BottomSheet>
