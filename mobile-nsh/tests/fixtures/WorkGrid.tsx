@@ -6,6 +6,7 @@ import { WorkGrid } from "../../work-grid";
 mount(() => {
   const sample = (id: number) => ({
     id: String(id), kind: "artwork", title: "作品 " + id, author: id % 5 ? "样本" : "样本乙", article: null, cover: null,
+    animated: false, pageCount: 1, authorAvatar: null, bookmarked: false, isR18: false, isAi: false,
     bookmarks: id, published: id % 2 ? "2025-01-01T01:00:00+02:00" : "2025-01-01T00:00:00Z",
     ratio: id % 2 ? 0.5 : 2.5,
   });

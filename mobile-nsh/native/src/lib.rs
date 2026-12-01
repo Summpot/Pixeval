@@ -15,6 +15,8 @@ mod artwork;
 mod collections;
 mod comment_drafts;
 mod comments;
+#[cfg(test)]
+mod bridge_contract_tests;
 mod discovery;
 mod blocked_users;
 mod download_settings;

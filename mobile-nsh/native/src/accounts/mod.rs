@@ -204,12 +204,25 @@ pub(super) fn share_root() -> Result<PathBuf, String> {
 pub struct SavedAccount {
     pub uid: String,
     pub name: String,
+    pub avatar: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, JsObject)]
 pub struct AccountList {
     pub active_uid: Option<String>,
     pub accounts: Vec<SavedAccount>,
+}
+
+impl TryFrom<pixeval_mako::TokenUser> for Account {
+    type Error = String;
+
+    fn try_from(user: pixeval_mako::TokenUser) -> Result<Self, String> {
+        Ok(Self {
+            uid: user.id.parse().map_err(|_| "账号 UID 无效")?,
+            name: user.name,
+            avatar: crate::discovery::avatar_url(&user.profile_image_urls),
+        })
+    }
 }
 
 impl From<Accounts> for AccountList {
@@ -222,6 +235,7 @@ impl From<Accounts> for AccountList {
                 .map(|item| SavedAccount {
                     uid: item.uid.to_string(),
                     name: item.name,
+                    avatar: item.avatar.filter(|url| crate::discovery::preview_url(url)),
                 })
                 .collect(),
         }
@@ -347,20 +361,11 @@ async fn finish_login(
     response: pixeval_mako::TokenResponse,
     generation: u64,
 ) -> Result<AccountList, String> {
-    let user = response.user.ok_or("认证响应缺少账号信息")?;
-    let uid = user.id.parse().map_err(|_| "账号 UID 无效")?;
+    let account = Account::try_from(response.user.ok_or("认证响应缺少账号信息")?)?;
     if response.refresh_token.is_empty() {
         return Err("认证响应缺少刷新凭据".into());
     }
-    change(Action::Login(
-        Account {
-            uid,
-            name: user.name,
-        },
-        response.refresh_token,
-        generation,
-    ))
-    .await
+    change(Action::Login(account, response.refresh_token, generation)).await
 }
 
 /// Manages saved Pixiv profiles and their system-protected refresh credentials.

@@ -7,6 +7,7 @@ publish = false
 [workspace]
 
 [dependencies]
+nsh-base = { git = "https://github.com/longbridge/nsh", rev = "c02c43209181896d7925e28ff43a4e43aba0d8eb", default-features = false }
 nsh-core = { git = "https://github.com/longbridge/nsh", rev = "c02c43209181896d7925e28ff43a4e43aba0d8eb" }
 pixeval_native = { path = "../../crates/pixeval_native" }
 pixeval_mako = { path = "../../crates/pixeval_mako" }

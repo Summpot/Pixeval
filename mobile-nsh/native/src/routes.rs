@@ -1,11 +1,13 @@
 use crate::accounts::profile::AccountRequest;
 use nsh_core::prelude::*;
-use pixeval_mako::{Series, User};
+use pixeval_mako::WorkEntry;
 use pixeval_native::app::api::deeplink::{MobileDestination, mobile_destination};
 use std::io::{ErrorKind, Read};
 use std::path::Path;
 #[cfg(any(test, target_os = "ios"))]
 mod inbox;
+mod details;
+pub use details::LinkDetail;
 #[cfg(target_os = "ios")]
 mod share_notification;
 
@@ -50,47 +52,12 @@ pub struct RelatedLink {
     pub target: LinkTarget,
 }
 
-#[derive(Debug, Clone, PartialEq, JsObject)]
-pub struct LinkDetail {
-    pub title: String,
-    pub download_pages: Option<u32>,
-    pub watched: Option<bool>,
-    pub about: Option<String>,
-    pub summary: String,
-    pub tags: Vec<String>,
-    pub links: Vec<RelatedLink>,
-    pub storage_error: Option<String>,
-}
-
 async fn record(request: &AccountRequest, work: pixeval_mako::WorkEntry) -> Option<String> {
     request
         .local(move |session| session.record_browse(work))
         .await
         .err()
         .map(|_| nsh_core::t!("links.HistoryError"))
-}
-
-fn author_link(user: User) -> RelatedLink {
-    RelatedLink {
-        title: nsh_core::t!("links.Author", name = user.name),
-        target: MobileDestination::User(user.id).into(),
-    }
-}
-
-fn work_links(user: User, series: Option<Series>, novel: bool) -> Vec<RelatedLink> {
-    let mut links = vec![author_link(user)];
-    if let Some(series) = series.filter(|s| s.id > 0) {
-        let target = if novel {
-            MobileDestination::NovelSeries(series.id)
-        } else {
-            MobileDestination::MangaSeries(series.id)
-        };
-        links.push(RelatedLink {
-            title: nsh_core::t!("links.Series", name = series.title),
-            target: target.into(),
-        });
-    }
-    links
 }
 
 /// Resolves pasted Pixiv links and loads details under the originating account.
@@ -185,110 +152,30 @@ impl PixivLinks {
                 if item.id != id {
                     return Err(unexpected());
                 }
-                LinkDetail {
-                    about: None,
-                    watched: None,
-                    storage_error: record(
-                        &request,
-                        pixeval_mako::WorkEntry::Illust {
-                            illustration: item.clone(),
-                        },
-                    )
-                    .await,
-                    download_pages: (!item.illust_type.is_ugoira() && item.meta_pages.len() > 1)
-                        .then_some(item.meta_pages.len() as u32),
-                    title: item.title,
-                    summary: nsh_core::t!("links.ArtworkStats", pages = item.page_count, width = item.width, height = item.height, views = item.total_view),
-                    tags: item.tags.into_iter().map(|t| t.name).collect(),
-                    links: work_links(item.user, item.series, false),
-                }
+                let mut detail = LinkDetail::artwork(&item);
+                detail.storage_error = record(&request, WorkEntry::Illust { illustration: item }).await;
+                detail
             }
             "novel" => {
                 let item = request.complete(client.get_novel(id)).await?;
                 if item.id != id {
                     return Err(unexpected());
                 }
-                LinkDetail {
-                    about: None,
-                    watched: None,
-                    storage_error: record(
-                        &request,
-                        pixeval_mako::WorkEntry::NovelWork {
-                            novel: item.clone(),
-                        },
-                    )
-                    .await,
-                    download_pages: None,
-                    title: item.title,
-                    summary: nsh_core::t!("links.NovelStats", length = item.text_length, views = item.total_view),
-                    tags: item.tags.into_iter().map(|t| t.name).collect(),
-                    links: work_links(item.user, item.series, true),
-                }
+                let mut detail = LinkDetail::novel(&item);
+                detail.storage_error = record(&request, WorkEntry::NovelWork { novel: item }).await;
+                detail
             }
             "user" => {
                 let item = request.complete(client.get_user_detail(id)).await?;
-                let info = crate::accounts::profile::profile(id, item)?;
-                let stats = info
-                    .stats
-                    .into_iter()
-                    .map(|s| format!("{} · {}", nsh_core::t!(&s.label), s.value))
-                    .collect::<Vec<_>>();
-                LinkDetail {
-                    storage_error: None,
-                    title: info.name,
-                    download_pages: None,
-                    watched: None,
-                    about: info.about,
-                    summary: std::iter::once(format!("@{}", info.handle))
-                        .chain(info.region)
-                        .chain(stats)
-                        .collect::<Vec<_>>()
-                        .join("\n"),
-                    tags: Vec::new(),
-                    links: Vec::new(),
-                }
+                LinkDetail::user(id, item)?
             }
             "manga-series" | "novel-series" => {
                 let novel = target.kind == "novel-series";
-                let item = request
-                    .complete(client.get_work_series_detail(novel, id))
-                    .await?;
+                let item = request.complete(client.get_work_series_detail(novel, id)).await?;
                 if item.detail.id != id {
                     return Err(unexpected());
                 }
-                let mut links: Vec<_> = item.detail.user.map(author_link).into_iter().collect();
-                if let Some(latest) = item.detail.latest_content_id.filter(|id| *id > 0) {
-                    links.push(RelatedLink {
-                        title: nsh_core::t!("links.Latest"),
-                        target: if novel {
-                            MobileDestination::Novel(latest)
-                        } else {
-                            MobileDestination::Artwork(latest)
-                        }
-                        .into(),
-                    });
-                }
-                if let Some(first) = item.first_work_id.filter(|id| *id > 0) {
-                    links.push(RelatedLink {
-                        title: item.first_work_title.unwrap_or_else(|| nsh_core::t!("links.First")),
-                        target: if novel {
-                            MobileDestination::Novel(first)
-                        } else {
-                            MobileDestination::Artwork(first)
-                        }
-                        .into(),
-                    });
-                }
-                LinkDetail {
-                    storage_error: None,
-                    about: None,
-                    title: item.detail.title,
-                    download_pages: None,
-                    watched: Some(item.detail.watchlist_added),
-                    summary: nsh_core::t!("links.Works", count = item.total_works_count),
-                    tags: Vec::new(),
-                    links,
-                }
+                LinkDetail::series(&item, novel)
             }
             _ => return Err(nsh_core::t!("links.Unsupported")),
         })

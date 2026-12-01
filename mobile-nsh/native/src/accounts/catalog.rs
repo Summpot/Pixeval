@@ -10,6 +10,8 @@ use std::path::{Path, PathBuf};
 pub struct Account {
     pub uid: NonZeroU64,
     pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub avatar: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -48,8 +50,11 @@ impl Accounts {
         Ok(())
     }
 
-    pub fn remember(&mut self, account: Account) {
+    pub fn remember(&mut self, mut account: Account) {
         if let Some(existing) = self.saved.iter_mut().find(|item| item.uid == account.uid) {
+            if account.avatar.is_none() {
+                account.avatar = existing.avatar.take();
+            }
             *existing = account;
         } else {
             self.saved.push(account);
@@ -99,14 +104,17 @@ mod tests {
         accounts.remember(Account {
             uid: a,
             name: "One".into(),
+            avatar: Some("https://i.pximg.net/user-profile/17.jpg".into()),
         });
         accounts.remember(Account {
             uid: b,
             name: "Two".into(),
+            avatar: None,
         });
         accounts.remember(Account {
             uid: a,
             name: "Renamed".into(),
+            avatar: None,
         });
         accounts.active = Some(b);
         accounts.write(root.path()).unwrap();
@@ -114,6 +122,11 @@ mod tests {
         assert_eq!(saved.active, Some(b));
         assert_eq!(saved.saved.len(), 2);
         assert_eq!(saved.saved[0].name, "Renamed");
+        assert_eq!(
+            saved.saved[0].avatar.as_deref(),
+            Some("https://i.pximg.net/user-profile/17.jpg")
+        );
+        assert_eq!(saved.saved[1].avatar, None);
         accounts.active = NonZeroU64::new(23);
         accounts.write(root.path()).unwrap();
         assert!(Accounts::read(root.path()).is_err());

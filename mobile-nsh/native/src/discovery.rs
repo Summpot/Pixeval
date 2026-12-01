@@ -1,7 +1,8 @@
 use crate::accounts::{epoch, profile::AccountRequest};
 use nsh_core::prelude::*;
 use pixeval_mako::{
-    MakoClient, PrivacyRestrict, QueryDate, RankMode, WorkEntry, WorkFeed, WorkKind,
+    ImageUrls, MakoClient, PrivacyRestrict, ProfileImageUrls, QueryDate, RankMode, SafeRatingKind,
+    WorkEntry, WorkFeed, WorkKind,
 };
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -23,7 +24,7 @@ pub struct FeedOptions {
     pub bookmark_tag: String,
 }
 
-#[derive(Clone, Debug, PartialEq, JsObject)]
+#[derive(Clone, Debug, Default, PartialEq, JsObject)]
 pub struct DiscoveryCard {
     pub animated: bool,
     pub id: String,
@@ -35,6 +36,16 @@ pub struct DiscoveryCard {
     pub ratio: f64,
     pub bookmarks: f64,
     pub published: String,
+    /// Number of known pages, or zero when the source omits this information.
+    #[prop(default)]
+    pub page_count: u32,
+    pub author_avatar: Option<String>,
+    #[prop(default)]
+    pub bookmarked: bool,
+    #[prop(default)]
+    pub is_r18: bool,
+    #[prop(default)]
+    pub is_ai: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, JsObject)]
@@ -44,51 +55,80 @@ pub struct DiscoveryPage {
 }
 
 pub(super) fn card(entry: WorkEntry) -> DiscoveryCard {
-    let animated = matches!(&entry, WorkEntry::Illust { illustration } if illustration.illust_type.is_ugoira());
-    let (id, kind, title, author, urls, ratio, bookmarks, published) = match entry {
-        WorkEntry::Illust { illustration: i } => {
-            let ratio = if i.width > 0 && i.height > 0 {
-                f64::from(i.height) / f64::from(i.width)
-            } else {
-                1.0
-            };
-            (
-                i.id,
-                "artwork",
-                i.title,
-                i.user.name,
-                i.image_urls,
-                ratio,
-                i.total_bookmarks,
-                i.create_date,
-            )
+    match entry {
+        WorkEntry::Illust { illustration: work } => {
+            let rating = pixeval_mako::safe_rating_kind(
+                work.x_restrict,
+                work.restriction_attributes.as_deref(),
+                work.sanity_level,
+            );
+            DiscoveryCard {
+                id: work.id.to_string(),
+                kind: "artwork".into(),
+                animated: work.illust_type.is_ugoira(),
+                title: work.title,
+                author_avatar: avatar_url(&work.user.profile_image_urls),
+                author: work.user.name,
+                cover: thumbnail_url(&work.image_urls),
+                ratio: if work.width > 0 && work.height > 0 {
+                    f64::from(work.height) / f64::from(work.width)
+                } else {
+                    1.0
+                },
+                bookmarks: work.total_bookmarks as f64,
+                published: work.create_date,
+                page_count: (work.page_count.max(0) as u32)
+                    .max(u32::try_from(work.meta_pages.len()).unwrap_or(u32::MAX)),
+                bookmarked: work.is_bookmarked,
+                is_r18: matches!(rating, SafeRatingKind::Explicit | SafeRatingKind::Guro),
+                is_ai: work.illust_ai_type == 2,
+                article: None,
+            }
         }
-        WorkEntry::NovelWork { novel: n } => (
-            n.id,
-            "novel",
-            n.title,
-            n.user.name,
-            n.image_urls,
-            1.4,
-            n.total_bookmarks,
-            n.create_date,
-        ),
-    };
-    DiscoveryCard {
-        animated,
-        id: id.to_string(),
-        article: None,
-        kind: kind.into(),
-        ratio,
-        bookmarks: bookmarks as f64,
-        published,
-        title,
-        author,
-        cover: urls
-            .medium
-            .or(urls.square_medium)
-            .filter(|url| preview_url(url)),
+        WorkEntry::NovelWork { novel: work } => DiscoveryCard {
+            id: work.id.to_string(),
+            kind: "novel".into(),
+            title: work.title,
+            author_avatar: avatar_url(&work.user.profile_image_urls),
+            author: work.user.name,
+            cover: thumbnail_url(&work.image_urls),
+            ratio: 1.4,
+            bookmarks: work.total_bookmarks as f64,
+            published: work.create_date,
+            page_count: work.page_count.max(0) as u32,
+            bookmarked: work.is_bookmarked,
+            is_r18: work.x_restrict.is_r18(),
+            is_ai: work.novel_ai_type == 2,
+            ..Default::default()
+        },
     }
+}
+
+pub(super) fn first_preview_url<'a>(
+    candidates: impl IntoIterator<Item = Option<&'a str>>,
+) -> Option<String> {
+    candidates
+        .into_iter()
+        .flatten()
+        .find(|url| preview_url(url))
+        .map(str::to_owned)
+}
+
+fn thumbnail_url(urls: &ImageUrls) -> Option<String> {
+    first_preview_url([
+        urls.medium.as_deref(),
+        urls.square_medium.as_deref(),
+        urls.large.as_deref(),
+    ])
+}
+
+pub(super) fn avatar_url(urls: &ProfileImageUrls) -> Option<String> {
+    first_preview_url([
+        urls.medium.as_deref(),
+        urls.px_170x170.as_deref(),
+        urls.px_50x50.as_deref(),
+        urls.px_16x16.as_deref(),
+    ])
 }
 
 pub(super) fn preview_url(url: &str) -> bool {
@@ -187,20 +227,16 @@ fn open_feed(client: &MakoClient, owner: i64, input: FeedOptions) -> Result<Arc<
 }
 
 fn user_card(user: pixeval_mako::User) -> DiscoveryCard {
+    let avatar = avatar_url(&user.profile_image_urls);
     DiscoveryCard {
-        animated: false,
         ratio: 1.0,
-        bookmarks: 0.0,
-        published: String::new(),
-        article: None,
         id: user.id.to_string(),
         kind: "user".into(),
         title: user.name,
         author: user.account,
-        cover: user
-            .profile_image_urls
-            .medium
-            .filter(|url| preview_url(url)),
+        cover: avatar.clone(),
+        author_avatar: avatar,
+        ..Default::default()
     }
 }
 
@@ -260,11 +296,9 @@ impl Results {
                         .items
                         .into_iter()
                         .map(|a| DiscoveryCard {
-                            animated: false,
                             id: a.id.to_string(),
                             kind: "spotlight".into(),
                             ratio: 0.65,
-                            bookmarks: 0.0,
                             published: a.publish_date.clone(),
                             article: article_url(&a.article_url, a.id),
                             title: a.title,
@@ -274,6 +308,7 @@ impl Results {
                                 .collect::<Vec<_>>()
                                 .join(" · "),
                             cover: Some(a.thumbnail).filter(|url| preview_url(url)),
+                            ..Default::default()
                         })
                         .collect(),
                     exhausted: page.exhausted,
@@ -296,21 +331,17 @@ impl Results {
                         .items
                         .into_iter()
                         .map(|series| DiscoveryCard {
-                            animated: false,
                             ratio: 1.4,
-                            bookmarks: 0.0,
-                            published: String::new(),
-                            article: None,
                             id: series.id.to_string(),
-                            kind: if *novel {
-                                "novel-series"
-                            } else {
-                                "manga-series"
-                            }
-                            .into(),
+                            kind: kind.into(),
                             title: series.title,
+                            author_avatar: series
+                                .user
+                                .as_ref()
+                                .and_then(|user| avatar_url(&user.profile_image_urls)),
                             author: series.user.map(|user| user.name).unwrap_or_default(),
                             cover: series.cover_url.filter(|url| preview_url(url)),
+                            ..Default::default()
                         })
                         .collect(),
                     exhausted: page.exhausted,

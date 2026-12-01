@@ -1,4 +1,5 @@
 use super::{Active, epoch, observe_epoch, runtime};
+use crate::discovery::avatar_url;
 use async_compat::Compat;
 use nsh_core::prelude::*;
 use pixeval_mako::{MakoClient, MakoError, SingleUserResponse};
@@ -82,6 +83,7 @@ pub struct ProfileStat {
 #[derive(Clone, Debug, PartialEq, JsObject)]
 pub struct OwnProfile {
     pub name: String,
+    pub avatar: Option<String>,
     pub handle: String,
     pub about: Option<String>,
     pub region: Option<String>,
@@ -110,6 +112,7 @@ pub(crate) fn profile(uid: i64, info: SingleUserResponse) -> Result<OwnProfile, 
     .collect();
     Ok(OwnProfile {
         name: info.user.name,
+        avatar: avatar_url(&info.user.profile_image_urls),
         handle: info.user.account,
         about: info.user.comment,
         region: data.region,
@@ -160,12 +163,21 @@ impl PixivAccount {
 #[cfg(test)]
 #[test]
 fn profile_checks_identity_and_distinguishes_missing_counts_from_zero() {
-    let mut fixture = SingleUserResponse::default();
-    fixture.user.id = 42;
-    fixture.profile.total_illusts = Some(0);
-    fixture.profile.total_novels = Some(7);
+    let fixture: SingleUserResponse = serde_json::from_value(serde_json::json!({
+        "user": { "id": 42, "name": "Fixture", "account": "fixture",
+            "profile_image_urls": { "medium": "https://i.pximg.net/user-profile/42.jpg" } },
+        "profile": { "total_illusts": 0, "total_novels": 7 }
+    }))
+    .unwrap();
     assert!(profile(31, fixture.clone()).is_err());
+    let mut legacy = fixture.clone();
+    legacy.user.profile_image_urls = Default::default();
+    assert_eq!(profile(42, legacy).unwrap().avatar, None);
     let out = profile(42, fixture).unwrap();
+    assert_eq!(
+        out.avatar.as_deref(),
+        Some("https://i.pximg.net/user-profile/42.jpg")
+    );
     assert_eq!(
         out.stats
             .iter()

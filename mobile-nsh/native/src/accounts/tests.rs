@@ -1,6 +1,36 @@
 use super::*;
 
 #[test]
+fn saved_accounts_round_trip_avatar_and_exact_uid_alongside_legacy_entries() {
+    let root = tempfile::tempdir().unwrap();
+    let file = root.path().join("mobile-accounts.json");
+    let legacy = r#"{"active":null,"saved":[{"uid":31,"name":"First"}]}"#;
+    std::fs::write(&file, legacy).unwrap();
+    let mut saved = Accounts::read(root.path()).unwrap();
+    assert_eq!(AccountList::from(saved.clone()).accounts[0].avatar, None);
+
+    let user: pixeval_mako::TokenUser = serde_json::from_value(serde_json::json!({
+        "id": "9007199254740993", "name": "Second", "account": "second",
+        "profile_image_urls": { "px_170x170": "https://i.pximg.net/user-profile/second.jpg" }
+    }))
+    .unwrap();
+    let account = Account::try_from(user).unwrap();
+    saved.active = Some(account.uid);
+    saved.remember(account);
+    saved.write(root.path()).unwrap();
+    let payload: serde_json::Value =
+        serde_json::from_reader(std::fs::File::open(file).unwrap()).unwrap();
+    assert!(payload["saved"][0].get("avatar").is_none());
+    let list = AccountList::from(Accounts::read(root.path()).unwrap());
+    assert_eq!(list.active_uid.as_deref(), Some("9007199254740993"));
+    assert_eq!(list.accounts[1].uid, "9007199254740993");
+    assert_eq!(
+        list.accounts[1].avatar.as_deref(),
+        Some("https://i.pximg.net/user-profile/second.jpg")
+    );
+}
+
+#[test]
 fn two_accounts_restore_their_own_settings_files_and_credentials() {
     use std::fs;
     let _single_runtime = crate::RUNTIME_TEST.lock().unwrap();
@@ -27,6 +57,7 @@ fn two_accounts_restore_their_own_settings_files_and_credentials() {
             Account {
                 uid,
                 name: value.into(),
+                avatar: None,
             },
             token.into(),
             1,
@@ -130,6 +161,7 @@ fn two_accounts_restore_their_own_settings_files_and_credentials() {
             Account {
                 uid: unknown,
                 name: "broken".into(),
+                avatar: None,
             },
             "never-saved".into(),
             2,

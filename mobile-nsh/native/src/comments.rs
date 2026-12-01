@@ -1,5 +1,5 @@
 use crate::accounts::profile::AccountRequest;
-use crate::discovery::preview_url;
+use crate::discovery::{avatar_url, preview_url};
 use crate::routes::LinkTarget;
 use nsh_core::prelude::*;
 use pixeval_mako::{CommentRecord, MakoError};
@@ -41,6 +41,7 @@ pub struct Comment {
     pub id: String,
     pub user_id: String,
     pub name: String,
+    pub avatar: Option<String>,
     pub date: String,
     pub text: String,
     pub stamp: Option<String>,
@@ -48,11 +49,12 @@ pub struct Comment {
     pub own: bool,
 }
 
-fn comment(value: CommentRecord, uid: i64) -> Comment {
+pub(super) fn comment(value: CommentRecord, uid: i64) -> Comment {
     Comment {
         id: value.id.to_string(),
         user_id: value.user.id.to_string(),
         name: value.user.name,
+        avatar: avatar_url(&value.user.profile_image_urls),
         date: value.date,
         text: value.comment,
         replies: value.has_replies,
@@ -317,5 +319,24 @@ fn comment_offsets_advance_and_stickers_keep_full_width_ids() {
     };
     let row = comment(original, 77);
     assert_eq!(row.id, "9007199254740993");
+    assert_eq!(row.avatar, None);
     assert!(row.own && row.stamp.unwrap().ends_with("/301_s.jpg"));
+}
+
+#[cfg(test)]
+#[test]
+fn comment_avatars_use_the_authors_profile_and_keep_the_author_id_as_text() {
+    let fixture: CommentRecord = serde_json::from_value(serde_json::json!({
+        "id": 1, "comment": "fixture", "date": "2025-01-01T00:00:00Z",
+        "user": { "id": 9007199254740993_i64, "name": "Artist", "account": "artist",
+            "profile_image_urls": { "px_50x50": "https://i.pximg.net/user-profile/artist.jpg" } }
+    }))
+    .unwrap();
+    let row = comment(fixture, 77);
+    assert_eq!(row.user_id, "9007199254740993");
+    assert_eq!(
+        row.avatar.as_deref(),
+        Some("https://i.pximg.net/user-profile/artist.jpg")
+    );
+    assert!(!row.own);
 }
