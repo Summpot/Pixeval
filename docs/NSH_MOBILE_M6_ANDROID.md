@@ -1,10 +1,51 @@
 # M6 · Android 发布候选复核
 
-本轮按[正式计划](NSH_MOBILE_PLAN.md)的 F01–F18 核对 M1–M5，并在两台 x86_64 模拟器复核 M6。API 26 使用 `emulator-5594`，API 37 使用 `emulator-5572`。主应用为 `io.github.pixeval.nativeshell`，签名 APK SHA-256 为 `a0637ee52da103d3fc7db279855cf99ed7328f9282301f0a610b1d53785091f1`。构建代码来自 `c57d61c0`，包含 `10c80c14`。逐台核对了已安装 base.apk 的哈希，v2/v3 签名验证通过。[签名、升级和阅读器对照](NSH_MOBILE_ACCEPTANCE.md#窄屏-epub-工具栏的签名包对照)
+## F11 和 F12 的签名候选复核
 
-## 按阶段和功能核对
+正式应用 `io.github.pixeval.nativeshell` 从 `f0f8d9e60ce83c4d34dcab5ac0a5eb61dec5f7f9` 的产品代码构建，包含 F12 修复 `e5249f54` 和 F11 正文落盘修复。内部签名 Release APK 的 SHA-256 为 `6218ef1557b1301f7c69c4df2d9505c23bc988e5baea01ccb39f09fc17e1714f`，x86_64，未启用 debuggable。签名通过 v2/v3 校验，证书与旧候选相同。API 26、37 均由 `a0637ee5` 原位升级，并核对了各自已安装 base.apk 的完整哈希。逐项比较 APK 内容，变化为原生库及签名文件，应用字节码和 Android DEX 保持相同。
 
-| 阶段与项目 | 本候选包的模拟器入口 | 固定响应、主机及历次证据 | 真实服务条件 |
+| 来源 | 两台模拟器实际覆盖 |
+|---|---|
+| 签名 Release · F12 访客普通队列 | 在访客资料准备两页漫画的暂停记录，只预置第二页的已下载字节。通过普通队列点“恢复”，第一页连接不可达的设备回环端口，界面及持久历史均转为失败。已就绪的第二页字节完整。强停后补入第一份暂存文件，冷启动后用队列的“重试下载”完成，核对 CBZ 两个成员的顺序和原始 PNG 字节。这一流程没有 HTTP 响应服务器，正式应用 UID 的 IPv4、IPv6 出站均被阻断。 |
+| 签名 Release · F11 本地 EPUB | 访客从系统文件选择器打开同一份 75 章 EPUB，实际翻页，强停后重新选择该书。新 PID 在 API 26 恢复至第 3 章，在 API 37 恢复至第 12 章，分别对应刚翻到的章节。 |
+| 完整离线应用 · F11 已缓存正文 | 修复前 API 26 在“阅读缓存正文”中翻到第 3 页，强停前只有一次正文请求；冷启动立即读缓存却提示没有正文。重新在线打开相同正文，两种书签响应都不含页码，仍从本地恢复第 3 页。修复将该小说写入现有资料磁盘缓存并等到写入完成再显示。修复后在 API 26、37 重复相同步骤，冷启动的缓存阅读器直接显示第 3 页且没有追加正文请求。 |
+| 完整离线应用 · F12 受控超时 | 同一漫画的一页连续三次收到本地合成 504，另一页持有传输槽等待响应头。界面保持下载中并显示 504 详情，另一页完成才显示组失败。点“重试下载”只重新请求失败页，工作最终完成。 |
+
+完整离线应用的 SHA-256 为 `8d7a8d48137e826b637f50355ee818a9845fbec9bf68dff93eb4cffa66226c95`。每个固定响应用例首次交互前，均从设备拉回独立测试包，比对 SHA-256、确认内置传输标记，并核对测试 UID 的 IPv4／IPv6 OUTPUT 首条拒绝规则。正式包和离线包各自归档了 x86_64 符号；两者均无 GNU build ID，分别重新 strip 后与包内 ELF 完全一致。主机 Rust 回归通过缓存 13 项、下载 39 项、移动端在线小说 3 项。
+
+本轮关闭 F11 已缓存正文的重启问题及 F12 修复的签名包定向复核。实网 Pixiv 建队、下载和跨客户端云书签仍需授权；完整矩阵的其他实网条件与发布权限见下表。ARM64 真机和 iOS 沿用未测状态。证据位于 `%LOCALAPPDATA%\PixevalNshValidation\evidence\release-0611d0aa`。其中 `packages.json` 记录制品、符号和共同源码，`validation.json` 关联基线、逐台结果、截图、CBZ 和请求日志。正式包设备脚本提交为 `c7118aae`。早期准备暂存 PNG 时遇到二进制输入截断和 SELinux 标签不一致；最终用例在交互前校验预置页面哈希及标签。API 37 的一次文件选择器操作还遇到 ADB 中断，成功重跑后才计入。原签名 APK 与失败尝试均已保留。[正式包回归](../mobile-nsh/tests/release_queue_reader.py) · [强停复现](../mobile-nsh/tests/novel_cache_restart.py)
+
+在保留的两台 root AVD 上，可从仓库根目录复跑。先选新输出目录，依次安装两个不同包名的应用，每台设备串行执行。
+
+```powershell
+$base = "$env:LOCALAPPDATA/PixevalNshValidation/evidence"
+$e = "$base/release-0611d0aa"
+$py = "$base/m6-a0637ee5/tools-venv/Scripts/python.exe"
+$release = "$e/Pixeval-f0f8d9e6-internal.apk"
+$offline = "$e/fixed-offline/Pixeval Offline Fixture.apk"
+$sha = '6218ef1557b1301f7c69c4df2d9505c23bc988e5baea01ccb39f09fc17e1714f'
+if ((Get-FileHash $release).Hash -ne $sha) { throw 'Wrong Release APK' }
+if ((Get-FileHash $offline).Hash -ne '8d7a8d48137e826b637f50355ee818a9845fbec9bf68dff93eb4cffa66226c95') { throw 'Wrong offline APK' }
+$run = "$e/replay-$([guid]::NewGuid())"
+foreach ($dev in 'emulator-5594','emulator-5572') {
+    adb -s $dev install -r $release
+    if ($LASTEXITCODE) { throw 'Release install failed' }
+    & $py -B -X utf8 mobile-nsh/tests/release_queue_reader.py $dev $release $sha "$run/$dev-release"
+    if ($LASTEXITCODE) { throw 'Release regression failed' }
+    adb -s $dev install -r $offline
+    if ($LASTEXITCODE) { throw 'Offline install failed' }
+    & $py -B -X utf8 mobile-nsh/tests/novel_cache_restart.py $dev $offline "$run/$dev-cache"
+    if ($LASTEXITCODE) { throw 'Cached reader regression failed' }
+    & $py -B -X utf8 mobile-nsh/tests/profile_ownership.py $dev $offline "$run/$dev-group" group
+    if ($LASTEXITCODE) { throw 'Queue timing regression failed' }
+}
+```
+
+## a0637ee5 候选的 F01–F18 矩阵
+
+前一候选按[正式计划](NSH_MOBILE_PLAN.md)的 F01–F18 核对 M1–M5，并在两台 x86_64 模拟器复核 M6。API 26 使用 `emulator-5594`，API 37 使用 `emulator-5572`。主应用为 `io.github.pixeval.nativeshell`，签名 APK SHA-256 为 `a0637ee52da103d3fc7db279855cf99ed7328f9282301f0a610b1d53785091f1`。构建代码来自 `c57d61c0`，包含 `10c80c14`。逐台核对了已安装 base.apk 的哈希，v2/v3 签名验证通过。[签名、升级和阅读器对照](NSH_MOBILE_ACCEPTANCE.md#窄屏-epub-工具栏的签名包对照)
+
+| 阶段与项目 | a0637ee5 候选包的模拟器入口 | 固定响应、主机及历次证据 | 真实服务条件 |
 |---|---|---|---|
 | M1 · F01 账号 | 两端从访客资料发起浏览器授权，两次取消或系统报告浏览器不可用后仍可重试。 | 完整离线应用在两端用系统凭据库切换两个合成 UID，从账号页读、改并重新读取 AI 显示状态，复制 UID 并打开对应主页。既有独立 Android Keystore 夹具验证重启、轮换与移除。后续用完整离线应用在两端重建 Activity、切号并释放旧账号的同一作品响应，也验证固定 401 后重新登录、恢复 UID 与读回 AI 设置。[时序证据](NSH_MOBILE_ACCEPTANCE.md#android-账号与分页时序回归) | Pixiv 正常授权回调、令牌失效与轮换、账号级 AI 设置回读。 |
 | M1 · F02 导航 | 两端冷启动和重复系统文本分享。固定的两条稍后再看记录从手机单栏及平板双栏进入详情并返回。 | 两端完整离线应用在搜索的 17 个作者中滚动到最后一位，进入作者、投稿漫画和漫画详情再逐级返回。选中作者的坐标、关键词和搜索类型保持一致。两端另在 1180×820、160 dpi 的已登录双栏选择两件作品；从第二件打开作者再返回，右栏仍是第二件，左栏保留两项。两端还从访客冷启动接收系统分享，账号页收到重复分享后切回保存的合成账号，详情只请求一次，一次返回即回首页。旧签名包另测长整数作者 ID 和宽屏右栏返回。 | 实网授权回调与第三方实际分享来源。 |
@@ -39,7 +80,7 @@
 
 设备回归提交为 `2b1579da`、`861825fa`、`143485c9`。`avds-after.csv` 核对了两台设备恢复原窗口、字号、辅助服务设置及测试 UID 防火墙状态。本地证据包中的 `installed-packages.csv` 记录两台设备的 API、ABI、包名和已安装哈希；`m6-android-passes.csv` 按 F 编号关联设备、被测包、场景和原始日志。每个批次 CSV 保留退出码与 UTC 时间，失败尝试原样保留。文件大小与 SHA-256 位于 `manifest-sha256.csv`，不含临时编译目录和 Python 虚拟环境。固定服务请求在同名 TSV 中；`subscription-output-bytes.csv` 为四个真实落盘文件的字节核对。当前 Windows 主机上，移动壳 Rust 集成与单元测试共 92 项通过，订阅恢复测试 1 项通过，JavaScript 测试 20 项通过。
 
-M1–M5 的实现入口已经逐项对照正式计划和既有验收记录。上述签名候选复核基于其归档包。后续 F12 修复 e5249f54 已在两端完整离线应用验证，主应用候选 a0637ee5 早于该修复。正式服务仍须由具有相应权限的验证人员核对 OAuth 正常回调和令牌轮换、跨账号及桌面的读回、真实资源及订阅更新、SauceNAO 配额与来源数据。M6 发布流水线及商店发布由具备分发权限的维护者决定，本次只执行内部候选验收。四语和无障碍证据覆盖记录中列出的具体页面与操作。
+M1–M5 的实现入口已经逐项对照正式计划和既有验收记录。上述签名候选复核基于其归档包。后续 F12 修复 e5249f54 已在两端完整离线应用验证，原主应用候选 a0637ee5 早于该修复。新候选的定向验证见本页 F11 和 F12 一节。正式服务仍须由具有相应权限的验证人员核对 OAuth 正常回调和令牌轮换、跨账号及桌面的读回、真实资源及订阅更新、SauceNAO 配额与来源数据。M6 发布流水线及商店发布由具备分发权限的维护者决定，本次只执行内部候选验收。四语和无障碍证据覆盖记录中列出的具体页面与操作。
 
 ### 在保留的模拟器上复跑
 
