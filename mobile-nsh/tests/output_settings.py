@@ -6,6 +6,7 @@ import xml.etree.ElementTree as ET
 from chapter_turns import Device, PACKAGE, reveal, open_downloads
 from navigation_shell import snapshot
 from slider_geometry import audit_slider
+from settings_observation import labels_for, raw_labels
 
 
 def switch_state(device, test_id):
@@ -27,6 +28,16 @@ def set_overwrite(device, desired):
     return previous
 
 
+def selected_format(device, kind):
+    test_id = "download-format-" + kind
+    reveal(device, "id:" + test_id)
+    headings = labels_for("files", {"manga":"files.Manga", "animation":"files.Animation", "novel":"files.Novel"}[kind])
+    actual = raw_labels(device, test_id)
+    options = {label[len(title)+3:] for label in actual for title in headings if label.startswith(title + " · ")}
+    assert len(options) == 1, (test_id, headings, actual)
+    return options.pop()
+
+
 def check(device, mp4=False):
     if not device.serial.startswith("emulator-") or device.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Use an Android guest test emulator")
@@ -37,38 +48,38 @@ def check(device, mp4=False):
         device.tap(reveal(device, "下载设置"))
     open_settings()
     if mp4:
-        prefix = "Ugoira 格式 · "
-        def format_label():
-            reveal(device, "id:download-format-animation")
-            return next(label for label in device.screen() if label.startswith(prefix))
-        original = format_label()
-        def select(current, target):
-            device.tap(reveal(device, current))
+        original = selected_format(device, "animation")
+        def select(target):
+            device.tap(reveal(device, "id:download-format-animation"))
             device.choose(target)
             device.tap(reveal(device, "保存下载设置"))
             reveal(device, "已保存下载设置")
         try:
-            select(original, "MP4")
+            select("MP4")
             open_settings()
-            assert format_label() == prefix + "MP4"
+            assert selected_format(device, "animation") == "MP4"
             print(device.serial, "saved the host MP4 option and reopened it after process restart")
         finally:
             open_settings()
-            current = format_label()
+            current = selected_format(device, "animation")
             if current != original:
-                select(current, original.removeprefix(prefix))
+                select(original)
         return
-    for kind, prefix, choice in [("manga", "漫画格式 · ", "CBZ"), ("animation", "Ugoira 格式 · ", "GIF"), ("novel", "小说格式 · ", "EPUB")]:
+    for kind, choice in [("manga", "CBZ"), ("animation", "GIF"), ("novel", "EPUB")]:
         device.tap(reveal(device, "id:download-format-" + kind))
         device.choose(choice)
-        device.wait(prefix + choice)
+        assert selected_format(device, kind) == choice
     device.tap(reveal(device, "预览四类路径"))
     reveal(device, "id:download-examples")
     width, height = device.input_size()
+    expected = [([t.split("%{path}")[0] for t in labels_for("settings-ui", key)], ext) for key, ext in
+                [("settingsUi.IllustrationPath", ".jpg"), ("settingsUi.MangaPath", ".cbz"), ("settingsUi.NovelPath", ".epub")]]
+    expected.append((["Ugoira · "], ".gif"))
     for _ in range(5):
-        screen = device.screen()
-        if all(any(label.startswith(prefix) and label.endswith(ext) for label in screen)
-               for prefix, ext in [("插画 · ", ".jpg"), ("漫画 · ", ".cbz"), ("Ugoira · ", ".gif"), ("小说 · ", ".epub")]):
+        device.screen()
+        screen = raw_labels(device, "download-examples")
+        if all(any(label.startswith(tuple(prefixes)) and label.endswith(ext) for label in screen)
+               for prefixes, ext in expected):
             if out := os.environ.get("PIXEVAL_UI_EVIDENCE"):
                 snapshot(device, Path(out), "download-path-preview", ids=("download-examples",))
             before = switch_state(device, "download-overwrite")

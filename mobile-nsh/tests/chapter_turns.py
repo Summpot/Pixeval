@@ -40,6 +40,10 @@ def navigation_aliases():
             continue
         for value in translations.values():
             variables = re.split(r"(%\{\w+\})", value)
+            # Bare pairs are ambiguous outside their original component. Translate
+            # their individual labels below instead of treating every pair as a queue row.
+            if len(variables) == 5 and variables[::2] == ["", " · ", ""]:
+                continue
             if len(variables) > 1:
                 regex = "".join("(?P<" + part[2:-1] + ">.+?)" if i % 2 else re.escape(part)
                                 for i, part in enumerate(variables))
@@ -83,12 +87,24 @@ class Device:
             if proc.returncode == 0:
                 return proc.stdout.strip()
             # This Windows client error occurs before any transport reaches Android.
-            # Do not replay commands after remote failures, timeouts or lost replies.
             before_transport = "failed to start daemon" in proc.stderr.lower() and "cannot connect to daemon" in proc.stderr.lower()
-            if not before_transport or attempt == 2:
+            # Some clients returned 255 with no reply even for getprop. Only
+            # these exact observations can be repeated after ambiguous delivery.
+            reads = {
+                ("shell", "getprop", "ro.kernel.qemu"), ("shell", "getprop", "ro.build.version.sdk"),
+                ("shell", "getprop", "ro.product.cpu.abi"), ("shell", "id", "-u"),
+                ("shell", "wm", "size"), ("shell", "wm", "density"), ("shell", "dumpsys", "display"),
+                ("shell", "dumpsys", "window", "displays"), ("shell", "dumpsys", "accessibility"),
+                ("shell", "pm", "path", self.package), ("shell", "dumpsys", "package", self.package),
+                ("shell", "dumpsys", "meminfo", self.package), ("shell", "dumpsys", "gfxinfo", self.package, "framestats"),
+                ("shell", "stat", "-c", "%u", "/data/user/0/" + self.package),
+            }
+            unanswered_read = proc.returncode == 255 and not proc.stdout and not proc.stderr and args in reads
+            if not (before_transport or unanswered_read) or attempt == 2:
                 sys.stderr.write(proc.stderr)
                 proc.check_returncode()
-            print(f"{self.serial}: adb daemon was unavailable before dispatch, retrying", file=sys.stderr, flush=True)
+            reason = "daemon unavailable before dispatch" if before_transport else "read-only query returned 255 without a reply"
+            print(f"{self.serial}: {reason}, retry {attempt + 1}/2", file=sys.stderr, flush=True)
             time.sleep(1 + attempt)
 
     def shell(self, *args):

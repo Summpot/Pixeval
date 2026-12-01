@@ -9,6 +9,7 @@ from pathlib import Path
 from chapter_turns import Device, PACKAGE, open_settings
 from navigation import reveal
 from navigation_shell import snapshot
+from settings_observation import expect_value, labels_for
 
 
 def run(device):
@@ -60,8 +61,9 @@ def run(device):
                 device.adb("push",str(local),remote)
                 open_transfer()
                 choose_file(name)
-                reveal(device, f"API 请求间隔 · {desired}")
-                reveal(device, "已跳过 · SearchSettings.SauceNaoApiKey")
+                expect_value(device, "transfer-preview", [f"{label} · {desired}" for label in labels_for("transfer","transfer.ApiRequestCooldown")])
+                expect_value(device, "transfer-preview", [label.replace("%{path}", "SearchSettings.SauceNaoApiKey")
+                                                          for label in labels_for("transfer","transfer.Skipped")])
                 if desired == updated:
                     if out := os.environ.get("PIXEVAL_UI_EVIDENCE"):
                         snapshot(device, Path(out), "settings-import-preview", ids=("transfer-preview",))
