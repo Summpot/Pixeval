@@ -109,9 +109,9 @@ export function RelationControls(props: {
   return <>
     <If when={props.compact} else={
       <AppButton testID={trigger()} variant={selected() ? "tonal" : "outline"} icon={props.user ? "user" : "bookmark"}
-        label={title()} accessibilityState={{selected:selected()}} disabled={busy() === "write"} onPress={read} />
+        label={title()} selected={selected()} disabled={busy() === "write"} onPress={read} />
     }><IconButton testID={trigger()} variant={selected() ? "tonal" : "ghost"} icon={props.user ? "user" : "bookmark"}
-      accessibilityLabel={title()} accessibilityState={{selected:selected()}} disabled={busy() === "write"} onPress={read} /></If>
+      accessibilityLabel={title()} selected={selected()} disabled={busy() === "write"} onPress={read} /></If>
     <BottomSheet title={title()} testID={trigger() + "-sheet"} open={open()} onOpenChange={next => { if (!next) dismiss(); }}>
       <If when={busy() === "read"}><NoticeBar message={t("relations.Syncing")} /></If>
       <If when={error()}><ErrorBanner message={error()} /></If>
