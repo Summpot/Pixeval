@@ -57,6 +57,8 @@ pub async fn download_file(
         }
     }
 
+    // A transfer owns its slot even while waiting for response headers.
+    on_progress(0.0);
     let mut last_error: Option<String> = None;
     for attempt in 1..=MAX_RETRIES {
         if token.is_cancelled() {

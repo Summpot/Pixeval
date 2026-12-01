@@ -172,18 +172,18 @@ pub fn aggregate_items(items: &[DownloadItemSnapshot]) -> (DownloadState, f64, u
         }
     }
 
-    let state = if has_error {
-        DownloadState::Error
-    } else if has_cancelled {
-        DownloadState::Cancelled
-    } else if has_paused {
-        DownloadState::Paused
-    } else if has_running {
+    let state = if has_running {
         DownloadState::Running
     } else if has_queued {
         DownloadState::Queued
     } else if has_pending {
         DownloadState::Pending
+    } else if has_error {
+        DownloadState::Error
+    } else if has_cancelled {
+        DownloadState::Cancelled
+    } else if has_paused {
+        DownloadState::Paused
     } else {
         DownloadState::Completed
     };

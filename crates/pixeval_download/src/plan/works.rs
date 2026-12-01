@@ -1243,10 +1243,10 @@ fn set_child_progress(manager: &DownloadManager, key: &DownloadTaskKey, generati
         let Some(child) = work.children.get_mut(index) else {
             return;
         };
-        if child.state == DownloadState::Completed || (progress - child.progress).abs() < 1.0 && progress < 100.0 {
+        let started = child.state == DownloadState::Queued;
+        if child.state == DownloadState::Completed || !started && (progress - child.progress).abs() < 1.0 && progress < 100.0 {
             return;
         }
-        let started = child.state == DownloadState::Queued;
         child.progress = progress;
         if started {
             child.state = DownloadState::Running;
@@ -2057,6 +2057,41 @@ mod tests {
         assert_eq!(snapshot.folders[0].items[0].title, "Subscribed");
         assert_eq!(snapshot.folders[0].current_state, DownloadState::Completed);
         assert_eq!(snapshot.folders[0].completed_count, 1);
+    }
+
+    #[test]
+    fn timed_out_child_does_not_finish_a_work_or_folder_with_live_transfers() {
+        let dir = tempfile::tempdir().unwrap();
+        let blueprint = plan_external(&request(&macro_file(dir.path(), "page"), "Sample", "3", 0),
+                                      &DownloadPolicy::default()).unwrap();
+        let key = work_key(&blueprint.destination, &blueprint.artwork_id, 0);
+        let mut work = WorkItem::fresh(key, blueprint, 0);
+        work.initialized = true;
+        let companion = work.children[0].clone();
+        work.children[0].state = DownloadState::Error;
+        work.children[0].error = Some("request timed out".into());
+        work.children.push(companion);
+        for state in [DownloadState::Queued, DownloadState::Running, DownloadState::Pending] {
+            work.children[1].state = state;
+            assert_eq!(work.presentation().0, state);
+            assert_eq!(work.presentation().4, 1);
+            assert!(work.needs_execution());
+        }
+        work.children[1].state = DownloadState::Completed;
+        assert_eq!(work.presentation().0, DownloadState::Error);
+        assert!(!work.needs_execution());
+        let mut book = crate::plan::book::WorkBook::default();
+        book.order.push(work.key.clone());
+        book.works.insert(work.key.clone(), work);
+        let failed = book.snapshot().ordinary_items.remove(0);
+        let mut sibling = failed.clone();
+        sibling.error_count = 0;
+        for state in [DownloadState::Queued, DownloadState::Running, DownloadState::Pending, DownloadState::Completed] {
+            sibling.state = state;
+            let (group, _, _, _, errors) = crate::plan::snapshot::aggregate_items(&[failed.clone(), sibling.clone()]);
+            assert_eq!(group, if state == DownloadState::Completed { DownloadState::Error } else { state });
+            assert_eq!(errors, 1);
+        }
     }
 
     #[test]

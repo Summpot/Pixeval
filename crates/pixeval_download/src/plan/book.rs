@@ -143,7 +143,15 @@ impl WorkItem {
                 DownloadState::Completed => {}
             }
         }
-        let state = if is_error {
+        // A child failure can be retried once the remaining transfers settle.
+        // Exposing Error earlier also lets restart_work replace their generation.
+        let state = if self.control == Control::Run && is_running {
+            DownloadState::Running
+        } else if self.control == Control::Run && is_queued {
+            DownloadState::Queued
+        } else if self.control == Control::Run && is_pending {
+            DownloadState::Pending
+        } else if is_error {
             DownloadState::Error
         } else if is_cancelled {
             DownloadState::Cancelled
@@ -158,7 +166,7 @@ impl WorkItem {
         } else {
             self.state
         };
-        let error_count = if self.error.is_some() { 1 } else { errors };
+        let error_count = errors.max(u32::from(self.error.is_some()));
         (
             state,
             self.child_average(),
