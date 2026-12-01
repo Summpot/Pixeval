@@ -1,5 +1,5 @@
 import { t, type TranslationKey } from "nsh/i18n";
-import {cleanup, Clipboard, Image, platform, Scroll, signal, Text, View} from "nsh";
+import {cleanup, Image, Scroll, signal, Text, View} from "nsh";
 import {NavPage} from "nsh/base";
 import {AppButton} from "./ui/button";
 import {Badge, Chip} from "./ui/chip";
@@ -94,10 +94,7 @@ export function ReverseImageSearch(props:{file?:string; shared?:string; open:(ta
     busy.set(false); error.set(""); notice.set("");
   }
   async function paste() {
-    if (platform.os === "android") return {...await ImageSearch.pasteAndroid(), name:t("imageSearch.ClipboardImage")};
-    const image = await Clipboard.readImage();
-    if (!image) throw new Error("imageSearch.UnreadableClip");
-    return {...await ImageSearch.pasted(image.url), name:t("imageSearch.ClipboardImage")};
+    return {...await ImageSearch.pasteClipboard(), name:t("imageSearch.ClipboardImage")};
   }
   async function search(){
     if(!key().trim() && !credentials()?.saved){error.set(t("imageSearch.MissingKey"));return;}

@@ -255,8 +255,8 @@ impl ImageSearch {
         let bytes = blocking(move || decode_clipboard(&url)).await.map_err(|e| e.to_string())??;
         select(owner, active, bytes, "剪贴板图片".into()).await
     }
-    /// Reads a focused Android clipboard only after the person taps Paste.
-    pub async fn paste_android(sys: System) -> Result<SelectedImage, String> {
+    /// Reads the host clipboard without sending the original image through JavaScript.
+    pub async fn paste_clipboard(sys: System) -> Result<SelectedImage, String> {
         if !sys.access.allows_clipboard() {
             return Err("未获剪贴板访问权限".into());
         }
@@ -266,6 +266,7 @@ impl ImageSearch {
         // thread. API 26 constructs a Handler on its first acquisition; doing
         // that in the image I/O worker crashes a freshly started activity.
         // Some providers advertise only a URI, so still inspect its MIME type.
+        #[cfg(target_os = "android")]
         let _ = clipboard_has_image().await;
         if active.has_changed().unwrap_or(true) || owner != epoch() {
             return Err("操作已取消".into());
@@ -276,6 +277,10 @@ impl ImageSearch {
         }
         let bytes = blocking(move || decode_clipboard(&image.url)).await.map_err(|e| e.to_string())??;
         select(owner, active, bytes, "剪贴板图片".into()).await
+    }
+    /// Compatibility entry point for earlier Android clients.
+    pub async fn paste_android(sys: System) -> Result<SelectedImage, String> {
+        Self::paste_clipboard(sys).await
     }
     /// Selects a finished original inside the current profile's private library.
     pub async fn artwork(file: String) -> Result<SelectedImage, String> {

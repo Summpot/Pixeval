@@ -92,6 +92,10 @@ fn editing_and_removing_sources_preserves_queued_files_and_profile_preferences()
     app.wait_for("投稿 · 插画 · 9007199254740993").unwrap();
     app.wait_for(&format!("已取消的订阅 · #{original}"))
         .unwrap();
+    // Editing an expanded source leaves that folder open when its downloads are retained.
+    app.wait_for("原文件夹作品 · 已完成 · 100%").unwrap();
+    app.press(&format!("展开文件夹 {original}")).unwrap();
+    app.wait_for_gone("原文件夹作品 · 已完成 · 100%", std::time::Duration::from_secs(3)).unwrap();
     app.press(&format!("展开文件夹 {original}")).unwrap();
     app.wait_for("原文件夹作品 · 已完成 · 100%").unwrap();
     app.press("同步设置").unwrap();

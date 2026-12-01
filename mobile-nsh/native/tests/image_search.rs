@@ -20,6 +20,11 @@ fn picking_and_cancelling_never_submits_a_picture_or_retains_a_closed_selection(
     app.press("选择图片").unwrap();
     app.wait_for("fixture.png").unwrap();
     app.wait_for("id:image-selection-preview").unwrap();
+    app.on_pick(|_| vec![PickedFile::new("broken.png", "image/png", ImageData::new(b"bad".to_vec()))]);
+    app.press("选择图片").unwrap();
+    app.wait_for("请选择 JPEG、PNG 或 WebP 图片").unwrap();
+    app.wait_for("fixture.png").unwrap();
+    app.wait_for("id:image-selection-preview").unwrap();
     app.on_pick(|_| vec![]);
     app.press("选择图片").unwrap();
     app.wait_for("已取消选择").unwrap();

@@ -25,6 +25,7 @@ FLOWS = {
     "subscriptions": ("subscriptions.py", ("--evidence", "{out}")),
     "subscriptions-fixed": ("offline_social.py", ("{trace}", "--subscriptions")),
     "image-search": ("image_search.py", ("--evidence", "{out}")),
+    "image-clipboard": ("image_search.py", ("--clipboard", "--evidence", "{out}")),
     "image-search-fixed": ("offline_social.py", ("{trace}", "--images")),
     "accounts-fixed": ("offline_social.py", ("{trace}", "--profile")),
 }

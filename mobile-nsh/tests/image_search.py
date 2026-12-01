@@ -12,16 +12,28 @@ from chapter_turns import Device, PACKAGE, open_more, reveal
 from diagnostic_share import build
 
 
-def check_external(device, clipboard):
+def open_tool(device):
+    device.shell("am", "start", "-S", "-W", "-n", device.package + "/com.longbridge.nsh.AppActivity")
+    home = device.wait("id:home-account")
+    if "id:home-guest" in home:
+        device.tap(reveal(device, "id:home-image-search"))
+    else:
+        open_more(device)
+        device.tap(reveal(device, "id:more-ImageSearch"))
+    device.wait("id:image-select-card")
+
+
+def check_external(device, clipboard, evidence=None):
     sender = "io.github.pixeval.tests.imagesender"
     if "package:" + sender in device.shell("pm", "list", "packages", sender).splitlines():
         raise RuntimeError("The sender fixture is already installed")
     with tempfile.TemporaryDirectory() as tmp:
+        out = evidence or Path(tmp)
+        out.mkdir(parents=True, exist_ok=True)
         device.adb("install", "-t", str(build(Path(tmp), "image-sender")))
         try:
             if clipboard:
-                device.shell("am", "start", "-S", "-W", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
-                device.tap(reveal(device, "以图搜图"))
+                open_tool(device)
                 def paste(text=False, grant=False):
                     device.shell("am", "start", "-W", "-n", sender + "/.Copy", "--es", "target", device.package,
                                  "--ez", "text", str(text).lower(), "--ez", "grant", str(grant).lower())
@@ -34,8 +46,21 @@ def check_external(device, clipboard):
                     device.wait("剪贴板没有可读取的图片")
                 paste(grant=legacy)
                 device.wait("剪贴板图片", "发送图片并检索")
+                from home_rail import logical_image
+                from navigation_shell import bounds, snapshot
+                def preview(name):
+                    reveal(device, "id:image-selection-preview")
+                    nodes, _ = snapshot(device, out, name, ids=("image-selection-preview",))
+                    box = bounds(nodes["image-selection-preview"])
+                    crop = logical_image(device, (out / (name+".png")).read_bytes()).crop(box)
+                    cx, cy = crop.width // 2, crop.height // 2
+                    center = crop.crop((cx-5, cy-5, cx+5, cy+5))
+                    assert all(max(abs(a-b) for a,b in zip(rgb, (220,30,10))) <= 6 for rgb in center.getdata())
+                    return center.tobytes()
+                previous = preview("clipboard-image")
                 paste(text=True)
                 device.wait("剪贴板没有可读取的图片", "剪贴板图片")
+                assert preview("clipboard-text-retained-image") == previous
                 device.choose("发送图片并检索")
                 device.wait("请填写 SauceNAO API 密钥", "剪贴板图片")
                 print(device.serial, "pasted an external private PNG URI; a later text clip retained the selection;",
@@ -58,7 +83,7 @@ def check(device, share=False, clipboard=False, evidence=None, keep_selection=Fa
     if not device.serial.startswith("emulator-") or device.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Use an isolated Android emulator")
     if share or clipboard:
-        check_external(device, clipboard)
+        check_external(device, clipboard, evidence)
         return
     name = "nsh-image-search-" + uuid.uuid4().hex[:8] + ".png"
     remote = "/sdcard/Download/" + name
@@ -80,13 +105,7 @@ def check(device, share=False, clipboard=False, evidence=None, keep_selection=Fa
                 time.sleep(.5)
         if not row:
             raise RuntimeError("MediaStore did not index the image fixture")
-        device.shell("am", "start", "-S", "-W", "-n", device.package + "/com.longbridge.nsh.AppActivity")
-        home = device.wait("id:home-account")
-        if "id:home-guest" in home:
-            device.tap(reveal(device, "id:home-image-search"))
-        else:
-            open_more(device)
-            device.tap(reveal(device, "id:more-ImageSearch"))
+        open_tool(device)
         device.choose("发送图片并检索")
         device.wait("请填写 SauceNAO API 密钥")
         device.choose("选择图片")
@@ -138,8 +157,7 @@ def check_saved_key(serial, apk):
     from export_folder import fresh_profile
     with fresh_profile(serial, apk, "io.github.pixeval.tests.saucekey") as device:
         def open_page():
-            device.shell("am", "start", "-S", "-W", "-n", device.package + "/com.longbridge.nsh.AppActivity")
-            device.tap(reveal(device, "以图搜图"))
+            open_tool(device)
             device.wait("发送图片并检索")
 
         open_page()
