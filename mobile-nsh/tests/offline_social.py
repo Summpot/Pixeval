@@ -27,8 +27,8 @@ def without_network(d):
     uid = d.shell("stat", "-c", "%u", "/data/user/0/" + PACKAGE)
     if d.package != PACKAGE or not uid.isdecimal() or int(uid) < 10000:
         raise RuntimeError("Missing dedicated Android fixture UID")
-    d.shell("am", "force-stop", PACKAGE)
     with ExitStack() as cleanup:
+        rules_checked = {}
         for command in ("iptables", "ip6tables"):
             rule = ("OUTPUT", "-m", "owner", "--uid-owner", uid, "-j", "REJECT")
             probe = subprocess.run(
@@ -42,8 +42,14 @@ def without_network(d):
                 d.shell(command, "-w", "5", "-I", *rule)
                 cleanup.callback(d.shell, command, "-w", "5", "-D", *rule)
             d.shell(command, "-w", "5", "-C", *rule)
+            rules = d.shell(command, "-w", "5", "-S", "OUTPUT").splitlines()
+            first = next((line for line in rules if line.startswith("-A OUTPUT ")), "")
+            if not re.fullmatch(rf"-A OUTPUT -m owner --uid-owner {uid} -j REJECT(?: --reject-with [\w-]+)?", first):
+                raise RuntimeError(f"{command} does not reject fixture UID {uid} before other OUTPUT rules")
+            rules_checked[command] = first
+        d.shell("am", "force-stop", PACKAGE)
         cleanup.callback(d.shell, "am", "force-stop", PACKAGE)
-        yield
+        yield uid, rules_checked
 
 
 def app_file(d, mode, filename, data=None):
@@ -87,32 +93,36 @@ def account(d, name, key):
     elif name in screen:
         d.choose(name)
     else:
-        reveal(d, "Refresh Token")
-        type_in(d, "Refresh Token", key)
-        # A closing IME moves the account form. Require a stable button before tapping.
-        label = "使用 Refresh Token 登录"
-        previous = reveal(d, label)
-        for _ in range(5):
-            current = d.wait(label)[label]
-            if current == previous:
-                break
-            previous = current
-        before = app_file(d, "read", "requests.tsv").count(b"POST\t/auth/token")
-        d.tap(current)
-        # Android 8 may consume the first touch to finish dismissing the keyboard.
-        # Retry only when the filled form is still present and no login was submitted.
-        for _ in range(3):
-            form = d.screen()
-            if "首页" in form or label not in form:
-                break
-        if (
-            label in form
-            and any("••" in text for text in form)
-            and (app_file(d, "read", "requests.tsv").count(b"POST\t/auth/token") == before)
-        ):
-            d.tap(form[label])
-        d.wait("首页")
+        login_token(d, key)
     reveal(d, "账号 · " + name)
+
+
+def login_token(d, key):
+    reveal(d, "Refresh Token")
+    type_in(d, "Refresh Token", key)
+    # A closing IME moves the account form. Require a stable button before tapping.
+    label = "使用 Refresh Token 登录"
+    previous = reveal(d, label)
+    for _ in range(5):
+        current = d.wait(label)[label]
+        if current == previous:
+            break
+        previous = current
+    before = app_file(d, "read", "requests.tsv").count(b"POST\t/auth/token")
+    d.tap(current)
+    # Android 8 may consume the first touch to finish dismissing the keyboard.
+    # Retry only when the filled form is still present and no login was submitted.
+    for _ in range(3):
+        form = d.screen()
+        if "首页" in form or label not in form:
+            break
+    if (
+        label in form
+        and any("••" in text for text in form)
+        and (app_file(d, "read", "requests.tsv").count(b"POST\t/auth/token") == before)
+    ):
+        d.tap(form[label])
+    d.wait("首页")
 
 
 def check(d, trace):
