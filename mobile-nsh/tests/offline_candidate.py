@@ -22,7 +22,7 @@ def install_fixture_source(name, destination, package_id):
     destination.write_text(source.replace(directory, f"/data/user/0/{package_id}/files"), encoding="utf-8")
 
 
-def add_decode_probe(project, package_id):
+def add_decode_probe(project, package_id=LEGACY_PACKAGE):
     source = project / "native/src/original_pixels.rs"
     gate = source.parent / "offline_decode_probe.rs"
     install_fixture_source("offline_decode_probe.rs", gate, package_id)

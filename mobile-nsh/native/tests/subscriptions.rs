@@ -2,7 +2,6 @@ mod common;
 
 use pixeval_native::app::mobile::{MobileDirectories, MobileRuntime};
 use serde_json::json;
-use std::time::Duration;
 
 #[test]
 fn confirmed_group_actions_keep_finished_outputs_and_other_folders() {

@@ -360,7 +360,8 @@ function Library() {
       </If>
     </View></If>
     <If when={ready()}>
-      <View class={horizontalSizeClass() === "regular" ? "flex-1 flex-row bg-background" : "flex-1 flex-col-reverse bg-background"}>
+      <View class={horizontalSizeClass() === "regular" ? "flex-1 flex-row bg-background" : "flex-1 flex-col-reverse bg-background"}
+        style={{ paddingTop: safeArea().top }}>
         <NavigationBar profile={homeProfile()} active={activeTab()} rail={horizontalSizeClass() === "regular"}
           go={select} onEntriesChange={menuChanged} />
         <View class="flex-1">

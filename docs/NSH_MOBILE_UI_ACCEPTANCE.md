@@ -36,6 +36,26 @@ API 37 预装 TalkBack 17.0，其最低 SDK 为 28。API 26 使用 [Google Eyes-
 
 设备安装文件与 `phase0-preview/Pixeval UI Preview.apk` 的 SHA-256 均为 `73ba701ce3aa07ff781f11601c948f1a181cd76890e65e2cf7dbd24ca8c10205`。调试签名通过 v2/v3 校验。`phase0-preview-artifact.json` 保存包名、签名、字节码、原生库及资源的校验值。`phase0-pixels/api-26` 与 `api-37` 共保存 8 份原始截图、8 份 XML 和两份 `measurements.json`。证据目录的 `phase0-rebuild-preview.ps1 -Project <工作树>/mobile-nsh -Output <新目录>` 可复跑打包、安装和像素检查。
 
+## Phase 1 实际应用与任务流
+
+本阶段的应用入口为 `mobile-nsh/App.tsx`。访客验收包名为 `io.github.pixeval.tests.uicandidate`。该包保留正常服务实现，访客导航不提交账号或执行在线登录。已登录首页另用包名 `io.github.pixeval.tests.uioffline` 及文件响应夹具，两种结果分开记录。
+
+实现检查点为 `a0f13344`。API 26 的第二版候选 APK 为 `phase1-candidate-r2/Pixeval.apk`，SHA-256 为 `445279bb2baac2d57182405120c4689a38dcdcaa0b2a943659cc93c7db9110fe`。在 160 dpi 下，390×844 和 360×800 底栏的左右留白均为 8dp，高度均为 56dp。1024×768 切换为左侧栏。三种尺寸均实测搜索草稿经「搜索 → 更多 → 搜索」保留。详见 `phase1-shell-r2b/api-26/measurements.json` 与同目录 PNG/XML。
+
+API 37 在输入单个字符时曾出现重复，原始失败记录保存在 `phase1-shell-r2b/api-37`。另一次顶部按钮边界与系统状态栏重叠，已调整外壳顶部安全区。修正版需重新核验安装包、点击区域及搜索切换。
+
+复跑访客几何时先安装待测 APK，脚本会核对已安装文件的 SHA-256，并在结束时恢复设备几何与字号。示例使用 PowerShell。
+
+```powershell
+$proof = "$env:LOCALAPPDATA/PixevalNshValidation/evidence/ui-33d1f6ce"
+$env:PIXEVAL_ANDROID_PACKAGE = "io.github.pixeval.tests.uicandidate"
+$apk = "$proof/phase1-candidate-r2/Pixeval.apk"
+foreach ($serial in "emulator-5594", "emulator-5572") {
+    adb -s $serial install -r $apk
+    python mobile-nsh/tests/navigation_shell.py $serial --apk $apk --output "$proof/phase1-shell-replay"
+}
+```
+
 ## 主机复跑
 
 以下命令在本地工作树根目录的 PowerShell 中运行。`nsh.exe` 与 `runtime` 路径对应本机已安装的固定版本。
