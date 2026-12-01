@@ -4,8 +4,8 @@
 
 | 阶段 | 状态 | 本轮证据及剩余条件 |
 | --- | --- | --- |
-| 0 设计系统 | 已实现，设备验收中 | Node 24/24 通过。45 个 SVG 全部映射，浅色/深色最小正文对比度为 6.00/6.89，控件为 3.20/3.13。Headless 面板取消/应用、开关和分段选择测试 1/1 通过。完整 `nsh check` 和双端浅深色像素测量待归档。 |
-| 1 信息架构 | 待运行 | 首页、多 Tab 状态及双端导航几何。 |
+| 0 设计系统 | 通过 | 实现 `486e62ad`。`nsh check` 退出 0，Node 24/24 通过。45 个 SVG 全部映射，浅色/深色最小正文对比度为 6.00/6.89，控件为 3.20/3.13。Headless 面板取消/应用、开关和分段选择测试 1/1 通过；双端实测见下。 |
+| 1 信息架构 | 实施中 | 首页、多 Tab 状态及双端导航几何。 |
 | 2 Rust 接口 | 待运行 | 字段、旧资料缺省值、长整数 ID 及全量 Rust 测试。 |
 | 3 浏览 | 待运行 | 发现、搜索、详情任务流及固定图片的实际绘制。 |
 | 4 阅读与评论 | 待运行 | 漫画、小说、动图、字体及读屏任务流，悬浮控件的画布稳定性。 |
@@ -22,6 +22,19 @@
 主机使用仓库锁定的 Native Shell `c02c43209181896d7925e28ff43a4e43aba0d8eb` 和 Android NDK `28.2.13676358`。模拟器界面检查均由脚本采集，测试数据及涉及的应用标识随各阶段归档。真实 Pixiv 服务、真实账号、商店分发未验证。
 
 `phase0-environment.json` 记录 CLI 哈希及 AVD 基线，`phase0-node.log` 和 `phase0-ui-headless.log` 记录主机结果。静态扫描在 43 个旧业务页中找到 284 处裸 `Button`/`Input`，阶段 6 须完成迁移并通过全量严格检查。
+
+API 37 预装 TalkBack 17.0，其最低 SDK 为 28。API 26 使用 [Google Eyes-Free 存档](https://code.google.com/archive/p/eyes-free/downloads) 的 TalkBack 3.5.0 r105，APK SHA-256 为 `7ab59c9b2c44bccf52d77fbeef4b184acc92000ca4033358e2439a334985a183`。`tools/talkback26/bound.json` 记录该服务已在 API 26 绑定并启用触摸探索，探针运行后还原了无障碍设置。应用内的阅读器与队列读屏任务单独在后续阶段验证。
+
+## Phase 0 双端控件预览
+
+两台 AVD 从 `io.github.pixeval.tests.uipreview/com.longbridge.nsh.AppActivity` 打开共享组件夹具，使用固定文字、开关和 30%/70% 进度值。切换系统明暗、点击开关和主按钮后，脚本采集实际像素及无障碍几何。每种模式均核对页面、卡片、输入和主按钮的 4 个预期表面色。API 37 的预期取自 Android 系统颜色资源。
+
+| 系统 | 最低实测正文对比度 | 最低开关对比度 | 最低进度条对比度 |
+| --- | ---: | ---: | ---: |
+| API 26 | 7.75:1 | 6.00:1 | 6.40:1 |
+| API 37 | 6.49:1 | 5.01:1 | 5.03:1 |
+
+设备安装文件与 `phase0-preview/Pixeval UI Preview.apk` 的 SHA-256 均为 `73ba701ce3aa07ff781f11601c948f1a181cd76890e65e2cf7dbd24ca8c10205`。调试签名通过 v2/v3 校验。`phase0-preview-artifact.json` 保存包名、签名、字节码、原生库及资源的校验值。`phase0-pixels/api-26` 与 `api-37` 共保存 8 份原始截图、8 份 XML 和两份 `measurements.json`。证据目录的 `phase0-rebuild-preview.ps1 -Project <工作树>/mobile-nsh -Output <新目录>` 可复跑打包、安装和像素检查。
 
 ## 主机复跑
 
