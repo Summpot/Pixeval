@@ -10,7 +10,7 @@ from pathlib import Path
 
 from chapter_turns import Device, PACKAGE, reveal
 from diagnostic_share import build, choose_recipient
-from navigation_shell import candidate_identity, snapshot
+from navigation_shell import candidate_identity, input_value, snapshot
 from offline_social import blocked_uids
 
 
@@ -68,13 +68,21 @@ def search_panes(d, out=None):
             d.wait("关键词或 ID", "登录以查看热门标签和联想")
             target = str((1 << 53) + 1 + 2 * int(uuid.uuid4().hex[:8], 16))
             id_label = "ID · " + target
-            d.choose("关键词或 ID")
-            time.sleep(.8)
-            for digit in target:
-                d.shell("input", "text", digit)
-                time.sleep(.10)
-            d.wait(target)
-            d.shell("input", "keyevent", "4")
+            d.choose("id:search-words")
+            with tempfile.TemporaryDirectory() if out is None else nullcontext(out) as evidence:
+                path = Path(evidence)
+                snapshot(d, path, geometry+"-focus", ids=("search-words",), focused_search=True)
+                for digit in target:
+                    d.shell("input", "keyevent", "KEYCODE_"+digit)
+                nodes, _ = snapshot(d, path, geometry+"-typed", ids=("search-words",), text=target)
+                assert input_value(nodes) == target, "The native search editor lost or duplicated digits"
+            if "mInputShown=true" in d.shell("dumpsys", "input_method"):
+                d.shell("input", "keyevent", "4")
+                until = time.monotonic() + 5
+                while "mInputShown=true" in d.shell("dumpsys", "input_method"):
+                    if time.monotonic() >= until:
+                        raise AssertionError("The keyboard did not close over the search tabs")
+                    time.sleep(.1)
             d.choose("id:search-kind-user")
             d.tap(reveal(d, "用户 ID 直达"))
             opened = d.wait(id_label, "登录以查看此条目")

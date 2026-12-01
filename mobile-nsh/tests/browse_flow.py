@@ -94,8 +94,9 @@ def statuses(d, route):
 
 def swipe(d, box, start, end):
     x, y, right, bottom = box
-    center = str((x + right) // 2)
-    d.shell("input", "swipe", center, str(int(y+(bottom-y)*start)), center, str(int(y+(bottom-y)*end)), "390")
+    # Start over a card, away from the gutter between the two columns.
+    column = str(int(x + (right-x) * .30))
+    d.shell("input", "swipe", column, str(int(y+(bottom-y)*start)), column, str(int(y+(bottom-y)*end)), "390")
 
 
 def native_bounds(nodes, image_id, parent_id):
@@ -135,7 +136,10 @@ def run(d, apk, output):
             check(selected[first].get("selected") == "true" and selected["bulk-review"].get("enabled") == "true",
                   "Selecting one work must expose its selected state and enable batch review")
             d.choose("取消多选")
-            grid = d.wait("id:discover-select", "id:online-work-grid")["id:online-work-grid"]
+            restored, _ = snapshot(d, out, "01c-pull-start", ids=("discover-select", "online-work-grid", first))
+            grid = bounds(restored["online-work-grid"])
+            check(bounds(restored[first])[1] - grid[1] in range(0, 9), "Pull-to-refresh requires the top of page one")
+            report["pull_viewport"] = grid
             before = statuses(d, "recommend")
             check(before and not statuses(d, "recommend-next"), "The cursor fired before scrolling the long first page")
             swipe(d, grid, .08, .86)

@@ -1,9 +1,10 @@
 import { t } from "nsh/i18n";
-import { cleanup, Clipboard, Scroll, signal, Text, token, View, type ViewRef } from "nsh";
+import { cleanup, Clipboard, computed, Scroll, signal, Text, token, View, type ViewRef } from "nsh";
 import { NavPage } from "nsh/base";
 import { Share } from "nsh-extra";
 import { BlockedUsers, DiscoveryCover, MobileAccounts, OnlineArt, OnlineNovel, PixivCollections, PixivLinks, WorkActivity } from "pixeval/reader";
 import { ProfileAvatar } from "./profile-avatar";
+import { detailPresentation } from "./detail-presentation";
 import { type Accounts } from "./accounts";
 import { RelationEditor, watchlist } from "./relations";
 import { DownloadPages } from "./download-pages";
@@ -85,7 +86,8 @@ export function LinkedItem(props: {
   const more = signal(false);
   const shareable = signal(false), sharing = signal(false);
   let shareAnchor: ViewRef | undefined;
-  const author = () => (props.target.kind === "user" ? props.target : detail()?.links.find(link => link.target.kind === "user")?.target)?.id;
+  const presentation = computed(() => { const item = detail(); return item ? detailPresentation(props.target, item) : null; });
+  const author = () => presentation()?.authorId ?? (props.target.kind === "user" ? props.target.id : undefined);
   const url = () => webLink(props.target, author());
   let active = true, sequence = 0;
   void Share.available().then(value => { if (active) shareable.set(value); }).catch(() => {});
@@ -232,6 +234,7 @@ export function LinkedItem(props: {
             </View>
             <Text testID="detail-title" role="header" class="text-2xl font-semibold text-foreground">{detail()!.title}</Text>
             <WorkMetadata detail={detail()!} />
+            <If when={presentation()!.summary}><Text class="text-sm text-muted-foreground">{presentation()!.summary}</Text></If>
             <If when={detail()!.authorName}>
               <Card>
                 <View class="flex-row flex-wrap items-center gap-2">
@@ -267,7 +270,7 @@ export function LinkedItem(props: {
                 </View>
               </If>
               <View class="flex-row flex-wrap items-center gap-3">
-                <ProfileAvatar name={detail()!.title} url={detail()!.avatar} size={56} />
+                <ProfileAvatar name={presentation()!.avatarName} url={detail()!.avatar} size={56} />
                 <View class="flex-1 gap-1">
                   <Text role="header" testID="detail-title" class="text-xl font-semibold text-card-foreground">{detail()!.title}</Text>
                   <If when={detail()!.handle}><Text class="text-muted-foreground">{"@" + detail()!.handle}</Text></If>
@@ -277,6 +280,7 @@ export function LinkedItem(props: {
                   <RelationEditor compact uid={uid()} target={props.target} initialActive={detail()!.followed} />
                 </If>
               </View>
+              <If when={presentation()!.summary}><Text class="text-sm text-muted-foreground">{presentation()!.summary}</Text></If>
               <If when={detail()!.watched != null}>
                 <AppButton icon="bookmark" label={detail()!.watched ? t("links.Unwatch") : t("links.Watch")}
                   variant={detail()!.watched ? "tonal" : "primary"} loading={updatingWatch()} onPress={setWatch}/>
@@ -296,8 +300,8 @@ export function LinkedItem(props: {
               </Card>
             </If>
           </If>
-          <If when={detail()!.caption}>
-            <Card><SectionHeader title={t("detailUi.Description")} /><Biography text={detail()!.caption!}/></Card>
+          <If when={presentation()!.description}>
+            <Card><SectionHeader title={t("detailUi.Description")} /><Biography text={presentation()!.description!}/></Card>
           </If>
           <If when={detail()!.tags.length}>
             <Card>
@@ -311,10 +315,10 @@ export function LinkedItem(props: {
               </View>
             </Card>
           </If>
-          <If when={detail()!.links.some(link => !isWork() || link.target.kind !== "user")}>
-            <If when={isWork()}><SectionHeader title={t("detailUi.Series")} /></If>
+          <If when={presentation()!.links.length}>
+            <If when={isWork() && presentation()!.links.every(link => link.target.kind !== "user")}><SectionHeader title={t("detailUi.Series")} /></If>
             <GroupedList>
-              <Each of={detail()!.links.filter(link => !isWork() || link.target.kind !== "user")}>{link =>
+              <Each of={presentation()!.links}>{link =>
                 <ListRow title={link().title} icon={link().target.kind === "user" ? "user" : "layers"}
                   onPress={() => props.open(link().target)}/>}
               </Each>
