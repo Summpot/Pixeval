@@ -415,6 +415,17 @@ impl ImageCache {
 }
 
 impl ImageCache {
+    /// Write a reader document through to the existing bounded disk cache before displaying it.
+    pub fn put_and_flush(&self, key: String, data: Vec<u8>) -> Result<(), CacheError> {
+        self.put(key.clone(), data)?;
+        self.block_on(async {
+            self.hybrid_cache.flush_if(|entry, _| entry == &key).await;
+            // flush_if enqueues the selected entries; wait for the storage writes as well.
+            self.hybrid_cache.storage().wait().await;
+        });
+        Ok(())
+    }
+
     pub fn set_image_mirror(&self, mirror: Option<pixeval_maho::ImageMirror>) {
         self.http_client.write().image_mirror = mirror;
     }

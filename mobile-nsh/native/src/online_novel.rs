@@ -177,7 +177,7 @@ impl OnlineNovel {
                     let server_page = content.marker.map(|m|m.page);
                     let mut opened = book(content, Path::new(&directory), offline)?;
                     opened.origin = Some(OnlineOrigin{uid, work:id, marker:server_page.and_then(|p|marker_index(p,opened.pages.len()))});
-                    if let Some(cached) = cached { cache.put(key, cached).map_err(|e|e.to_string())?; }
+                    if let Some(cached) = cached { cache.put_and_flush(key, cached).map_err(|e|e.to_string())?; }
                     Ok::<_,String>((opened, series))
                 }).await.map_err(|e|e.to_string())?
             } => result
