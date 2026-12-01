@@ -318,9 +318,9 @@ Android MP4 验证包 SHA-256 为 `24756a9706a633859e0c58678d79d12bc3fffd8302a86
 
 | 项 | 桌面与移动实现 | 移动入口与操作 | 已取得的证据 | 下一项验收 |
 |---|---|---|---|---|
-| F01 | [登录](../src/Pixeval/ViewModels/Login/LoginPageViewModel.cs) · [移动端](../mobile-nsh/accounts.tsx) | 账号 → 系统浏览器登录、换号 | 两台模拟器均验证取消后重试，以及两份测试 UID 的系统凭据隔离 | 真实回调、凭据轮换、账号 AI 偏好回读 |
+| F01 | [登录](../src/Pixeval/ViewModels/Login/LoginPageViewModel.cs) · [移动端](../mobile-nsh/accounts.tsx) | 账号 → 系统浏览器登录、换号 | 两台模拟器均验证取消后重试，以及两份测试 UID 的系统凭据隔离。完整离线应用另测同进程 Activity 重建后切号与迟到回包，见[时序回归](#android-账号与分页时序回归) | 真实回调、凭据轮换、账号 AI 偏好回读 |
 | F02 | [链接解析](../crates/pixeval_native/src/app/api/deeplink.rs) · [移动端](../mobile-nsh/pixiv-links.tsx) | 分享或粘贴链接 → 作品、作者、系列 | Android 冷／热启动文本分享。API 26、37 在 390×844 单栏与 1180×820 双栏中，用超过 JS 安全整数的作者 ID 打开详情。从登录页返回仍是同一 ID，再返回保留原搜索词；宽屏右栏清空。可运行 [搜索回归](../mobile-nsh/tests/pixeval_links.py) 的 `--search-panes`。 | 真实登录后续跳及多页搜索结果的滚动锚点 |
-| F03 | [排行入口](../src/Pixeval/Views/Works/WorkRankingPage.axaml) · [移动端](../mobile-nsh/discovery.tsx) | 发现 → 推荐、关注、新作、排行、好 P 友 | 两台模拟器切换来源及榜单默认值；主机覆盖不同来源的参数 | 五个来源的真实第二页、空榜及受限提示 |
+| F03 | [排行入口](../src/Pixeval/Views/Works/WorkRankingPage.axaml) · [移动端](../mobile-nsh/discovery.tsx) | 发现 → 推荐、关注、新作、排行、好 P 友 | 两台模拟器切换来源及榜单默认值；完整离线应用在切换周榜和私密关注后释放旧页，见[时序回归](#android-账号与分页时序回归)。主机覆盖不同来源的参数 | 五个来源的真实第二页、空榜及受限提示 |
 | F04 | [搜索表单](../src/Pixeval/Views/Search/SearchPage.axaml) · [移动端](../mobile-nsh/search-filters.tsx) | 搜索 → 标签、数字 ID、高级条件 | 两台模拟器核对输入法首次提交、置顶和长整数 ID；主机覆盖查询构造 | 会员／普通账号按同条件对照桌面 |
 | F05 | [批量操作](../src/Pixeval/Views/Works/WorkContainerBatchOperations.cs) · [移动端](../mobile-nsh/bulk-works.tsx) | 详情与多选 → 收藏、关注、下载、稍后再看、屏蔽作者或标签 | 主机和 JS 验证合并标签、批量中止、失败后选择、成品字节，以及从详情更新已有分页作品的屏蔽规则 | 真实账号下的跨页面回读及失败恢复 |
 | F06 | [系列页](../src/Pixeval/Views/Works/SeriesPage.axaml) · [移动端](../mobile-nsh/collections.tsx) | 主页、系列追更、特辑分类 → 作品 | API 37 访客进入教程分类；主机验证链接解析 | 真实追更、最新一话、关系和受限收藏 |
@@ -443,6 +443,48 @@ NSH 每次打开一份资料。已保存账号和本地访客可以切换，验�
 账号切换协调器先验证登录身份，再打开 `accounts/<UID>` 下的资料、缓存和下载目录。访客沿用原目录。共享 Rust 测试验证了限流和临时服务器故障会保留刷新凭据。使用合成凭据的测试覆盖了两份资料中的同名文件、相同作品 ID、不同队列与设置，以及旧会话迟到的刷新和失效通知。
 
 `python mobile-nsh/tests/system_vault.py emulator-5584 emulator-5582` 用独立测试包编译应用使用的 Android 凭据存储代码。API 26 和 37 x86_64 均已验证两个合成 UID 的写入、进程重启、读回、轮换和分别删除。测试包与 Pixeval 拥有不同的应用 ID，验证过程中无需连接 Pixiv。真实账号的端到端登录、Android ARM64 与 iOS Keychain 仍待验收。
+
+### Android 账号与分页时序回归
+
+API 26 和 37 x86_64 运行独立完整应用 `io.github.pixeval.tests.offline`，APK SHA-256 为 `40fb332d89efb05895bc43dbf205ea27ea0791fa51e828219d954c3deb5b6139`。每项用例首次交互前，从设备拉回安装包核对全包哈希及离线传输标记，并验证该测试 UID 的 IPv4 和 IPv6 OUTPUT 首条规则均为无条件 REJECT。UI、客户端、Android 凭据库均走应用原有入口；本地传输用合成身份匹配同一作品的两个响应，可由测试分别释放。两台的测试 UID 分别为 10107、10241。先前的主机测试覆盖退役凭据回调和资料文件隔离，主应用签名候选 `a0637ee5` 的浏览器取消、系统分享等结果见 [M6 记录](NSH_MOBILE_M6_ANDROID.md)。
+
+| 正式条目 | 设备操作和判断条件 |
+|---|---|
+| F01 · Activity 重建与账号隔离 | A（42）经系统作品链接先打开一件对照作品，再打开目标作品并扣住详情响应。Android 框架在同一 PID、任务和 Activity token 内销毁并重建 Java 实例。实际从账号页切到 B（44），再打开同一目标 ID。B 的合成标题已显示并写入其历史后才释放 A。两端旧接收方均已取消；随后 B 的详情仍正确。冷启动后从「更多 → 浏览历史」核对 B 的标题，分别读取两份资料库。A 保留对照作品，B 只保留自己的目标作品，在 B 的全部作品载荷中查找 A 的迟到标题，命中 0 条。 |
+| F01 · 失效后重新登录 | 在账号页读取 AI 显示设置，两次固定 401 之间有一次成功的自动刷新。应用显示会话已失效及重新登录入口；冷启动回到访客。在同一应用输入新的合成刷新凭据，恢复 UID 42，凭新凭据读回 AI 设置。两端均按请求顺序核对。 |
+| F03 · 发现分页 | 两端分别在公开关注的第二页请求期间改选私密关注、在日榜的第二页请求期间改选周榜。新首屏显示后释放旧游标。四次旧页均记录接收方已取消，屏幕保留新作品，旧首页和旧第二页均未出现。既有的 403 后重试和空榜验证另外保留。 |
+
+API 26 的系统事件包含 `am_on_stop_called(...,destroy)`、`am_on_resume_called(...,handleRelaunchActivity)`；API 37 还直接记录 `wm_on_destroy_called`、`wm_on_create_called` 和 `wm_on_resume_called`。两端均比对重建前后 `dumpsys activity` 的 Java 实例标识。尝试开启「不保留活动」并返回首页只观察到停止回调，原始失败记录在 `api{26,37}-run1`。通过的用例改由 Android 的 View 属性检查设置触发框架重建，并还原原值。请求 TSV 中的 200 表示匹配到夹具；`gate-events.tsv` 另记等待、实际交付或接收方已取消。
+
+本轮的可控迟到响应覆盖作品详情和发现分页。表中下载完成回调、图片解码、阅读进度写入及分享文件在切换资料时的各自行为，仍可分别补做双端设备用例。真实 OAuth 回调、Pixiv 服务端令牌轮换和跨客户端设置读回需要外部授权。按设备范围，ARM64 真机与 iOS scene 均记未测。设备证据保存在 `%LOCALAPPDATA%\PixevalNshValidation\evidence\m1-activity-854c575c`。APK、匹配的 x86_64 符号、签名验证和构建日志与各用例分别存放。该 ELF 无 GNU build ID，从保留符号重新 strip 后的 SHA-256 与包内 ELF 均为 `3be1262521306f6d4d74699bd73894086dadaf03202fe92a682048a50ee766d1`。与上一有效离线包 `1afd9236` 对比，应用字节码和两个 DEX 逐字节相同。[设备用例](../mobile-nsh/tests/activity_isolation.py)
+
+回归代码为 `e8760d92`。归档中的 `verified-tests.json` 汇总六项结果，`avds-after.json` 记录结束后两端系统设置已还原、夹具进程已停止和测试 UID 规则已撤销。最终结果位于下表所列目录，各有 `result.json` 与 `requests.tsv`。时序场景还保留闸门事件、详情／历史或列表截图。API 26 的一次重跑未触发框架重建；回归改为在启动前显式发布系统默认值 0，再触发从 0 到 1 的切换。最初令牌失效夹具依赖进程内响应计数，冷启动后再次发送 401；最终夹具按旧凭据和新凭据分别匹配，复核完整的恢复过程。两次尝试均保留在归档中。
+
+| 证据 | API 26 | API 37 |
+|---|---|---|
+| Activity 重建、切号、迟到回包及冷启动历史 | `api26-run4`，PID 28935、任务 550，实例 `ea92f02 → 904a96f` | `api37-run3`，PID 20293、任务 237，实例 `60a8c8 → f93bf6e` |
+| 令牌失效和重新登录 | `api26-expiry2` | `api37-expiry2` |
+| 公开关注与日榜第二页延迟 | `api26-feed2` | `api37-feed2` |
+
+在两台保留的已 root 专用 AVD 上，从仓库根目录运行以下 PowerShell。脚本会拒绝覆盖已有结果目录。每台设备的三个用例串行运行。
+
+```powershell
+$evidence = "$env:LOCALAPPDATA/PixevalNshValidation/evidence"
+$archive = "$evidence/m1-activity-854c575c"
+$python = "$evidence/m6-a0637ee5/tools-venv/Scripts/python.exe"
+$apk = "$archive/apk/Pixeval Offline Fixture.apk"
+$replay = "$archive/replay-$([guid]::NewGuid())"
+if ((Get-FileHash $apk).Hash -ne '40fb332d89efb05895bc43dbf205ea27ea0791fa51e828219d954c3deb5b6139') { throw 'Wrong fixture APK' }
+foreach ($serial in 'emulator-5594','emulator-5572') {
+    adb -s $serial install -r $apk
+    if ($LASTEXITCODE) { throw 'Fixture install failed' }
+    foreach ($case in 'activity','expired','feed-changes') {
+        $options = @(if ($case -ne 'activity') { "--$case" })
+        & $python -B -X utf8 mobile-nsh/tests/activity_isolation.py $serial $apk "$replay/$serial-$case" @options
+        if ($LASTEXITCODE) { throw "Failed $serial $case" }
+    }
+}
+```
 
 ### 系统授权与应用链接
 
