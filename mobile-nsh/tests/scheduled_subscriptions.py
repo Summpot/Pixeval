@@ -107,7 +107,8 @@ def check(d, seed, candidate):
             open_subscriptions()
             assert not scheduled(), "An older profile must opt in to background sync"
             d.choose("同步设置")
-            d.choose("启用后台同步")
+            d.choose("id:subscription-background")
+            d.choose("id:subscription-settings-apply")
             d.wait("后台同步已启用", "前台自动同步已关闭")
             until(scheduled, "No periodic system job after opt-in")
             dump = d.shell("dumpsys", "jobscheduler")
@@ -147,7 +148,8 @@ def check(d, seed, candidate):
             open_subscriptions()
             assert ordinary.wait(15), "The ordinary transfer did not resume when its owner opened the app"
             d.choose("同步设置")
-            d.choose("关闭后台同步")
+            d.choose("id:subscription-background")
+            d.choose("id:subscription-settings-apply")
             d.wait("后台同步已关闭")
             until(lambda: not scheduled(), "Disabling sync retained the Android job")
             print(d.serial, "periodic job registered, cold-started, used the saved account and new HTTP route, and was cancelled on opt-out")

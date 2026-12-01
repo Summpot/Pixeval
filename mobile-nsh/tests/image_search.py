@@ -1,5 +1,6 @@
 """Verify that Android's document picker selects a picture before SauceNAO submission."""
 import argparse
+import json
 import re
 import subprocess
 import tempfile
@@ -7,7 +8,7 @@ import time
 import uuid
 from pathlib import Path
 from PIL import Image
-from chapter_turns import Device, PACKAGE, reveal
+from chapter_turns import Device, PACKAGE, open_more, reveal
 from diagnostic_share import build
 
 
@@ -53,7 +54,7 @@ def check_external(device, clipboard):
     print(device.serial, "external app shared its private image by URI grant on cold and warm starts")
 
 
-def check(device, share=False, clipboard=False):
+def check(device, share=False, clipboard=False, evidence=None, keep_selection=False):
     if not device.serial.startswith("emulator-") or device.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Use an isolated Android emulator")
     if share or clipboard:
@@ -63,7 +64,10 @@ def check(device, share=False, clipboard=False):
     remote = "/sdcard/Download/" + name
     with tempfile.TemporaryDirectory() as tmp:
         source = Path(tmp) / name
-        Image.new("RGB", (40, 24), (220, 30, 10)).save(source)
+        colors = [(220, 30, 10), (26, 130, 206)]
+        picture = Image.new("RGB", (400, 240), colors[0])
+        picture.paste(colors[1], (200, 0, 400, 240))
+        picture.save(source)
         device.adb("push", str(source), remote)
     try:
         device.shell("am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", "file://" + remote)
@@ -77,8 +81,12 @@ def check(device, share=False, clipboard=False):
         if not row:
             raise RuntimeError("MediaStore did not index the image fixture")
         device.shell("am", "start", "-S", "-W", "-n", device.package + "/com.longbridge.nsh.AppActivity")
-        device.wait("id:home-guest")
-        device.tap(reveal(device, "以图搜图"))
+        home = device.wait("id:home-account")
+        if "id:home-guest" in home:
+            device.tap(reveal(device, "id:home-image-search"))
+        else:
+            open_more(device)
+            device.tap(reveal(device, "id:more-ImageSearch"))
         device.choose("发送图片并检索")
         device.wait("请填写 SauceNAO API 密钥")
         device.choose("选择图片")
@@ -100,7 +108,27 @@ def check(device, share=False, clipboard=False):
         device.wait("Show roots")
         device.shell("input", "keyevent", "4")
         device.wait(name, "已取消选择")
-        print(device.serial, "selected image with system picker, cancel retained selection, missing key identified")
+        from home_rail import logical_image
+        from navigation_shell import bounds, snapshot
+        with tempfile.TemporaryDirectory() as temp:
+            out = evidence or Path(temp)
+            out.mkdir(parents=True, exist_ok=True)
+            reveal(device, "id:image-selection-preview")
+            nodes, _ = snapshot(device, out, "selection", ids=("image-selection-preview", "image-selection-clear"))
+            assert "sauce-key" not in nodes, "Key editor must start collapsed"
+            box = bounds(nodes["image-selection-preview"])
+            crop = logical_image(device, (out / "selection.png").read_bytes()).crop(box)
+            palette = crop.getcolors(crop.width * crop.height)
+            fractions = [sum(n for n, rgb in palette if max(abs(a-b) for a,b in zip(rgb, color)) <= 6)
+                         / (crop.width * crop.height) for color in colors]
+            assert min(fractions) >= .12, (box, fractions)
+            (out / "thumbnail.json").write_text(json.dumps({"serial":device.serial,"bounds":box,
+                "fixture_size":[400,240],"colors":colors,"fractions":fractions}, indent=2), encoding="utf-8")
+            if not keep_selection:
+                device.tap(reveal(device, "id:image-selection-clear"))
+                nodes, labels = snapshot(device, out, "cleared", ids=("image-select-card",), text="选择图片")
+                assert "image-selection-preview" not in nodes and "image-selection-clear" not in nodes and name not in labels
+        print(device.serial, "picker image matched both fixture colors after cancelling the second picker")
     finally:
         device.shell("rm", "-f", remote)
         device.shell("am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", "file://" + remote)
@@ -116,7 +144,8 @@ def check_saved_key(serial, apk):
 
         open_page()
         token = "fixture" + uuid.uuid4().hex
-        device.choose("SauceNAO API 密钥")
+        device.tap(reveal(device, "id:image-key-toggle"))
+        device.tap(reveal(device, "id:sauce-key"))
         device.shell("input", "text", token)
         device.shell("input", "keyevent", "4")
         device.tap(reveal(device, "将密钥存入系统凭据库"))
@@ -130,6 +159,7 @@ def check_saved_key(serial, apk):
         cmd = ["adb", "-s", serial, "shell", "grep", "-rlF", token, root + "/shared_prefs", device.data_root + "/profile"]
         found = subprocess.run(cmd, capture_output=True, timeout=30)
         assert found.returncode == 1 and not found.stdout and not found.stderr, "plaintext secret or storage check failure"
+        device.tap(reveal(device, "id:image-key-toggle"))
         device.tap(reveal(device, "移除此资料的密钥"))
         deadline = time.monotonic() + 20
         while time.monotonic() < deadline:
@@ -147,6 +177,7 @@ def check_saved_key(serial, apk):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("serial")
+    parser.add_argument("--evidence", type=Path)
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--share", action="store_true")
     source.add_argument("--clipboard", action="store_true")
@@ -155,4 +186,4 @@ if __name__ == "__main__":
     if args.vault_apk:
         check_saved_key(args.serial, args.vault_apk)
     else:
-        check(Device(args.serial), args.share, args.clipboard)
+        check(Device(args.serial), args.share, args.clipboard, args.evidence)

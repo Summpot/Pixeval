@@ -1,5 +1,6 @@
 """Import a desktop settings file on Android, check the preview, then restore the previous value."""
 import argparse
+import os
 import re
 import tempfile
 import time
@@ -7,6 +8,7 @@ import uuid
 from pathlib import Path
 from chapter_turns import Device, PACKAGE, open_settings
 from navigation import reveal
+from navigation_shell import snapshot
 
 
 def run(device):
@@ -22,17 +24,18 @@ def run(device):
         start()
         open_settings(device)
         device.tap(reveal(device, "API 请求设置"))
-        screen = device.wait("保存设置")
+        reveal(device, "id:request-cooldown-value")
+        screen = device.screen()
         return next(int(m[1]) for label in screen if (m := re.fullmatch(r"请求冷却 · (\d+) 毫秒", label)))
 
     def open_transfer():
         start()
         device.choose("更多")
         device.tap(reveal(device, "导航 · 设置"))
-        device.choose("设置迁移")
+        device.tap(reveal(device, "设置迁移"))
 
     def choose_file(name):
-        device.choose("导入 settings.yaml")
+        device.tap(reveal(device, "导入 settings.yaml"))
         screen = device.wait("Show roots")
         if not any("Downloads" in k for k in screen):
             device.choose("Show roots")
@@ -57,14 +60,18 @@ def run(device):
                 device.adb("push",str(local),remote)
                 open_transfer()
                 choose_file(name)
-                device.wait(f"API 请求间隔 · {desired}", "已跳过 · SearchSettings.SauceNaoApiKey")
+                reveal(device, f"API 请求间隔 · {desired}")
+                reveal(device, "已跳过 · SearchSettings.SauceNaoApiKey")
                 if desired == updated:
-                    device.choose("取消更改")
+                    if out := os.environ.get("PIXEVAL_UI_EVIDENCE"):
+                        snapshot(device, Path(out), "settings-import-preview", ids=("transfer-preview",))
+                        assert "omitted-fixture" not in (Path(out)/"settings-import-preview.xml").read_text(encoding="utf-8")
+                    device.tap(reveal(device, "取消更改"))
                     assert cooldown() == previous
                     open_transfer()
                     choose_file(name)
-                device.choose("应用这些设置")
-                device.wait("设置已保存")
+                device.tap(reveal(device, "应用这些设置"))
+                reveal(device, "设置已保存")
                 assert cooldown() == desired
         finally:
             device.shell("rm","-f",remote)

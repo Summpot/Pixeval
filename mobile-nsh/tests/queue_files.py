@@ -1,17 +1,20 @@
 """Verify single-file deletion from a restored queue on an isolated userdebug Android emulator."""
 import argparse
+from output_settings import set_overwrite
 import base64
 import hashlib
 import json
 import subprocess
 import time
 import uuid
+from pathlib import Path
 from urllib.parse import quote, unquote
 import xml.etree.ElementTree as ET
 from chapter_turns import Device, reveal, open_downloads
+from navigation_shell import snapshot
 
 
-def check(device, export_tree=None, automatic_root=None):
+def check(device, export_tree=None, automatic_root=None, evidence=None):
     if not device.serial.startswith("emulator-") or device.shell("getprop", "ro.kernel.qemu") != "1" or device.shell("id", "-u") != "0":
         raise RuntimeError("An isolated, rooted userdebug emulator is required")
     activity = device.package + "/com.longbridge.nsh.AppActivity"
@@ -27,6 +30,9 @@ def check(device, export_tree=None, automatic_root=None):
         return as_app(["sqlite3", "-bail", device.data_root + "/profile/pixeval.db"], query.encode()).decode().strip()
     token = uuid.uuid4().hex[:12]
     title = "Queue-" + token
+    artwork_id = str(int(token, 16))
+    if evidence is not None:
+        evidence.mkdir(parents=True, exist_ok=True)
     folder = device.data_root + "/downloads/" + title
     file = folder + "/fixture.png"
     sibling = folder + "/keep.txt"
@@ -38,15 +44,7 @@ def check(device, export_tree=None, automatic_root=None):
         device.choose("更多")
         device.tap(reveal(device, "导航 · 设置"))
         device.tap(reveal(device, "下载设置"))
-        options = ("同名文件 · 保留", "同名文件 · 覆盖")
-        bounds = reveal(device, *options)
-        was_replace = options[1] in device.screen()
-        if was_replace != replace:
-            device.tap(bounds)
-            device.choose("覆盖已有文件" if replace else "保留已有文件")
-            device.tap(reveal(device, "保存下载设置"))
-            reveal(device, "已保存下载设置")
-        return was_replace
+        return set_overwrite(device, replace)
 
     def simulate_interruption(root, display):
         # Interrupt the replacement after the original moved aside. Seed only
@@ -90,9 +88,24 @@ def check(device, export_tree=None, automatic_root=None):
             if current and current == bounds:
                 break
             bounds = current
-        device.choose(more)
+        if evidence is not None:
+            progress_id = "queue-progress-" + artwork_id
+            state_id = f"queue-state-{artwork_id}-completed"
+            controls, _ = snapshot(device, evidence, "completed-task",
+                                   ids=["queue-search", "queue-multi", "queue-settings", state_id, progress_id], text=title)
+            assert "100%" in controls[progress_id].get("content-desc", "")
+            device.choose("id:queue-multi")
+            device.choose("id:queue-select-" + artwork_id)
+            device.wait("已选 1 项")
+            snapshot(device, evidence, "selected-task", ids=["queue-select-" + artwork_id], text="已选 1 项")
+            device.choose("id:queue-multi")
+        device.tap(reveal(device, more))
         device.choose("查看下载文件")
-        device.wait("另存到文件", "删除所选文件")
+        output_id = "queue-output-" + artwork_id + "-0"
+        device.tap(reveal(device, "id:" + output_id))
+        if evidence is not None:
+            snapshot(device, evidence, "output-file", ids=[output_id], text="fixture.png")
+        reveal(device, "删除所选文件")
     previous_policy = None
     try:
         as_app(["mkdir", folder])
@@ -141,10 +154,10 @@ def check(device, export_tree=None, automatic_root=None):
             device.shell("rmdir", root + "/" + title)
             as_app(["tee", file], b"selected fixture")
             print(device.serial, "recovered interrupted replacement, retained prior bytes, then overwrote only the selected file", flush=True)
-        device.choose("删除所选文件")
+        device.tap(reveal(device, "删除所选文件"))
         device.choose("保留文件")
         assert as_app(["cat", file]) == b"selected fixture"
-        device.choose("删除所选文件")
+        device.tap(reveal(device, "删除所选文件"))
         device.choose("删除文件")
         device.wait("此任务没有可用的本地文件")
         assert as_app(["cat", sibling]) == b"unrelated fixture"
@@ -153,7 +166,7 @@ def check(device, export_tree=None, automatic_root=None):
             print(device.serial, "ordinary completed output auto-saved and public copy survived private deletion", flush=True)
         assert as_app(["ls", "-1", folder]).decode().splitlines() == ["keep.txt"]
         assert sql(f"SELECT count(*) FROM DownloadHistoryEntry WHERE Destination='{file}';") == "1"
-        device.choose(more)
+        device.tap(reveal(device, more))
         device.choose("查看原作品")
         device.wait("登录以查看此条目")
         print(device.serial, "cancel retained chosen output; confirmation removed only it; history, sibling and source link verified")
@@ -174,4 +187,6 @@ def check(device, export_tree=None, automatic_root=None):
 if __name__ == "__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("serial")
-    check(Device(parser.parse_args().serial))
+    parser.add_argument("--evidence", type=Path, help="save the actual task, selection and output screenshots and accessibility trees")
+    args = parser.parse_args()
+    check(Device(args.serial), evidence=args.evidence)

@@ -60,7 +60,7 @@ def check(device):
         assert counts() == before
         device.tap(reveal(device, label))
         device.choose("清除")
-        device.wait("已清除所选历史记录")
+        reveal(device, "已清除所选历史记录")
         assert counts() == expected
     launch()
     assert counts() == [0, 0, 0, 0, 1]

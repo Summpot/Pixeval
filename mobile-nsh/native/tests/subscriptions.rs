@@ -85,6 +85,7 @@ fn editing_and_removing_sources_preserves_queued_files_and_profile_preferences()
     common::open_downloads(&mut app);
     app.press("订阅下载").unwrap();
     app.wait_for("投稿 · 插画 · 900719925474099").unwrap();
+    app.press("展开文件夹 900719925474099").unwrap();
     app.press("编辑来源").unwrap();
     app.type_text("id:subscription-target", "3").unwrap();
     app.press("保存订阅").unwrap();
@@ -94,7 +95,8 @@ fn editing_and_removing_sources_preserves_queued_files_and_profile_preferences()
     app.press(&format!("展开文件夹 {original}")).unwrap();
     app.wait_for("原文件夹作品 · 已完成 · 100%").unwrap();
     app.press("同步设置").unwrap();
-    app.press("启用前台同步").unwrap();
+    app.press("id:subscription-foreground").unwrap();
+    app.press("id:subscription-settings-apply").unwrap();
     app.wait_for("前台同步间隔 · 1800 秒").unwrap();
     drop(app);
     let reopened = MobileRuntime::open(dirs).unwrap();

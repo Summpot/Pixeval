@@ -490,24 +490,84 @@ def check_compose(d, trace, *, media=False):
 
 
 def check_profile(d, trace):
-    with recording(d, trace):
-        account(d, "Fixture Reader · 42", "offline-refresh")
+    routes = responses()
+    inspect_ui = PACKAGE == UI_PACKAGE
+    avatar_color = (38, 174, 129)
+    if inspect_ui:
+        path = "/ui-account/" + uuid.uuid4().hex + ".png"
+        for name in ("synthetic-login", "own-profile"):
+            row = next(r for r in routes if r["name"] == name)
+            row["replies"][0][1]["user"]["profile_image_urls"] = {"medium": "https://i.pximg.net" + path}
+        data = io.BytesIO()
+        Image.new("RGB", (64, 64), avatar_color).save(data, "PNG")
+        routes.append({"method": "GET", "host":"i.pximg.net", "path":path, "name":"profile-avatar",
+                       "replies":[(200, {"fixture_png":list(data.getvalue())})]})
+
+    def image_evidence(name, avatar, header):
+        from home_rail import logical_image
+        from navigation_shell import bounds, snapshot
+        nodes, _ = snapshot(d, trace.parent, name, ids=(header,))
+        x, y, right, bottom = bounds(nodes[avatar] if avatar in nodes else nodes[header])
+        box = (x, y, min(right, x + bottom - y), bottom)
+        for _ in range(20):
+            raw = subprocess.check_output(["adb", "-s", d.serial, "exec-out", "screencap", "-p"], timeout=30)
+            crop = logical_image(d, raw).crop(box)
+            fraction = sum(n for n, color in crop.getcolors(crop.width * crop.height) if color == avatar_color) / (crop.width * crop.height)
+            if fraction >= .35:
+                (trace.parent / (name + "-avatar.png")).write_bytes(raw)
+                (trace.parent / (name + "-avatar.json")).write_text(json.dumps({"box":box, "color":avatar_color, "fraction":fraction}), encoding="utf-8")
+                return
+            time.sleep(.25)
+        raise AssertionError(f"The expected profile avatar did not render at {box}: {fraction}")
+
+    with recording(d, trace, routes):
+        if inspect_ui:
+            # Save the fresh avatar URL through authentication even if the previous test used UID 42.
+            start(d)
+            d.choose("id:home-account")
+            login_token(d, "offline-refresh")
+        else:
+            account(d, "Fixture Reader · 42", "offline-refresh")
         d.tap(reveal(d, "账号 · Fixture Reader · 42"))
+        if inspect_ui:
+            image_evidence("account", "account-avatar", "account-identity")
         d.tap(reveal(d, "查看 AI 作品显示设置"))
-        d.wait("Pixiv 账号 · 显示 AI 作品")
-        d.choose("隐藏 AI 作品")
-        d.wait("Pixiv 账号 · 隐藏 AI 作品")
+        if inspect_ui:
+            from navigation_shell import snapshot
+            def switch_state(name, checked):
+                reveal(d, "id:account-ai-switch")
+                deadline = time.monotonic() + 30
+                while time.monotonic() < deadline:
+                    nodes, _ = snapshot(d, trace.parent, name, ids=("account-ai-switch",))
+                    switches = [n for n in nodes["account-ai-switch"].iter("node") if n.get("checkable") == "true"]
+                    if len(switches) == 1 and switches[0].get("checked") == checked and switches[0].get("enabled") == "true":
+                        return
+                raise AssertionError((name, [n.attrib for n in nodes["account-ai-switch"].iter("node")]))
+            switch_state("ai-on", "true")
+            d.choose("id:account-ai-switch")
+            switch_state("ai-off", "false")
+        else:
+            d.wait("Pixiv 账号 · 显示 AI 作品")
+            d.choose("隐藏 AI 作品")
+            d.wait("Pixiv 账号 · 隐藏 AI 作品")
         d.choose("刷新 AI 作品显示设置")
-        d.wait("Pixiv 账号 · 隐藏 AI 作品")
+        if inspect_ui:
+            switch_state("ai-reloaded", "false")
+        else:
+            d.wait("Pixiv 账号 · 隐藏 AI 作品")
         d.tap(reveal(d, "复制我的 UID"))
         reveal(d, "已复制 UID", "已请求复制 UID")
         d.tap(reveal(d, "我的个人主页"))
         d.wait("UID · 42", "@fixture-reader")
+        if inspect_ui:
+            image_evidence("own-profile", "own-profile-avatar", "own-profile-identity")
         d.shell("input", "keyevent", "4")
         d.wait("当前资料 · Fixture Reader · 42")
     observed = trace.read_bytes()
     assert observed.count(b"ai-setting\t200") == 2 and observed.count(b"hide-ai\t200") == 1
     assert b"own-profile\t200" in observed
+    if inspect_ui:
+        assert b"profile-avatar\t200" in observed
     print(
         d.serial,
         "offline profile: read, changed and reloaded the AI preference; copied UID and opened its own profile",
@@ -677,9 +737,8 @@ def check_subscriptions(d, trace):
         open_downloads(d)
         d.tap(reveal(d, "订阅下载"))
         d.choose("添加订阅")
-        type_in(d, "订阅来源 ID", target)
-        d.choose("订阅类型 · 插画")
-        d.choose("小说")
+        type_in(d, "id:subscription-target", target)
+        d.tap(reveal(d, "id:subscription-kind-2"))
         d.choose("保存订阅")
         folder = "展开文件夹 " + target
         d.tap(reveal(d, folder))
@@ -736,17 +795,24 @@ def check_images(d, trace):
     if d.package != PACKAGE or not d.serial.startswith("emulator-") or d.shell("id", "-u") != "0":
         raise RuntimeError("Use the dedicated offline fixture on a rooted test AVD")
     with recording(d, trace):
-        pick_image(d)
-        type_in(d, "SauceNAO API 密钥", "offline-fixture")
+        pick_image(d, evidence=trace.parent, keep_selection=True)
+        d.tap(reveal(d, "id:image-key-toggle"))
+        type_in(d, "id:sauce-key", "offline-fixture")
         d.choose("发送图片并检索")
         reveal(d, "SauceNAO 额度暂不可用，请在 30 秒后重试")
         d.tap(reveal(d, "发送图片并检索"))
         reveal(d, "没有找到匹配作品")
         d.tap(reveal(d, "发送图片并检索"))
+        reveal(d, "96.25%")
+        from navigation_shell import snapshot
+        snapshot(d, trace.parent, "match", ids=("image-similarity-0", "image-platform-0"), text="danbooru")
         d.tap(reveal(d, "打开来源作品"))
         reveal(d, "来源站当前不可用或作品已移除")
         d.tap(reveal(d, "打开来源作品"))
         reveal(d, "下载来源原图")
+        for tag in ("fixture_artist", "sea", "sky"):
+            reveal(d, tag)
+        snapshot(d, trace.parent, "booru-source", ids=("image-source-card",), text="sky")
     calls = [line.split("\t") for line in trace.read_text().splitlines() if line.strip()]
     assert [r[3] for r in calls if r[2] == "image-search"] == ["429", "200", "200"], calls
     assert [r[3] for r in calls if r[2] == "image-source"] == ["404", "200"], calls

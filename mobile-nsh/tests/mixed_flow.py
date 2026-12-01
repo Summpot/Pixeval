@@ -203,13 +203,13 @@ def measure(device, cold, rounds, restart=True, repeat_ugoira=False):
             raise RuntimeError("Use a disposable emulator for the cache-clearing run")
         open_settings(device)
         device.tap(reveal(device, "图片缓存"))
-        device.choose("清理图片缓存")
+        device.tap(reveal(device, "清理图片缓存"))
         confirm = device.wait("清理图片缓存？")
         resources = json.loads((Path(__file__).resolve().parents[1] / "locales/data.json").read_text(encoding="utf-8"))
         buttons = {value.casefold() for value in resources["data.Purge"].values()}
         button = next(bounds for label, bounds in confirm.items() if label.casefold() in buttons)
         device.tap(button)
-        device.wait("已清理图片缓存")
+        reveal(device, "已清理图片缓存")
         device.shell("input", "keyevent", "4")  # Settings
         device.shell("input", "keyevent", "4")  # More tab
         device.shell("input", "keyevent", "4")  # Home tab

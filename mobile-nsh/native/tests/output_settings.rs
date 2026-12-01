@@ -17,6 +17,12 @@ fn policies_preview_real_paths_and_invalid_edits_do_not_replace_the_saved_profil
         app
     };
     let mut app = open();
+    let checked = |app: &nsh_testing::Headless| {
+        app.screen().accessibility(Some("role:switch[覆盖已有文件]")).unwrap().unwrap().checked
+    };
+    assert_eq!(checked(&app), Some(nsh_core::Checked::False));
+    app.press("id:download-overwrite").unwrap();
+    assert_eq!(checked(&app), Some(nsh_core::Checked::True));
     app.press("漫画格式 · 逐页原图").unwrap();
     app.choose_menu_item("CBZ").unwrap();
     app.press("小说格式 · TXT").unwrap();
@@ -45,6 +51,7 @@ fn policies_preview_real_paths_and_invalid_edits_do_not_replace_the_saved_profil
     );
     drop(app);
     let mut app = open();
+    assert_eq!(checked(&app), Some(nsh_core::Checked::True));
     app.wait_for("漫画格式 · CBZ").unwrap();
     app.press("预览四类路径").unwrap();
     app.wait_for("小说 · 456.epub").unwrap();

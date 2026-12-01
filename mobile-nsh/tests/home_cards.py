@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 from chapter_turns import Device, PACKAGE
-from navigation import reveal
+from navigation import editor_snapshot, reveal
 
 
 def run(device):
@@ -16,11 +16,13 @@ def run(device):
     screen = device.wait(first, second, "id:home-reorder-0")
     if screen[first][1] >= screen[second][1]:
         raise RuntimeError("Use the default test card layout")
+    editor_snapshot(device, "home-original", "home-reorder-0", "home-reorder-1")
     left, top, right, bottom = screen["id:home-reorder-0"]
     x, y = (left + right) // 2, (top + bottom) // 2
     device.shell("input", "swipe", str(x), str(y), str(x), str(y + screen[second][1] - screen[first][1]), "440")
     screen = device.wait(first, second)
     assert screen[second][1] < screen[first][1], screen
+    editor_snapshot(device, "home-moved", "home-reorder-0", "home-reorder-1")
     recommended = "编排 · 推荐作品"
     def parameters():
         device.tap(reveal(device, recommended))

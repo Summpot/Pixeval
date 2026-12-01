@@ -103,7 +103,7 @@ def queue(d, out, proof):
     )
     find_row("恢复")
     d.choose("恢复")
-    proof["failure_labels"] = list(d.wait(title, "下载失败", "重试下载"))
+    proof["failure_labels"] = list(d.wait(title, f"id:queue-state-{int(tag, 16)}-error", "重试下载"))
     d.screenshot().save(out / "queue-failed.png")
     state = f"SELECT State FROM DownloadHistoryEntry WHERE Destination='{path}';"
     assert sql(state) == "5"
@@ -114,7 +114,8 @@ def queue(d, out, proof):
     install_page(0)
     find_row("重试下载")
     d.choose("重试下载")
-    proof["completed_labels"] = list(d.wait(title, "已完成"))
+    proof["completed_labels"] = list(d.wait(title, f"id:queue-state-{int(tag, 16)}-completed",
+                                           f"id:queue-progress-{int(tag, 16)}", "100%"))
     assert sql(state) == "7"
     cbz = subprocess.check_output(["adb", "-s", d.serial, "exec-out", "cat", path])
     with ZipFile(io.BytesIO(cbz)) as archive:

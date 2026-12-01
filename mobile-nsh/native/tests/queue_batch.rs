@@ -37,12 +37,12 @@ fn batch_controls_apply_only_to_visible_selected_and_eligible_downloads() {
     common::open_downloads(&mut app);
     app.press("id:library-ordinary-queue").unwrap();
     app.wait_for("Pair A").unwrap();
-    app.press("多选").unwrap();
+    app.press("id:queue-multi").unwrap();
     app.press("全选").unwrap();
     app.wait_for("已选 3 项").unwrap();
     app.type_text("id:queue-search", "Pair").unwrap();
     app.wait_for("已选 0 项").unwrap();
-    app.press("选择《Pair A》").unwrap();
+    app.press("id:queue-select-11").unwrap();
     app.wait_for("已选 1 项").unwrap();
     app.press("反选").unwrap();
     app.press("批量操作").unwrap();
@@ -58,8 +58,9 @@ fn batch_controls_apply_only_to_visible_selected_and_eligible_downloads() {
     app.choose_menu_item("取消所选下载").unwrap();
     app.wait_for("已处理 1 项，跳过 1 项").unwrap();
     app.press("全选").unwrap();
-    app.press("筛选下载状态").unwrap();
-    app.choose_menu_item("已完成").unwrap();
+    app.press("id:queue-filter-completed").unwrap();
+    app.wait_for("id:queue-state-12-completed").unwrap();
+    assert!(!app.screen().matches("id:queue-task-11").unwrap());
     app.wait_for("已选 0 项").unwrap();
     app.press("全选").unwrap();
     app.wait_for("已选 1 项").unwrap();

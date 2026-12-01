@@ -17,8 +17,11 @@ def check(device):
 
     open_list()
     device.wait("暂无屏蔽作者")
-    device.choose("作者 UID")
+    device.wait("作者 UID")
+    device.choose("id:blocked-uid")
     device.shell("input", "text", uid)
+    if "mInputShown=true" in device.shell("dumpsys", "input_method"):
+        device.shell("input", "keyevent", "4")
     device.choose("添加屏蔽")
     device.wait(label)
     open_list()

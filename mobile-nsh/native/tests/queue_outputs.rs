@@ -89,7 +89,8 @@ fn deleting_one_confirmed_output_preserves_the_shared_copy_other_files_and_histo
     app.wait_for("已下载").unwrap();
     app.press("《已下载》的更多操作").unwrap();
     app.choose_menu_item("查看下载文件").unwrap();
-    app.wait_for("42.png").unwrap();
+    app.wait_for("id:queue-output-42-0").unwrap();
+    app.press("42.png").unwrap();
     app.wait_for("分享下载文件").unwrap();
     app.press("分享下载文件").unwrap();
     app.wait_for_within("分享下载文件", Duration::from_secs(30))
@@ -103,6 +104,8 @@ fn deleting_one_confirmed_output_preserves_the_shared_copy_other_files_and_histo
     app.on_dialog(|_| nsh_testing::DialogAnswer::Press("删除文件".into()));
     app.press("删除所选文件").unwrap();
     app.wait_for("此任务没有可用的本地文件").unwrap();
+    assert!(!app.screen().matches("id:queue-output-42-0").unwrap());
+    app.wait_for("id:queue-state-42-completed").unwrap();
     assert!(!std::path::Path::new(&output).exists());
     assert_eq!(fs::read(other).unwrap(), b"unrelated");
     assert_eq!(fs::read(file).unwrap(), b"published bytes");

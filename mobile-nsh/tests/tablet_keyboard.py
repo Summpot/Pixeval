@@ -1,6 +1,7 @@
 """Open the navigation editor and its menu with Tab and Enter on a tablet-sized Android AVD."""
 import argparse
 import re
+from navigation import editor_snapshot
 import xml.etree.ElementTree as ET
 from chapter_turns import Device, PACKAGE, navigation_alias, reveal
 
@@ -46,6 +47,7 @@ def check(d):
         initial_y = d.wait(row)[row][1]
         d.shell("input", "keyevent", "KEYCODE_ENTER")
         reveal(d, "下移", "上移", "移除")
+        editor_snapshot(d, "keyboard-menu")
         d.shell("input", "keyevent", "KEYCODE_BACK")
         d.wait(row)
         tab_until(lambda label: label == row)
@@ -53,6 +55,7 @@ def check(d):
         tab_until(lambda label: label in {"上移", "下移"})
         d.shell("input", "keyevent", "KEYCODE_ENTER")
         assert d.wait(row)[row][1] != initial_y, "The selected navigation item did not move"
+        editor_snapshot(d, "keyboard-moved")
         d.shell("input", "keyevent", "KEYCODE_BACK")
         d.wait("API 请求设置", "自定义导航")
         tab_until(lambda label: label == "自定义导航")

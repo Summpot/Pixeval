@@ -1,7 +1,10 @@
 """Check the accessible API platform control, save, relaunch and restore on a test emulator."""
 import argparse
+import os
+from pathlib import Path
 
 from chapter_turns import Device, PACKAGE, reveal, open_settings
+from slider_geometry import audit_slider
 
 
 def check(device):
@@ -12,22 +15,25 @@ def check(device):
         device.shell("am", "start", "-S", "-W", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
         open_settings(device)
         device.tap(reveal(device, "API 请求设置"))
-        return device.wait("保存设置")
+        reveal(device, "id:request-target")
+        return device.screen()
 
     def platform(controls):
         return next(name for name in ["Android", "iOS"] if f"目标平台 · {name}" in controls)
 
     def select(current, target):
-        device.choose(f"目标平台 · {current}")
+        device.tap(reveal(device, f"目标平台 · {current}"))
         device.choose(target)
-        device.choose("保存设置")
-        device.wait(f"目标平台 · {target}")
+        device.tap(reveal(device, "id:request-save"))
+        reveal(device, f"目标平台 · {target}")
         reveal(device, "已保存 API 请求设置")
 
     initial = open_request_settings()
     previous = platform(initial)
     cooldown = next(label for label in initial if label.startswith("请求冷却 · "))
     target = "iOS" if previous == "Android" else "Android"
+    if out := os.environ.get("PIXEVAL_UI_EVIDENCE"):
+        audit_slider(device, "request-cooldown", Path(out), "request-cooldown", "request-cooldown-value")
     try:
         select(previous, target)
         controls = open_request_settings()

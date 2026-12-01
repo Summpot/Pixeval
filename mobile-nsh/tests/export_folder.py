@@ -10,6 +10,7 @@ import queue_files
 import folder_downloads
 from chapter_turns import Device
 from navigation import reveal
+from output_settings import set_overwrite, switch_state
 
 
 def check(d, queue=False, automatic=False):
@@ -119,30 +120,22 @@ def check(d, queue=False, automatic=False):
         queue_files.check(d, (root, name))
     if automatic:
         open_settings("下载设置")
-        preferred = reveal(d, "同名文件 · 保留", "同名文件 · 覆盖")
-        previous_keep = "同名文件 · 保留" in d.screen()
-        if previous_keep:
-            d.tap(preferred)
-            d.choose("覆盖已有文件")
-            d.tap(reveal(d,"保存下载设置"))
-            reveal(d,"已保存下载设置")
+        previous_overwrite = set_overwrite(d, True)
         try:
             d.tap(reveal(d,"自动保存队列成品"))
             d.choose("取消")
+            assert not switch_state(d, "folder-automatic")
             d.tap(reveal(d,"自动保存队列成品"))
             d.choose("启用自动保存")
-            reveal(d,"关闭队列自动保存")
+            assert switch_state(d, "folder-automatic")
             queue_files.check(d, automatic_root=root)
             folder_downloads.check(d, export_root=root)
         finally:
             open_settings("下载设置")
-            d.tap(reveal(d,"关闭队列自动保存"))
-            reveal(d,"自动保存队列成品")
-            if previous_keep:
-                d.tap(reveal(d,"同名文件 · 覆盖"))
-                d.choose("保留已有文件")
-                d.tap(reveal(d,"保存下载设置"))
-                reveal(d,"已保存下载设置")
+            if switch_state(d, "folder-automatic"):
+                d.choose("id:folder-automatic")
+            assert not switch_state(d, "folder-automatic")
+            set_overwrite(d, previous_overwrite)
     # Moving the test-owned directory outside Pixeval invalidates its provider
     # document ID. Confirm recovery without deleting or recreating the source.
     moved=name+"-moved"

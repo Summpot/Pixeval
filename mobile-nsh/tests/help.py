@@ -1,6 +1,8 @@
 """Read four localized offline help topics and restore device language on a test emulator."""
 import argparse
+from pathlib import Path
 from chapter_turns import Device, PACKAGE, reveal, open_settings
+from section_evidence import capture_sections
 
 
 LANGUAGE = ["跟随系统", "Use device language", "Langue de l’appareil", "Язык устройства"]
@@ -12,7 +14,7 @@ def open_help(device):
     device.tap(reveal(device, "使用帮助"))
 
 
-def run(device):
+def run(device, evidence=None):
     if not device.serial.startswith("emulator-") or device.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Use an isolated Android emulator")
     open_help(device)
@@ -29,17 +31,17 @@ def run(device):
 
     try:
         change("Français")
-        device.choose("Exemples de filtres")
         device.choose("Syntaxe des filtres")
+        capture_sections(device, evidence, "help-topic-", ("simple-filters", "filters", "macros", "subscriptions"), "filters")
         device.wait("Expression", "Œuvres retenues")
         change("Русский")
         device.wait("Синтаксис фильтров")
         open_help(device)
         device.wait("Примеры фильтров")
         change("English")
-        device.choose("Filter examples")
         device.choose("Subscriptions")
-        device.wait("Subscriptions")
+        capture_sections(device, evidence, "help-topic-", ("simple-filters", "filters", "macros", "subscriptions"), "subscriptions")
+        device.wait("Add a source")
         change("简体中文")
         device.wait("订阅下载")
     finally:
@@ -51,4 +53,6 @@ def run(device):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("serial")
-    run(Device(parser.parse_args().serial))
+    parser.add_argument("--evidence", type=Path)
+    args = parser.parse_args()
+    run(Device(args.serial), args.evidence)

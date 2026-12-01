@@ -40,6 +40,7 @@ fn preview_import_export_cancel_and_reset_portable_fields_in_one_profile() {
     app.wait_for("Intervalle des requêtes API · 1200").unwrap();
     app.wait_for("Ignoré · SearchSettings.SauceNaoApiKey")
         .unwrap();
+    assert!(!app.screen().texts().iter().any(|text| text.contains("fake-sensitive-value")));
     assert_eq!(prefs()["language"], "fr-FR");
     app.press("Appliquer ces paramètres").unwrap();
     app.wait_for("Настройки сохранены").unwrap();
