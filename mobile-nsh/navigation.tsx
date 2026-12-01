@@ -76,7 +76,7 @@ export function NavigationBar(props: {
         <View class={`h-7 w-11 items-center justify-center rounded-full ${props.active === entry().page ? "bg-primary/15" : ""}`}>
           <Icon name={pageIcon(entry().page)} size={24} color={token(props.active === entry().page ? "primary" : "muted-foreground")} />
         </View>
-        <Text class={`w-full truncate text-center text-xs ${props.active === entry().page ? "font-semibold text-primary" : "text-muted-foreground"}`}>
+        <Text class={`w-full truncate text-center text-xs ${props.active === entry().page ? "font-semibold text-primary" : "font-medium text-muted-foreground"}`}>
           {label(entry())}
         </Text>
       </Tab>
