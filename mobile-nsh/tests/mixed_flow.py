@@ -278,10 +278,11 @@ def measure(device, cold, rounds, restart=True, repeat_ugoira=False):
             device.choose("阅读第 1 页")
             device.wait("下一页")
         elif kind >= 3:
-            device.wait("适宽")
+            device.wait("id:reader-mode")
             if kind == 3:
+                device.choose("id:reader-mode")
                 device.choose("适宽")
-                device.wait("整图")
+                device.wait("id:artwork-long-reader")
         expected = color(index)
         if repeat_ugoira:
             expect_pixels(device, [expected])

@@ -353,6 +353,7 @@ def check_media(d, out, proof, work, routes):
         d.shell(f"input tap {x} {y}; input tap {x} {y}")
 
     def share(owner):
+        d.choose("id:reader-share")
         d.tap(reveal(d, "分享本页"))
         foreground = wait_until(
             lambda: next(
@@ -401,6 +402,8 @@ def check_media(d, out, proof, work, routes):
             )
         else:
             d.shell("input", "keyevent", "4")
+        d.wait("id:reader-share-sheet")
+        d.shell("input", "keyevent", "4")
         d.wait("阅读画面")
         return paths[0]
 

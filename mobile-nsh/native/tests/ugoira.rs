@@ -49,6 +49,7 @@ fn pick(app: &mut Headless, metadata: &str, archive: Option<Vec<u8>>) {
 
 #[test]
 fn play_pause_replay_and_recover_from_bad_files() {
+    let _runtime = common::exclusive_runtime();
     let profile = tempfile::tempdir().unwrap();
     let mut app = common::start(profile.path());
     common::open_downloads(&mut app);
@@ -101,5 +102,88 @@ fn play_pause_replay_and_recover_from_bad_files() {
     })
     .unwrap();
     app.back().unwrap();
+    app.wait_for("选择 Ugoira 动图").unwrap();
+
+    let truncated =
+        r#"{"frames":[{"file":"z.png","delay":800},{"file":"broken.png","delay":100}]}"#;
+    pick(&mut app, truncated, Some(frame_zip()));
+    let wait_for_failure = |app: &mut Headless| {
+        app.wait_until("invalid second frame", Duration::from_secs(4), |screen| {
+            screen
+                .texts()
+                .iter()
+                .any(|text| text.starts_with("第 2 帧："))
+        })
+        .unwrap();
+    };
+    wait_for_failure(&mut app);
+    app.press("从头播放").unwrap();
+    app.wait_for("暂停").unwrap();
+    app.wait_for("第 1 / 2 帧 · 共 900 毫秒").unwrap();
+    wait_for_failure(&mut app);
+    app.press("id:ugoira-close").unwrap();
+    app.wait_for("选择 Ugoira 动图").unwrap();
+}
+
+#[test]
+fn single_frame_remains_visible_with_overlaid_controls_at_double_text_size() {
+    use nsh_core::{geometry::Size, platform::Os, prelude::px};
+    let _runtime = common::exclusive_runtime();
+    let profile = tempfile::tempdir().unwrap();
+    let mut app = common::start_entry_on(profile.path(), "../App.tsx", Some(Os::Android));
+    common::open_downloads(&mut app);
+    app.set_viewport(Size::new(px(320.), px(560.))).unwrap();
+    pick(
+        &mut app,
+        r#"{"frames":[{"file":"z.png","delay":500}]}"#,
+        Some(frame_zip()),
+    );
+    let position = "第 1 / 1 帧 · 共 500 毫秒";
+    app.wait_for(position).unwrap();
+    let bounds = |app: &Headless, id: &str| {
+        let layout = app.screen().layout(id).unwrap().unwrap();
+        assert!(
+            !layout.hidden && !layout.clipped,
+            "{id} must be fully visible"
+        );
+        layout.bounds
+    };
+    let canvas = bounds(&app, "id:ugoira-canvas");
+    app.set_environment("double text size", |env| env.font_scale = 2.)
+        .unwrap();
+    let panel = bounds(&app, "id:ugoira-controls");
+    let caption = bounds(&app, "id:ugoira-position");
+    let close = bounds(&app, "id:ugoira-close");
+    let play = bounds(&app, "id:ugoira-play-pause");
+    let seek = bounds(&app, "id:ugoira-seek");
+    let replay = bounds(&app, "id:ugoira-replay");
+    assert_eq!(canvas, bounds(&app, "id:ugoira-canvas"));
+    assert!(
+        close.origin.y >= canvas.origin.y && close.origin.y + close.size.height <= panel.origin.y
+    );
+    assert_eq!(
+        panel.origin.y + panel.size.height,
+        canvas.origin.y + canvas.size.height
+    );
+    assert!(
+        caption.origin.y >= panel.origin.y
+            && caption.origin.y + caption.size.height <= seek.origin.y
+    );
+    assert!(
+        play.origin.x + play.size.width <= seek.origin.x
+            && seek.origin.x + seek.size.width <= replay.origin.x
+    );
+    for target in [close, play, seek, replay] {
+        assert!(target.size.width >= px(44.) && target.size.height >= px(44.));
+        assert!(
+            target.origin.x >= canvas.origin.x
+                && target.origin.x + target.size.width <= canvas.origin.x + canvas.size.width
+        );
+    }
+    assert!(!app.screen().enabled("id:ugoira-play-pause").unwrap());
+    assert!(!app.screen().enabled("id:ugoira-seek").unwrap());
+    app.press("id:ugoira-replay").unwrap();
+    app.wait_for(position).unwrap();
+    app.press("id:ugoira-close").unwrap();
     app.wait_for("选择 Ugoira 动图").unwrap();
 }

@@ -6,6 +6,19 @@ use pixeval_native::app::mobile::{MobileDirectories, MobileRuntime};
 use sha2::{Digest, Sha256};
 use std::io::Cursor;
 
+fn enlarge_font(app: &mut Headless) {
+    let thumb = app
+        .screen()
+        .id("id:novel-range-size >> role:adjustable")
+        .unwrap();
+    app.engine().control().dispatch_event(
+        thumb,
+        EventKind::AccessibilityAction,
+        EventPayload::Map(vec![("actionName", PayloadValue::Str("increment".into()))]),
+    );
+    app.wait_for("20").unwrap();
+}
+
 fn select_novel(app: &mut Headless, bytes: ImageData) {
     common::open_downloads(app);
     app.on_pick(move |_| {
@@ -157,18 +170,15 @@ fn open_exported_novel_follow_spine_and_cache_local_illustration() {
     .unwrap();
     app.press("打开小说排版").unwrap();
     app.wait_for("主题 · 跟随系统").unwrap();
-    app.press("选择阅读主题").unwrap();
-    app.choose_menu_item("纯黑").unwrap();
-    app.press("增大字号").unwrap();
-    app.wait_for("20").unwrap();
+    app.press("id:reader-theme-black").unwrap();
+    enlarge_font(&mut app);
     app.press("取消").unwrap();
     app.wait_for_gone("主题 · 纯黑", std::time::Duration::from_secs(3))
         .unwrap();
     app.press("打开小说排版").unwrap();
     app.wait_for("主题 · 跟随系统").unwrap();
-    app.press("选择阅读主题").unwrap();
-    app.choose_menu_item("护眼").unwrap();
-    app.press("增大字号").unwrap();
+    app.press("id:reader-theme-sepia").unwrap();
+    enlarge_font(&mut app);
     app.press("应用").unwrap();
     app.wait_for_gone("主题 · 护眼", std::time::Duration::from_secs(3))
         .unwrap();

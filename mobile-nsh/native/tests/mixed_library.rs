@@ -116,7 +116,7 @@ fn mixed_downloads_open_from_one_flow_and_return_to_the_selected_card() {
         ("本地带图小说", "第 1 页正文"),
         ("帧目录成品", "暂停"),
         ("ZIP 动图成品", "暂停"),
-        ("长图成品", "适宽"),
+        ("长图成品", "id:reader-mode"),
     ] {
         let label = format!("阅读《{title}》");
         app.wait_for(&label).unwrap();

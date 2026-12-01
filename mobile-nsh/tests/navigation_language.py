@@ -37,10 +37,10 @@ REQUEST = {
 
 
 READER = {
-    "English": ("Open table of contents", "Export novel", "Choose text font", "Increase · Font size"),
-    "Français": ("Ouvrir le sommaire", "Exporter le roman", "Choisir la police du texte", "Augmenter · Taille du texte"),
-    "Русский": ("Открыть оглавление", "Экспортировать роман", "Выбрать шрифт текста", "Увеличить · Размер шрифта"),
-    "简体中文": ("打开小说目录", "导出小说", "选择正文字体", "增大字号"),
+    "English": ("Open table of contents", "Export novel", "Choose text font", "Font size"),
+    "Français": ("Ouvrir le sommaire", "Exporter le roman", "Choisir la police du texte", "Taille du texte"),
+    "Русский": ("Открыть оглавление", "Экспортировать роман", "Выбрать шрифт текста", "Размер шрифта"),
+    "简体中文": ("打开小说目录", "导出小说", "选择正文字体", "字号"),
 }
 
 CARDS = {

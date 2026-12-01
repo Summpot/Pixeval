@@ -2,18 +2,64 @@
 import argparse
 import hashlib
 import io
+import json
 import subprocess
 import tempfile
 import time
 import uuid
 import zipfile
 from pathlib import Path
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 from chapter_turns import Device, open_downloads, open_more
 from navigation import reveal
+from home_rail import logical_image
+from navigation_shell import bounds, snapshot
 import re
 
 COLORS = [(244, 20, 62), (25, 191, 42), (18, 63, 224), (241, 188, 9)]
+
+
+def overlay_pixels(device, out):
+    """Observe a fixed page at exactly the same physical location before, during and after immersion."""
+    images, boxes, samples = [], [], []
+    for index, name in enumerate(("reader-shown", "reader-hidden", "reader-restored")):
+        if index:
+            device.tap(boxes[-1])
+        ids = ("reader-canvas",) if index == 1 else ("reader-canvas", "reader-more", "reader-mode", "reader-share")
+        nodes, _ = snapshot(device, out, name, ids=ids)
+        if index == 1:
+            assert not {"reader-more", "reader-mode", "reader-share"} & nodes.keys(), "Toolbar actions remained visible"
+        box = bounds(nodes["reader-canvas"])
+        if boxes:
+            assert box == boxes[0], f"Immersive mode moved the canvas from {boxes[0]} to {box}"
+        boxes.append(box)
+        mid_x, mid_y = (box[0] + box[2]) // 2, (box[1] + box[3]) // 2
+        # Accessibility clips the canvas at the system navigation bar while an
+        # edge-to-edge drawable may continue below it. Keep the sample centered
+        # on the visible canvas and cover one third of its shorter dimension so
+        # that all four quadrants are represented at every tested display density.
+        radius = min(box[2] - box[0], box[3] - box[1]) // 6
+        crop_box = (mid_x - radius, mid_y - radius, mid_x + radius, mid_y + radius)
+        crop = logical_image(device, (out / (name + ".png")).read_bytes()).crop(crop_box)
+        crop.save(out / (name + "-center.png"))
+        images.append(crop)
+        area = crop.width * crop.height
+        histogram = crop.getcolors(area)
+        fractions = [sum(count for count, rgb in histogram if max(abs(a-b) for a,b in zip(rgb, expected)) <= 8)
+                     / area for expected in COLORS]
+        difference = ImageChops.difference(images[0], crop)
+        changed = sum(count for count, rgb in difference.getcolors(area) if rgb != (0, 0, 0))
+        core_box = (radius - 48, radius - 48, radius + 48, radius + 48)
+        core = crop.crop(core_box)
+        core_changed = sum(n for n, rgb in difference.crop(core_box).getcolors(96 * 96) if rgb != (0, 0, 0))
+        samples.append({"state": name, "canvas": box, "center_crop": crop_box, "pattern_fractions": fractions,
+                        "rgb_sha256": hashlib.sha256(crop.tobytes()).hexdigest(), "changed_pixels": changed,
+                        "central_96_sha256": hashlib.sha256(core.tobytes()).hexdigest(), "central_96_changed_pixels": core_changed})
+        (out / "canvas.json").write_text(json.dumps({"fixture_rgb": COLORS, "samples": samples}, indent=2), encoding="utf-8")
+        assert min(fractions) >= .08, f"Missing 4-color image crossing in the central crop: {samples[-1]}"
+        assert changed == 0, f"{changed} of {area} center pixels changed on toolbar toggle: {samples[-1]}"
+        assert core_changed == 0, f"The central 96×96 pixels shifted: {samples[-1]}"
+    return boxes[0]
 
 
 def layout(device, expected):
@@ -50,7 +96,7 @@ def album_rows(device):
 
 def check_original_scale(device):
     from itertools import groupby
-    rect = device.wait("阅读画面", "画面方向")["阅读画面"]
+    rect = device.wait("阅读画面", "id:reader-more")["阅读画面"]
     left, top, right, bottom = rect
     x, y = (left + right) // 2, (top + bottom) // 2
 
@@ -79,10 +125,10 @@ def check_original_scale(device):
     wait_mode(True)
     device.shell("input","swipe",str(x+100),str(y),str(x-100),str(y),"350")
     wait_mode(True)
-    device.wait("1 / 2","画面方向")
+    device.wait("1 / 2","id:reader-more")
     double()
     wait_mode(False)
-    device.wait("画面方向","1 / 2")
+    device.wait("id:reader-more","1 / 2")
     device.shell("input","tap",str(left+(right-left)*9//10),str(y))
     device.wait("2 / 2")
     def small_width():
@@ -102,35 +148,37 @@ def check_original_scale(device):
 def check_autoplay(device):
     from mixed_flow import expect_pixels
 
-    device.choose("自动播放")
-    device.choose("播放顺序")
+    device.choose("id:reader-more")
     device.choose("循环播放")
-    device.choose("开始自动播放")
-    device.wait("停止自动播放", "2 / 2")
+    device.choose("id:playback-start")
+    device.wait("2 / 2")
     expect_pixels(device, [(245, 16, 35)])
     pid = device.shell("pidof", device.package)
     device.shell("input", "keyevent", "3")
     time.sleep(6)  # Longer than the default five-second interval.
     device.shell("am", "start", "-W", "-n", device.package + "/com.longbridge.nsh.AppActivity")
-    device.wait("自动播放", "2 / 2")
+    device.wait("id:reader-more", "2 / 2")
+    device.choose("id:reader-more")
+    device.wait("id:playback-start")
+    device.shell("input", "keyevent", "4")
     time.sleep(6)
-    device.wait("自动播放", "2 / 2")
+    device.wait("id:reader-more", "2 / 2")
     expect_pixels(device, [(245, 16, 35)])
     # Leave with the timer running and verify the newly opened reader stays still.
-    device.choose("自动播放")
-    device.choose("开始自动播放")
-    device.wait("停止自动播放")
+    device.choose("id:reader-more")
+    device.choose("id:playback-start")
+    device.wait("id:reader-more")
     device.shell("input", "keyevent", "4")
     device.choose("阅读第 1 页")
-    device.wait("自动播放", "1 / 2")
+    device.wait("id:reader-more", "1 / 2")
     time.sleep(6)
-    device.wait("自动播放", "1 / 2")
+    device.wait("id:reader-more", "1 / 2")
     layout(device, [0, 1, 2, 3])
     assert device.shell("pidof", device.package) == pid
     print(device.serial, "loop advanced to page 2, stopped in background and after closing the reader; same PID", pid)
 
 
-def check(device, export=False, clipboard=False, album=False, zoom=False, orientation_labels=None, autoplay=False):
+def check(device, export=False, clipboard=False, album=False, zoom=False, orientation_labels=None, autoplay=False, evidence=None):
     if not device.serial.startswith("emulator-") or device.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Use an isolated Android emulator")
     legacy_album = album and int(device.shell("getprop","ro.build.version.sdk")) <= 28
@@ -194,6 +242,8 @@ def check(device, export=False, clipboard=False, album=False, zoom=False, orient
             check_original_scale(device)
             return
         layout(device, [0, 1, 2, 3])
+        if album or clipboard or export:
+            device.choose("id:reader-share")
         if album:
             before=album_rows(device)
             seen=set(before)
@@ -232,6 +282,8 @@ def check(device, export=False, clipboard=False, album=False, zoom=False, orient
         if clipboard:
             device.choose("复制图片")
             device.wait("已请求复制图片")
+            device.shell("input","keyevent","4")
+            device.wait("id:reader-more")
             device.shell("input","keyevent","4")
             device.wait("阅读第 1 页")
             device.shell("input","keyevent","4")
@@ -280,21 +332,18 @@ def check(device, export=False, clipboard=False, album=False, zoom=False, orient
             assert digest == hashlib.sha256(output.getvalue()).hexdigest(), digest
             print(device.serial, "system save picker cancel and exact PNG bytes in Downloads verified")
             return
-        device.choose("画面方向")
+        device.choose("id:reader-more")
         if orientation_labels:
             assert set(orientation_labels).issubset(device.raw_labels()), orientation_labels
-        device.choose("顺时针旋转 90°")
+        device.choose("id:reader-rotate")
         layout(device, [2, 0, 3, 1])
-        device.choose("画面方向")
-        device.choose("水平镜像")
+        device.choose("id:reader-more")
+        device.choose("id:reader-mirror")
         layout(device, [0, 2, 1, 3])
-        device.choose("阅读画面")
-        screen = device.wait("阅读画面")
-        if "画面方向" in screen:
-            raise RuntimeError("Toolbar remained visible")
-        device.tap(screen["阅读画面"])
-        screen = device.wait("阅读画面", "画面方向")
-        x, y, r, b = screen["阅读画面"]
+        with tempfile.TemporaryDirectory() as tmp:
+            out = evidence or Path(tmp)
+            out.mkdir(parents=True, exist_ok=True)
+            x, y, r, b = overlay_pixels(device, out)
         device.shell("input", "tap", str(x + (r-x)*9//10), str((y+b)//2))
         device.wait("2 / 2")
         print(device.serial, "quarter turn and mirror matched pixels; immersive toggle and edge turn passed")
@@ -342,8 +391,9 @@ if __name__ == "__main__":
     mode.add_argument("--zoom",action="store_true")
     mode.add_argument("--autoplay", action="store_true")
     mode.add_argument("--settings-revoke-apk", help="test system-side revocation in an isolated Android 8 application")
+    parser.add_argument("--evidence", type=Path, help="save native trees, complete screenshots and exact center-pixel diffs")
     args = parser.parse_args()
     if args.settings_revoke_apk:
         settings_revocation(args.serial, args.settings_revoke_apk)
     else:
-        check(Device(args.serial), args.export,args.clipboard,args.album,args.zoom, autoplay=args.autoplay)
+        check(Device(args.serial), args.export,args.clipboard,args.album,args.zoom, autoplay=args.autoplay, evidence=args.evidence)

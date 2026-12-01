@@ -5,6 +5,7 @@ import re
 import tempfile
 import uuid
 from contextlib import contextmanager
+from itertools import combinations
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -51,15 +52,28 @@ def check_reader(d, scale, evidence=None):
 
         turn_to(chapter + 1, "下一页")
         selected = f"目录 · {chapter + 1} / 75"
-        controls = d.wait(selected)
+        actions = ("上一页", "打开小说目录", "打开小说排版", "下一页")
+        controls = d.wait(selected, *actions, "id:novel-toolbar")
+        toolbar = controls["id:novel-toolbar"]
+        width, height = d.input_size()
+        boxes = {action: controls[action] for action in actions}
+        assert 0 <= toolbar[0] < toolbar[2] <= width and 0 < toolbar[1] < toolbar[3] <= height, toolbar
+        for label, (left, top, right, bottom) in boxes.items():
+            assert right - left >= 44 and bottom - top >= 44, (scale, label, boxes)
+            assert toolbar[0] <= left < right <= toolbar[2] and toolbar[1] <= top < bottom <= toolbar[3], (label, toolbar, boxes)
+        for a, b in combinations(boxes.values(), 2):
+            assert a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1], (scale, a, b)
+        body = controls.get("id:novel-page") or controls.get(f"第 {chapter + 1} 页正文")
+        assert body and body[3] - body[1] >= height / 3 and body[3] <= toolbar[1], (scale, body, toolbar)
         if evidence:
             from mixed_flow import screen_image
             evidence.mkdir(parents=True, exist_ok=True)
             stem = evidence / f"{d.serial}-{scale}x"
             Path(str(stem) + ".xml").write_text(d.adb("exec-out", "cat", "/data/local/tmp/pixeval-chapter-window.xml"), encoding="utf-8")
             screen_image(d).save(str(stem) + ".png")
-            bounds = {key: controls.get(key) for key in ["上一页", "打开小说目录", "打开小说排版", "下一页"]}
-            print(json.dumps({"serial": d.serial, "scale": scale, "viewport": d.input_size(), "controls": bounds}, ensure_ascii=False), flush=True)
+            report = {"serial":d.serial, "scale":scale, "viewport":[width,height], "toolbar":toolbar, "controls":boxes, "webview":body}
+            Path(str(stem) + ".json").write_text(json.dumps(report,ensure_ascii=False,indent=2), encoding="utf-8")
+            print(json.dumps(report,ensure_ascii=False), flush=True)
         d.choose("打开小说目录")
         d.wait(f"第 {chapter + 1} 页 · Chapter {chapter + 1:02d}")
         d.tap(reveal(d, f"第 {chapter} 页 · Chapter {chapter:02d}"))
@@ -67,6 +81,13 @@ def check_reader(d, scale, evidence=None):
         turn_to(chapter + 1, "下一页")
         d.wait(selected)
         d.choose("打开小说排版")
+        for theme in ("system", "light", "sepia", "dark", "black"):
+            reveal(d, "id:reader-theme-" + theme)
+        if evidence:
+            Path(str(stem) + "-themes.xml").write_text(d.adb("exec-out", "cat", "/data/local/tmp/pixeval-chapter-window.xml"), encoding="utf-8")
+            screen_image(d).save(str(stem) + "-themes.png")
+        for name in ("size", "height", "margin"):
+            reveal(d, "id:novel-range-" + name)
         d.tap(reveal(d, "选择正文字体"))
         d.tap(reveal(d, "内置 Noto Sans SC"))
         d.tap(reveal(d, "取消"))

@@ -260,4 +260,36 @@ fn closing_an_unconfirmed_submission_refreshes_the_list_and_keeps_the_draft_lock
     app.press("已核对，返回编辑").unwrap();
     app.wait_for("评论草稿").unwrap();
     app.wait_for("List 海 · Writes 1 · Reads 1").unwrap();
+
+    use nsh_core::{geometry::Size, prelude::px};
+    app.set_viewport(Size::new(px(390.0), px(844.0))).unwrap();
+    app.clear("id:comment-draft").unwrap();
+    let mut paste = nsh_core::PasteEvent::default();
+    paste.text = "🌊".repeat(140);
+    app.paste("id:comment-draft", &paste).unwrap();
+    app.wait_for("140/140").unwrap();
+    let disabled = |app: &nsh_testing::Headless| app.screen().accessibility_state("id:comment-send").unwrap().disabled;
+    assert!(!disabled(&app));
+    app.type_text("id:comment-draft", "海").unwrap();
+    app.wait_for("141/140").unwrap();
+    assert!(disabled(&app));
+    app.clear("id:comment-draft").unwrap();
+
+    for (picker, first, second, next_row) in [
+        ("id:comment-emoji", "id:comment-emoji-normal", "id:comment-emoji-surprise", "id:comment-emoji-happy"),
+        ("id:comment-stickers", "id:comment-stamp-301", "id:comment-stamp-302", "id:comment-stamp-305"),
+    ] {
+        app.press(picker).unwrap();
+        app.wait_for(first).unwrap();
+        let bounds = |id| app.screen().layout(id).unwrap().unwrap().bounds;
+        let (a, b, c) = (bounds(first), bounds(second), bounds(next_row));
+        assert_eq!(a.origin.y, b.origin.y);
+        assert!(b.origin.x.0 >= a.origin.x.0 + a.size.width.0);
+        assert!(c.origin.y.0 >= a.origin.y.0 + a.size.height.0);
+        assert!(a.size.width.0 >= 44.0 && a.size.height.0 >= 44.0);
+        app.press(first).unwrap();
+        app.wait_for("8/140").unwrap();
+    }
+    app.wait_for("发送所选贴纸").unwrap();
+    app.wait_for("List 海 · Writes 1 · Reads 1").unwrap();
 }

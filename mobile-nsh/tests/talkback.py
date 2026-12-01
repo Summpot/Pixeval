@@ -3,6 +3,7 @@ import argparse
 import base64
 import json
 import re
+import subprocess
 import time
 import tempfile
 from pathlib import Path
@@ -11,7 +12,7 @@ from diagnostic_share import build
 from chapter_turns import Device, PACKAGE, open_downloads, open_settings, reveal
 
 
-def check(d, scenario="queue"):
+def check(d, scenario="queue", evidence=None):
     service = "com.google.android.marvin.talkback/.TalkBackService"
     if not d.serial.startswith("emulator-") or d.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Use an isolated emulator")
@@ -20,6 +21,9 @@ def check(d, scenario="queue"):
     keys = ["enabled_accessibility_services", "accessibility_enabled", "touch_exploration_enabled",
             "touch_exploration_granted_accessibility_services"]
     original = {k: d.shell("settings", "get", "secure", k) for k in keys}
+    if evidence:
+        evidence.mkdir(parents=True, exist_ok=True)
+        (evidence / "original-settings.json").write_text(json.dumps(original, indent=2), encoding="utf-8")
     if original[keys[0]] not in ["", "null"]:
         raise RuntimeError("Use a disposable emulator without an active accessibility service")
     suite = service.split("/")[0]
@@ -60,6 +64,8 @@ def check(d, scenario="queue"):
             bound = (re.search(r"^\s*services:\s*\{Service\[label=TalkBack\b", dump, re.M | re.I)
                      or re.search(r"Bound services:.*?TalkBack", dump, re.I | re.S))
             if "touchExplorationEnabled=true" in dump and bound:
+                if evidence:
+                    (evidence / "bound-service.txt").write_text(dump, encoding="utf-8")
                 break
             time.sleep(.5)
         else:
@@ -107,8 +113,14 @@ def check(d, scenario="queue"):
                     expected["seriesId"] = ["ID · 91"]
                     expected["copyFeedback"] = list(catalog["links.CopiedLink"].values()) + list(catalog["search.CopyRequested"].values())
                 labels = base64.b64encode(json.dumps(expected, ensure_ascii=False).encode()).decode()
-                result = d.shell("am","instrument","-w","-e","labels",labels,"-e","scenario",scenario,
-                                 "-e","app",d.package,package + "/.CheckQueue")
+                command = ["adb", "-s", d.serial, "shell", "am", "instrument", "-w", "-e", "labels", labels,
+                           "-e", "scenario", scenario, "-e", "app", d.package, package + "/.CheckQueue"]
+                probe = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                       text=True, encoding="utf-8", timeout=180)
+                result = probe.stdout
+                if evidence:
+                    (evidence / "instrumentation.txt").write_text(result, encoding="utf-8")
+                probe.check_returncode()
                 assert "verification=" + scenario + " accessibility focus, activation and return passed" in result, result
                 assert "INSTRUMENTATION_CODE: -1" in result, result
                 assert "touchExplorationEnabled=true" in d.shell("dumpsys", "accessibility")
@@ -122,6 +134,10 @@ def check(d, scenario="queue"):
                 d.shell("settings", "put", "secure", key, old)
         if flags:
             d.shell("pm", "clear-permission-flags", suite, permission, *flags)
+        restored = {key: d.shell("settings", "get", "secure", key) for key in original}
+        if evidence:
+            (evidence / "restored-settings.json").write_text(json.dumps(restored, indent=2), encoding="utf-8")
+        assert restored == original, (original, restored)
     print(d.serial, scenario, "accessibility focus, activation, and system Back passed with TalkBack enabled")
 
 
@@ -139,7 +155,7 @@ def tablet_editor(d):
         d.shell("wm", "density", density)
 
 
-def narrow_reader(d):
+def narrow_reader(d, evidence=None):
     from text_scale import opened_test_book
     if not d.serial.startswith("emulator-") or d.shell("getprop", "ro.kernel.qemu") != "1":
         raise RuntimeError("Use an isolated emulator")
@@ -153,7 +169,7 @@ def narrow_reader(d):
         d.shell("wm", "density", "160")
         d.shell("settings", "put", "system", "font_scale", "2.0")
         with opened_test_book(d):
-            check(d, "reader")
+            check(d, "reader", evidence)
     finally:
         for key, value in original.items():
             d.shell("wm", key, value)
@@ -171,11 +187,12 @@ if __name__ == "__main__":
     modes.add_argument("--search", action="store_true")
     modes.add_argument("--detail", action="store_true")
     modes.add_argument("--reader", action="store_true")
+    parser.add_argument("--evidence", type=Path, help="archive the bound accessibility service, actions and setting restoration")
     args = parser.parse_args()
     device = Device(args.serial)
     if args.editor:
         tablet_editor(device)
     elif args.reader:
-        narrow_reader(device)
+        narrow_reader(device, args.evidence)
     else:
-        check(device, "detail" if args.detail else "search" if args.search else "queue")
+        check(device, "detail" if args.detail else "search" if args.search else "queue", args.evidence)

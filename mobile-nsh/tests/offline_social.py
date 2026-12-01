@@ -379,6 +379,14 @@ def check_compose(d, trace, *, media=False):
         ("/common/images/emoji/101.png", "emoji-pixels", (27, 205, 117)),
         ("/common/images/stamp/generated-stamps/301_s.jpg", "stamp-pixels", (237, 80, 146)),
     ]
+    avatar_color = (116, 88, 219)
+    if media and PACKAGE == UI_PACKAGE:
+        avatar_path = f"/ui-avatar/comment-{work_id}.png"
+        assets.append((avatar_path, "comment-avatar", avatar_color))
+        thread = next(route for route in routes if route["name"] == "composer-root")
+        for _, response in thread["replies"]:
+            for row in response["comments"]:
+                row["user"] = {**row["user"], "profile_image_urls": {"medium": "https://s.pximg.net" + avatar_path}}
     if media:
         for path, name, color in assets:
             buf = io.BytesIO()
@@ -408,8 +416,15 @@ def check_compose(d, trace, *, media=False):
         d.tap(reveal(d, "作品评论"))
         d.wait("暂无评论")
         d.choose("写评论")
-        type_in(d, "评论草稿", "Sea")
+        inspect_layout = media and PACKAGE == UI_PACKAGE
+        type_in(d, "id:comment-draft" if inspect_layout else "评论草稿", "Sea")
+        if inspect_layout:
+            from navigation_shell import bounds, snapshot
+            evidence = trace.parent
+            snapshot(d, evidence, "composer", ids=("comment-draft", "comment-count"), text="3/140")
         d.choose("表情")
+        if inspect_layout:
+            snapshot(d, evidence, "emoji-picker", ids=("comment-emoji-normal",))
 
         def choose_preview(label):
             bounds = d.wait(label)[label]
@@ -425,11 +440,18 @@ def check_compose(d, trace, *, media=False):
         d.choose("发送评论")
         d.wait("已发送", "Sea", "(normal)")
         d.choose("贴纸")
+        if inspect_layout:
+            snapshot(d, evidence, "stamp-picker", ids=("comment-stamp-301",))
         choose_preview("贴纸 301")
         d.choose("发送所选贴纸")
         d.wait("已发送", "Pixiv 贴纸")
         d.choose("收起编辑器")
         d.wait("Pixiv 贴纸", "Sea", "(normal)")
+        if inspect_layout:
+            nodes, _ = snapshot(d, evidence, "thread", ids=("comment-row-301", "comment-row-302", "comment-author-302"))
+            first = bounds(nodes["comment-row-302"])
+            next_row = bounds(nodes["comment-row-301"])
+            assert first[3] <= next_row[1], f"Comment rows overlap or sort incorrectly: {first}, {next_row}"
         if media:
             for _ in range(12):
                 screenshot = subprocess.check_output(
@@ -438,6 +460,16 @@ def check_compose(d, trace, *, media=False):
                 pixels = Image.open(io.BytesIO(screenshot)).convert("RGB")
                 counts = {rgb: count for count, rgb in pixels.getcolors(pixels.width * pixels.height)}
                 if all(counts.get(rgb, 0) >= 16 for _, _, rgb in assets):
+                    if inspect_layout:
+                        from home_rail import logical_image
+                        author = bounds(nodes["comment-author-302"])
+                        box = (first[0], first[1], author[0], author[3])
+                        crop = logical_image(d, screenshot).crop(box)
+                        palette = dict((rgb, count) for count, rgb in crop.getcolors(crop.width * crop.height))
+                        fraction = palette.get(avatar_color, 0) / (crop.width * crop.height)
+                        (evidence / "avatar.json").write_text(json.dumps({"row": first, "author": author, "sample": box,
+                            "rgb": avatar_color, "fraction": fraction}, indent=2), encoding="utf-8")
+                        assert fraction >= .08, f"The fixture avatar was not rendered beside its author: {box}, {fraction}"
                     trace.with_suffix(".png").write_bytes(screenshot)
                     break
                 time.sleep(0.4)
@@ -447,6 +479,8 @@ def check_compose(d, trace, *, media=False):
     for route in (b"post-text-emoji", b"post-stamp"):
         assert log.count(route + b"\t200") == 1
     assert log.count(b"composer-root\t200") == 3
+    if inspect_layout:
+        assert b"comment-avatar\t200" in log
     print(
         d.serial,
         "offline comments: text and inline emoji, then a sticker; exactly two writes and two list refreshes",
@@ -561,6 +595,9 @@ def check_novels(d, trace):
         )
         d.tap(reveal(d, "在线阅读小说"))
         d.wait("目录 · 2 / 3")
+        if PACKAGE == UI_PACKAGE:
+            from navigation_shell import snapshot
+            snapshot(d, trace.parent, "restored-online-marker", text="目录 · 2 / 3")
         d.choose("下一页")
         d.wait("目录 · 3 / 3")
         until = time.monotonic() + 15
@@ -571,6 +608,8 @@ def check_novels(d, trace):
         d.choose("切换前后篇")
         d.choose("系列下一篇 · Book 82")
         d.wait("Book 82", "目录 · 1 / 3")
+        if PACKAGE == UI_PACKAGE:
+            snapshot(d, trace.parent, "next-series-entry", text="目录 · 1 / 3")
         d.choose("切换前后篇")
         d.choose("系列上一篇 · Book 81")
         d.wait("Book 81", "目录 · 2 / 3")

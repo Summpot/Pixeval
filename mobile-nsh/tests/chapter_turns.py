@@ -7,6 +7,7 @@ The fixture is a 75-chapter Pixeval export with 32 numbered paragraphs per chapt
 
 import argparse
 import csv
+import hashlib
 import io
 import json
 import math
@@ -14,7 +15,9 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import time
+import uuid
 import xml.etree.ElementTree as ET
 from PIL import Image, ImageChops, ImageStat
 
@@ -74,9 +77,19 @@ class Device:
         self.data_root = f"/data/user/0/{package}/files/nsh/{package}"
 
     def adb(self, *args):
-        return subprocess.check_output(
-            ["adb", "-s", self.serial, *args], encoding="utf-8", timeout=45
-        ).strip()
+        command = ["adb", "-s", self.serial, *args]
+        for attempt in range(3):
+            proc = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8", timeout=45)
+            if proc.returncode == 0:
+                return proc.stdout.strip()
+            # This Windows client error occurs before any transport reaches Android.
+            # Do not replay commands after remote failures, timeouts or lost replies.
+            before_transport = "failed to start daemon" in proc.stderr.lower() and "cannot connect to daemon" in proc.stderr.lower()
+            if not before_transport or attempt == 2:
+                sys.stderr.write(proc.stderr)
+                proc.check_returncode()
+            print(f"{self.serial}: adb daemon was unavailable before dispatch, retrying", file=sys.stderr, flush=True)
+            time.sleep(1 + attempt)
 
     def shell(self, *args):
         return self.adb("shell", *args)
@@ -247,8 +260,8 @@ def open_epub(device, name=BOOK.name):
     device.wait("打开小说目录")
 
 
-def first_chapter(device):
-    open_epub(device)
+def first_chapter(device, name=BOOK.name):
+    open_epub(device, name)
     screen = device.wait("打开小说目录")
     current = next(int(m[1]) for label in screen if (m := re.fullmatch(r"目录 · (\d+) / 75", label)))
     # Unmeasured setup. Explicit turns also reset a previously scrolled first
@@ -273,8 +286,8 @@ def frame_summary(timings):
     }
 
 
-def measure(device):
-    first_chapter(device)
+def measure(device, name=BOOK.name):
+    first_chapter(device, name)
     current = 1
     phases = {"open": [], "select": [], "dismiss": []}
     stage_times = {phase: {} for phase in phases}
@@ -336,8 +349,8 @@ def measure(device):
     }
 
 
-def verify_position(device, check_theme=False):
-    first_chapter(device)
+def verify_position(device, check_theme=False, name=BOOK.name):
+    first_chapter(device, name)
     device.choose("下一页")
     screen = device.wait("目录 · 2 / 75")
     before = device.article()
@@ -374,8 +387,7 @@ def verify_position(device, check_theme=False):
     if check_theme:
         def theme(name):
             device.choose("打开小说排版")
-            device.choose("选择阅读主题")
-            device.choose(name)
+            device.tap(reveal(device, name))
             device.choose("应用")
             device.wait("目录 · 2 / 75")
 
@@ -389,7 +401,7 @@ def verify_position(device, check_theme=False):
         theme("纯黑")
         try:
             black_page()
-            open_epub(device)
+            open_epub(device, name)
             black_page()
         finally:
             theme("跟随系统")
@@ -425,7 +437,7 @@ def verify_position(device, check_theme=False):
                 device.shell("settings", "delete", "system", key)
             else:
                 device.shell("settings", "put", "system", key, value)
-    open_epub(device)
+    open_epub(device, name)
     same_paragraph()
     return {"sdk": device.shell("getprop", "ro.build.version.sdk"), "restored_chapter": 2, "theme_checked": check_theme,
             "paragraph_after_dismiss_reselect_rotate_restart": "passed"}
@@ -434,12 +446,32 @@ def verify_position(device, check_theme=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("serial")
+    parser.add_argument("--evidence", type=Path, help="save per-operation frame percentiles, cycle counts and PSS")
     parser.add_argument("--check-position", action="store_true",
                         help="verify paragraph retention across dismissal, reselection and process restart")
     parser.add_argument("--check-theme", action="store_true",
                         help="on a test profile with default colors, also check black theme, restart, and return to system theme")
     args = parser.parse_args()
     device = Device(args.serial)
-    device.adb("push", str(BOOK), "/sdcard/Download/" + BOOK.name)
-    result = verify_position(device, args.check_theme) if args.check_position or args.check_theme else measure(device)
+    digest = hashlib.sha256(BOOK.read_bytes()).hexdigest()
+    name = BOOK.name
+    existing = subprocess.run(["adb", "-s", args.serial, "shell", "sha256sum", "/sdcard/Download/" + name],
+                              capture_output=True, text=True)
+    if existing.returncode == 0 and not existing.stdout.startswith(digest + " "):
+        name = f"{BOOK.stem}-{uuid.uuid4().hex[:10]}{BOOK.suffix}"
+    remote = "/sdcard/Download/" + name
+    created = existing.returncode != 0 or name != BOOK.name
+    try:
+        if created:
+            device.adb("push", str(BOOK), remote)
+        if device.shell("sha256sum", remote).split()[0] != digest:
+            raise AssertionError("The file picker must receive the exact 75-chapter export")
+        result = verify_position(device, args.check_theme, name) if args.check_position or args.check_theme else measure(device, name)
+        result["fixture_sha256"] = digest
+    finally:
+        if created:
+            device.shell("rm", "-f", remote)
+    if args.evidence:
+        args.evidence.mkdir(parents=True, exist_ok=True)
+        (args.evidence / "chapter-metrics.json").write_text(json.dumps(result, indent=2)+"\n", encoding="utf-8")
     print(json.dumps(result, ensure_ascii=False))
