@@ -26,7 +26,7 @@ export function BottomSheet(props: {
         <IconButton icon="close" accessibilityLabel={t("reader.ClosePanel", { name: props.title })}
           onPress={() => props.onOpenChange(false)} />
       </View>
-      <Scroll style={{ flexShrink: 1 }} contentStyle={{ paddingVertical: 8, gap: 8 }}>
+      <Scroll keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }} contentStyle={{ paddingVertical: 8, gap: 8 }}>
         {props.children}
       </Scroll>
       {props.footer}
