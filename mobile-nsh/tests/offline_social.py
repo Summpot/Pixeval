@@ -22,34 +22,55 @@ from PIL import Image
 from social_flows import start, type_in
 
 
+DEFERRED_READER = "io.github.pixeval.tests.pendingreader"
+
+
+@contextmanager
+def blocked_fixtures(d, packages):
+    if d.package != PACKAGE or not packages or not set(packages) <= {PACKAGE, DEFERRED_READER}:
+        raise RuntimeError("Only dedicated Android fixtures may use this guard")
+    uids = {p: d.shell("stat", "-c", "%u", "/data/user/0/" + p) for p in packages}
+    if len(set(uids.values())) != len(packages) or any(
+        not uid.isdecimal() or int(uid) < 10000 for uid in uids.values()
+    ):
+        raise RuntimeError("Missing or shared Android fixture UID")
+    checked = {p: {} for p in packages}
+    with ExitStack() as cleanup:
+        for command in ("iptables", "ip6tables"):
+            for uid in uids.values():
+                rule = ("OUTPUT", "-m", "owner", "--uid-owner", uid, "-j", "REJECT")
+                probe = subprocess.run(
+                    ["adb", "-s", d.serial, "shell", command, "-w", "5", "-C", *rule],
+                    check=False,
+                    capture_output=True,
+                )
+                if probe.returncode not in (0, 1):
+                    raise RuntimeError(f"Could not inspect {command} for fixture UID {uid}: {probe.stderr!r}")
+                if probe.returncode == 1:
+                    d.shell(command, "-w", "5", "-I", *rule)
+                    cleanup.callback(d.shell, command, "-w", "5", "-D", *rule)
+                d.shell(command, "-w", "5", "-C", *rule)
+            top = [
+                line
+                for line in d.shell(command, "-w", "5", "-S", "OUTPUT").splitlines()
+                if line.startswith("-A OUTPUT ")
+            ][: len(uids)]
+            for package, uid in uids.items():
+                expected = rf"-A OUTPUT -m owner --uid-owner {uid} -j REJECT(?: --reject-with [\w-]+)?"
+                match = next((line for line in top if re.fullmatch(expected, line)), None)
+                if not match:
+                    raise RuntimeError(f"{command} must reject every fixture UID before all other rules")
+                checked[package][command] = match
+        for package in packages:
+            d.shell("am", "force-stop", package)
+            cleanup.callback(d.shell, "am", "force-stop", package)
+        yield {p: (uids[p], checked[p]) for p in packages}
+
+
 @contextmanager
 def without_network(d):
-    uid = d.shell("stat", "-c", "%u", "/data/user/0/" + PACKAGE)
-    if d.package != PACKAGE or not uid.isdecimal() or int(uid) < 10000:
-        raise RuntimeError("Missing dedicated Android fixture UID")
-    with ExitStack() as cleanup:
-        rules_checked = {}
-        for command in ("iptables", "ip6tables"):
-            rule = ("OUTPUT", "-m", "owner", "--uid-owner", uid, "-j", "REJECT")
-            probe = subprocess.run(
-                ["adb", "-s", d.serial, "shell", command, "-w", "5", "-C", *rule],
-                check=False,
-                capture_output=True,
-            )
-            if probe.returncode not in (0, 1):
-                raise RuntimeError(f"Could not inspect {command} for fixture UID {uid}: {probe.stderr!r}")
-            if probe.returncode == 1:
-                d.shell(command, "-w", "5", "-I", *rule)
-                cleanup.callback(d.shell, command, "-w", "5", "-D", *rule)
-            d.shell(command, "-w", "5", "-C", *rule)
-            rules = d.shell(command, "-w", "5", "-S", "OUTPUT").splitlines()
-            first = next((line for line in rules if line.startswith("-A OUTPUT ")), "")
-            if not re.fullmatch(rf"-A OUTPUT -m owner --uid-owner {uid} -j REJECT(?: --reject-with [\w-]+)?", first):
-                raise RuntimeError(f"{command} does not reject fixture UID {uid} before other OUTPUT rules")
-            rules_checked[command] = first
-        d.shell("am", "force-stop", PACKAGE)
-        cleanup.callback(d.shell, "am", "force-stop", PACKAGE)
-        yield uid, rules_checked
+    with blocked_fixtures(d, [PACKAGE]) as guard:
+        yield guard[PACKAGE]
 
 
 def app_file(d, mode, filename, data=None):

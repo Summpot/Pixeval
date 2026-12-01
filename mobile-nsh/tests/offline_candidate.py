@@ -12,7 +12,33 @@ from zipfile import ZipFile
 PACKAGE = "io.github.pixeval.tests.offline"
 
 
-def build(revision, staging, output, nsh):
+def add_decode_probe(project):
+    source = project / "native/src/original_pixels.rs"
+    gate = source.parent / "offline_decode_probe.rs"
+    shutil.copyfile(Path(__file__).parent / "fixtures/offline_decode_probe.rs", gate)
+    code = source.read_text(encoding="utf-8")
+    guard = "        if epoch() != owner || global::<Selection>().get_untracked().0 != key {"
+    selection = "        let info = PixelInfo {"
+    if code.count(guard) != 1 or code.count(selection) != 1 or code.index(selection) < code.index(guard):
+        raise ValueError("Review the original-pixel publication guard before instrumenting it")
+    source.write_text(
+        code.replace(
+            guard,
+            """        let probe = blocking(offline_decode_probe::wait_after_decode).await.map_err(|e| e.to_string())?;
+"""
+            + guard
+            + """
+            offline_decode_probe::record(&probe, "discarded");""",
+        ).replace(
+            selection,
+            '        offline_decode_probe::record(&probe, "accepted");\n        let info = PixelInfo {',
+        )
+        + '\n#[path = "offline_decode_probe.rs"] mod offline_decode_probe;\n',
+        encoding="utf-8",
+    )
+
+
+def build(revision, staging, output, nsh, decode_probe=False):
     root = Path(__file__).resolve().parents[2]
     # Use committed sources and a new directory so the production build never sees the transport.
     staging.mkdir(parents=True, exist_ok=False)
@@ -35,6 +61,8 @@ def build(revision, staging, output, nsh):
         encoding="utf-8",
     )
     project = staging / "mobile-nsh"
+    if decode_probe:
+        add_decode_probe(project)
     manifest = project / "nsh.json"
     config = json.loads(manifest.read_text(encoding="utf-8"))
     config.update(id=PACKAGE, name="Pixeval Offline Fixture")
@@ -73,5 +101,8 @@ if __name__ == "__main__":
     parser.add_argument("staging", type=Path, help="new directory for the selected revision")
     parser.add_argument("output", type=Path)
     parser.add_argument("--nsh", default="nsh")
+    parser.add_argument(
+        "--decode-probe", action="store_true", help="pause an actual decoded original before publication"
+    )
     args = parser.parse_args()
-    build(args.revision, args.staging, args.output, args.nsh)
+    build(args.revision, args.staging, args.output, args.nsh, args.decode_probe)
