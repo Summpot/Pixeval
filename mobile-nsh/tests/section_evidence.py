@@ -8,12 +8,12 @@ from itertools import combinations
 from navigation_shell import bounds, snapshot
 
 
-def capture_sections(device, directory, prefix, sections, active):
+def capture_sections(device, directory, prefix, sections, active, *, tag=None):
     if directory is None:
         return
     directory.mkdir(parents=True, exist_ok=True)
     ids = [prefix + section for section in sections]
-    filename = prefix + active
+    filename = prefix + active + ("-" + tag if tag else "")
     deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
         nodes, _ = snapshot(device, directory, filename, ids=ids)

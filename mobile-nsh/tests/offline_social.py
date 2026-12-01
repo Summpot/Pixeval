@@ -810,8 +810,11 @@ def check_images(d, trace):
         reveal(d, "来源站当前不可用或作品已移除")
         d.tap(reveal(d, "打开来源作品"))
         reveal(d, "下载来源原图")
-        for tag in ("fixture_artist", "sea", "sky"):
-            reveal(d, tag)
+        # Danbooru normalizes tag underscores to spaces in its native parser.
+        for section, tags in (("画师", ("fixture artist",)), ("常规标签", ("sea", "sky"))):
+            reveal(d, section)
+            for tag in tags:
+                reveal(d, tag)
         snapshot(d, trace.parent, "booru-source", ids=("image-source-card",), text="sky")
     calls = [line.split("\t") for line in trace.read_text().splitlines() if line.strip()]
     assert [r[3] for r in calls if r[2] == "image-search"] == ["429", "200", "200"], calls

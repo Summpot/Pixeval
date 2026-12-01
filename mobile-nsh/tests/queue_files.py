@@ -14,6 +14,37 @@ from chapter_turns import Device, reveal, open_downloads
 from navigation_shell import snapshot
 
 
+def check_queue_filters(device, evidence, task_id):
+    """Reach the rightmost chips with real horizontal gestures, then restore the task."""
+    def choose_filter(state, forward):
+        name = "queue-filter-" + state
+        for _ in range(6):
+            screen = device.wait("id:queue-filter")
+            strip = screen["id:queue-filter"]
+            item = screen.get("id:" + name)
+            if item and min(item[2], strip[2]) - max(item[0], strip[0]) >= 24:
+                device.tap(item)
+                return
+            x1, y1, x2, y2 = strip
+            start, end = (0.82, 0.18) if forward else (0.18, 0.82)
+            device.shell("input", "swipe", str(round(x1+(x2-x1)*start)), str((y1+y2)//2),
+                         str(round(x1+(x2-x1)*end)), str((y1+y2)//2), "330")
+        raise AssertionError(f"Cannot reach status {state!r} in {strip}")
+
+    for state in ("paused", "queued", "pending"):
+        choose_filter(state, True)
+        screen = device.wait("没有符合条件的下载任务")
+        assert "id:queue-task-" + task_id not in screen
+        chip = "queue-filter-" + state
+        nodes, _ = snapshot(device, evidence, "filtered-" + state, ids=[chip], text="没有符合条件的下载任务")
+        assert nodes[chip].get("selected") == "true", nodes[chip].attrib
+    # Enter and leave selection while this filtered result has zero rows.
+    device.choose("id:queue-multi")
+    device.choose("id:queue-multi")
+    choose_filter("completed", False)
+    device.wait("id:queue-task-" + task_id)
+
+
 def check(device, export_tree=None, automatic_root=None, evidence=None):
     if not device.serial.startswith("emulator-") or device.shell("getprop", "ro.kernel.qemu") != "1" or device.shell("id", "-u") != "0":
         raise RuntimeError("An isolated, rooted userdebug emulator is required")
@@ -94,6 +125,7 @@ def check(device, export_tree=None, automatic_root=None, evidence=None):
             controls, _ = snapshot(device, evidence, "completed-task",
                                    ids=["queue-search", "queue-multi", "queue-settings", state_id, progress_id], text=title)
             assert "100%" in controls[progress_id].get("content-desc", "")
+            check_queue_filters(device, evidence, artwork_id)
             device.choose("id:queue-multi")
             device.choose("id:queue-select-" + artwork_id)
             device.wait("已选 1 项")

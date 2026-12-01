@@ -29,21 +29,27 @@ def run(device, evidence=None):
         else:
             device.tap(reveal(device, *LANGUAGE))
 
+    def capture(topic, tag=None):
+        capture_sections(device, evidence, "help-topic-", ("simple-filters", "filters", "macros", "subscriptions"), topic, tag=tag)
+
     try:
         change("Français")
         device.choose("Syntaxe des filtres")
-        capture_sections(device, evidence, "help-topic-", ("simple-filters", "filters", "macros", "subscriptions"), "filters")
+        capture("filters")
         device.wait("Expression", "Œuvres retenues")
         change("Русский")
         device.wait("Синтаксис фильтров")
+        capture("filters", "ru")
         open_help(device)
         device.wait("Примеры фильтров")
+        capture("simple-filters", "ru-restarted")
         change("English")
         device.choose("Subscriptions")
-        capture_sections(device, evidence, "help-topic-", ("simple-filters", "filters", "macros", "subscriptions"), "subscriptions")
+        capture("subscriptions")
         device.wait("Add a source")
         change("简体中文")
         device.wait("订阅下载")
+        capture("subscriptions", "zh")
     finally:
         open_help(device)
         change(original)
