@@ -123,7 +123,7 @@ function WorkDetail(route: WorkSelection) {
     open={openLinkedItem} />;
 }
 
-function WorkBrowser(props: { list: (open: typeof openLinkedItem) => JSX.Element }) {
+function WorkBrowser(props: { visible: () => boolean; list: (open: typeof openLinkedItem) => JSX.Element }) {
   const sidebar = createNavStack(["list"]);
   const detail = createNavStack<WorkSelection | null>([null]);
   let profile = homeProfile();
@@ -147,9 +147,11 @@ function WorkBrowser(props: { list: (open: typeof openLinkedItem) => JSX.Element
       detail.replace({ target, flow });
     }
   }
-  const showingDetail = () => horizontalSizeClass() === "regular" && detail.routes()[0] !== null;
-  return <NavPage headerVisible={false} popOnBack={!showingDetail()} popOnSwipe={!showingDetail()}
-    onBackPress={() => { if (showingDetail()) detail.replace(null); }}>
+  // Android considers nested stacks during outer-page transitions. Only the
+  // foreground browser should claim Back for its selected detail pane.
+  const canCloseDetail = () => props.visible() && horizontalSizeClass() === "regular" && detail.routes()[0] !== null;
+  return <NavPage headerVisible={false} popOnBack={!canCloseDetail()} popOnSwipe={!canCloseDetail()}
+    onBackPress={() => { if (canCloseDetail()) detail.replace(null); }}>
     <SplitView class="flex-1"
     sidebar={<NavStack state={sidebar}>{() => props.list(select)}</NavStack>}
     detail={<NavStack state={detail}>{item => item
@@ -350,8 +352,9 @@ function Library() {
       return route ? renderPage(route, () => activeTab() === page && nav.routes().length === 1) : null;
     }}</NavStack>;
   }
-  return <NavPage headerVisible={false} popOnBack={activeTab() === "Home"} popOnSwipe={activeTab() === "Home"}
-    onBackPress={() => { if (activeTab() !== "Home") select("Home"); }}>
+  const canReturnHome = () => nav.routes().at(-1)?.name === "library" && activeTab() !== "Home";
+  return <NavPage headerVisible={false} popOnBack={!canReturnHome()} popOnSwipe={!canReturnHome()}
+    onBackPress={() => { if (canReturnHome()) select("Home"); }}>
     <If when={!ready()}><View class="flex-1 justify-center gap-3 bg-background p-4">
       <If when={!startupError()}><NoticeBar message={t("shell.OpeningProfile")} /></If>
       <If when={startupError()}><ErrorBanner message={t("shell.ProfileError", { name: startupError() })}
@@ -517,9 +520,9 @@ function renderPage(route: Route, visible = () => nav.routes().at(-1) === route)
   switch (route.name) {
     case "library": return <Library />;
     case "activity":
-      return <WorkBrowser list={open => <ActivityList later={route.later} visible={visible()} open={open} />} />;
+      return <WorkBrowser visible={visible} list={open => <ActivityList later={route.later} visible={visible()} open={open} />} />;
     case "search":
-      return <WorkBrowser list={open => <SearchInput open={open} login={requestLogin}
+      return <WorkBrowser visible={visible} list={open => <SearchInput open={open} login={requestLogin}
         results={query => nav.push({ name: "discover", query })} />} />;
     case "own-collection": return <OwnCollection source={route.source} />;
     case "settings": return <NavPage title={t("navigation.Settings")}><SettingsCenter go={openPage} /></NavPage>;
@@ -535,7 +538,7 @@ function renderPage(route: Route, visible = () => nav.routes().at(-1) === route)
     case "navigation":
       return <NavigationMenu edit={route.edit} go={openPage} customize={() => nav.push({ name: "navigation", edit: true })} />;
     case "discover":
-      return <WorkBrowser list={open => <DiscoverWorks open={open} source={route.source} homeCard={route.homeCard}
+      return <WorkBrowser visible={visible} list={open => <DiscoverWorks open={open} source={route.source} homeCard={route.homeCard}
         query={route.query} collection={route.collection} login={requestLogin}
         subscribe={initial => nav.push({ name: "subscriptions", initial })}
         article={(title, url) => nav.push({ name: "article", title, url })} />} />;

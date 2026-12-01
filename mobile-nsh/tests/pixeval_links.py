@@ -59,7 +59,7 @@ def outgoing(d):
             d.adb("uninstall", recipient)
 
 
-def search_panes(d, out=None):
+def search_panes(d, out=None, layouts=(("390x844", False), ("1180x820", True))):
     """Keep a 64-bit search target through guest login and both back-stack layouts."""
     def override(key):
         value = re.search(r"Override [^:]+:\s*(\S+)", d.shell("wm", key))
@@ -71,7 +71,7 @@ def search_panes(d, out=None):
     activity = PACKAGE + "/com.longbridge.nsh.AppActivity"
     try:
         d.shell("wm", "density", "160")
-        for geometry, wide in [("390x844", False), ("1180x820", True)]:
+        for geometry, wide in layouts:
             d.shell("wm", "size", geometry)
             d.shell("am", "start", "-S", "-W", "-n", activity)
             d.tap(reveal(d, "导航 · 搜索"))
@@ -103,9 +103,25 @@ def search_panes(d, out=None):
             else:
                 assert "用户 ID 直达" not in opened
             d.choose("登录以查看此条目")
-            d.wait("当前资料 · 本地访客")
+            account_labels = ("当前资料 · 本地访客", "使用浏览器登录 Pixiv", "Refresh Token")
+            previous = {}
+            for frame in range(4):
+                account = d.wait(*account_labels)
+                locations = {label: account[label] for label in account_labels}
+                if out:
+                    snapshot(d, out, f"{geometry}-account-{frame}", text=account_labels[0])
+                if previous == locations:
+                    break
+                previous = locations
+            else:
+                raise AssertionError(f"Account page geometry did not settle: {locations}")
             d.shell("input", "keyevent", "4")
-            d.wait(id_label, "登录以查看此条目")
+            try:
+                d.wait(id_label, "登录以查看此条目")
+            except RuntimeError:
+                if out:
+                    snapshot(d, out, geometry+"-back-failure")
+                raise
             d.shell("input", "keyevent", "4")
             screen = d.wait("用户 ID 直达", "搜索关键词", target)
             assert id_label not in screen
