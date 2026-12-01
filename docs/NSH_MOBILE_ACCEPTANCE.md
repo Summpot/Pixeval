@@ -456,7 +456,7 @@ API 26 和 37 x86_64 运行独立完整应用 `io.github.pixeval.tests.offline`�
 
 API 26 的系统事件包含 `am_on_stop_called(...,destroy)`、`am_on_resume_called(...,handleRelaunchActivity)`；API 37 还直接记录 `wm_on_destroy_called`、`wm_on_create_called` 和 `wm_on_resume_called`。两端均比对重建前后 `dumpsys activity` 的 Java 实例标识。尝试开启「不保留活动」并返回首页只观察到停止回调，原始失败记录在 `api{26,37}-run1`。通过的用例改由 Android 的 View 属性检查设置触发框架重建，并还原原值。请求 TSV 中的 200 表示匹配到夹具；`gate-events.tsv` 另记等待、实际交付或接收方已取消。
 
-本轮的可控迟到响应覆盖作品详情和发现分页。表中下载完成回调、图片解码、阅读进度写入及分享文件在切换资料时的各自行为，仍可分别补做双端设备用例。真实 OAuth 回调、Pixiv 服务端令牌轮换和跨客户端设置读回需要外部授权。按设备范围，ARM64 真机与 iOS scene 均记未测。设备证据保存在 `%LOCALAPPDATA%\PixevalNshValidation\evidence\m1-activity-854c575c`。APK、匹配的 x86_64 符号、签名验证和构建日志与各用例分别存放。该 ELF 无 GNU build ID，从保留符号重新 strip 后的 SHA-256 与包内 ELF 均为 `3be1262521306f6d4d74699bd73894086dadaf03202fe92a682048a50ee766d1`。与上一有效离线包 `1afd9236` 对比，应用字节码和两个 DEX 逐字节相同。[设备用例](../mobile-nsh/tests/activity_isolation.py)
+此次可控迟到响应覆盖作品详情和发现分页。下载完成、图片解码、阅读段落及分享文件的后续双端结果见[数据归属回归](#android-双资料数据归属与多文件下载)。真实 OAuth 回调、Pixiv 服务端令牌轮换和跨客户端设置读回需要外部授权。按设备范围，ARM64 真机与 iOS scene 均记未测。设备证据保存在 `%LOCALAPPDATA%\PixevalNshValidation\evidence\m1-activity-854c575c`。APK、匹配的 x86_64 符号、签名验证和构建日志与各用例分别存放。该 ELF 无 GNU build ID，从保留符号重新 strip 后的 SHA-256 与包内 ELF 均为 `3be1262521306f6d4d74699bd73894086dadaf03202fe92a682048a50ee766d1`。与上一有效离线包 `1afd9236` 对比，应用字节码和两个 DEX 逐字节相同。[设备用例](../mobile-nsh/tests/activity_isolation.py)
 
 回归代码为 `e8760d92`。归档中的 `verified-tests.json` 汇总六项结果，`avds-after.json` 记录结束后两端系统设置已还原、夹具进程已停止和测试 UID 规则已撤销。最终结果位于下表所列目录，各有 `result.json` 与 `requests.tsv`。时序场景还保留闸门事件、详情／历史或列表截图。API 26 的一次重跑未触发框架重建；回归改为在启动前显式发布系统默认值 0，再触发从 0 到 1 的切换。最初令牌失效夹具依赖进程内响应计数，冷启动后再次发送 401；最终夹具按旧凭据和新凭据分别匹配，复核完整的恢复过程。两次尝试均保留在归档中。
 
@@ -485,6 +485,49 @@ foreach ($serial in 'emulator-5594','emulator-5572') {
     }
 }
 ```
+
+### Android 双资料数据归属与多文件下载
+
+API 26、37 的 x86_64 模拟器均从完整离线应用的界面操作 UID 42（A）与 44（B）。每项首次交互前，脚本核对设备已安装 APK 的 SHA-256、原生库的固定响应传输及解码探针标记，并核实 IPv4、IPv6 OUTPUT 在其他规则前无条件拒绝参与测试的每个 UID。分享接收器另核对已安装 APK 哈希和无 INTERNET 权限。应用只使用本地预设响应；结束后停止夹具并撤销本次插入的防火墙规则。[设备回归](../mobile-nsh/tests/profile_ownership.py)
+
+| 正式风险 | API 26 与 37 的观察结果 |
+|---|---|
+| F01／F12 · 在途下载 | A 发起原图下载并等待响应，切 B 后下载同一作品 ID 的不同内容。B 已完成落盘后释放 A，旧接收方已取消。两份资料库分别记录 A 暂停、B 完成；按 SHA-256 检查双方下载目录，B 只有本资料的目标图片，A 目录没有 B 的文件。 |
+| F01／F09 · 原图解码 | 在原图完成 CPU 解码、等待发布时留住 A 的像素。切 B 后打开同一作品并放大。B 的像素先被接受，随后 A 的旧结果被丢弃。屏幕取样在旧结果释放前后均命中 B 的合成颜色。 |
+| F01／F11 · 段落与迟到书签 | 两份资料打开同一作品、同一正文和 EPUB 阅读位置键。A 翻到第 2 页并滚动，挂起 A 的书签回执；B 从第 1 页开始，翻到第 3 页并滚动。释放 A 后旧接收方已取消。两份资料正常切出后分别冷启动，从“阅读缓存正文”恢复第 2、3 页。正文取样与各自滚动后保存的像素吻合，纵向容差 4 px。 |
+| F01／F18 · 待分享文件 | 在 A 的读图页使用“分享本页”，系统选择器把原图 URI 授权给无网络权限的接收应用。接收器将同一 URI 与临时读授权交给自己的独立任务，此时没有打开文件。切 B 后对同一作品再次分享，暂存路径和字节均不同。最终回到接收器才打开原 URI，读出的 SHA-256 与 A 分享时相同。 |
+| F12 · 多文件组失败与重试 | 同一漫画的第一页连续三次收到固定 HTTP 504，第二页持有下载槽并等待响应头。普通队列仍显示下载中、0%、暂停和 504 详情。第二页完成后组才显示失败。点“重试下载”只重新请求第一页，第二页全程只请求一次；最后界面与历史均为已完成。这里验证的是网关返回 504 的时序。 |
+
+产品修复 `e5249f54` 调整了多文件组和订阅文件夹快照的状态优先级，也让拿到传输槽且正在等待响应头的子项进入运行态。Rust 下载库 39 项通过，包含活动／排队／待处理兄弟项与终态错误的聚合回归。Avalonia 桌面 Release 构建通过，桌面测试 386 项通过、2 项跳过。旧主应用签名候选 `a0637ee5` 早于此修复；该候选的历史证据仍按原包归属。[队列回归](../crates/pixeval_download/src/plan/works.rs) · [M6 候选记录](NSH_MOBILE_M6_ANDROID.md)
+
+回归代码为 `7e2c8d41`。证据根目录为 `%LOCALAPPDATA%\PixevalNshValidation\evidence\profile-ownership-359920ba`。`verified-tests.json` 对应双端 8 次通过的设备流程，并列出 68 个文件的 SHA-256；`avds-after.json` 确认夹具进程已停止且其测试 UID 的临时规则已撤销。原始记录保留实际请求、响应闸门、解码发布顺序、两份资料库的队列状态、系统分享 URI 与截图。离线 APK 为 `queue-fixed-apk/Pixeval Offline Fixture.apk`，SHA-256 为 `ab19e0d7f279229da55125af414d0b87abb68b3c4760bb3297bc6d3290aa7edb`。该 x86_64 ELF 无 GNU build ID，保留的符号重新 strip 后与包内 ELF 的 SHA-256 均为 `074213b896fa646d45d57477e703c47feb13c6a3ee73a7d803c964d1d9c1ced5`。无权限接收器 `pending-reader.apk` 的 SHA-256 为 `a3988ddac435df05062234389487945b80e64465cce6e266de627b35e9805276`。
+
+保留了未通过的尝试。API 26 初版下载进度将等待响应头的活动子项合并成“已排队”，最终包已修正。早期接收器被 Android 放在发送方任务栈，返回应用时该 Activity 被系统销毁，临时授权随之结束。另一次 API 26 冷启动前直接强停正在使用的资料，刚读过的在线小说尚无可重开的正文缓存；本次证明的是正常切出资料后持久化的段落归属，进程被突然终止时的最新正文缓存可用性仍有限。
+
+从仓库根目录在保留的两台 root AVD 上复跑。脚本要求新的输出目录，每台设备的 UI 测试串行执行。
+
+```powershell
+$base = "$env:LOCALAPPDATA/PixevalNshValidation/evidence"
+$proof = "$base/profile-ownership-359920ba"
+$python = "$base/m6-a0637ee5/tools-venv/Scripts/python.exe"
+$apk = "$proof/queue-fixed-apk/Pixeval Offline Fixture.apk"
+$reader = "$proof/pending-reader.apk"
+if ((Get-FileHash $apk).Hash -ne 'ab19e0d7f279229da55125af414d0b87abb68b3c4760bb3297bc6d3290aa7edb') { throw 'Wrong offline APK' }
+if ((Get-FileHash $reader).Hash -ne 'a3988ddac435df05062234389487945b80e64465cce6e266de627b35e9805276') { throw 'Wrong recipient APK' }
+$run = "$proof/replay-$([guid]::NewGuid())"
+foreach ($serial in 'emulator-5594','emulator-5572') {
+    adb -s $serial install -r $apk
+    if ($LASTEXITCODE) { throw "Offline APK install failed" }
+    adb -s $serial install -r $reader
+    if ($LASTEXITCODE) { throw "Recipient install failed" }
+    foreach ($case in 'download','progress','media','group') {
+        & $python -B -X utf8 mobile-nsh/tests/profile_ownership.py $serial $apk "$run/$serial-$case" $case --recipient $reader
+        if ($LASTEXITCODE) { throw "$serial $case failed" }
+    }
+}
+```
+
+需要从源码重建离线应用时，使用锁定的 NSH 工具链和新的暂存目录运行 `python mobile-nsh/tests/offline_candidate.py 7e2c8d41 <新源码目录> <新APK目录> --nsh <固定版nsh.exe> --decode-probe`。独立接收器由 `diagnostic_share.build(tmp, "deferred-share")` 编译并使用临时测试签名。归档中的两个 APK 可直接复跑上述命令。
 
 ### 系统授权与应用链接
 
