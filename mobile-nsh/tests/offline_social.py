@@ -225,6 +225,41 @@ def check_navigation(d, trace):
     )
 
 
+def check_tablet(d, trace):
+    def override(setting):
+        value = re.search(r"Override [^:]+:\s*(\S+)", d.shell("wm", setting))
+        return value[1] if value else "reset"
+
+    with recording(d, trace), ExitStack() as restore:
+        account(d, "Fixture Reader · 42", "offline-refresh")
+        for setting, dimension in (("density", "160"), ("size", "1180x820")):
+            restore.callback(d.shell, "wm", setting, override(setting))
+            d.shell("wm", setting, dimension)
+        start(d)
+        d.tap(reveal(d, "发现作品"))
+        d.wait("Fixture work 71", "选择作品查看详情")
+        d.tap(reveal(d, "下一页"))
+        d.wait("当前账号无权查看此内容", "Fixture work 71")
+        d.choose("重试")
+        d.wait("Fixture work 72")
+        for work_id in (71, 72):
+            d.choose(f"Fixture work {work_id}")
+            detail = f"ID · {work_id}"
+            screen = d.wait(detail, "Fixture work 71", "Fixture work 72")
+            assert screen["Fixture work 71"][2] <= screen[detail][0]
+        d.tap(reveal(d, "作者 · Fixture Artist"))
+        d.wait("ID · 43", "Fixture Artist")
+        d.shell("input", "keyevent", "4")
+        screen = d.wait("ID · 72", "Fixture work 71", "Fixture work 72")
+        assert screen["Fixture work 71"][2] <= screen["ID · 72"][0]
+        d.shell("input", "keyevent", "4")
+        d.wait("选择作品查看详情", "Fixture work 71", "Fixture work 72")
+    print(
+        d.serial,
+        "1180x820 authenticated split view: selected works 71 and 72, visited artist 43, returned to work 72 and kept both list items",
+    )
+
+
 def check_resume(d, trace):
     with recording(d, trace):
         account(d, "Fixture Reader · 42", "offline-refresh")
@@ -610,6 +645,7 @@ if __name__ == "__main__":
         "subscriptions": check_subscriptions,
         "talkback": check_talkback,
         "resume": check_resume,
+        "tablet": check_tablet,
     }
     modes = parser.add_mutually_exclusive_group()
     for name in checks:
