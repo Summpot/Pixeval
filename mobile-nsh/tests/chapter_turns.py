@@ -74,6 +74,18 @@ def navigation_alias(value):
     return value
 
 
+def daemon_unreachable(proc):
+    message = proc.stderr.lower()
+    if "failed to start daemon" in message and "cannot connect to daemon" in message:
+        return True
+    # Windows ADB also reports a loopback connect timeout before dispatch.
+    # A timeout after dispatch cannot establish whether an input was delivered.
+    return proc.returncode == 1 and not proc.stdout and re.fullmatch(
+        r"\* daemon still not running\r?\n(?:error|adb\.exe): cannot connect to daemon at tcp:5037: "
+        r"cannot connect to 127\.0\.0\.1:5037: [^\r\n]+ \(10060\)", message.strip()
+    ) is not None
+
+
 class Device:
     def __init__(self, serial, package=PACKAGE):
         self.serial = serial
@@ -87,7 +99,7 @@ class Device:
             if proc.returncode == 0:
                 return proc.stdout.strip()
             # This Windows client error occurs before any transport reaches Android.
-            before_transport = "failed to start daemon" in proc.stderr.lower() and "cannot connect to daemon" in proc.stderr.lower()
+            before_transport = daemon_unreachable(proc)
             # Some clients returned 255 with no reply even for getprop. Only
             # these exact observations can be repeated after ambiguous delivery.
             reads = {
