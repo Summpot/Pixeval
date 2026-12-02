@@ -502,6 +502,53 @@ impl DownloadManager {
         self.restart_work(key, false, None)
     }
 
+    /// Takes one ordered view of the current book without copying the queue presentation.
+    pub fn completed_outputs(
+        &self,
+        subscription_ids: impl IntoIterator<Item = i64>,
+        cancelled: impl Fn() -> bool,
+    ) -> Option<Vec<super::CompletedOutput>> {
+        let book = self.book.read();
+        let mut outputs = Vec::new();
+        let mut folders = std::collections::BTreeMap::<i64, Vec<_>>::new();
+        for key in &book.order {
+            let Some(work) = book.works.get(key) else {
+                continue;
+            };
+            if cancelled() {
+                return None;
+            }
+            if work.presentation().0 != DownloadState::Completed {
+                continue;
+            }
+            let blueprint = &work.blueprint;
+            let output = super::CompletedOutput {
+                open_destination: blueprint.open_destination.clone(),
+                title: blueprint.title.clone(),
+                author: blueprint.author.clone(),
+                ugoira_zip: matches!(&blueprint.after, AfterDownload::SaveUgoiraZip { .. }),
+            };
+            if work.subscription_id == 0 {
+                outputs.push(output);
+            } else {
+                folders
+                    .entry(work.subscription_id)
+                    .or_default()
+                    .push(output);
+            }
+        }
+        drop(book);
+
+        // Match the queue's ordinary, listed and removed subscription order.
+        for id in subscription_ids {
+            if let Some(mut items) = folders.remove(&id) {
+                outputs.append(&mut items);
+            }
+        }
+        outputs.extend(folders.into_values().flatten());
+        Some(outputs)
+    }
+
     /// A raw animation archive requires its timing file to play as an animation.
     pub fn is_ugoira_zip(&self, key: &DownloadTaskKey) -> bool {
         self.book.read().works.get(key).is_some_and(|work| matches!(&work.blueprint.after, AfterDownload::SaveUgoiraZip { .. }))
@@ -1990,6 +2037,89 @@ mod tests {
             "{}/{stem}.@{{ext}}",
             dir.to_string_lossy().replace('\\', "/")
         )
+    }
+
+    #[test]
+    fn library_projection_matches_the_completed_queue_and_retained_folders() {
+        let dir = tempfile::tempdir().unwrap();
+        let manager = DownloadManager::new(1, None, None);
+        let template = plan_external(
+            &request(&macro_file(dir.path(), "fixture"), "item", "1", 0),
+            &DownloadPolicy::default(),
+        )
+        .unwrap();
+        for (rank, subscription) in [6, 9, 5, 0, 9, 2, 0, 6, 0].into_iter().enumerate() {
+            let mut plan = template.clone();
+            plan.title = rank.to_string();
+            if rank == 1 {
+                plan.after = AfterDownload::SaveUgoiraZip {
+                    archive: "animation.zip".into(),
+                    metadata: "timing".into(),
+                    frames: Vec::new(),
+                };
+            }
+            let key = work_key(&format!("work-{rank}"), &plan.artwork_id, subscription);
+            let mut item = WorkItem::fresh(key.clone(), plan, subscription);
+            item.state = DownloadState::Completed;
+            if rank == 8 {
+                item.initialized = true;
+                item.children[0].state = DownloadState::Error;
+                item.children[0].error = Some("failed transfer".into());
+            }
+            let mut book = manager.book.write();
+            book.order.push(key.clone());
+            book.works.insert(key, item);
+        }
+        let ids = [9, 5, 9];
+        let folders = ids.map(|subscription_id| DownloadFolderMeta {
+            subscription_id,
+            display_name: String::new(),
+            avatar_url: String::new(),
+            subscription_type: 0,
+            work_kind: 0,
+        });
+        let page = manager.snapshot_with_retained_folders(&folders);
+        let expected: Vec<_> = page
+            .ordinary_items
+            .into_iter()
+            .chain(page.folders.into_iter().flat_map(|f| f.items))
+            .filter(|i| i.state == DownloadState::Completed)
+            .map(|i| {
+                (
+                    i.open_destination,
+                    i.title,
+                    i.author,
+                    manager.is_ugoira_zip(&i.key),
+                )
+            })
+            .collect();
+        let outputs = manager
+            .completed_outputs(
+                ids.into_iter().inspect(|_| {
+                    assert!(manager.book.try_write().is_some());
+                }),
+                || false,
+            )
+            .unwrap();
+        let actual: Vec<_> = outputs
+            .into_iter()
+            .map(|i| (i.open_destination, i.title, i.author, i.ugoira_zip))
+            .collect();
+        assert_eq!(actual, expected);
+        assert_eq!(
+            actual.iter().map(|i| i.1.as_str()).collect::<Vec<_>>(),
+            ["3", "6", "1", "4", "2", "5", "0", "7"]
+        );
+        let visited = std::cell::Cell::new(0);
+        assert!(
+            manager
+                .completed_outputs(ids, || {
+                    visited.set(visited.get() + 1);
+                    visited.get() == 4
+                })
+                .is_none()
+        );
+        assert_eq!(visited.get(), 4);
     }
 
     #[test]

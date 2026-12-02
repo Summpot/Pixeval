@@ -6,8 +6,7 @@ use crate::{
     runtime,
 };
 use nsh_core::prelude::*;
-use pixeval_download::DownloadState;
-use pixeval_download::plan::DownloadItemSnapshot;
+use pixeval_download::plan::CompletedOutput;
 use pixeval_native::app::mobile::MobileRuntime;
 use sha2::{Digest, Sha256};
 use std::collections::HashSet;
@@ -31,23 +30,26 @@ pub(super) fn private_outputs(
     extensions: &[&str],
     include_frame_folders: bool,
     cancelled: impl Fn() -> bool,
-) -> Result<Vec<(DownloadItemSnapshot, PathBuf)>, String> {
+) -> Result<Vec<(CompletedOutput, PathBuf)>, String> {
     let root = PathBuf::from(runtime.directories().downloads)
         .canonicalize()
         .map_err(|e| e.to_string())?;
-    let snapshot = runtime.download_snapshot_with_subscriptions()?;
+    let subscriptions = runtime
+        .storage()
+        .get_all_subscriptions()
+        .map_err(|e| e.to_string())?;
+    let completed = runtime
+        .downloads()
+        .completed_outputs(
+            subscriptions.into_iter().map(|sub| sub.history_entry_id),
+            &cancelled,
+        )
+        .ok_or("已取消读取")?;
     let mut seen = HashSet::new();
     let mut entries = Vec::new();
-    for item in snapshot
-        .ordinary_items
-        .into_iter()
-        .chain(snapshot.folders.into_iter().flat_map(|folder| folder.items))
-    {
+    for item in completed {
         if cancelled() {
             return Err("已取消读取".into());
-        }
-        if item.state != DownloadState::Completed {
-            continue;
         }
         let path = PathBuf::from(&item.open_destination);
         let accepted_file = path
@@ -61,7 +63,7 @@ pub(super) fn private_outputs(
         let zipped_animation = path
             .extension()
             .is_some_and(|ext| ext.eq_ignore_ascii_case("zip"))
-            && runtime.downloads().is_ugoira_zip(&item.key);
+            && item.ugoira_zip;
         if zipped_animation && crate::ugoira::zip_metadata(&path).is_none() {
             continue;
         }

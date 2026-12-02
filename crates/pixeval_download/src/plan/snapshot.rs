@@ -109,6 +109,14 @@ pub struct PlannedDownloadProbe {
     pub probe_paths: Vec<String>,
 }
 
+/// Fields used to enumerate completed files in the local mobile library.
+pub struct CompletedOutput {
+    pub open_destination: String,
+    pub title: String,
+    pub author: String,
+    pub ugoira_zip: bool,
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct FolderFetchState {
     pub is_fetching: bool,

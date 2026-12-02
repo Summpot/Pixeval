@@ -59,8 +59,7 @@ impl DownloadedArt {
                     .extension()
                     .and_then(|s| s.to_str())
                     .unwrap_or_default();
-                let zipped_animation = ext.eq_ignore_ascii_case("zip")
-                    && session.downloads().is_ugoira_zip(&item.key);
+                let zipped_animation = ext.eq_ignore_ascii_case("zip") && item.ugoira_zip;
                 let (kind, ratio) = if path.is_dir() || zipped_animation {
                     ("animation", 1.0)
                 } else if ext.eq_ignore_ascii_case("epub") {
