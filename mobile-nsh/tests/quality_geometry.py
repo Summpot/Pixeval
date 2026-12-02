@@ -39,6 +39,7 @@ class Control:
     group: str
     ancestors: tuple
     scrolls: tuple
+    empty_at_edge: tuple | None
 
 
 class Tree:
@@ -56,7 +57,7 @@ class Tree:
         if not self.controls:
             self.issues.append(f"No clickable native controls for {package}")
 
-    def _visit(self, node, package, viewport, ids, path, group, scrolls):
+    def _visit(self, node, package, viewport, ids, path, group, scrolls, empty_at_edge=None):
         if node.get("visible-to-user") == "false":
             return
         rect = box(node)
@@ -79,6 +80,17 @@ class Tree:
             key = f"{'/'.join(ids)}:{role}@{path}"
             self.scrolls[key] = (region, rect)
             scrolls = (key, *scrolls)
+            empty_at_edge = None
+        elif scrolls and size(rect, 0) > 0 and size(rect, 1) > 0:
+            # API 26 emits [0,0][0,0] for an offscreen child when only its
+            # parent's padding is visible. The nearest nonempty ancestor must
+            # actually meet one edge of this scroll area to attribute the
+            # sentinel to scrolling. The child still needs proof on both axes.
+            scroll = scrolls[0]
+            axis, region_box = self.scrolls[scroll]
+            leading = abs(rect[axis] - region_box[axis]) <= 1
+            trailing = abs(rect[axis+2] - region_box[axis+2]) <= 1
+            empty_at_edge = (scroll, 1 if leading else -1) if leading != trailing else None
         if in_app and node.get("clickable") == "true":
             # Labels distinguish untagged siblings, the nearest ids distinguish
             # repeated actions on different virtualized cards. A native child
@@ -88,14 +100,17 @@ class Tree:
                 anchor += ":" + (label or path)
             self._seen[anchor] += 1
             key = f"{anchor}#{self._seen[anchor]}"
-            self.controls[key] = Control(key, rect, label, role, group, ids, scrolls)
+            self.controls[key] = Control(key, rect, label, role, group, ids, scrolls,
+                                         empty_at_edge if rect == (0, 0, 0, 0) else None)
             group = key
             if native_id.startswith("nav-tab-"):
                 self.tabs[native_id] = rect
         for index, child in enumerate(node):
-            self._visit(child, package, viewport, ids, f"{path}/{index}", group, scrolls)
+            self._visit(child, package, viewport, ids, f"{path}/{index}", group, scrolls, empty_at_edge)
 
     def clipped_by(self, control, axis):
+        if control.bounds == (0, 0, 0, 0):
+            return None
         for key in control.scrolls:
             scroll_axis, region = self.scrolls[key]
             if axis != scroll_axis:
@@ -121,6 +136,10 @@ def audit_tree(tree, minimum, viewport, edge, *, primary):
     overlays = []
     for control in tree.controls.values():
         groups[control.group].append(control)
+        if control.empty_at_edge:
+            if primary:
+                pending[control.empty_at_edge].add(control.identity)
+            continue
         for axis in (0, 1):
             if size(control.bounds, axis) >= minimum:
                 continue
@@ -249,9 +268,12 @@ def audit_geometry(d, out, name, original_nodes, capture_raw):
                         item = current.controls.get(key)
                         if not item:
                             continue
-                        if size(item.bounds, axis) >= minimum:
-                            record["proofs"][key] = {"source": label + ".xml", "bounds": item.bounds}
-                        elif not current.clipped_by(item, axis):
+                        axes = (0, 1) if original.controls[key].empty_at_edge else (axis,)
+                        undersized = [index for index in axes if size(item.bounds, index) < minimum]
+                        if not undersized:
+                            record["proofs"][key] = {"source": label + ".xml", "bounds": item.bounds,
+                                                    "measured_axes": axes}
+                        elif not item.empty_at_edge and any(not current.clipped_by(item, i) for i in undersized):
                             errors.append(f"{key}: fully exposed {item.bounds} in {label}, below {minimum}px")
                             record["proofs"][key] = {"source": label + ".xml", "bounds": item.bounds, "undersized": True}
                 finally:
