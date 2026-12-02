@@ -2,6 +2,7 @@
 // Licensed under the GPL-3.0 License.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use pixeval_mako::NovelContent;
 use tokio_util::sync::CancellationToken;
@@ -56,7 +57,7 @@ pub struct WorkItem {
     pub subscription_id: i64,
     pub generation: u64,
     pub token: CancellationToken,
-    pub novel: NovelAssets,
+    pub novel: Option<Arc<NovelAssets>>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -87,7 +88,7 @@ impl WorkItem {
             subscription_id,
             generation: 1,
             token: CancellationToken::new(),
-            novel: NovelAssets::default(),
+            novel: None,
         }
     }
 

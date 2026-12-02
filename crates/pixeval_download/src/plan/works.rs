@@ -699,6 +699,9 @@ impl DownloadManager {
     }
 
     fn emit_snapshot(&self) {
+        if self.page_callback.read().is_none() {
+            return;
+        }
         let snapshot = self.book.read().snapshot();
         let callback = self.page_callback.read().clone();
         if let Some(callback) = callback {
@@ -1109,7 +1112,7 @@ async fn prepare(manager: &DownloadManager, key: &DownloadTaskKey, generation: u
         }
         fill_novel_images(&mut work.blueprint, &content);
         work.children = children_from_blueprint(&work.blueprint);
-        work.novel = NovelAssets {
+        let assets = NovelAssets {
             text: content.text.clone(),
             title: if content.title.is_empty() { novel.title.clone() } else { content.title.clone() },
             author: novel.user.name.clone(),
@@ -1118,8 +1121,9 @@ async fn prepare(manager: &DownloadManager, key: &DownloadTaskKey, generation: u
             content: Some(content),
         };
         if work.blueprint.title.is_empty() {
-            work.blueprint.title = work.novel.title.clone();
+            work.blueprint.title = assets.title.clone();
         }
+        work.novel = Some(Arc::new(assets));
     }
 
     {
@@ -1436,7 +1440,7 @@ struct AfterJob {
     token: CancellationToken,
     children: Vec<(String, bool)>,
     delays_ms: Vec<u32>,
-    novel: NovelAssets,
+    novel: Option<Arc<NovelAssets>>,
     novel_id: i64,
 }
 
@@ -1613,14 +1617,15 @@ fn write_novel(
         }
         return Ok(());
     }
-    let content = job.novel.content.clone().ok_or_else(|| "Novel content is missing".to_string())?;
+    let novel = job.novel.as_deref().ok_or("Novel content is missing")?;
+    let content = novel.content.as_ref().ok_or("Novel content is missing")?;
     if let Some(extension) = &output.extension {
         let Some(encoder) = encoder else {
             return Err(format!("No encoder for .{extension}"));
         };
         let paths = job.children.iter().map(|(path, _)| path.clone()).collect();
         let published = encode_output(job, &output.novel_file, overwrite, |staged|
-            encoder_result(encoder.encode_novel(job.novel.text.clone(), paths, staged, extension.clone())))?;
+            encoder_result(encoder.encode_novel(novel.text.clone(), paths, staged, extension.clone())))?;
         if published && output.delete_images_after {
             cleanup_frames(job, &output.image_folder);
         }
@@ -1629,10 +1634,10 @@ fn write_novel(
 
     let built_in = output.built_in.unwrap_or(NovelBuiltIn::Txt);
     let bytes = match built_in {
-        NovelBuiltIn::Txt => job.novel.text.as_bytes().to_vec(),
-        NovelBuiltIn::Html => render_novel_html(job, &content).into_bytes(),
-        NovelBuiltIn::Markdown => render_novel_markdown(job, &content).into_bytes(),
-        NovelBuiltIn::Epub => render_novel_epub(job, &content)?,
+        NovelBuiltIn::Txt => novel.text.as_bytes().to_vec(),
+        NovelBuiltIn::Html => render_novel_html(job, content, &novel.title).into_bytes(),
+        NovelBuiltIn::Markdown => render_novel_markdown(job, content).into_bytes(),
+        NovelBuiltIn::Epub => render_novel_epub(job, content, novel)?,
     };
     super::transfer::write_output(Path::new(&output.novel_file), overwrite, |file| {
         std::io::Write::write_all(file, &bytes)
@@ -1643,9 +1648,9 @@ fn write_novel(
     Ok(())
 }
 
-fn render_novel_html(job: &AfterJob, content: &NovelContent) -> String {
+fn render_novel_html(job: &AfterJob, content: &NovelContent, title: &str) -> String {
     let (images, illusts, cover) = novel_names(job, content);
-    render_export_html_from_text(content.text.clone(), job.novel.title.clone(), cover, images, illusts)
+    render_export_html_from_text(content.text.clone(), title.to_owned(), cover, images, illusts)
 }
 
 fn render_novel_markdown(job: &AfterJob, content: &NovelContent) -> String {
@@ -1653,7 +1658,7 @@ fn render_novel_markdown(job: &AfterJob, content: &NovelContent) -> String {
     render_export_markdown_from_text(content.text.clone(), cover, images, illusts)
 }
 
-fn render_novel_epub(job: &AfterJob, content: &NovelContent) -> Result<Vec<u8>, String> {
+fn render_novel_epub(job: &AfterJob, content: &NovelContent, novel: &NovelAssets) -> Result<Vec<u8>, String> {
     let mut bytes = HashMap::new();
     for (path, _) in &job.children {
         if Path::new(path).is_file() {
@@ -1672,10 +1677,10 @@ fn render_novel_epub(job: &AfterJob, content: &NovelContent) -> Result<Vec<u8>, 
     let cover = job.children.first().map(|(path, _)| file_name(path)).filter(|name| bytes.contains_key(name));
     let metadata = NovelEpubMetadataDto {
         id: job.novel_id,
-        title: job.novel.title.clone(),
-        author: job.novel.author.clone(),
-        description: job.novel.caption.clone(),
-        language: job.novel.language.clone(),
+        title: novel.title.clone(),
+        author: novel.author.clone(),
+        description: novel.caption.clone(),
+        language: novel.language.clone(),
         cover_filename: cover,
     };
     build_epub_from_text(metadata, content.text.clone(), bytes).map_err(|err| err.to_string())
@@ -1880,7 +1885,7 @@ mod tests {
         let job = AfterJob {
             after: AfterDownload::None, token: CancellationToken::new(), children: vec![],
             delays_ms: vec![], novel_id: 1,
-            novel: NovelAssets { text: "complete".into(), content: Some(Default::default()), ..Default::default() },
+            novel: Some(Arc::new(NovelAssets { text: "complete".into(), content: Some(Default::default()), ..Default::default() })),
         };
         let temp = format!("{}.pixevaldownloading-file", output.novel_file);
         std::fs::write(&output.novel_file, "original").unwrap();
@@ -1909,14 +1914,14 @@ mod tests {
             after: AfterDownload::None, token: CancellationToken::new(),
             children: vec![(Path::new(&output.image_folder).join("cover").display().to_string(), true),
                 (asset.to_string_lossy().into_owned(), false)], delays_ms: vec![], novel_id: 42,
-            novel: NovelAssets {
+            novel: Some(Arc::new(NovelAssets {
                 title: "星空".into(),
                 content: Some(NovelContent {text: "[uploadimage:42]".into(),
                     images:vec![pixeval_mako::NovelImage {novel_image_id:42,
                         urls:pixeval_mako::NovelImageUrls { original:"https://i.pximg.net/42.png".into(), ..Default::default() },
                         ..Default::default()}], ..Default::default()}),
                 ..Default::default()
-            },
+            })),
         };
         std::fs::write(&output.novel_file, b"previous book").unwrap();
         std::fs::remove_file(&asset).unwrap();
