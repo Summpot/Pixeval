@@ -33,6 +33,42 @@ def blocked_fixtures(d, packages):
         yield guards
 
 
+def rule_present(d, command, rule):
+    try:
+        d.shell(command, "-w", "5", "-C", *rule)
+        return True
+    except subprocess.CalledProcessError as error:
+        message = (error.stderr or "").lower()
+        if error.returncode == 1 and not message:
+            expected = "-A " + " ".join(rule)
+            listed = d.shell(command, "-w", "5", "-S", "OUTPUT")
+            return any(line == expected or line.startswith(expected + " --reject-with ") for line in listed.splitlines())
+        if error.returncode == 1 and any(marker in message for marker in (
+            "bad rule", "does a matching rule exist", "no chain/target/match by that name",
+        )):
+            return False
+        raise
+
+
+def set_owned_rule(d, command, rule, present):
+    action = "-I" if present else "-D"
+    for attempt in range(2):
+        if rule_present(d, command, rule) == present:
+            return
+        try:
+            d.shell(command, "-w", "5", action, *rule)
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+            # The reply may be missing after Android applied the change.
+            if rule_present(d, command, rule) == present:
+                return
+            if attempt:
+                raise
+        else:
+            if rule_present(d, command, rule) == present:
+                return
+    raise RuntimeError(f"Could not verify {command} {action} for {rule}")
+
+
 @contextmanager
 def blocked_uids(d, packages):
     if d.package not in packages or not (
@@ -52,17 +88,11 @@ def blocked_uids(d, packages):
         for command in ("iptables", "ip6tables"):
             for uid in uids.values():
                 rule = ("OUTPUT", "-m", "owner", "--uid-owner", uid, "-j", "REJECT")
-                probe = subprocess.run(
-                    ["adb", "-s", d.serial, "shell", command, "-w", "5", "-C", *rule],
-                    check=False,
-                    capture_output=True,
-                )
-                if probe.returncode not in (0, 1):
-                    raise RuntimeError(f"Could not inspect {command} for fixture UID {uid}: {probe.stderr!r}")
-                if probe.returncode == 1:
-                    d.shell(command, "-w", "5", "-I", *rule)
-                    cleanup.callback(d.shell, command, "-w", "5", "-D", *rule)
-                d.shell(command, "-w", "5", "-C", *rule)
+                if not rule_present(d, command, rule):
+                    # A nested scope can inherit an existing rule. Only the
+                    # original owner registers cleanup, before the first write.
+                    cleanup.callback(set_owned_rule, d, command, rule, False)
+                    set_owned_rule(d, command, rule, True)
             top = [
                 line
                 for line in d.shell(command, "-w", "5", "-S", "OUTPUT").splitlines()
@@ -87,6 +117,8 @@ def without_network(d):
 
 
 def app_file(d, mode, filename, data=None):
+    if d.package != PACKAGE or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*", filename):
+        raise ValueError("Expected an owned offline fixture file")
     root = f"/data/user/0/{PACKAGE}"
     uid = d.shell("stat", "-c", "%u", root)
     if not uid.isdigit() or int(uid) < 10000:
@@ -100,7 +132,14 @@ def app_file(d, mode, filename, data=None):
         d.shell("chmod", "771", folder)
         d.shell("chmod", "600", path)
         # A root adb shell changing UID still creates files in its own SELinux context.
-        d.shell("restorecon", "-F", folder, path)
+        for attempt in range(3):
+            try:
+                d.shell("restorecon", "-F", folder, path)
+                break
+            except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+                if attempt == 2:
+                    raise
+                time.sleep(1 + attempt)
     else:
         return subprocess.check_output(cmd + ["cat", root + "/files/" + filename])
 

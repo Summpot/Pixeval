@@ -99,7 +99,12 @@ class Device:
                 ("shell", "dumpsys", "meminfo", self.package), ("shell", "dumpsys", "gfxinfo", self.package, "framestats"),
                 ("shell", "stat", "-c", "%u", "/data/user/0/" + self.package),
             }
-            unanswered_read = proc.returncode == 255 and not proc.stdout and not proc.stderr and args in reads
+            firewall_read = (len(args) >= 6 and args[0] == "shell" and args[1] in {"iptables", "ip6tables"}
+                             and args[2:4] == ("-w", "5") and (args[4:] == ("-S", "OUTPUT") or
+                             (len(args) == 12 and args[4:9] == ("-C", "OUTPUT", "-m", "owner", "--uid-owner")
+                              and args[9].isdigit() and args[10:] == ("-j", "REJECT"))))
+            unanswered_read = (proc.returncode == 255 and not proc.stdout and not proc.stderr
+                               and (args in reads or firewall_read))
             if not (before_transport or unanswered_read) or attempt == 2:
                 sys.stderr.write(proc.stderr)
                 proc.check_returncode()
@@ -299,12 +304,23 @@ def choose_download_document(device, name):
         raise ValueError(f"Unsupported fixture basename: {name}")
     device.choose("Search")
     end = time.monotonic() + 20
+    focused_by_tap = False
     while time.monotonic() < end:
-        if device.screen():
-            tree = ET.fromstring(device.adb("exec-out", "cat", "/data/local/tmp/pixeval-chapter-window.xml"))
-            if any(n.get("class") == "android.widget.EditText" and n.get("focused") == "true"
-                   for n in tree.iter("node")):
+        if not device.screen():
+            continue
+        tree = ET.fromstring(device.adb("exec-out", "cat", "/data/local/tmp/pixeval-chapter-window.xml"))
+        # The platform SearchView's input is a SearchAutoComplete, which can
+        # report AutoCompleteTextView instead of EditText to accessibility.
+        field = next((node for node in tree.iter("node")
+                      if node.get("package") in {"com.android.documentsui", "com.google.android.documentsui"}
+                      and (node.get("class", "").endswith(("EditText", "AutoCompleteTextView", "SearchAutoComplete"))
+                           or node.get("resource-id", "").rsplit("/", 1)[-1] in {"search_src_text", "search_input"})), None)
+        if field is not None:
+            if field.get("focused") == "true":
                 break
+            if not focused_by_tap:
+                device.tap(tuple(map(int, re.findall(r"-?\d+", field.get("bounds", "")))))
+                focused_by_tap = True
     else:
         raise RuntimeError("DocumentsUI did not focus its search field")
     device.shell("input", "text", name)
@@ -318,10 +334,27 @@ def choose_download_document(device, name):
     raise RuntimeError(f"Downloads search returned no exact selectable row for {name}: {list(labels)}")
 
 
+def pre_ui_reference(device):
+    digest = os.environ.get("PIXEVAL_PRE_UI_REFERENCE_SHA256")
+    if not digest:
+        return False
+    if device.package != "io.github.pixeval.tests.uicandidate" or not re.fullmatch(r"[0-9a-f]{64}", digest):
+        raise RuntimeError("Historical navigation requires the isolated candidate and its exact SHA-256")
+    location = device.shell("pm", "path", device.package)
+    if not re.fullmatch(r"package:/data/app/[^\s]+/base\.apk", location):
+        raise RuntimeError(f"Unexpected installed APK location: {location}")
+    if device.shell("sha256sum", location.removeprefix("package:")).split()[0] != digest:
+        raise RuntimeError("Historical navigation does not match the installed candidate")
+    return True
+
+
 def open_epub(device, name=BOOK.name):
     device.shell("am", "start", "-S", "-W", "-f", "0x10008000", "-n",
                  device.package + "/com.longbridge.nsh.AppActivity")
-    open_downloads(device)
+    if pre_ui_reference(device):
+        device.wait("本地作品流")
+    else:
+        open_downloads(device)
     device.tap(reveal(device, "选择小说文件"))
     downloads(device)
     choose_download_document(device, name)
@@ -522,23 +555,20 @@ if __name__ == "__main__":
     args = parser.parse_args()
     device = Device(args.serial)
     digest = hashlib.sha256(BOOK.read_bytes()).hexdigest()
-    name = BOOK.name
-    existing = subprocess.run(["adb", "-s", args.serial, "shell", "sha256sum", "/sdcard/Download/" + name],
-                              capture_output=True, text=True)
-    if existing.returncode == 0 and not existing.stdout.startswith(digest + " "):
-        name = f"{BOOK.stem}-{uuid.uuid4().hex[:10]}{BOOK.suffix}"
+    # A fresh private test name also lets the latest-file view show this copy
+    # without scanning older unrelated Downloads. Never overwrite an existing file.
+    name = f"{BOOK.stem}-{uuid.uuid4().hex[:12]}{BOOK.suffix}"
     remote = "/sdcard/Download/" + name
-    created = existing.returncode != 0 or name != BOOK.name
+    if device.shell("sh", "-c", f"'test ! -e {remote} && echo vacant'") != "vacant":
+        raise RuntimeError(f"Fixture destination is already occupied: {remote}")
     try:
-        if created:
-            device.adb("push", str(BOOK), remote)
+        device.adb("push", str(BOOK), remote)
         if device.shell("sha256sum", remote).split()[0] != digest:
             raise AssertionError("The file picker must receive the exact 75-chapter export")
         result = verify_position(device, args.check_theme, name) if args.check_position or args.check_theme else measure(device, name)
-        result["fixture_sha256"] = digest
+        result.update(fixture_sha256=digest, fixture_basename=name)
     finally:
-        if created:
-            device.shell("rm", "-f", remote)
+        device.shell("rm", "-f", remote)
     if args.evidence:
         args.evidence.mkdir(parents=True, exist_ok=True)
         (args.evidence / "chapter-metrics.json").write_text(json.dumps(result, indent=2)+"\n", encoding="utf-8")

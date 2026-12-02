@@ -14,7 +14,7 @@ import zipfile
 from pathlib import Path
 
 from PIL import Image
-from chapter_turns import Device, PACKAGE, frames, open_settings, reveal
+from chapter_turns import Device, PACKAGE, frames, open_settings, pre_ui_reference, reveal
 
 
 ROOT = f"/data/user/0/{PACKAGE}/files/nsh/{PACKAGE}"
@@ -193,15 +193,20 @@ def expect_pixels(device, colors):
 def measure(device, cold, rounds, restart=True, repeat_ugoira=False):
     if restart:
         device.shell("am", "start", "-S", "-W", "-f", "0x10008000", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
-    device.wait("账号 · 本地访客", "更多")
+    historical = pre_ui_reference(device)
+    home = ("本地作品流",) if historical else ("账号 · 本地访客", "更多")
+    device.wait(*home)
     pid = device.shell("pidof", PACKAGE)
     if not pid.isdecimal():
         raise RuntimeError("Expected one Pixeval process")
     if cold:
         if device.shell("getprop", "ro.kernel.qemu") != "1":
             raise RuntimeError("Use a disposable emulator for the cache-clearing run")
-        open_settings(device)
-        device.tap(reveal(device, "id:hub-Cache"))
+        if historical:
+            device.tap(reveal(device, "图片缓存"))
+        else:
+            open_settings(device)
+            device.tap(reveal(device, "id:hub-Cache"))
         device.tap(reveal(device, "清理图片缓存"))
         confirm = device.wait("清理图片缓存？")
         resources = json.loads((Path(__file__).resolve().parents[1] / "locales/data.json").read_text(encoding="utf-8"))
@@ -209,10 +214,11 @@ def measure(device, cold, rounds, restart=True, repeat_ugoira=False):
         button = next(bounds for label, bounds in confirm.items() if label.casefold() in buttons)
         device.tap(button)
         reveal(device, "已清理图片缓存")
-        for destination in ("id:settings-center", "id:more-page", "id:home-guest"):
+        destinations = ("本地作品流",) if historical else ("id:settings-center", "id:more-page", "id:home-guest")
+        for destination in destinations:
             device.shell("input", "keyevent", "4")
             device.wait(destination)
-        device.wait("账号 · 本地访客", "更多")
+        device.wait(*home)
     def memory_usage():
         output = device.shell("dumpsys", "meminfo", PACKAGE)
         match = re.search(r"TOTAL PSS:\s+(\d+)", output) or re.search(r"^\s*TOTAL\s+(\d+)", output, re.MULTILINE)
@@ -233,7 +239,7 @@ def measure(device, cold, rounds, restart=True, repeat_ugoira=False):
     def collect():
         timings.update(frames(device.shell("dumpsys", "gfxinfo", PACKAGE, "framestats")))
     initial = dict(frames(device.shell("dumpsys", "gfxinfo", PACKAGE, "framestats")))
-    device.tap(reveal(device, "id:home-local-feed"))
+    device.tap(reveal(device, "本地作品流" if historical else "id:home-local-feed"))
     device.wait("刷新")
     deadline = time.monotonic() + 60
     while time.monotonic() < deadline:
@@ -276,11 +282,12 @@ def measure(device, cold, rounds, restart=True, repeat_ugoira=False):
             device.choose("阅读第 1 页")
             device.wait("下一页")
         elif kind >= 3:
-            device.wait("id:reader-mode")
+            device.wait("适宽" if historical else "id:reader-mode")
             if kind == 3:
-                device.choose("id:reader-mode")
+                if not historical:
+                    device.choose("id:reader-mode")
                 device.choose("适宽")
-                device.wait("id:artwork-long-reader")
+                device.wait("整图" if historical else "id:artwork-long-reader")
         expected = color(index)
         if repeat_ugoira:
             expect_pixels(device, [expected])
@@ -293,7 +300,7 @@ def measure(device, cold, rounds, restart=True, repeat_ugoira=False):
         if kind == 2:
             device.wait("阅读第 1 页")
             device.shell("input", "keyevent", "4")
-        after = device.wait("id:artwork-flow", label)[label]
+        after = (device.wait(label) if historical else device.wait("id:artwork-flow", label))[label]
         drift = max(abs(a - b) for a, b in zip(box, after))
         if drift > 4:
             raise RuntimeError(f"Anchor moved for {index}: {box} -> {after}")
@@ -301,7 +308,7 @@ def measure(device, cold, rounds, restart=True, repeat_ugoira=False):
         visited.append(index)
         collect()
     device.shell("input", "keyevent", "4")
-    device.wait("账号 · 本地访客", "更多")
+    device.wait(*home)
     time.sleep(2)
     home = memory_usage()
     time.sleep(8)
