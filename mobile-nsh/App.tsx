@@ -4,6 +4,7 @@ import {t} from "nsh/i18n";
 import { cleanup, effect, horizontalSizeClass, type JSX, lifecycle, mount, openUrl, platform, safeArea, Scroll, signal, Text, untracked, UrlScheme, View } from "nsh";
 import { Avatar, Button, createNavStack, MenuButton, NavPage, NavStack, SplitView } from "nsh/base";
 import { ReaderSlider } from "./ui/reader-slider";
+import { enableAndroidVectorIcons } from "./ui/icon";
 import { Window } from "nsh/desktop";
 import { Bookshelf, Manga, MobileSession, Novel, NovelPage, OnlineArt, OnlineNovel, Ugoira, UgoiraPlayer } from "pixeval/reader";
 import { ComicGallery } from "./gallery";
@@ -603,6 +604,10 @@ function renderPage(route: Route, visible = () => nav.routes().at(-1) === route)
 }
 
 mount(() => {
+  if (platform.os === "android" && "supportsVectorIcons" in MobileSession &&
+      typeof MobileSession.supportsVectorIcons === "function" && MobileSession.supportsVectorIcons()) {
+    enableAndroidVectorIcons();
+  }
   followSystemPalette();
   watchFolderDownloads(homeProfile);
   effect(()=>{void Diagnostics.event(lifecycle());});

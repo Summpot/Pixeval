@@ -1,3 +1,5 @@
+mod android_vectors;
+
 use std::{
     env, fs,
     path::{Path, PathBuf},
@@ -42,6 +44,11 @@ fn main() {
         build_ios_share();
         return;
     }
+    let chapter_list = "../android/src/PixevalChapterList.java";
+    println!("cargo:rerun-if-changed={chapter_list}");
+    let vector_icon = "../android/src/PixevalVectorIcon.java";
+    println!("cargo:rerun-if-changed={vector_icon}");
+    println!("cargo:rerun-if-changed=../assets/icons");
     let source = "../android/src/PixevalTextShare.java";
     let download_service = "../android/src/PixevalDownloadService.java";
     let subscription_job = "../android/src/PixevalSubscriptionJob.java";
@@ -106,7 +113,7 @@ fn main() {
         .arg(platform)
         .arg("-d")
         .arg(&class_dir)
-        .args([source, image, album, folder, publication, mp4, timing, proxy, appearance, download_service, subscription_job]));
+        .args([source, image, album, folder, publication, mp4, timing, proxy, appearance, download_service, subscription_job, vector_icon, chapter_list]));
     let classes = class_dir.join("classes.jar");
     run(jdk("jar")
         .args([
@@ -122,20 +129,30 @@ fn main() {
     let output = Path::new("../.nsh/android/pixeval-mobile.aar");
     fs::create_dir_all(output.parent().unwrap()).unwrap();
     let pending = output.with_extension(format!("{}.jar", std::process::id()));
-    run(jdk("jar")
-        .args([
-            "--create",
-            "--no-manifest",
-            "--date=2000-01-01T00:00:00Z",
-            "--file",
-        ])
+    let resources = android_vectors::generate(Path::new("../assets/icons"), &class_dir);
+    // R.txt records the library's drawable names. AAPT2 assigns final IDs when linking the app.
+    let mut symbols = String::new();
+    for resource in &resources {
+        let name = Path::new(resource).file_stem().unwrap().to_str().unwrap();
+        symbols.push_str(&format!("int drawable {name} 0x00000000\n"));
+    }
+    fs::write(class_dir.join("R.txt"), symbols).expect("write vector resource symbols");
+    let mut aar = jdk("jar");
+    aar.args(["--create", "--no-manifest", "--date=2000-01-01T00:00:00Z", "--file"])
         .arg(&pending)
         .arg("-C")
         .arg("../android")
         .arg("AndroidManifest.xml")
         .arg("-C")
         .arg(&class_dir)
-        .arg("classes.jar"));
+        .arg("classes.jar")
+        .arg("-C")
+        .arg(&class_dir)
+        .arg("R.txt");
+    for resource in resources {
+        aar.arg("-C").arg(&class_dir).arg(resource);
+    }
+    run(&mut aar);
     if fs::read(output).ok().as_deref() == Some(fs::read(&pending).unwrap().as_slice()) {
         fs::remove_file(pending).unwrap();
     } else {

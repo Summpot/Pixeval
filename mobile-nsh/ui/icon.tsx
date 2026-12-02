@@ -1,4 +1,4 @@
-import { Image, token } from "nsh";
+import { Image, nativeComponent, token } from "nsh";
 import alert from "../assets/icons/alert.svg";
 import arrowDown from "../assets/icons/arrow-down.svg";
 import arrowUp from "../assets/icons/arrow-up.svg";
@@ -95,7 +95,20 @@ export const icons = {
 
 export type IconName = keyof typeof icons;
 
+const AndroidVectorIcon = nativeComponent<{ src: string; tintColor: string }>("pixeval.vector-icon", {
+  props: ["src", "tintColor"],
+});
+let useAndroidVectors = false;
+export function enableAndroidVectorIcons() {
+  useAndroidVectors = true;
+}
+
 export function Icon(props: { name: IconName; size?: number; color?: string; testID?: string }) {
+  if (useAndroidVectors) {
+    return <AndroidVectorIcon src={icons[props.name].url} tintColor={props.color ?? token("foreground")}
+      testID={props.testID} accessibilityElementsHidden
+      style={{ width: props.size ?? 24, height: props.size ?? 24, flexShrink: 0, pointerEvents: "none" }} />;
+  }
   return <Image src={icons[props.name]} testID={props.testID} accessibilityElementsHidden
     style={{ width: props.size ?? 24, height: props.size ?? 24, flexShrink: 0,
       tintColor: props.color ?? token("foreground"), pointerEvents: "none" }} />;

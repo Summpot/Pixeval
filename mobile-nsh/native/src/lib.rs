@@ -1,6 +1,10 @@
 #[cfg(target_os = "android")]
 mod android_host;
 #[cfg(target_os = "android")]
+mod android_icon;
+#[cfg(target_os = "android")]
+mod android_chapters;
+#[cfg(target_os = "android")]
 mod android_appearance;
 #[cfg(target_os = "android")]
 mod android_mp4;
@@ -84,6 +88,16 @@ pub struct SystemAppearance {
 
 #[module]
 impl MobileSession {
+    /// The physical Android host installs the platform-recycled chapter list.
+    pub fn supports_native_chapters() -> bool {
+        cfg!(target_os = "android")
+    }
+
+    /// True only for an Android application host with the registered native renderer.
+    pub fn supports_vector_icons() -> bool {
+        cfg!(target_os = "android")
+    }
+
     /// Android night mode and, on Android 12+, wallpaper accent tones.
     pub fn observe_appearance(listener: Callback<SystemAppearance>, cx: CallCx<'_>) -> Stop {
         #[cfg(target_os = "android")]
@@ -524,4 +538,11 @@ mod page_tests {
         assert_eq!(first[0], edited[0]);
         assert_ne!(first[1], edited[1]);
     }
+}
+
+
+#[native_components(android)]
+fn components(components: &nsh::Components) {
+    android_icon::register(components);
+    android_chapters::register(components);
 }

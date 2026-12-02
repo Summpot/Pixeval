@@ -1,24 +1,33 @@
 import { t } from "nsh/i18n";
-import { List, platform, signal, Text, View, windowSize } from "nsh";
+import { fontScale, List, nativeComponent, platform, signal, Text, token, View, windowSize } from "nsh";
 import { AppButton } from "./ui/button";
 import { Chip } from "./ui/chip";
-import { Novel } from "pixeval/reader";
+import { MobileSession, Novel } from "pixeval/reader";
 import { ReaderSheet } from "./reader-sheet";
 import { ShareFile } from "./share-file";
+
+const ChapterList = nativeComponent<{
+  model: { identity: string; labels: string[]; page: number };
+  appearance: { foreground: string; selectedForeground: string; selectedBackground: string; fontScale: number };
+}, { choose: { identity: string; page: number } }>("pixeval.chapter-list", {
+  props: ["model", "appearance"], events: ["choose"],
+});
 
 export function NovelContents(props: { page: number; titles: string[]; choose: (page: number) => void; identity: string; title: string }) {
   const open = signal(false);
   const inline = platform.os === "android";
+  const nativeChapters = inline && typeof MobileSession !== "undefined" && "supportsNativeChapters" in MobileSession &&
+    typeof MobileSession.supportsNativeChapters === "function" && MobileSession.supportsNativeChapters();
   const exporting = signal(false);
   const format = signal("epub");
   let pending: number | undefined;
-  const pages = Array.from({ length: props.titles.length }, (_, page) => page);
+  const pages = () => Array.from({ length: props.titles.length }, (_, page) => page);
   function label(page: number) {
     return props.titles[page] ? t("reader.PageTitle", {page: page + 1, title: props.titles[page]}) : t("reader.Page", {page: page + 1});
   }
   return (
     <>
-      <AppButton variant="tonal" icon="book" testID="novel-contents-trigger" label={t("reader.ContentsPage", {page: props.page + 1, total: pages.length})} accessibilityLabel={t("reader.OpenContents")}
+      <AppButton variant="tonal" icon="book" testID="novel-contents-trigger" label={t("reader.ContentsPage", {page: props.page + 1, total: props.titles.length})} accessibilityLabel={t("reader.OpenContents")}
         accessibilityValue={{ text: label(props.page) }} onPress={() => { exporting.set(false); open.set(true); }}/>
       <ReaderSheet inline={inline} fullScreen={inline} open={open()} change={next => open.set(next)} name={t("reader.BookContents")} padding={12}
         closed={() => {
@@ -40,9 +49,20 @@ export function NovelContents(props: { page: number; titles: string[]; choose: (
           </View>
           <ShareFile title={props.title} label={t("reader.Share")} file={() => Novel.export(props.identity, format())} />
         </View></If>
-        <If when={!exporting()}><List testID="novel-contents" each={pages} keyExtractor={(page) => String(page)}
+        <If when={!exporting() && nativeChapters}>
+          <ChapterList testID="novel-contents" style={{ flex: 1 }}
+            model={{ identity: props.identity, labels: props.titles.map((_, index) => label(index)), page: props.page }}
+            appearance={{ foreground: token("card-foreground"), selectedForeground: token("accent-foreground"),
+              selectedBackground: token("accent"), fontScale: fontScale() }}
+            onChoose={({ identity, page }) => {
+              if (!open() || exporting() || identity !== props.identity || !Number.isInteger(page) || page < 0 || page >= props.titles.length) return;
+              open.set(false);
+              props.choose(page);
+            }}/>
+        </If>
+        <If when={!exporting() && !nativeChapters}><List testID="novel-contents" each={pages()} keyExtractor={(page) => String(page)}
           initialScrollIndex={props.page} estimatedItemSize={48}
-          style={inline ? { flex: 1 } : { height: Math.min(windowSize().height * 0.55, pages.length * 48) }}>
+          style={inline ? { flex: 1 } : { height: Math.min(windowSize().height * 0.55, props.titles.length * 48) }}>
           {(page) => (
             <AppButton variant={page() === props.page ? "tonal" : "ghost"} class="h-12 justify-start px-2" accessibilityLabel={label(page())}
               selected={page() === props.page}
