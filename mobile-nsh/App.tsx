@@ -24,6 +24,7 @@ import {EditHome,HomeFeed,type HomeCard} from "./home-cards";
 import {NavigationBar,NavigationMenu} from "./navigation";
 import { GuestHome } from "./guest-home";
 import { DownloadCenter, SettingsCenter } from "./centers";
+import { TabPresentation, type TabScrollProps } from "./ui/surface";
 import { AppButton, IconButton } from "./ui/button";
 import { EmptyState, ErrorBanner, NoticeBar } from "./ui/controls";
 import {Help} from "./help";
@@ -266,34 +267,32 @@ function HomePanel() {
     list={homeCard=>nav.push({name:"discover",homeCard})} article={(title,url)=>nav.push({name:"article",title,url})}/>;
 }
 
-function Home(props: { go: (page: string) => void }) {
-  return <NavPage headerVisible={false}>
-    <View testID="home-ready" class="flex-1 bg-background">
-      <View class="min-h-14 flex-row items-center gap-1 px-3">
-        <Text class="flex-1 text-2xl font-semibold text-foreground">{t("navigation.Home")}</Text>
-        <If when={accounts()?.activeUid}>
-          <AppButton variant="ghost" testID="home-account" accessibilityLabel={t("shell.Account", { name: profileLabel() })}
-            onPress={() => props.go("Accounts")} class="px-1">
-            <Avatar name={accounts()?.accounts.find(row => row.uid === accounts()?.activeUid)?.name}
-              accessibilityLabel="" class="size-8 overflow-hidden rounded-full"
-              fallbackClass="items-center justify-center bg-accent text-accent-foreground" />
-          </AppButton>
-        </If>
-        <If when={!accounts()?.activeUid}><IconButton icon="user" testID="home-account"
-          accessibilityLabel={t("shell.Account", { name: profileLabel() })} onPress={() => props.go("Accounts")} /></If>
-        <IconButton testID="home-edit" icon="edit" accessibilityLabel={t("shell.EditCards")} onPress={() => props.go("EditHome")} />
-      </View>
-      <Scroll class="flex-1" contentClass="gap-3 px-4 pb-4">
-        <If when={accounts()?.activeUid}><HomePanel /></If>
-        <If when={!accounts()?.activeUid}><GuestHome go={props.go} /></If>
-      </Scroll>
+function Home(props: { go: (page: string) => void; scroll?: TabScrollProps }) {
+  return <View testID="home-ready" class="flex-1 bg-background">
+    <View class="min-h-14 flex-row items-center gap-1 px-3">
+      <Text class="flex-1 text-2xl font-semibold text-foreground">{t("navigation.Home")}</Text>
+      <If when={accounts()?.activeUid}>
+        <AppButton variant="ghost" testID="home-account" accessibilityLabel={t("shell.Account", { name: profileLabel() })}
+          onPress={() => props.go("Accounts")} class="px-1">
+          <Avatar name={accounts()?.accounts.find(row => row.uid === accounts()?.activeUid)?.name}
+            accessibilityLabel="" class="size-8 overflow-hidden rounded-full"
+            fallbackClass="items-center justify-center bg-accent text-accent-foreground" />
+        </AppButton>
+      </If>
+      <If when={!accounts()?.activeUid}><IconButton icon="user" testID="home-account"
+        accessibilityLabel={t("shell.Account", { name: profileLabel() })} onPress={() => props.go("Accounts")} /></If>
+      <IconButton testID="home-edit" icon="edit" accessibilityLabel={t("shell.EditCards")} onPress={() => props.go("EditHome")} />
     </View>
-  </NavPage>;
+    <Scroll {...(props.scroll ?? {})} class="flex-1" contentClass="gap-3 px-4 pb-4">
+      <If when={accounts()?.activeUid}><HomePanel /></If>
+      <If when={!accounts()?.activeUid}><GuestHome go={props.go} /></If>
+    </Scroll>
+  </View>;
 }
 
-function DownloadPage(props: { go: (page: string) => void }) {
+function DownloadPage(props: { go: (page: string) => void; scroll?: TabScrollProps }) {
   return <NavPage title={t("navigation.Download")}>
-    <DownloadCenter go={props.go} />
+    <DownloadCenter go={props.go} scroll={props.scroll} />
     <If when={opening()}><NoticeBar message={t("shell.Opening")} /></If>
     <If when={fileError()}><ErrorBanner message={fileError()} /></If>
   </NavPage>;
@@ -342,17 +341,28 @@ function Library() {
     else openPage(page);
   }
   function TabContent(props: { page: string }) {
-    // A single-entry stack owns the platform header. All detail pushes use the outer stack.
-    const state = createNavStack([props.page]);
-    return <NavStack state={state} class="flex-1">{page => {
-      if (page === "Home") return <Home go={go} />;
-      if (page === "More") return <NavPage title={t("navigation.More")}><NavigationMenu edit={false}
-        profile={homeProfile()} profileLabel={profileLabel()} go={go} customize={() => go("EditNavigation")} /></NavPage>;
-      if (page === "Download") return <DownloadPage go={go} />;
-      if (page === "Settings") return <NavPage title={t("navigation.Settings")}><SettingsCenter go={go} /></NavPage>;
-      const route = routeFor(page);
-      return route ? renderPage(route, () => activeTab() === page && nav.routes().length === 1) : null;
-    }}</NavStack>;
+    // The page directly below a detail must already be drawn for native Back and swipe transitions.
+    const visible = () => activeTab() === props.page && nav.routes().length <= 2;
+    if (props.page === "Home") {
+      // This tab is keyed by profile. The signed-in HomeFeed keeps its loaded cards and requests.
+      if (accounts()?.activeUid) return <Home go={go}/>;
+      return <TabPresentation visible={visible()}>{scroll => <Home go={go} scroll={scroll}/>}</TabPresentation>;
+    }
+    const stack = (scroll?: TabScrollProps) => {
+      const state = createNavStack([props.page]);
+      return <NavStack state={state} class="flex-1">{page => {
+        if (page === "More") return <NavPage title={t("navigation.More")}><NavigationMenu edit={false}
+          profile={homeProfile()} profileLabel={profileLabel()} visible={visible()} go={go} customize={() => go("EditNavigation")} /></NavPage>;
+        if (page === "Download") return <DownloadPage go={go} scroll={scroll} />;
+        if (page === "Settings") return <NavPage title={t("navigation.Settings")}><SettingsCenter go={go} scroll={scroll} /></NavPage>;
+        const route = routeFor(page);
+        return route ? renderPage(route, () => activeTab() === page && nav.routes().length === 1) : null;
+      }}</NavStack>;
+    };
+    if (props.page === "Download" || props.page === "Settings") {
+      return <TabPresentation visible={visible()}>{stack}</TabPresentation>;
+    }
+    return stack();
   }
   const canReturnHome = () => nav.routes().at(-1)?.name === "library" && activeTab() !== "Home";
   return <NavPage headerVisible={false} popOnBack={!canReturnHome()} popOnSwipe={!canReturnHome()}

@@ -1,7 +1,18 @@
-import { type JSX, pixelRatio, split, Text, token, View, type ViewProps } from "nsh";
+import { type JSX, pixelRatio, type ScrollProps, split, Text, token, View, type ViewProps } from "nsh";
 import { Button, type ButtonProps } from "nsh/base";
 import { AppButton } from "./button";
 import { Icon, type IconName } from "./icon";
+
+export type TabScrollProps = Pick<ScrollProps, "contentOffset" | "onScroll">;
+
+/** Keep a tab's offset while its presentation is unmounted. */
+export function TabPresentation(props: { visible: boolean; children: (scroll: TabScrollProps) => JSX.Element }) {
+  let y = 0;
+  return <If when={props.visible}>{() => props.children({
+    contentOffset: { y },
+    onScroll: ({ offset }) => { y = offset.y; },
+  })}</If>;
+}
 
 export function Card(props: ViewProps) {
   const [own, view] = split(props, ["class", "children"]);

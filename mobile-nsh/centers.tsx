@@ -1,7 +1,7 @@
 import { Scroll, View } from "nsh";
 import { t } from "nsh/i18n";
 import { AppButton } from "./ui/button";
-import { GroupedList, ListRow, SectionHeader } from "./ui/surface";
+import { GroupedList, ListRow, SectionHeader, type TabScrollProps } from "./ui/surface";
 import type { IconName } from "./ui/icon";
 
 interface Destination {
@@ -41,7 +41,7 @@ const help: Destination[] = [
   { page: "About", title: "shell.About", icon: "info" },
 ];
 
-type CenterProps = { go: (page: string) => void };
+type CenterProps = { go: (page: string) => void; scroll?: TabScrollProps };
 
 function Destinations(props: CenterProps & { title: string; rows: Destination[] }) {
   return <View class="gap-2">
@@ -56,7 +56,7 @@ function Destinations(props: CenterProps & { title: string; rows: Destination[] 
 }
 
 export function DownloadCenter(props: CenterProps) {
-  return <Scroll testID="download-center" class="flex-1 bg-background" contentClass="gap-5 p-4">
+  return <Scroll {...(props.scroll ?? {})} testID="download-center" class="flex-1 bg-background" contentClass="gap-5 p-4">
     <Destinations go={props.go} title={t("hub.Transfers")} rows={downloads} />
     <Destinations go={props.go} title={t("shell.DownloadedWorks")} rows={library} />
     <View testID="library-open-files" class="gap-2">
@@ -72,7 +72,7 @@ export function DownloadCenter(props: CenterProps) {
 }
 
 export function SettingsCenter(props: CenterProps) {
-  return <Scroll testID="settings-center" class="flex-1 bg-background" contentClass="gap-5 p-4">
+  return <Scroll {...(props.scroll ?? {})} testID="settings-center" class="flex-1 bg-background" contentClass="gap-5 p-4">
     <Destinations go={props.go} title={t("hub.Preferences")} rows={preferences} />
     <Destinations go={props.go} title={t("hub.NetworkData")} rows={data} />
     <Destinations go={props.go} title={t("hub.Support")} rows={help} />

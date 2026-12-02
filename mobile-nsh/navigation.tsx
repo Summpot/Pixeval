@@ -9,7 +9,7 @@ import { refreshLanguage } from "./ui-language";
 import { AppButton } from "./ui/button";
 import { ErrorBanner, NoticeBar } from "./ui/controls";
 import { Icon, type IconName } from "./ui/icon";
-import { Card, Divider, GroupedList, ListRow, SectionHeader } from "./ui/surface";
+import { Card, Divider, GroupedList, ListRow, SectionHeader, TabPresentation } from "./ui/surface";
 
 type Saved = Awaited<ReturnType<typeof MobileNavigation.list>>;
 type Menu = Saved["menu"];
@@ -132,7 +132,7 @@ function More(props: {
 }
 
 export function NavigationMenu(props: {
-  edit: boolean; profile?: string; profileLabel?: string; go: (page: string) => void; customize: () => void;
+  edit: boolean; profile?: string; profileLabel?: string; visible?: boolean; go: (page: string) => void; customize: () => void;
 }) {
   const saved = signal<Saved | null>(null), draft = signal<Menu | null>(null);
   const busy = signal(false), message = signal(""), failed = signal(false), openMenu = signal("");
@@ -161,11 +161,13 @@ export function NavigationMenu(props: {
     if (!props.edit) changed();
     void load();
   });
-  if (!props.edit) return <Scroll testID="more-page" class="flex-1 bg-background" contentClass="p-4 gap-3">
-    <More menu={draft()} profileLabel={props.profileLabel} go={props.go} customize={props.customize}/>
-    <If when={failed()}><ErrorBanner message={message()}
-      action={<AppButton label={t("navigation.Reload")} onPress={load}/>}/></If>
-  </Scroll>;
+  if (!props.edit) return <TabPresentation visible={props.visible !== false}>{scroll =>
+    <Scroll {...scroll} testID="more-page" class="flex-1 bg-background" contentClass="p-4 gap-3">
+      <More menu={draft()} profileLabel={props.profileLabel} go={props.go} customize={props.customize}/>
+      <If when={failed()}><ErrorBanner message={message()}
+        action={<AppButton label={t("navigation.Reload")} onPress={load}/>}/></If>
+    </Scroll>
+  }</TabPresentation>;
   function reorder(zone: Zone, from: number, steps: number) {
     const old = draft();
     if (!old) return;
