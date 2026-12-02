@@ -369,7 +369,7 @@ function Library() {
         style={{ paddingTop: safeArea().top }}>
         <NavigationBar profile={homeProfile()} active={activeTab()} rail={horizontalSizeClass() === "regular"}
           go={select} onEntriesChange={menuChanged} />
-        <View class="flex-1">
+        <View class="flex-1" style={{ paddingBottom: horizontalSizeClass() === "regular" ? safeArea().bottom : 0 }}>
           <Each of={visited().map(page => ({ page, owner: homeProfile() }))} key={tab => `${tab.owner}/${tab.page}`}>
             {tab => <View class="flex-1" style={{ display: activeTab() === tab().page ? "flex" : "none" }}>
               <TabContent page={tab().page} />
