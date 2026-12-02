@@ -251,6 +251,10 @@ foreach ($serial in 'emulator-5594', 'emulator-5572') {
 
 两种候选的签名、x86_64 ELF、构建日志分别见 `phase6-r1-candidate`、`phase6-r1-offline`。49 项规范化后的打包输入相符。R1 的 Native Shell 检查和 Node 26 项均通过。控制组 R3 在 Android 8 小屏和 Android 17 平板复现了菜单真实热区不足 44dp 与关系按钮状态错误，原始记录位于 `phase6-pilot-matrix`。正式 R1 的每个配置独立留在 `phase6-r1-matrix`。两个 API 的切章初次对照均在 Android 文件选择器找书阶段退出，尚未取得用于比较的帧时。
 
+12 月 2 日续测采用 `da5e2847` 的文件选择器、应用 UID 防火墙验证和旧版导航。通过系统文档选择器打开的 75 章 EPUB 逐次换用独有文件名，文件内容 SHA-256 固定为 `6b157da949c8da8376a2917711bba611276c077c463729b9f7d07b6468f8f612`。API 26 实测第 2 章的阅读位置在关闭目录、重复选择、旋转和重启进程后均可恢复。该端的正式作品流、系统主题、四语导航和真实 TalkBack 均通过。另从实际应用打开了六类本地文件，全部渲染正确，最大返回偏移为 0 px。原始记录在 `phase6-r1-regressions`、`phase6-chapters-smoke` 和 `phase6-mixed-smoke`。独立执行 `tsc -p mobile-nsh/tsconfig.json --noEmit` 退出 0。
+
+性能对照 A 使用原始计划提交 `33d1f6ce` 的产品源码重新构建。A 与 R1 正常服务候选使用相同的隔离包名、x86_64 ABI 和本地签名。A 的 APK SHA-256 为 `2c8bc69ef8b1e111fd9baba3cbe29412ac1838ec00e3f15a094374ed06fa6966`。源文件清单、签名、与此前归档产物的输入对照见 `phase6-pre-ui-candidate`。旧版导航仅在设备安装摘要与这份历史对照相符时启用。
+
 从工作树根目录运行下列命令。每台 AVD 使用隔离的测试包，安装后入口会核对实装 SHA。默认运行包含冷/暖共 180 次混合阅读。可使用 `--layer matrix`、`--layer regressions --regression chapters mixed-flow` 分时执行，将性能组留在主机空闲时。`--resume` 会核对脚本和 APK 摘要后继续已有通过项。
 
 ```powershell
