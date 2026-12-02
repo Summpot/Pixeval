@@ -185,6 +185,10 @@ fn open_comic_read_pages_and_return_to_the_grid() {
     app.press("id:reader-mode").unwrap();
     app.press("整页").unwrap();
     app.wait_for("id:page-11").unwrap();
+    // The page can render behind the dismissing mode sheet. A system Back
+    // meant for the reader must be sent after the sheet has left the screen.
+    app.wait_for_gone("id:reader-mode-sheet", std::time::Duration::from_secs(5))
+        .unwrap();
     app.back().unwrap();
     app.wait_for("第 11 页").unwrap();
     app.back().unwrap();

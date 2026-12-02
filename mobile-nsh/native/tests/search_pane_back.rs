@@ -13,6 +13,7 @@ fn tablet_back_closes_login_then_detail_then_search() {
     let timeout = Duration::from_secs(3);
 
     app.wait_for("id:navigation-rail").unwrap();
+    app.wait_for("id:nav-tab-Search").unwrap();
     app.press("id:nav-tab-Search").unwrap();
     app.wait_for("选择作品查看详情").unwrap();
     app.press("id:search-kind-user").unwrap();
