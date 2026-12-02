@@ -1,4 +1,4 @@
-import { cleanup, type JSX, Overlay, safeArea, Scroll, Text, View, windowSize } from "nsh";
+import { cleanup, computed, type JSX, Overlay, safeArea, Scroll, Text, View, windowSize } from "nsh";
 import { Sheet } from "nsh/base";
 import { t } from "nsh/i18n";
 import { AppButton, IconButton } from "./button";
@@ -33,13 +33,18 @@ export function BottomSheet(props: {
       </Scroll>
       {props.footer}
     </>;
-  return <If when={props.activityAttached} else={
-    <Sheet open={props.open} side="bottom" closeOnSwipe testID={props.testID} accessibilityLabel={props.title}
-      onOpenChange={({ open }) => props.onOpenChange(open)} onClose={() => props.onClose?.()}
-      backdropStyle={backdrop} popupClass={panel} popupStyle={insets()}>
-      {contents()}
-    </Sheet>
-  }>
+  function NativeSheet() {
+    // Keep the controller after its first presentation so NSH can finish dismissals and handle reopenings.
+    const hasOpened = computed<boolean>(previous => previous === true || props.open);
+    return <If when={hasOpened()}>
+      <Sheet open={props.open} side="bottom" closeOnSwipe testID={props.testID} accessibilityLabel={props.title}
+        onOpenChange={({ open }) => props.onOpenChange(open)} onClose={() => props.onClose?.()}
+        backdropStyle={backdrop} popupClass={panel} popupStyle={insets()}>
+        {contents()}
+      </Sheet>
+    </If>;
+  }
+  return <If when={props.activityAttached} else={<NativeSheet/>}>
     <If when={props.open}>{() => {
       cleanup(() => props.onClose?.());
       return <Overlay class="inset-0 justify-end" onCancel={() => props.onOpenChange(false)}>
