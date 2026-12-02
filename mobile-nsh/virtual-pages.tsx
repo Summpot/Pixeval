@@ -1,6 +1,6 @@
 import { computed, effect, Scroll, type ScrollRef, signal, untracked, View } from "nsh";
 import type { JSX } from "nsh";
-import { anchorAt, type GalleryAnchor, type GalleryCard, visibleCards, type WaterfallLayout } from "./gallery-layout";
+import { anchorAt, type GalleryAnchor, type GalleryCard, visibleWindow, type WaterfallLayout } from "./gallery-layout";
 
 export function VirtualPages(props: {
   layout: (width: number) => WaterfallLayout;
@@ -48,15 +48,17 @@ export function VirtualPages(props: {
             const card = layout.cards[page];
             if (card) scroll.scrollTo({ y: card.y, animated: false });
           });
-          const cards = computed(() => visibleCards(layout, top() - height() / 2, top() + height() * 1.5));
+          const visible = visibleWindow(layout);
+          const cards = computed(() => visible(top() - height() / 2, top() + height() * 1.5));
           let notified = false;
           effect(() => {
             const load = props.onEndReached;
+            if (!load) return;
             const viewport = height();
             const gap = layout.height - top() - viewport;
             if (gap > Math.min(160, viewport / 3)) {
               notified = false;
-            } else if (load && !notified) {
+            } else if (!notified) {
               notified = true;
               untracked(load);
             }

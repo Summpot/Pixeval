@@ -59,14 +59,34 @@ function firstAt(column: GalleryCard[], y: number) {
   return low;
 }
 
-export function visibleCards(layout: WaterfallLayout, top: number, bottom: number) {
-  const visible: GalleryCard[] = [];
-  for (const column of layout.columns) {
-    for (let i = firstAt(column, top); i < column.length && column[i].y < bottom; i++) {
-      visible.push(column[i]);
+// The same keyed rows stay mounted between adjacent card edges. Keep the
+// array identity until an edge crosses either end of the overscan window.
+export function visibleWindow(layout: WaterfallLayout) {
+  let cards: GalleryCard[] = [];
+  let lowerTop = Infinity, upperTop = -Infinity;
+  let lowerBottom = Infinity, upperBottom = -Infinity;
+  return (top: number, bottom: number) => {
+    if (top >= lowerTop && top < upperTop && bottom > lowerBottom && bottom <= upperBottom) return cards;
+    lowerTop = lowerBottom = -Infinity;
+    upperTop = upperBottom = Infinity;
+    const next: GalleryCard[] = [];
+    for (const column of layout.columns) {
+      const first = firstAt(column, top);
+      if (first > 0) {
+        const previous = column[first - 1];
+        lowerTop = Math.max(lowerTop, previous.y + previous.height);
+      }
+      if (first < column.length) {
+        upperTop = Math.min(upperTop, column[first].y + column[first].height);
+      }
+      let end = first;
+      while (end < column.length && column[end].y < bottom) next.push(column[end++]);
+      if (end > first) lowerBottom = Math.max(lowerBottom, column[end - 1].y);
+      if (end < column.length) upperBottom = Math.min(upperBottom, column[end].y);
     }
-  }
-  return visible.sort((a, b) => a.page - b.page);
+    cards = next.sort((a, b) => a.page - b.page);
+    return cards;
+  };
 }
 
 export function anchorAt(layout: WaterfallLayout, y: number): GalleryAnchor {
