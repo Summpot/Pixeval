@@ -18,7 +18,7 @@ use pixeval_storage::{
 use tokio_util::sync::CancellationToken;
 
 use crate::engine::key::DownloadTaskKey;
-use crate::engine::manager::DownloadManager;
+use crate::engine::manager::{DownloadManager, PageListener};
 use crate::engine::state::DownloadState;
 use crate::metapath::MacroContext;
 
@@ -45,7 +45,7 @@ impl DownloadManager {
     }
 
     pub fn set_page_callback(&self, callback: Option<Box<dyn DownloadPageCallback>>) {
-        *self.page_callback.write() = callback.map(Arc::from);
+        self.set_page_listener(callback.map(|callback| PageListener::Snapshot(Arc::from(callback))));
     }
 
     pub fn set_format_encoder(&self, encoder: Option<Box<dyn DownloadFormatEncoder>>) {
@@ -679,6 +679,20 @@ impl DownloadManager {
         });
     }
 
+    /// Receives the same coalesced invalidations as the foreign page callback.
+    /// The mobile queue reads the latest state after waking, as workers may notify out of order.
+    pub fn watch_page_changes(&self) -> tokio::sync::watch::Receiver<()> {
+        let (sender, receiver) = tokio::sync::watch::channel(());
+        self.set_page_listener(Some(PageListener::Changes(sender)));
+        receiver
+    }
+
+    fn set_page_listener(&self, listener: Option<PageListener>) {
+        // A foreign listener's destructor may reenter the manager.
+        let previous = std::mem::replace(&mut *self.page_callback.write(), listener);
+        drop(previous);
+    }
+
     fn publish(&self, immediate: bool) {
         if immediate {
             self.emit_snapshot();
@@ -699,13 +713,23 @@ impl DownloadManager {
     }
 
     fn emit_snapshot(&self) {
-        if self.page_callback.read().is_none() {
+        let changes = match self.page_callback.read().as_ref() {
+            None => return,
+            Some(PageListener::Changes(sender)) => Some(sender.clone()),
+            Some(PageListener::Snapshot(_)) => None,
+        };
+        if let Some(sender) = changes {
+            sender.send_replace(());
             return;
         }
+
         let snapshot = self.book.read().snapshot();
-        let callback = self.page_callback.read().clone();
-        if let Some(callback) = callback {
-            callback.on_page_snapshot(snapshot);
+        // Resolve the active listener again after collecting the potentially large snapshot.
+        let listener = self.page_callback.read().clone();
+        match listener {
+            Some(PageListener::Snapshot(callback)) => callback.on_page_snapshot(snapshot),
+            Some(PageListener::Changes(sender)) => { sender.send_replace(()); }
+            None => {}
         }
     }
 

@@ -1,6 +1,6 @@
 use crate::{Session, runtime};
 use nsh_core::prelude::*;
-use pixeval_download::plan::{DownloadItemSnapshot, DownloadPageCallback, DownloadPageSnapshot};
+use pixeval_download::plan::DownloadItemSnapshot;
 use pixeval_download::{DownloadManager, DownloadState};
 use std::collections::HashSet;
 use std::sync::{Arc, Weak};
@@ -58,14 +58,6 @@ impl From<DownloadItemSnapshot> for QueueItem {
     }
 }
 
-struct Changes(watch::Sender<()>);
-
-impl DownloadPageCallback for Changes {
-    fn on_page_snapshot(&self, _: DownloadPageSnapshot) {
-        self.0.send_replace(());
-    }
-}
-
 type Subscription = (Weak<DownloadManager>, watch::Receiver<()>);
 
 pub(super) fn subscribe(manager: &Arc<DownloadManager>) -> watch::Receiver<()> {
@@ -76,8 +68,7 @@ pub(super) fn subscribe(manager: &Arc<DownloadManager>) -> watch::Receiver<()> {
     {
         return receiver;
     }
-    let (sender, receiver) = watch::channel(());
-    manager.set_page_callback(Some(Box::new(Changes(sender))));
+    let receiver = manager.watch_page_changes();
     shared.set(Some((owner, receiver.clone())));
     receiver
 }

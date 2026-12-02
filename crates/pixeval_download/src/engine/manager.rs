@@ -35,6 +35,12 @@ pub struct DownloadNetworkOptions {
     pub static_domain_ips: HashMap<String, Vec<String>>,
 }
 
+#[derive(Clone)]
+pub(crate) enum PageListener {
+    Snapshot(Arc<dyn crate::plan::DownloadPageCallback>),
+    Changes(tokio::sync::watch::Sender<()>),
+}
+
 #[derive(uniffi::Object)]
 pub struct DownloadManager {
     concurrency_degree: Arc<AtomicUsize>,
@@ -47,7 +53,7 @@ pub struct DownloadManager {
     pub(crate) book: Arc<RwLock<crate::plan::WorkBook>>,
     pub(crate) history_changes: ReentrantMutex<()>,
     pub(crate) next_generation: AtomicU64,
-    pub(crate) page_callback: Arc<RwLock<Option<Arc<dyn crate::plan::DownloadPageCallback>>>>,
+    pub(crate) page_callback: Arc<RwLock<Option<PageListener>>>,
     pub(crate) encoder: Arc<RwLock<Option<Arc<dyn crate::plan::DownloadFormatEncoder>>>>,
     pub(crate) policy: Arc<RwLock<crate::plan::DownloadPolicy>>,
     pub(crate) storage: Arc<RwLock<Option<Arc<pixeval_storage::StorageEngine>>>>,
