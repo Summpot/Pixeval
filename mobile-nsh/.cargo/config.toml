@@ -1,0 +1,4 @@
+# All supported Android targets (minSdk 26) can load packed APS2 relocations.
+# Keep the uncompressed relocation format on the other platforms.
+[target.'cfg(target_os = "android")']
+rustflags = ["-C", "link-arg=-Wl,--pack-dyn-relocs=android"]
