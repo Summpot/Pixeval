@@ -739,6 +739,10 @@ API 26 继续以原版 / 组合 / 原版顺序完成三臂，每臂从 1,000 个
 
 源码 `ff8197cfa6879f8f9d381ced6a9935101afe372b` 将上面两个章节变化加入先前的阅读器组合。正常构建入口为 App.tsx，普通包 `phase6-cause-r6-reader-steady-scroll-ink-candidate/Pixeval.apk` 的 SHA-256 为 `7227c40383a0b606ef5fca48044cb09d892cfddd232398719dbc33f24aba2f31`。相对上个组合普通包，仅 `classes2.dex` 的有效载荷有变化。此前的原生库和入口字节码均逐字节相同。签名、来源及比较依据在 `phase6-r6-product-trials/phase6-cause-r6-reader-steady-scroll-ink/combined-identity.json`。该包目前用于与改版前原版比较。
 
+目录滚动条与反馈的产品提交为 `adf4b3abf`，产品文件与上述普通包所用源码一致。API 26 对该普通包按原版 / 候选 / 候选 / 原版各执行 20 轮，四臂帧数为 376 / 91 / 91 / 380，整轮 P95 为 72.42 / 66.88 / 80.83 / 72.48 ms。候选中位数 73.855 ms 比两次原版的较高值 72.48 ms 高 1.375 ms，章节帧门槛仍未通过。峰值 PSS 中位数少 7579.5 KiB。候选 20 次取消每次只有 1 帧，均不超过 50 ms。20 次选章共有 27 帧超过 50 ms，其中 25 帧是其窗口的第 3 或第 4 帧。来源在 `phase6-chapter-original-screen/attempt-20261202T222653.860195Z`。164 份 gfxinfo 的独立复算在 `phase6-chapter-original-screen/api26-replay-20261202T223617.269332Z`。
+
+针对剩余的选章输入，单独构建了由行接收普通点击的正常服务诊断包。它沿用列表的既有选章入口，在父级分发触摸时观察早期按压。源码为 `95f9f5911436d4aaa399d01b24f5416fc024d6a7`，普通包 `phase6-cause-r6-reader-steady-scroll-ink-row-click-candidate/Pixeval.apk` 的 SHA-256 为 `0aa892f305b69538eb7697ff90e2535034be084b519d4dde7543b374661c0bba`。与前包比较只有 `classes2.dex` 发生变化。原点按、取消、拖动、键盘、读屏、单次事件和双端性能须单独取证。
+
 ## 主机复跑
 
 以下命令在本地工作树根目录的 PowerShell 中运行。`nsh.exe` 与 `runtime` 路径对应本机已安装的固定版本。
