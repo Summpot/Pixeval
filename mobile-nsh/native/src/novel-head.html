@@ -26,8 +26,8 @@
   window.addEventListener("load", function () {
     // A chapter owns its scroller. History restoration in the outer WebView
     // must not replace a persisted paragraph when the host loads new HTML.
-    const scroller = document.body;
-    const blocks = scroller.children;
+    let scroller = document.body;
+    let blocks = scroller.children;
     let anchor = { block: Number(document.body.dataset.block), offset: Number(document.body.dataset.offset) };
     let width = window.innerWidth;
     let height = window.innerHeight;
@@ -74,9 +74,11 @@
     }
 
     let fontRevision = 0;
+    let usedBundledFont = false;
     function fontChanged() {
       const revision = ++fontRevision;
       if (document.getElementById("reader-appearance").textContent.indexOf("PixevalNoto") < 0) return;
+      usedBundledFont = true;
       window.pixevalReaderFont().then(function (face) {
         if (revision !== fontRevision) return;
         if (timer !== undefined) remember();
@@ -85,12 +87,91 @@
         send({font: true});
       }, function () { if (revision === fontRevision) send({font: false}); });
     }
+    // Older Android WebViews cannot report their current pinch scale. Only a gesture
+    // that can actually change zoom needs a full navigation on those versions.
+    let legacyZoomGesture = false;
+    if (!window.visualViewport) {
+      let previousTap, start;
+      document.addEventListener("touchstart", function (event) {
+        const point = event.changedTouches[0];
+        if (event.touches.length > 1) {
+          legacyZoomGesture = true;
+          start = null;
+        } else if (point) {
+          start = {x: point.clientX, y: point.clientY, time: event.timeStamp};
+          if (previousTap && start.time - previousTap.time < 500 &&
+              Math.abs(start.x - previousTap.x) <= 48 && Math.abs(start.y - previousTap.y) <= 48) {
+            legacyZoomGesture = true;
+          }
+        }
+        previousTap = null;
+      }, {capture: true, passive: true});
+      document.addEventListener("touchend", function (event) {
+        const point = event.changedTouches[0];
+        if (start && point && !event.touches.length && event.timeStamp - start.time < 400 &&
+            Math.abs(point.clientX - start.x) <= 12 && Math.abs(point.clientY - start.y) <= 12) {
+          previousTap = {x: point.clientX, y: point.clientY, time: event.timeStamp};
+        }
+        start = null;
+      }, {capture: true, passive: true});
+      document.addEventListener("touchcancel", function () { start = previousTap = null; }, true);
+      document.addEventListener("dblclick", function () { legacyZoomGesture = true; }, true);
+      document.addEventListener("wheel", function (event) {
+        if (event.ctrlKey) legacyZoomGesture = true;
+      }, {capture: true, passive: true});
+      document.addEventListener("keydown", function (event) {
+        if (event.ctrlKey && ["+", "=", "-", "0"].indexOf(event.key) !== -1) legacyZoomGesture = true;
+      }, true);
+    }
+    function restoreAfterPaint(generation) {
+      window.requestAnimationFrame(function () {
+        if (Number(scroller.dataset.document) === generation && scroller.scrollTop === restoredAt) restore();
+      });
+    }
     restore();
     fontChanged();
     window.addEventListener("message", function (event) {
       let update;
       try { update = JSON.parse(event.data); } catch (_) { return; }
-      if (!update || update.document !== Number(document.body.dataset.document) || typeof update.css !== "string") return;
+      if (!update) return;
+      const current = Number(scroller.dataset.document);
+      if (typeof update.body === "string") {
+        // NSH dispatches this event itself. The only markup is the host's sanitized chapter body.
+        if (event.source !== null || event.origin !== "" || update.from !== current ||
+            !Number.isInteger(update.document) || update.document === current ||
+            !update.anchor || !Number.isInteger(update.anchor.block) || !Number.isInteger(update.anchor.offset) ||
+            typeof update.css !== "string") return;
+        const selection = window.getSelection();
+        const focus = document.activeElement;
+        if (legacyZoomGesture || usedBundledFont || document.hidden || (selection && !selection.isCollapsed) ||
+            (focus && focus !== scroller && focus !== document.documentElement) ||
+            (window.visualViewport && Math.abs(window.visualViewport.scale - 1) > 0.001)) {
+          send({reload: update.document});
+          return;
+        }
+        clearTimeout(timer);
+        timer = undefined;
+        const nextBody = document.createElement("body");
+        nextBody.dataset.document = String(update.document);
+        nextBody.dataset.block = String(update.anchor.block);
+        nextBody.dataset.offset = String(update.anchor.offset);
+        nextBody.innerHTML = update.body;
+        scroller.removeEventListener("scroll", onScroll);
+        document.documentElement.replaceChild(nextBody, scroller);
+        scroller = nextBody;
+        blocks = scroller.children;
+        scroller.addEventListener("scroll", onScroll, {passive: true});
+        anchor = update.anchor;
+        const style = document.getElementById("reader-appearance");
+        if (style.textContent !== update.css) style.textContent = update.css;
+        width = window.innerWidth;
+        height = window.innerHeight;
+        restore();
+        restoreAfterPaint(update.document);
+        send({ready: true});
+        return;
+      }
+      if (update.document !== current || typeof update.css !== "string") return;
       const style = document.getElementById("reader-appearance");
       if (style.textContent === update.css) return;
       if (timer !== undefined) remember();
@@ -99,14 +180,13 @@
       fontChanged();
     });
     send({ ready: true });
-    window.requestAnimationFrame(function () {
-      if (scroller.scrollTop === restoredAt) restore();
-    });
-    scroller.addEventListener("scroll", function () {
+    restoreAfterPaint(Number(scroller.dataset.document));
+    function onScroll() {
       if (scroller.scrollTop === restoredAt) return;
       restoredAt = undefined;
       if (timer === undefined) timer = setTimeout(remember, 100);
-    }, { passive: true });
+    }
+    scroller.addEventListener("scroll", onScroll, {passive: true});
     window.addEventListener("resize", function () {
       if (width === window.innerWidth && height === window.innerHeight) return;
       clearTimeout(timer);

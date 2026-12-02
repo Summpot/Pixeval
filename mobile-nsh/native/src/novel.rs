@@ -199,12 +199,24 @@ struct PageMessage {
 #[derive(Deserialize)]
 #[serde(rename_all = "lowercase")]
 enum PageAction {
+    Reload(u32),
     Jump(u32),
     Link(u32),
     Anchor(ParagraphAnchor),
     Ready(bool),
     Font(bool),
     Fontpart(u32),
+}
+
+struct ReaderDocument {
+    html: Arc<String>,
+    text_body: Option<std::ops::Range<usize>>,
+    book: Arc<Epub>,
+    page: u32,
+    generation: u32,
+    links: Vec<String>,
+    anchor: ParagraphAnchor,
+    css: String,
 }
 
 /// Displays one chapter, including ruby annotations and book-local images.
@@ -229,6 +241,7 @@ pub fn NovelPage(props: NovelPageProps, cx: Scope<NovelPageEvent>) -> impl IntoE
         }
     });
     let page = props.page;
+    let os_is_android = os() == nsh_core::platform::Os::Android;
     let result = resource(
         move || {
             let book = global::<OpenNovel>().get()?;
@@ -263,7 +276,7 @@ pub fn NovelPage(props: NovelPageProps, cx: Scope<NovelPageEvent>) -> impl IntoE
                 style,
             ))
         },
-        |(book, runtime, page, anchor, next, style), _| async move {
+        move |(book, runtime, page, anchor, next, style), _| async move {
             if !book.online_images.is_empty() && !book.offline {
                 let source = book.clone();
                 let urls = blocking(move || source.chapter_images(page))
@@ -285,14 +298,55 @@ pub fn NovelPage(props: NovelPageProps, cx: Scope<NovelPageEvent>) -> impl IntoE
             }
             blocking(move || {
                 let chapter = book.render_chapter(page, &runtime, anchor, next, &style)?;
-                Ok::<_, String>((chapter.html, book, page, chapter.links))
+                // Embedded illustrations and large documents stay on the full-document path.
+                let text_body = (os_is_android && style.font != "noto-sans-sc"
+                    && chapter.body.len() <= 32 * 1024
+                    && !chapter.html[chapter.body.clone()].contains("<img "))
+                    .then_some(chapter.body);
+                Ok::<_, String>(ReaderDocument {
+                    html: Arc::new(chapter.html), text_body, book, page, generation: next,
+                    links: chapter.links, anchor, css: style.css(),
+                })
             })
             .await
             .map_err(|e| e.to_string())?
         },
     );
-    // Keep the platform WebView mounted while the next chapter is rendered.
-    // Only its HTML source changes on a successful chapter turn.
+    let source = signal(Arc::new(String::new()));
+    let source_generation = stored(0_u32);
+    let loaded = stored(None::<(std::sync::Weak<Epub>, u32)>);
+    let pending = stored(None::<(u32, u32)>);
+    let navigate = move |target: &ReaderDocument| {
+        loaded.replace(None);
+        pending.replace(None);
+        source_generation.replace(target.generation);
+        source.set(target.html.clone());
+    };
+    effect(move || result.with(|value| {
+        let Some(target) = value else { return };
+        if target.generation != document.get() { return; }
+        let previous = loaded.replace(None);
+        if let Some(range) = &target.text_body
+            && let Some((book, from)) = previous
+            && book.ptr_eq(&Arc::downgrade(&target.book))
+            && !bundled_font.get()
+        {
+            let to = target.generation;
+            pending.replace(Some((from, to)));
+            web.post_message(serde_json::json!({
+                "from": from, "document": to, "body": &target.html[range.clone()],
+                "css": target.css, "anchor": target.anchor,
+            }).to_string());
+            // If the old renderer or its message is lost, navigate to the current full source.
+            set_timeout(std::time::Duration::from_millis(600), move || {
+                if pending.get() == Some((from, to)) && document.get() == to {
+                    result.with(|value| { if let Some(target) = value { navigate(target); } });
+                }
+            });
+        } else {
+            navigate(target);
+        }
+    }));
     let status = computed(move || {
         if let Some(error) = web_error.get() {
             return Some(error);
@@ -308,17 +362,26 @@ pub fn NovelPage(props: NovelPageProps, cx: Scope<NovelPageEvent>) -> impl IntoE
         .flex_1()
         .child(dynamic(move || {
             if let Some(message) = status.get() {
+                loaded.replace(None);
+                pending.replace(None);
                 return text(message).into_element();
             }
             const READER_ORIGIN: &str = "https://pixeval-reader.invalid";
-            web_view_html(move || result.with(|r| r.unwrap().0.clone()), Some(READER_ORIGIN))
+            web_view_html(move || {
+                let current = source.get();
+                if current.is_empty() {
+                    result.with(|r| r.unwrap().html.as_ref().clone())
+                } else {
+                    current.as_ref().clone()
+                }
+            }, Some(READER_ORIGIN))
                 .allow_origin(READER_ORIGIN)
                 .element_ref(&web)
                 .flex_1()
                 .zoomable(true)
                 .test_id("novel-page")
                 .label(move || -> SharedString {
-                    result.with(|r| nsh_core::t!("gallery.PageBody", page = r.unwrap().2 + 1).into())
+                    result.with(|r| nsh_core::t!("gallery.PageBody", page = r.unwrap().page + 1).into())
                 })
                 .on_error(move |message: &str| {
                     web_error.set(Some(nsh_core::t!("gallery.ChapterFailed", message = message)))
@@ -327,16 +390,19 @@ pub fn NovelPage(props: NovelPageProps, cx: Scope<NovelPageEvent>) -> impl IntoE
                     let Ok(message) = serde_json::from_str::<PageMessage>(message) else {
                         return;
                     };
-                    if message.document != document.get() {
-                        return;
-                    }
                     result.with(|r| {
-                        let Some((_, book, shown, links)) = r else { return };
-                        if *shown != page.get_untracked()
-                            || !global::<OpenNovel>()
-                                .get_untracked()
-                                .is_some_and(|active| Arc::ptr_eq(&active, book))
-                        {
+                        let Some(target) = r else { return };
+                        let ReaderDocument { book, page: shown, links, generation, .. } = target;
+                        if *generation != document.get() || *shown != page.get_untracked()
+                            || !global::<OpenNovel>().get_untracked().is_some_and(|active| Arc::ptr_eq(&active, book))
+                        { return; }
+                        if message.document != *generation {
+                            // The WebView may have reloaded its original full source independently.
+                            let original_loaded = matches!(message.action, PageAction::Ready(true))
+                                && message.document == source_generation.get();
+                            let rejected = matches!(message.action, PageAction::Reload(next)
+                                if pending.get() == Some((message.document, next)) && next == *generation);
+                            if original_loaded || rejected { navigate(target); }
                             return;
                         }
                         match message.action {
@@ -347,6 +413,10 @@ pub fn NovelPage(props: NovelPageProps, cx: Scope<NovelPageEvent>) -> impl IntoE
                             }
                             PageAction::Font(loaded) if bundled_font.get() => font_failed.set(!loaded),
                             PageAction::Ready(true) => {
+                                pending.replace(None);
+                                if target.text_body.is_some() {
+                                    loaded.replace(Some((Arc::downgrade(book), *generation)));
+                                }
                                 // An edit may have arrived while this chapter was rendering.
                                 if let Some(style) =
                                     global::<Option<NovelAppearance>>().get_untracked()

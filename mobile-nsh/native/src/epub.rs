@@ -299,15 +299,18 @@ impl Epub {
             "<style id=\"reader-appearance\">{}</style></head><body data-document=\"{document}\" data-block=\"{}\" data-offset=\"{}\">",
             style.css(), anchor.block, anchor.offset
         ));
+        let start = page.html.len();
         page.write(body, 0)?;
+        let body = start..page.html.len();
         page.html.push_str("</body></html>");
-        Ok(RenderedChapter { html: page.html, links: page.links })
+        Ok(RenderedChapter { html: page.html, links: page.links, body })
     }
 }
 
 pub(super) struct RenderedChapter {
     pub html: String,
     pub links: Vec<String>,
+    pub body: std::ops::Range<usize>,
 }
 
 fn web_link(href: &str) -> Option<url::Url> {
