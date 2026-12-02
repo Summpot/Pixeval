@@ -442,6 +442,19 @@ R3 两台设备各有七项性能比较未通过。候选 R3 对比 R2 在 API 3
 
 试验源已打包为两份 x86_64 APK。普通包（正常服务实现、访客隔离）SHA-256 为 `1cb20d184614aa267f99badaf4cc26c420b15b8788cec09d402c3b5224dfd462`，固定包（文件响应、合成账号）为 `821de594dbf068dd13a068cfbef0f204e85e069fff903390d16a4f10210b01a1`。归档清单为 `phase6-r4-ui-artifacts.json` 和 `phase6-r4-ui-SHA256SUMS.txt`。构建、静态检查、选中标签生命周期和按钮可选子节点的 Headless 专项已通过。正式分支仍使用上节 R3。
 
+API 26 真实入口访客与固定账号专项均通过。访客首页、下载、更多分别滚动 49、49、51 px，跨标签返回时偏移均为 0 px。固定账号第六张真实封面与草稿隔离也通过。57 张截图、55 份无障碍树、设备设置与安装核对收据在 `phase6-trial-first-round/phase6-r4-ui/emulator-5594/attempt-20261202T092706.239703Z-95e97c6a`。
+
+#### 从归档复核 R3
+
+以下命令从本机既有证据重新计算 R3 的性能及综合判定。归档目录 `phase6-r3-archived-harness` 保存当时实际读取的 131 份测试脚本、固定测试文件、配置与翻译。已逐一验证其矩阵摘要与八份正式性能阶段收据一致。两个评估器在性能超限时返回退出码 1，原因可分别在 `phase6-r3-performance-verdict.json` 和 `phase6-r3-gate-status.json` 查看。
+
+```powershell
+$proof = Join-Path $env:LOCALAPPDATA 'PixevalNshValidation/evidence/ui-33d1f6ce'
+$py = Join-Path $env:LOCALAPPDATA 'PixevalNshValidation/evidence/m6-a0637ee5/tools-venv/Scripts/python.exe'
+& $py -B -X utf8 "$proof/evaluate-ui-performance.py" --build phase6-r3
+& $py -B -X utf8 "$proof/phase6-gate-report.py" $proof --build phase6-r3 --repo "$proof/phase6-r3-archived-harness"
+```
+
 ## 主机复跑
 
 以下命令在本地工作树根目录的 PowerShell 中运行。`nsh.exe` 与 `runtime` 路径对应本机已安装的固定版本。
