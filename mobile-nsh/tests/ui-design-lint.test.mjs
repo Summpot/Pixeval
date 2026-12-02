@@ -82,22 +82,6 @@ test("each icon name maps to its own bundled monochrome 24 × 24 SVG", () => {
   }
 });
 
-// Maximum outstanding JSX uses per legacy screen at the start of the redesign.
-// The strict run is available throughout migration. Remove this list for Phase 6.
-const legacy = {
-  "about.tsx": 11, "account-profile.tsx": 5, "accounts.tsx": 6, "App.tsx": 40,
-  "artwork-gallery.tsx": 5, "blocked-users.tsx": 5, "bookshelf.tsx": 2, "bulk-works.tsx": 8,
-  "cache-settings.tsx": 5, "collections.tsx": 2, "comment-composer.tsx": 9, "comments.tsx": 8,
-  "discovery.tsx": 12, "download-pages.tsx": 5, "download-queue.tsx": 9, "download-settings.tsx": 4,
-  "editor-actions.tsx": 2, "export-folder.tsx": 4, "gallery.tsx": 1, "help.tsx": 1,
-  "home-cards.tsx": 11, "image-search.tsx": 10, "navigation.tsx": 8, "network-routes.tsx": 4,
-  "novel-appearance.tsx": 9, "novel-contents.tsx": 5, "novel-neighbours.tsx": 3, "page-picker.tsx": 3,
-  "pixiv-links.tsx": 16, "proxy-settings.tsx": 3, "reader-playback.tsx": 5, "reader-sheet.tsx": 1,
-  "reader.tsx": 7, "relations.tsx": 5, "request-settings.tsx": 6, "search-filters.tsx": 4,
-  "search.tsx": 7, "settings-transfer.tsx": 4, "share-file.tsx": 5, "spotlight.tsx": 1,
-  "subscriptions.tsx": 16, "work-activity.tsx": 3, "work-filter.tsx": 4,
-};
-
 function* businessPages(directory = "") {
   const excluded = new Set([".nsh", "android", "assets", "ios", "locales", "native", "node_modules",
     "target", "tests", "tools", "ui"]);
@@ -124,15 +108,11 @@ function primitiveUses(source) {
   return [...source.matchAll(/<([\w.]+)(?=[\s/>])/g)].filter(([, name]) => bindings.has(name)).length;
 }
 
-test("business screens use shared buttons and fields for new UI", t => {
-  const outstanding = [];
+test("all mobile business screens use shared buttons and fields", () => {
   const violations = [];
   for (const file of businessPages()) {
     const count = primitiveUses(read(file));
-    if (count) outstanding.push(count);
-    const allowed = process.env.PIXEVAL_STRICT_UI === "1" ? 0 : legacy[file] ?? 0;
-    if (count > allowed) violations.push(`${file}: found ${count}, allowed ${allowed}`);
+    if (count) violations.push(`${file}: ${count} raw Button/Input JSX uses`);
   }
-  t.diagnostic(`${outstanding.reduce((n, count) => n + count, 0)} legacy JSX uses in ${outstanding.length} screens`);
-  assert.deepEqual(violations, []);
+  assert.deepEqual(violations, [], "Use shared controls from ui/ in business screens");
 });

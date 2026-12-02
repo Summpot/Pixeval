@@ -153,9 +153,12 @@ public final class CheckQueue extends Instrumentation {
                 back();
                 waitFor("chapter1");
             } else if ("detail".equals(scenario)) {
+                activate("detailUi.More");
                 activate("links.CopyLink");
                 waitFor("copyFeedback");
+                activate("detailUi.More");
                 action("links.ShareLink");
+                back();
                 activate("links.SignIn");
                 waitFor("account.Browser");
                 back();
@@ -163,9 +166,12 @@ public final class CheckQueue extends Instrumentation {
                 action("links.SignIn");
             } else {
                 activate("shell.Queue");
-                waitFor("shell.DownloadSettings");
+                activate("shell.DownloadSettings");
+                waitFor("settingsUi.Formats");
                 back();
-                waitFor("shell.Subscriptions");
+                action("shell.DownloadSettings");
+                back();
+                action("shell.Subscriptions");
             }
             result.putString("verification", scenario + " accessibility focus, activation and return passed");
             finish(Activity.RESULT_OK, result);

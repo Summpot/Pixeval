@@ -266,13 +266,65 @@ def downloads(d):
     raise RuntimeError("Downloads was missing from the system drawer")
 
 
+def choose_download_document(device, name):
+    # DocumentsUI on newer Android may expose the row as "name, size, date".
+    # Match the filename in the result list only, never the search text or a
+    # "Preview the file" action for that same document.
+    def result():
+        labels = device.screen()
+        if not labels:
+            return None, labels
+        root = ET.fromstring(device.adb("exec-out", "cat", "/data/local/tmp/pixeval-chapter-window.xml"))
+        for listing in root.iter("node"):
+            is_list = listing.get("class", "").endswith(("RecyclerView", "ListView", "GridView"))
+            if not is_list and listing.get("resource-id", "").rsplit("/", 1)[-1] not in {"dir_list", "container_directory"}:
+                continue
+            for node in listing.iter("node"):
+                if node.get("package") not in {"com.android.documentsui", "com.google.android.documentsui"}:
+                    continue
+                values = [node.get("text", ""), node.get("content-desc", "")]
+                if any(v == name or v.startswith(name + ",") for v in values):
+                    bounds = tuple(map(int, re.findall(r"-?\d+", node.get("bounds", ""))))
+                    if len(bounds) == 4 and bounds[2] > bounds[0] and bounds[3] > bounds[1]:
+                        return bounds, labels
+        return None, labels
+
+    bounds, labels = result()
+    if bounds:
+        device.tap(bounds)
+        return
+    # All callers create ASCII fixture basenames. Use the system search so
+    # directory size, sort order and prior unrelated downloads cannot hide it.
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+", name):
+        raise ValueError(f"Unsupported fixture basename: {name}")
+    device.choose("Search")
+    end = time.monotonic() + 20
+    while time.monotonic() < end:
+        if device.screen():
+            tree = ET.fromstring(device.adb("exec-out", "cat", "/data/local/tmp/pixeval-chapter-window.xml"))
+            if any(n.get("class") == "android.widget.EditText" and n.get("focused") == "true"
+                   for n in tree.iter("node")):
+                break
+    else:
+        raise RuntimeError("DocumentsUI did not focus its search field")
+    device.shell("input", "text", name)
+    device.shell("input", "keyevent", "KEYCODE_ENTER")
+    end = time.monotonic() + 35
+    while time.monotonic() < end:
+        bounds, labels = result()
+        if bounds:
+            device.tap(bounds)
+            return
+    raise RuntimeError(f"Downloads search returned no exact selectable row for {name}: {list(labels)}")
+
+
 def open_epub(device, name=BOOK.name):
     device.shell("am", "start", "-S", "-W", "-f", "0x10008000", "-n",
                  device.package + "/com.longbridge.nsh.AppActivity")
     open_downloads(device)
     device.tap(reveal(device, "选择小说文件"))
     downloads(device)
-    device.tap(reveal(device, name))
+    choose_download_document(device, name)
     device.wait("打开小说目录")
 
 

@@ -150,7 +150,7 @@ def seed(device, raw_zip=False):
 
 def check_raw_animation(device):
     device.shell("am", "start", "-S", "-W", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
-    device.tap(reveal(device, "本地作品流"))
+    device.tap(reveal(device, "id:home-local-feed"))
     device.choose("阅读《M0 9999》")
     expect_pixels(device, [(200, 60, 90), (40, 170, 150)])
     # uiautomator waits for an idle window. Backgrounding the app pauses
@@ -158,13 +158,12 @@ def check_raw_animation(device):
     device.shell("input", "keyevent", "3")
     device.shell("am", "start", "-W", "-n", PACKAGE + "/com.longbridge.nsh.AppActivity")
     device.wait("播放")
-    width = device.screenshot().width
     for n, rgb in [(1, (200, 60, 90)), (2, (40, 170, 150))]:
-        screen = device.wait("定位到帧")
+        screen = device.wait("id:ugoira-seek", "定位到帧")
         label = f"第 {n} / 2 帧 · 共 1000 毫秒"
         if label not in screen:
-            _, top, _, bottom = screen["定位到帧"]
-            x = width // 4 if n == 1 else width * 3 // 4
+            left, top, right, bottom = screen["id:ugoira-seek"]
+            x = left + (right - left) * (1 if n == 1 else 3) // 4
             device.shell("input", "tap", str(x), str((top + bottom) // 2))
         device.wait(label)
         expect_pixels(device, [rgb])
@@ -202,7 +201,7 @@ def measure(device, cold, rounds, restart=True, repeat_ugoira=False):
         if device.shell("getprop", "ro.kernel.qemu") != "1":
             raise RuntimeError("Use a disposable emulator for the cache-clearing run")
         open_settings(device)
-        device.tap(reveal(device, "图片缓存"))
+        device.tap(reveal(device, "id:hub-Cache"))
         device.tap(reveal(device, "清理图片缓存"))
         confirm = device.wait("清理图片缓存？")
         resources = json.loads((Path(__file__).resolve().parents[1] / "locales/data.json").read_text(encoding="utf-8"))
@@ -210,9 +209,9 @@ def measure(device, cold, rounds, restart=True, repeat_ugoira=False):
         button = next(bounds for label, bounds in confirm.items() if label.casefold() in buttons)
         device.tap(button)
         reveal(device, "已清理图片缓存")
-        device.shell("input", "keyevent", "4")  # Settings
-        device.shell("input", "keyevent", "4")  # More tab
-        device.shell("input", "keyevent", "4")  # Home tab
+        for destination in ("id:settings-center", "id:more-page", "id:home-guest"):
+            device.shell("input", "keyevent", "4")
+            device.wait(destination)
         device.wait("账号 · 本地访客", "更多")
     def memory_usage():
         output = device.shell("dumpsys", "meminfo", PACKAGE)
@@ -234,7 +233,7 @@ def measure(device, cold, rounds, restart=True, repeat_ugoira=False):
     def collect():
         timings.update(frames(device.shell("dumpsys", "gfxinfo", PACKAGE, "framestats")))
     initial = dict(frames(device.shell("dumpsys", "gfxinfo", PACKAGE, "framestats")))
-    device.tap(reveal(device, "本地作品流"))
+    device.tap(reveal(device, "id:home-local-feed"))
     device.wait("刷新")
     deadline = time.monotonic() + 60
     while time.monotonic() < deadline:
@@ -243,8 +242,7 @@ def measure(device, cold, rounds, restart=True, repeat_ugoira=False):
             break
     else:
         raise RuntimeError(f"Fixture gallery did not load: {list(screen)[:30]}")
-    image = screen_image(device)
-    width, height = image.size
+    width, height = device.input_size()
     memory, drifts, visited = [], [], []
     for cycle in range(rounds):
         # Five positions in descending order advances by one fixture type.
@@ -295,7 +293,7 @@ def measure(device, cold, rounds, restart=True, repeat_ugoira=False):
         if kind == 2:
             device.wait("阅读第 1 页")
             device.shell("input", "keyevent", "4")
-        after = device.wait(label)[label]
+        after = device.wait("id:artwork-flow", label)[label]
         drift = max(abs(a - b) for a, b in zip(box, after))
         if drift > 4:
             raise RuntimeError(f"Anchor moved for {index}: {box} -> {after}")

@@ -64,23 +64,31 @@ def fixture(namespace):
     return routes
 
 
-def picture(d, out, name, box, top=.22, bottom=.68):
-    """Require both exact input colors and image variance inside the native image bounds."""
+def measure_picture(image, name, box, top=.22, bottom=.68):
     x, y, right, end = box
     sample = (int(x + (right-x)*.17), int(y + (end-y)*top), int(x + (right-x)*.77), int(y + (end-y)*bottom))
     check(sample[2] > sample[0] and sample[3] > sample[1], f"Empty pixel sample {sample}")
+    crop = image.crop(sample)
+    colors = crop.getcolors(crop.width * crop.height)
+    fractions = [sum(n for n, color in colors if max(abs(a-b) for a, b in zip(color, expected)) <= 8)
+                 / (crop.width * crop.height) for expected in PALETTES[name]]
+    variance = ImageStat.Stat(crop).var
+    return {"bounds": box, "sample": sample, "pattern_rgb": PALETTES[name],
+            "fractions": fractions, "channel_variance": variance}
+
+
+def shows_pattern(measurement):
+    return min(measurement["fractions"]) >= .08 and max(measurement["channel_variance"]) >= 400
+
+
+def picture(d, out, name, box, top=.22, bottom=.68):
+    """Wait for the two fixture colors and image variance inside the native image bounds."""
     deadline = time.monotonic() + 25
     while True:
         raw = subprocess.check_output(["adb", "-s", d.serial, "exec-out", "screencap", "-p"], timeout=30)
         (out / (name + "-pixels.png")).write_bytes(raw)
-        crop = logical_image(d, raw).crop(sample)
-        colors = crop.getcolors(crop.width * crop.height)
-        fractions = [sum(n for n, color in colors if max(abs(a-b) for a, b in zip(color, expected)) <= 8)
-                     / (crop.width * crop.height) for expected in PALETTES[name]]
-        variance = ImageStat.Stat(crop).var
-        result = {"bounds": box, "sample": sample, "pattern_rgb": PALETTES[name],
-                  "fractions": fractions, "channel_variance": variance}
-        if min(fractions) >= .08 and max(variance) >= 400:
+        result = measure_picture(logical_image(d, raw), name, box, top, bottom)
+        if shows_pattern(result):
             return result
         if time.monotonic() >= deadline:
             raise AssertionError(f"{name}: fixture color fractions or variance too low: {result}")

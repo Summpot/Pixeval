@@ -45,7 +45,8 @@ def check(d, scenario="queue", evidence=None):
         d.wait("编排 · 推荐")
     elif scenario == "search":
         d.tap(reveal(d, "导航 · 搜索"))
-        d.wait("搜索条件", "登录以查看热门标签和联想")
+        reveal(d, "登录以查看热门标签和联想")
+        reveal(d, "搜索条件")
     elif scenario == "detail":
         d.shell("am", "start", "-W", "-a", "android.intent.action.VIEW",
                 "-d", "pixeval://series/novel/91", "-p", PACKAGE)
@@ -83,9 +84,8 @@ def check(d, scenario="queue", evidence=None):
                 catalog = {}
                 for source in (Path(__file__).resolve().parents[1] / "locales").glob("*.json"):
                     catalog.update(json.loads(source.read_text(encoding="utf-8")))
-                expected = {key: list(catalog.get(key, {"zh": fallback}).values()) for key, fallback in [
-                    ("shell.Queue", "普通下载"), ("shell.Subscriptions", "订阅下载"),
-                    ("homeUi.Welcome", "欢迎使用 Pixeval"), ("shell.DownloadSettings", "下载设置")]}
+                expected = {key: list(catalog[key].values()) for key in (
+                    "shell.Queue", "shell.Subscriptions", "homeUi.Welcome", "shell.DownloadSettings", "settingsUi.Formats")}
                 if scenario == "editor":
                     for key in ("navigation.Edit", "navigation.Down"):
                         expected[key] = list(catalog[key].values())
@@ -108,7 +108,7 @@ def check(d, scenario="queue", evidence=None):
                         expected[key] = list(catalog[key].values())
                     expected.update(thread=["Public thread"], reply=["First reply"])
                 elif scenario == "detail":
-                    for key in ("links.CopyLink", "links.ShareLink", "links.SignIn", "account.Browser"):
+                    for key in ("detailUi.More", "links.CopyLink", "links.ShareLink", "links.SignIn", "account.Browser"):
                         expected[key] = list(catalog[key].values())
                     expected["seriesId"] = ["ID · 91"]
                     expected["copyFeedback"] = list(catalog["links.CopiedLink"].values()) + list(catalog["search.CopyRequested"].values())
@@ -141,7 +141,7 @@ def check(d, scenario="queue", evidence=None):
     print(d.serial, scenario, "accessibility focus, activation, and system Back passed with TalkBack enabled")
 
 
-def tablet_editor(d):
+def tablet_editor(d, evidence=None):
     def override(key):
         value = re.search(r"Override [^:]+:\s*(\S+)", d.shell("wm", key))
         return value[1] if value else "reset"
@@ -149,7 +149,7 @@ def tablet_editor(d):
     try:
         d.shell("wm", "density", "160")
         d.shell("wm", "size", "1180x820")
-        check(d, "editor")
+        check(d, "editor", evidence)
     finally:
         d.shell("wm", "size", size)
         d.shell("wm", "density", density)
@@ -191,7 +191,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     device = Device(args.serial)
     if args.editor:
-        tablet_editor(device)
+        tablet_editor(device, args.evidence)
     elif args.reader:
         narrow_reader(device, args.evidence)
     else:

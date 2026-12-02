@@ -51,18 +51,25 @@ def cards(run_id):
     return routes
 
 
-def logical_image(d, data):
-    image = Image.open(io.BytesIO(data)).convert("RGB")
-    if image.size == d.input_size():
-        return image
+def screenshot_viewport(d, image_size):
+    logical_size = d.input_size()
+    if image_size == logical_size:
+        return logical_size, (0, 0, *image_size)
     display = d.shell("dumpsys", "display")
     rect = r"Rect\((-?\d+), (-?\d+) - (-?\d+), (-?\d+)\)"
     viewport = re.search("logicalFrame="+rect+", physicalFrame="+rect, display)
     check(viewport, "Cannot locate the logical/physical display frames")
     lx, ly, lr, lb, px, py, pr, pb = map(int, viewport.groups())
-    check((lx, ly) == (0, 0) and (lr, lb) == d.input_size() and pr <= image.width and pb <= image.height,
+    check((lx, ly) == (0, 0) and (lr, lb) == logical_size and
+          0 <= px < pr <= image_size[0] and 0 <= py < pb <= image_size[1],
           "UI and screenshot coordinate spaces could not be mapped")
-    return image.crop((px, py, pr, pb)).resize((lr, lb))
+    return logical_size, (px, py, pr, pb)
+
+
+def logical_image(d, data):
+    image = Image.open(io.BytesIO(data)).convert("RGB")
+    size, viewport = screenshot_viewport(d, image.size)
+    return image if size == image.size else image.crop(viewport).resize(size)
 
 
 def sample_tile(d, out, index):
