@@ -776,6 +776,21 @@ API 26 使用工作分支已保留的普通包 `7227c403…`。从同一本 75 �
 
 L 和 F 的逐帧重算分别见 `phase6-chapter-original-screen/api26-replay-20261202T231139.238177Z/report.json` 和 `api26-replay-20261202T232416.388538Z/report.json`。F 报告 SHA-256 为 `6b0a2b7f403e135a1715cc99657842b82b0b22d38b90f40a8028cfbceb7a5fcb`。80 个打开窗口的时序与双原版界线见 `phase6-chapter-original-screen/f26/open-vsync-and-cutoffs.json`。这些是单端定位试验，正式双端裁定仍为 R6。
 
+#### API 37 大字号选章与 API 26 本地成品入口
+
+已提交的八个产品文件与 K 普通包的冻结源码逐字节相同，见 `phase6-after-r6-template/accepted-source-adf4b3abf.json`。在 API 37 的 2.0 倍字号下，通过实际入口打开两本同名的 75 章 EPUB，分别选第 61、4 章，重开目录核对选中行，系统返回后正文正确。滚动条定向检查的六个断言全部通过，含早期和稳定后的拇指、真实滑动后的位移，以及返回前后正文像素相同。
+
+同次 TalkBack 试验绑定了系统服务，使用 shell 注入一次触摸时直接打开了第二章，未取得预期的两个独立焦点及双击证据。该项标为未验证。双包、两套私有资料、网络、辅助功能设置、权限与原任务树均已恢复。总收据 `phase6-final-reader-api37/attempt-20261202T233816.990319Z/run.json` 的 SHA-256 为 `a58a8df75e8bd9a749523f8d6d849535b6e119de86f6614a24a7516f2a90e424`。本次没有采集门槛帧耗时。
+
+两个隔离的普通服务对照均从 App.tsx 打包，以同一份 M 访问本地成品。O 把“正在打开作品”移至已有计数栏，只有入口 bytecode 改变；P 在找到目标成品后结束文件扫描，只有原生库改变。
+
+| 普通服务对照 | 源修订 | APK SHA-256 |
+| --- | --- | --- |
+| 打开提示 O | `d2a28b69d` | `4d2490f9d638f3606476d83176ac1ce5362c240aa6b6cb72e47b7557bc5b6a48` |
+| 选中成品查找 P | `148519ef5` | `bdd1dcd73630853098e1c34211dba4319e7629c797ffefddc5eff04e6bd0f1b0` |
+
+O 首次对照因带空格的动图时间文件路径被多加引号而中止。第二次核实了真实文件、EPUB 936 的正文与 0 px 返回误差，以及动图 931 正确帧；持续变化的内容未满足 UIAutomator 的空闲等待，播放控件尚未验证。两次均在第一臂退出并归还设备。原数据分别保存在 `phase6-reader-entry-steps/gallery-cbz/attempt-20261202T232823.382053Z-fae1a1` 和 `attempt-20261202T233145.788862Z-122b58`。P 与 M 的 98 个非签名成员、同证书和 16 KiB 对齐检查见 `phase6-cold-source-audit/m-selected-stock-verification.json`。五臂媒体对照的入口为 `phase6-cold-opening-status/five-screen.py`。两个试验包尚无正式双端裁定。
+
 ## 主机复跑
 
 以下命令在本地工作树根目录的 PowerShell 中运行。`nsh.exe` 与 `runtime` 路径对应本机已安装的固定版本。
