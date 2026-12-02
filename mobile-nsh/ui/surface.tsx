@@ -95,3 +95,18 @@ export function ListRow(props: ListRowProps) {
     <If when={props.divider !== false}><Divider class="mx-4"/></If>
   </View>;
 }
+
+// Flat sibling rows are used only in the gapless groups on the guest and center screens.
+export function DestinationRow(props: {
+  title: string; icon: IconName; testID?: string; divider?: boolean; onPress: () => void;
+}) {
+  return <>
+    <Button class="min-h-11 px-4 py-3 flex-row items-center gap-3 active:bg-muted disabled:opacity-40"
+      testID={props.testID} accessibilityLabel={props.title} onPress={props.onPress}>
+      <Icon name={props.icon} size={21} color={token("primary")}/>
+      <Text class="flex-1 text-base font-medium text-card-foreground">{props.title}</Text>
+      <Icon name="chevron-right" size={18} color={token("muted-foreground")}/>
+    </Button>
+    <If when={props.divider !== false}><Divider class="mx-4"/></If>
+  </>;
+}

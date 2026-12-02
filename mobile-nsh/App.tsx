@@ -381,9 +381,16 @@ function Library() {
           go={select} onEntriesChange={menuChanged} />
         <View class="flex-1" style={{ paddingBottom: horizontalSizeClass() === "regular" ? safeArea().bottom : 0 }}>
           <Each of={visited().map(page => ({ page, owner: homeProfile() }))} key={tab => `${tab.owner}/${tab.page}`}>
-            {tab => <View class="flex-1" style={{ display: activeTab() === tab().page ? "flex" : "none" }}>
-              <TabContent page={tab().page} />
-            </View>}
+            {tab => {
+              const page = tab().page;
+              // These three presentations already detach when hidden. Account changes replace the keyed tab.
+              if (page === "Download" || page === "Settings" || (page === "Home" && !accounts()?.activeUid)) {
+                return <TabContent page={page}/>;
+              }
+              return <View class="flex-1" style={{ display: activeTab() === page ? "flex" : "none" }}>
+                <TabContent page={page}/>
+              </View>;
+            }}
           </Each>
         </View>
       </View>

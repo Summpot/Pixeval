@@ -1,5 +1,5 @@
 import { Haptics } from "nsh/mobile";
-import { cleanup, computed, effect, safeArea, Scroll, signal, Text, token, View } from "nsh";
+import { cleanup, computed, effect, Image, safeArea, Scroll, signal, Text, token, View } from "nsh";
 import { NavPage, Tab, Tabs } from "nsh/base";
 import { MobileNavigation } from "pixeval/reader";
 import { t } from "nsh/i18n";
@@ -8,7 +8,7 @@ import { ShareFile } from "./share-file";
 import { refreshLanguage } from "./ui-language";
 import { AppButton } from "./ui/button";
 import { ErrorBanner, NoticeBar } from "./ui/controls";
-import { Icon, type IconName } from "./ui/icon";
+import { Icon, icons, type IconName } from "./ui/icon";
 import { Card, Divider, GroupedList, ListRow, SectionHeader, TabPresentation } from "./ui/surface";
 
 type Saved = Awaited<ReturnType<typeof MobileNavigation.list>>;
@@ -73,9 +73,15 @@ export function NavigationBar(props: {
         class={`min-h-11 min-w-11 items-center justify-center gap-1 rounded-xl py-1 active:opacity-75 ${props.rail ? "w-full" : "flex-1"}`}
         accessibilityLabel={entry().page === "More" ? t("navigation.More") : t("navigation.Action", {name: label(entry())})}
         onPress={() => props.go(entry().page)}>
-        <View class={`h-7 w-11 items-center justify-center rounded-full ${props.active === entry().page ? "bg-primary/15" : ""}`}>
-          <Icon name={pageIcon(entry().page)} size={24} color={token(props.active === entry().page ? "primary" : "muted-foreground")} />
-        </View>
+        <If when={props.active === entry().page} else={
+          <Image src={icons[pageIcon(entry().page)]} accessibilityElementsHidden
+            style={{width: 24, height: 24, marginTop: 2, marginBottom: 2, flexShrink: 0,
+              tintColor: token("muted-foreground"), pointerEvents: "none"}} />
+        }>
+          <View class="h-7 w-11 items-center justify-center rounded-full bg-primary/15">
+            <Icon name={pageIcon(entry().page)} size={24} color={token("primary")} />
+          </View>
+        </If>
         <Text class={`w-full truncate text-center text-xs ${props.active === entry().page ? "font-semibold text-primary" : "font-medium text-muted-foreground"}`}>
           {label(entry())}
         </Text>

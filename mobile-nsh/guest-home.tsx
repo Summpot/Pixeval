@@ -1,7 +1,7 @@
 import { Text, View } from "nsh";
 import { t } from "nsh/i18n";
 import { AppButton } from "./ui/button";
-import { Card, GroupedList, ListRow, SectionHeader } from "./ui/surface";
+import { Card, GroupedList, DestinationRow, SectionHeader } from "./ui/surface";
 import { type IconName } from "./ui/icon";
 
 export function GuestHome(props: { go: (page: string) => void }) {
@@ -32,9 +32,9 @@ export function GuestHome(props: { go: (page: string) => void }) {
     <View class="gap-2">
       <SectionHeader title={t("homeUi.Tools")}/>
       <GroupedList testID="home-tools">
-        <ListRow testID="home-open-link" icon="link" title={t("shell.OpenLink")} onPress={() => props.go("OpenLink")}/>
-        <ListRow testID="home-image-search" icon="search" title={t("shell.ImageSearch")} onPress={() => props.go("ImageSearch")}/>
-        <ListRow testID="home-settings" icon="settings" title={t("navigation.Settings")} onPress={() => props.go("Settings")} divider={false}/>
+        <DestinationRow testID="home-open-link" icon="link" title={t("shell.OpenLink")} onPress={() => props.go("OpenLink")}/>
+        <DestinationRow testID="home-image-search" icon="search" title={t("shell.ImageSearch")} onPress={() => props.go("ImageSearch")}/>
+        <DestinationRow testID="home-settings" icon="settings" title={t("navigation.Settings")} onPress={() => props.go("Settings")} divider={false}/>
       </GroupedList>
     </View>
   </View>;

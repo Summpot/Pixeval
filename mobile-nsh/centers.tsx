@@ -1,7 +1,7 @@
 import { Scroll, View } from "nsh";
 import { t } from "nsh/i18n";
 import { AppButton } from "./ui/button";
-import { GroupedList, ListRow, SectionHeader, type TabScrollProps } from "./ui/surface";
+import { GroupedList, DestinationRow, SectionHeader, type TabScrollProps } from "./ui/surface";
 import type { IconName } from "./ui/icon";
 
 interface Destination {
@@ -47,10 +47,10 @@ function Destinations(props: CenterProps & { title: string; rows: Destination[] 
   return <View class="gap-2">
     <SectionHeader title={props.title} />
     <GroupedList>
-      <Each of={props.rows} key={row => row.page}>{(row, index) =>
-        <ListRow title={t(row().title)} icon={row().icon} testID={row().testID ?? `hub-${row().page}`}
-          divider={index() < props.rows.length - 1} onPress={() => props.go(row().page)} />
-      }</Each>
+      {props.rows.map((row, index) =>
+        <DestinationRow title={t(row.title)} icon={row.icon} testID={row.testID ?? `hub-${row.page}`}
+          divider={index < props.rows.length - 1} onPress={() => props.go(row.page)} />
+      )}
     </GroupedList>
   </View>;
 }
@@ -62,10 +62,10 @@ export function DownloadCenter(props: CenterProps) {
     <View testID="library-open-files" class="gap-2">
       <SectionHeader title={t("hub.OpenFile")}/>
       <View class="flex-row gap-2">
-        <Each of={files} key={entry => entry.page}>{entry =>
-          <AppButton class="flex-1 flex-col min-h-20 px-2 py-3" variant="tonal" icon={entry().icon}
-            testID={`hub-${entry().page}`} label={t(entry().title)} onPress={() => props.go(entry().page)}/>
-        }</Each>
+        {files.map(entry =>
+          <AppButton class="flex-1 flex-col min-h-20 px-2 py-3" variant="tonal" icon={entry.icon}
+            testID={`hub-${entry.page}`} label={t(entry.title)} onPress={() => props.go(entry.page)}/>
+        )}
       </View>
     </View>
   </Scroll>;
