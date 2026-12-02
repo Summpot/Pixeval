@@ -1,12 +1,21 @@
 package io.github.pixeval.mobile;
 
 import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.InputDevice;
+import android.view.MotionEvent;
+import android.view.ViewConfiguration;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -17,7 +26,7 @@ import android.widget.ListView;
 import android.widget.TextView;
 
 /** A transient, platform-recycled chapter list inside the reader's existing contents overlay. */
-public final class PixevalChapterList extends ListView {
+public final class PixevalChapterList extends ListView implements AbsListView.OnScrollListener {
     private static native void choose(long handle, String identity, int page);
 
     private long handle;
@@ -27,6 +36,11 @@ public final class PixevalChapterList extends ListView {
     private int foreground, selectedForeground, selectedBackground;
     private float fontScale = 1f;
     private final Rows rows = new Rows();
+    private final GradientDrawable holdFill = new GradientDrawable();
+    private Drawable stockPressedFill;
+    private int heldPage = INVALID_POSITION;
+    private float downX, downY;
+    private boolean scrolling;
 
     public PixevalChapterList(Context context, long handle) {
         super(context);
@@ -39,7 +53,9 @@ public final class PixevalChapterList extends ListView {
         setItemsCanFocus(false);
         setFocusable(true);
         setDrawSelectorOnTop(true);
+        setScrollbarFadingEnabled(false);
         setAdapter(rows);
+        setOnScrollListener(this);
         setOnItemClickListener((parent, row, page, id) -> {
             if (this.handle != 0 && page >= 0 && page < labels.length)
                 choose(this.handle, identity, page);
@@ -49,6 +65,7 @@ public final class PixevalChapterList extends ListView {
     public void setChapters(String identity, String[] labels, int page) {
         int next = labels.length == 0 ? -1 : Math.max(0, Math.min(labels.length - 1, page));
         boolean navigate = !this.identity.equals(identity) || current != next;
+        if (navigate) clearHold();
         this.identity = identity;
         this.labels = labels;
         current = next;
@@ -62,6 +79,9 @@ public final class PixevalChapterList extends ListView {
     }
 
     public void setAppearance(int foreground, int selectedForeground, int selectedBackground, float fontScale) {
+        if (this.foreground != foreground || this.selectedForeground != selectedForeground) {
+            setSelector(chapterIndicator(foreground, selectedForeground));
+        }
         this.foreground = foreground;
         this.selectedForeground = selectedForeground;
         this.selectedBackground = selectedBackground;
@@ -74,7 +94,94 @@ public final class PixevalChapterList extends ListView {
         }
     }
 
+    private Drawable chapterIndicator(int normalInk, int selectedInk) {
+        GradientDrawable pressed = new GradientDrawable();
+        pressed.setCornerRadius(px(12));
+        pressed.setColor((normalInk & 0x00ffffff) | 0x26000000);
+        stockPressedFill = pressed;
+        holdFill.setCornerRadius(px(12));
+        holdFill.setColor((normalInk & 0x00ffffff) | 0x26000000);
+        int stroke = Math.max(1, Math.round(px(2)));
+        // Both inks remain visible against the surfaces they label, even when custom themes invert them.
+        LayerDrawable focused = new LayerDrawable(new Drawable[]{
+                outline(normalInk, stroke, px(12)), outline(selectedInk, stroke, px(10))});
+        focused.setLayerInset(1, stroke, stroke, stroke, stroke);
+        StateListDrawable indicator = new StateListDrawable();
+        indicator.addState(new int[]{android.R.attr.state_pressed}, pressed);
+        indicator.addState(new int[]{android.R.attr.state_focused}, focused);
+        indicator.addState(new int[0], new ColorDrawable(Color.TRANSPARENT));
+        return indicator;
+    }
+
+    private static GradientDrawable outline(int color, int stroke, float radius) {
+        GradientDrawable edge = new GradientDrawable();
+        edge.setColor(Color.TRANSPARENT);
+        edge.setCornerRadius(radius);
+        edge.setStroke(stroke, color);
+        return edge;
+    }
+
+    private void clearHold() {
+        if (heldPage == INVALID_POSITION) return;
+        heldPage = INVALID_POSITION;
+        invalidate(holdFill.getBounds());
+    }
+
+    @Override public boolean onTouchEvent(MotionEvent event) {
+        int action = event.getActionMasked();
+        float x = event.getX(), y = event.getY();
+        if (heldPage != INVALID_POSITION) {
+            float slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
+            if (action != MotionEvent.ACTION_MOVE || Math.hypot(x - downX, y - downY) > slop)
+                clearHold();
+        }
+        if (action == MotionEvent.ACTION_DOWN && !scrolling && stockPressedFill != null
+                && event.isFromSource(InputDevice.SOURCE_TOUCHSCREEN)
+                && event.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER) {
+            int page = pointToPosition((int) x, (int) y);
+            View row = getChildAt(page - getFirstVisiblePosition());
+            if (row instanceof Row && ((Row) row).page == page) {
+                heldPage = page;
+                downX = x;
+                downY = y;
+                holdFill.setBounds(row.getLeft(), row.getTop(), row.getRight(), row.getBottom());
+                invalidate(holdFill.getBounds());
+            }
+        }
+        boolean handled = super.onTouchEvent(event);
+        if (!handled) clearHold();
+        return handled;
+    }
+
+    @Override protected void dispatchDraw(Canvas canvas) {
+        super.dispatchDraw(canvas);
+        if (heldPage == INVALID_POSITION) return;
+        View row = getChildAt(heldPage - getFirstVisiblePosition());
+        if (!(row instanceof Row) || ((Row) row).page != heldPage || row.getTop() != holdFill.getBounds().top
+                || pointToPosition((int) downX, (int) downY) != heldPage) {
+            heldPage = INVALID_POSITION;
+            return;
+        }
+        // AbsListView draws its selector above the children. Use exactly one layer of the same ink.
+        Drawable selector = getSelector();
+        if (selector.getCurrent() != stockPressedFill || !selector.getBounds().contains((int) downX, (int) downY))
+            holdFill.draw(canvas);
+    }
+
+    @Override public void onScrollStateChanged(AbsListView list, int state) {
+        scrolling = state != SCROLL_STATE_IDLE;
+        if (scrolling) clearHold();
+    }
+
+    @Override public void onScroll(AbsListView list, int first, int visible, int total) {}
+
+    @Override protected void onDetachedFromWindow() {
+        clearHold();
+        super.onDetachedFromWindow();
+    }
+
     public void release() {
+        clearHold();
         handle = 0;
         setOnItemClickListener(null);
         setAdapter(null);
@@ -155,7 +262,7 @@ public final class PixevalChapterList extends ListView {
 
         @Override protected void drawableStateChanged() {
             super.drawableStateChanged();
-            setAlpha(isPressed() ? 0.75f : 1f);
+            setAlpha(isPressed() && page != current ? 0.75f : 1f);
         }
     }
 }
