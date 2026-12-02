@@ -287,6 +287,23 @@ foreach ($serial in 'emulator-5594', 'emulator-5572') {
 }
 ```
 
+### 同设备的性能对照
+
+本轮在两台主模拟器上串行采样。每台先核对已装的 R2，再跑候选的 20 轮目录操作和 180 次混合阅读，随后在同一设备按 A、B、B、A 切换历史包和候选包复测目录，最后用 A 跑相同的 180 次混合阅读，恢复实装的 B。各次操作保存包哈希、应用 UID 双栈隔离、原生帧统计、应用 PSS 和宿主 CPU/内存时间序列。`--only` 可定向执行其中一项，`--repeat` 新建独立尝试。正式采样期间只让一台模拟器执行这些任务。
+
+```powershell
+$proof = Join-Path $env:LOCALAPPDATA 'PixevalNshValidation/evidence/ui-33d1f6ce'
+$py = Join-Path $env:LOCALAPPDATA 'PixevalNshValidation/evidence/m6-a0637ee5/tools-venv/Scripts/python.exe'
+foreach ($serial in 'emulator-5594', 'emulator-5572') {
+    & $py -B -X utf8 -u "$proof/phase6-formal-performance.py" --repo (Get-Location).Path --serial $serial --candidate phase6-r2
+    if ($LASTEXITCODE) { throw "Inspect the $serial formal measurement attempt" }
+}
+& $py -B "$proof/evaluate-ui-performance.py" --build phase6-r2
+& $py -B "$proof/phase6-gate-report.py" $proof --build phase6-r2
+```
+
+在正式采样前确定比较规则。目录比较 p95 和峰值 PSS；混合阅读分别比较冷/暖的 p95、阅读器峰值和返回首页 10 秒的 PSS。逐对报告实测变化，候选中位数须落在对应原版实测上界内；全部配对同向升高的指标列入复查。单次冷组逐对比较，额外复测须给 A、B 成对补充并保留早先测量。原有准确性、锚点与暖组第 3–5 遍首页 PSS 波动 ≤4,096 KiB 仍单独判定。API 26 的帧统计不提供逐帧 Deadline，其可测字段与 API 37 分开记录。
+
 ## 主机复跑
 
 以下命令在本地工作树根目录的 PowerShell 中运行。`nsh.exe` 与 `runtime` 路径对应本机已安装的固定版本。
