@@ -603,7 +603,11 @@ R6 正常包在同一个 75 章 EPUB 完成 10 个动作并恢复设备。直接
 
 同一 WebP 971 的原版 / R6 / 原版冷开对照均验色成功，滚动锚点误差为 0 px。按下到首个正确像素的观测区间依次为 372–863 / 392–890 / 380–897 ms，三个区间重叠。R6 在静止画面隐藏和显示工具栏各测两次，每次只产生 1 帧，4 个同长无输入窗口均为 0 帧。原始证据在 `phase6-r6-webp-boundaries/attempt-20261202T193722.493408Z`。独立处理 R6 冷开中间帧时，按画布边界测得的 37 px 位移配准，模式、分享和更多图标的白色像素均与最终帧逐点一致。当时正文的 72 个区域均为最终亮度的约 34.9%。对应原图和像素重算收据为 `phase6-r6-page-presentation/registered-actual-r6-20261202T194850.023597Z.json`。
 
-本地诊断源 `dc4f5209f` 仅对 Android 已解码的整页正文图关闭默认渐显。普通 APK 为 `phase6-cause-r6-whole-first-frame-candidate/Pixeval.apk`，SHA-256 `2b28b19063f34c49ca5cc57beaf751e2a16fc9df713930d616e9e8bfd148d9f6`，来源及构建命令见 `phase6-r6-product-trials/phase6-cause-r6-whole-first-frame/build.json`。另一项单变量实验用静态按压和键盘焦点反馈替换目录系统 selector，已分别复现原版 DEX、核对替换 DEX 与原签名，APK 及收据在 `phase6-r6-chapter-input/dex-20261202T195240.451202Z`。两项实验的性能与采纳均依后续实测判定。
+本地诊断源 `dc4f5209f` 仅对 Android 已解码的整页正文图关闭默认渐显。普通 APK 为 `phase6-cause-r6-whole-first-frame-candidate/Pixeval.apk`，SHA-256 `2b28b19063f34c49ca5cc57beaf751e2a16fc9df713930d616e9e8bfd148d9f6`，来源及构建命令见 `phase6-r6-product-trials/phase6-cause-r6-whole-first-frame/build.json`。另一项单变量实验用静态按压和键盘焦点反馈替换目录系统 selector，已分别复现原版 DEX、核对替换 DEX 与原签名，APK 及收据在 `phase6-r6-chapter-input/dex-20261202T195240.451202Z`。对应实验结果如下。
+
+原 R6 正常包的 12 个平衡窗口直接比较普通点按、对同一行发送系统无障碍 ACTION_CLICK 和无输入。选回当前章时，普通点按两次产生 6 / 5 帧，无障碍点击 1 / 1 帧。选相邻章分别为 7 / 7 和 3 / 3 帧。4 个无输入或只刷新节点的对照均为 0 帧。应用选择当前章会直接返回，因此这部分额外绘制可以独立于正文换页重现。测试恢复了工作网格原 Activity、649 号任务和 84 个无障碍节点。首次尝试在要求前台为系统桌面的检查处退出，未安装助手或更改资料，该次记录保留。实际通过的输入实验为 `phase6-r6-chapter-input/attempt-20261202T200439.178437Z-f8eb8f`。
+
+R6 / 整页直显实验包 / R6 三臂，在同一进程、相同阅读画布和工具栏内首次从 WebP 971 切换至 JPEG 970。应用帧统计依次有 17 / 3 / 19 个新帧，P95 为 60.516 / 26.121 / 47.982 ms。两个 R6 对照均捕捉到 15 个正文区域同时部分透明的帧，三个工具图标的白色像素均原位且足色。直显包在全黑等待后显示完整颜色。点击至首个正确像素的区间分别为 471–814 / 193–516 / 240–737 ms，区间重叠，无法给出确定的节省毫秒数。三臂都成功回到原位置并恢复设备。复跑命令与原始窗口见 `phase6-r6-page-presentation/README.md` 和 `phase6-r6-page-presentation/attempt-20261202T200747.022100Z`。后续冷 20 次混合阅读短筛使用原始 1000 项资料及六种格式检验整组效果。
 
 ## 主机复跑
 
