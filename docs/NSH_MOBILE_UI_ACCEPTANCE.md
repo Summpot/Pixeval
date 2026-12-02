@@ -545,6 +545,12 @@ R6 正常服务包 `phase6-r6-candidate/Pixeval.apk` 为 77,893,767 B，SHA-256 
 
 固定包 `phase6-r6-offline/Pixeval UI Offline Fixture.apk` 为 77,996,167 B，SHA-256 为 `e4f9820cce9bc4e286a222bea835f0b29956f9d520cb7c58212117086ed40938`。其文件响应与合成账号只进入独立测试包。两个 APK 都从真实 `App.tsx` 构建，证书一致，包标识不同；归一化入口摘要均为 `cffb370964286b291554b421ccc2fd176e7f9b7d924ed8c1583093dbacec5ef6`。26 项 Node 测试全部通过，独立 TypeScript 与 NSH 检查退出码为 0。完整包、命令、冻结源码对照和校验单在 `phase6-r6-artifacts.json`、`phase6-r6-SHA256SUMS.txt` 和 `phase6-r6-build-preflight/paired-release.json`。此处记录的是制品及静态检查，正式设备结论依后续同版本收据判定。
 
+#### R6 正式设备与主机实测
+
+API 26 的正常服务访客和固定响应包各跑完 18 组尺寸、字号和主题组合，36 次场景均在首次执行通过，保留 298 张 PNG 与 226 份 XML。作品网格、跟随系统主题、四语导航及 TalkBack 四个脚本均通过。运行后核对了安装包哈希、显示与安全设置恢复。矩阵、逐任务原始结果与恢复回执索引在 `phase6-r6-controlled-queue/emulator-5594-released.json`，SHA-256 为 `4847ac75afde7696f42dc69a01afb80081d588c3af07c4a97ed3278d8735e5ca`。
+
+主机首次全量 Cargo 在 34 套测试中得到 109 项通过、3 项失败，退出码 101。一次缩略图测试创建磁盘缓存时返回 Windows 错误 112；清出可用空间后需要重测。同轮两项 Headless 分别未能在图片分享错误后返回作品流刷新，以及在漫画第 20 页打开目录后定位“第 11 页”。完整输出保留在 `phase6-r6-full-native/cargo.log`。该轮失败均计入历史，下次运行结果另记。
+
 ## 主机复跑
 
 以下命令在本地工作树根目录的 PowerShell 中运行。`nsh.exe` 与 `runtime` 路径对应本机已安装的固定版本。
