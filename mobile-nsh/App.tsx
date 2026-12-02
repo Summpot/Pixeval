@@ -420,7 +420,7 @@ function AnimationReader(props: { title: string; frames: number; durationMs: num
   cleanup(() => Ugoira.close());
   return (
     <NavPage title={props.title} headerVisible={false}>
-      <View class="flex-1 bg-black">
+      <View class="flex-1">
         <View testID="ugoira-canvas" class="absolute inset-0 bg-black">
           <UgoiraPlayer start={start()} playing={playing()} revision={revision()}
             onFrame={({ value }) => current.set(value)} onFailure={({ value }) => error.set(value)} />

@@ -101,7 +101,7 @@ function ReadingPages(props: PageProps & {tools: Signal<boolean>; workControls?:
     }
   }
   function applyOrientation(change: () => void) { change(); more.set(false); }
-  return <View class="flex-1 bg-black">
+  return <View class="flex-1">
     <ReaderFrame title={props.title} close={props.close} tools={tools()} page={page()} total={props.pages}
       prevLabel={t("reader.PrevPage")} nextLabel={t("reader.NextPage")} move={move}
       resized={(w, h) => { width.set(w); height.set(h); }} error={error()} more={() => more.set(true)}

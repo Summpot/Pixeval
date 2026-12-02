@@ -23,7 +23,7 @@ export function ReaderFrame(props: {
   error?: string; resized: (width: number, height: number) => void; share: JSX.Element; children: JSX.Element;
 }) {
   const sheet = signal<"mode" | "share" | null>(null);
-  return <View class="flex-1 bg-black">
+  return <View class="flex-1">
     <View testID="reader-canvas" class="absolute inset-0 bg-black"
       onLayout={({bounds}) => props.resized(bounds.size.width, bounds.size.height)}>
       {props.children}

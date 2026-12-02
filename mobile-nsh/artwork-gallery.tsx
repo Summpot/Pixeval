@@ -132,7 +132,7 @@ export function ArtworkReader(props: ArtworkSelection & {imageSearch: (file:stri
   }
   function orient(change: () => void) { change(); more.set(false); }
   return <NavPage headerVisible={false} title={current().title}>
-    <View class="flex-1 bg-black">
+    <View class="flex-1">
       <ReaderFrame title={current().title} author={current().author} close={props.close} tools={tools()}
         page={index()} total={props.items.length} move={index.set} prevLabel={t("gallery.PreviousItem")} nextLabel={t("gallery.NextItem")}
         thumbnail={page => <ArtworkImage file={props.items[page].file} thumbnail/>}

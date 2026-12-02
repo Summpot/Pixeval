@@ -102,7 +102,7 @@ public final class PixevalChapterList extends ListView {
 
     private final class Row extends TextView {
         private int page;
-        private final GradientDrawable surface = new GradientDrawable();
+        private GradientDrawable selectedSurface;
 
         Row(Context context) {
             super(context);
@@ -113,8 +113,7 @@ public final class PixevalChapterList extends ListView {
             setEllipsize(TextUtils.TruncateAt.END);
             setIncludeFontPadding(false);
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
-            surface.setCornerRadius(px(12));
-            setBackground(surface);
+            setBackground(null);
         }
 
         void bind(int position) {
@@ -125,7 +124,16 @@ public final class PixevalChapterList extends ListView {
             setTypeface(Typeface.DEFAULT, selected ? Typeface.BOLD : Typeface.NORMAL);
             setTextSize(TypedValue.COMPLEX_UNIT_PX, px(14) * fontScale);
             setTextColor(selected ? selectedForeground : foreground);
-            surface.setColor(selected ? selectedBackground : 0);
+            if (selected) {
+                if (selectedSurface == null) {
+                    selectedSurface = new GradientDrawable();
+                    selectedSurface.setCornerRadius(px(12));
+                }
+                selectedSurface.setColor(selectedBackground);
+                if (getBackground() != selectedSurface) setBackground(selectedSurface);
+            } else if (getBackground() != null) {
+                setBackground(null);
+            }
         }
 
         @Override public CharSequence getAccessibilityClassName() { return Button.class.getName(); }
