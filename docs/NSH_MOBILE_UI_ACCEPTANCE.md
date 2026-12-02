@@ -693,6 +693,14 @@ API 26 的两侧使用整页直显包 S，中间使用只多了分条直显的 T
 
 三臂点第一页的 P95 为 145.40 / 128.06 / 108.39 ms，高于 49.23 ms 的帧分别为 6 / 4 / 6。合并打开画廊和点第一页两个窗口，超出该数的帧数是 14 / 16 / 13。G 无独立整段提速结论。三臂数据、两处实际原生视口、逐对象比较及归还收据见 `phase6-reader-entry-steps/gallery-cbz/attempt-20261202T213552.005520Z-693399/sgs-comparison.json` 和同目录的 `handoff.json`。
 
+#### 已选改动的普通服务组合
+
+源码 `0cf7934fd6f20e686735790e3369a11fa9c2e70f` 组合了整页与分条直显、漫画缩略图直显、被覆盖画廊的视口保留及同书换章。七个产品文件逐一与工作分支 `2ead867a6` 的 Git blob 相同。使用 App.tsx 按普通服务的真实 Android x86_64 入口重新构建，237 个来源文件均与冻结源码匹配。产物 `phase6-cause-r6-reader-chapter-combined-candidate/Pixeval.apk` 为 77,930,631 字节，SHA-256 `50cf9ecef720ae3e72ff2fcd109a0bc581b13fab95d606f21e5e9155805f3bb2`。与 R6 相比仅入口字节码和原生库发生变化。真实签名、入口、文件映射及源树收据在 `phase6-r6-product-trials/phase6-cause-r6-reader-chapter-combined/combined-identity.json`。
+
+工作分支同一组产品输入通过了锁定 Cargo 的 artwork、novel、reader 定向回归，共 6/6，退出 0，日志位于 `phase6-followup-host/accepted-reader-first`。API 37 实际分条直显包的 981 及 951 的最终 897 个区域和六个工具栏图标均与整页直显对照相同。951 的整页直显包出现独立半亮正文，分条直显包的取样中没有出现该中间状态。该端只作像素与正确性观察，原始证据为 `phase6-reader-entry-steps/api37-real-T-20261202T214716636Z/same-position-s-t.md`。这份组合普通包用于先和改版前原包作同机对照，正式固定数据包、正常服务包以及两端全量验收结果另行记录。
+
+独立的章节列表触摸对照在浅、深色均使按住区域及时显色。六格中有四格同时满足文字对比与反馈要求，当前选中章在两种主题上只有 4.023:1 / 4.031:1，低于 4.5:1。该变体没有并入上面组合。实测图和原包归还见 `phase6-r6-chapter-input/early-preview/attempt-20261202T214314.847321Z`。只改变选中行按住时文字不透明度的后续诊断已单独打包，最终门槛仍使用原标准。
+
 ## 主机复跑
 
 以下命令在本地工作树根目录的 PowerShell 中运行。`nsh.exe` 与 `runtime` 路径对应本机已安装的固定版本。
