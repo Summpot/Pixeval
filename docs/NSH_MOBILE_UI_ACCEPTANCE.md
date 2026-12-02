@@ -597,6 +597,14 @@ API 37 的 R6 混合冷组与 8 个暖组共 180 次访问，正确绘制 180 �
 
 目前的短对照从同一 R6 普通包区分打开、纯关闭、同章重选、相邻章切换及输入方式，另用同一 WebP 对照点按、阅读控件和正确像素。原始数据分别写入 `phase6-r6-chapter-cause`、`phase6-r6-chapter-input`、`phase6-r6-webp-boundaries`。实测收益决定后继产品源。
 
+#### API 26 选章与冷开图片短对照
+
+R6 正常包在同一个 75 章 EPUB 完成 10 个动作并恢复设备。直接点选相邻章两次各产生 7 帧，P95 为 118.95 / 70.56 ms。先等目录完全静止再点选，仍各有 7 帧，P95 为 89.16 / 89.73 ms。直接系统返回的四次结果为 1–2 帧，15.12–28.28 ms。先从目录切到导出面板、移除原生列表，再返回正文的两次结果都是 1 帧，分别为 19.99 / 19.03 ms。原始帧、画面、正文变化和恢复记录见 `phase6-r6-chapter-cause/attempt-20261202T193434.930270Z`。
+
+同一 WebP 971 的原版 / R6 / 原版冷开对照均验色成功，滚动锚点误差为 0 px。按下到首个正确像素的观测区间依次为 372–863 / 392–890 / 380–897 ms，三个区间重叠。R6 在静止画面隐藏和显示工具栏各测两次，每次只产生 1 帧，4 个同长无输入窗口均为 0 帧。原始证据在 `phase6-r6-webp-boundaries/attempt-20261202T193722.493408Z`。独立处理 R6 冷开中间帧时，按画布边界测得的 37 px 位移配准，模式、分享和更多图标的白色像素均与最终帧逐点一致。当时正文的 72 个区域均为最终亮度的约 34.9%。对应原图和像素重算收据为 `phase6-r6-page-presentation/registered-actual-r6-20261202T194850.023597Z.json`。
+
+本地诊断源 `dc4f5209f` 仅对 Android 已解码的整页正文图关闭默认渐显。普通 APK 为 `phase6-cause-r6-whole-first-frame-candidate/Pixeval.apk`，SHA-256 `2b28b19063f34c49ca5cc57beaf751e2a16fc9df713930d616e9e8bfd148d9f6`，来源及构建命令见 `phase6-r6-product-trials/phase6-cause-r6-whole-first-frame/build.json`。另一项单变量实验用静态按压和键盘焦点反馈替换目录系统 selector，已分别复现原版 DEX、核对替换 DEX 与原签名，APK 及收据在 `phase6-r6-chapter-input/dex-20261202T195240.451202Z`。两项实验的性能与采纳均依后续实测判定。
+
 ## 主机复跑
 
 以下命令在本地工作树根目录的 PowerShell 中运行。`nsh.exe` 与 `runtime` 路径对应本机已安装的固定版本。
