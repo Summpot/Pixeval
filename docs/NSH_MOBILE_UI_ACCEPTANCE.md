@@ -10,7 +10,7 @@
 | 3 浏览 | 通过 | 定版产品 `6ee9b9c6`。两端固定应用的真实浏览、封面像素、分页与重试，普通应用链接和手机/平板详情全部通过。独立网格四语两端通过，API 26 输入聚焦后的筛选和 API 37 作者详情经账号页返回均有修复前后证据。 |
 | 4 阅读与评论 | 通过 | 出口提交 `30dc27f9`。32 个目标的 110 项 Rust/Headless 和 26 项 Node 检查均通过。API 26/37 各八组 Android 任务通过，包括像素零位移、实际 44dp 滑块、2.0× 小说控件与真实 TalkBack 服务。切章性能复测归入阶段 6，详见下文。 |
 | 5 下载、工具与设置 | 通过 | 计划列名的九组 Rust/Headless 均通过。API 26 与 37 各 16/16，使用 R3 验证键盘关闭后的首次队列筛选点击，三项图片任务使用 R2。两端共有 32 项最终取证。 |
-| 6 综合门禁 | 验收中 | 双端 R1 均已跑通作品流、系统主题、四语和 TalkBack。API 26 平板放大字号暴露了被系统导航栏遮住的热门卡。产品修复 `9423f7dd` 和完整可见性断言 `0d6adb34` 已提交，最新 R2 的双端矩阵、全量 Rust/Headless 与校准性能正在验收。 |
+| 6 综合门禁 | 验收中 | R2 主机静态检查和 Rust/Headless 111/111 通过。API 26 平板 2.0× 的两张热门卡已在同场复测恢复完整 128dp，原始失败保留。双端最新矩阵和校准性能继续采集。 |
 
 ## 环境
 
@@ -259,12 +259,23 @@ API 26 的 1024×768、2.0× 字号场景给出了 R1 的产品失败证据。�
 
 R1 锁定 Cargo 全量首次为 109 通过、2 失败。Windows 单独复跑同一文件替换测试 20/20 通过，受控的文件共享句柄 4/4 复现原错误。阅读器测试另有一次在模式面板退出过程中发送返回，复跑时通过。第二次全量为 110 通过、1 失败，侧栏容器已出现，异步导航项尚未加载。提交 `ce308d39` 分别等待真实面板消失和搜索入口就绪。原始失败与诊断在 `phase6-r1-full-native`、`phase6-r1-full-native-attempt2`；R2 全量使用独立的 `phase6-r2-full-native`。
 
+### R2 当前候选与实测
+
+| 安装包 | SHA-256 |
+| --- | --- |
+| `phase6-r2-candidate/Pixeval.apk`，正常服务，验收使用访客及本地文件 | `90b5fb7387da364cadbe0cde85bba1a4ce6e58d245921f6e3eeee6400b859b00` |
+| `phase6-r2-offline/Pixeval UI Offline Fixture.apk`，专用固定服务与合成账号 | `3f1ed8832546ba2cf11b20c66c3b258ccf099195fa7ab6a12a9489f94f7dbc33` |
+
+两包都从 `9423f7dd` 构建，通过 v2/v3 签名检查。相对于 R1，产品源码仅变动 `App.tsx` 的宽屏安全距离，ELF 与 DEX 在各自的普通和固定版本中逐字节相同。API 26 原失败场景现量得两张卡分别为 `[112,576][252,704]`、`[260,576][400,704]`，距系统导航栏上沿 16dp。前后截图、XML 及哈希见 `phase6-api26-tablet-clipping-comparison.json`。
+
+冻结树的 `nsh check` 退出 0，6 个警告；Node 26/26 通过。在原始冻结目录打包生成类型后，独立 TypeScript 6.0.2 退出 0（生成前那次退出 2，两个结果均保存）。R2 第一次 Cargo 全量发现详情菜单尚在关闭时收到了第二次系统返回；`4f031d80` 等待该菜单消失。随后同一条锁定全量命令退出 0，34 个目标、111 项通过、0 失败、0 个预期目标缺失。原始结果位于 `phase6-r2-full-native-attempt2/test-results.json`。
+
 从工作树根目录运行下列命令。每台 AVD 使用隔离的测试包，安装后入口会核对实装 SHA。默认运行包含冷/暖共 180 次混合阅读。可使用 `--layer matrix`、`--layer regressions --regression chapters mixed-flow` 分时执行，将性能组留在主机空闲时。`--resume` 会核对脚本和 APK 摘要后继续已有通过项。
 
 ```powershell
 $proof = Join-Path $env:LOCALAPPDATA 'PixevalNshValidation/evidence/ui-33d1f6ce'
-$normal = Join-Path $proof 'phase6-r1-candidate/Pixeval.apk'
-$fixed = Join-Path $proof 'phase6-r1-offline/Pixeval UI Offline Fixture.apk'
+$normal = Join-Path $proof 'phase6-r2-candidate/Pixeval.apk'
+$fixed = Join-Path $proof 'phase6-r2-offline/Pixeval UI Offline Fixture.apk'
 $out = Join-Path $proof ('phase6-repeat-' + (Get-Date -Format yyyyMMdd-HHmmss))
 foreach ($serial in 'emulator-5594', 'emulator-5572') {
     adb -s $serial root
