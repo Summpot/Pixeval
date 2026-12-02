@@ -1,6 +1,21 @@
 use crate::accounts::{edit_profile, epoch};
 use nsh_core::prelude::*;
 
+#[derive(Debug, Clone, PartialEq, Props)]
+pub struct HelpDocumentProps {
+    /// The localized Markdown displayed on the selected help topic.
+    pub markdown: Prop<Option<SharedString>>,
+}
+
+/// Selectable Markdown for the bundled help pages. Keeps the native TextView's
+/// formatting, link actions, syntax highlighting and text selection.
+#[component]
+pub fn HelpDocument(props: HelpDocumentProps) -> impl IntoElement {
+    nsh_base::text_view()
+        .markdown(move || props.markdown.get())
+        .selectable(true)
+}
+
 fn language(tag: &str) -> &'static str {
     match tag
         .split(['-', '_'])

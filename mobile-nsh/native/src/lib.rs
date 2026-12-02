@@ -473,6 +473,7 @@ fn reader(registry: &mut Registry) {
         .module::<subscriptions::MobileSubscriptions>()
         .module::<navigation::MobileNavigation>()
         .module::<help::MobileHelp>()
+        .register::<help::HelpDocument>()
         .module::<diagnostics::Diagnostics>()
         .module::<home_cards::HomeCards>()
         .module::<settings_transfer::SettingsTransfer>()

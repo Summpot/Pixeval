@@ -89,6 +89,7 @@
     ]
   },
   "rust": "native",
+  "features": ["highlight"],
   "dependencies": {
     "nsh-extra": { "version": "=0.7.2", "features": ["share"] }
   },

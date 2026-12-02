@@ -46,3 +46,69 @@ fn offline_help_keeps_the_selected_topic_and_saved_language() {
     app.press("更多").unwrap();
     app.wait_for("导航 · 设置").unwrap();
 }
+
+#[test]
+fn bundled_markdown_uses_the_features_enabled_for_the_mobile_help_reader() {
+    use nsh_base::text_view::Parser;
+    use pixeval_native::app::mobile::{MobileDirectories, MobileRuntime};
+    use serde::Deserialize;
+    use serde_json::Value;
+    use std::collections::BTreeMap;
+
+    #[derive(Deserialize)]
+    struct HelpContent {
+        topics: Vec<String>,
+        subscriptions: BTreeMap<String, String>,
+    }
+
+    // NSH serializes both its Block::Math and Inline::Math as a tagged math node.
+    fn contains_formula(node: &Value) -> bool {
+        match node {
+            Value::Object(fields) => {
+                fields.get("type").and_then(Value::as_str) == Some("math")
+                    || fields.values().any(contains_formula)
+            }
+            Value::Array(items) => items.iter().any(contains_formula),
+            _ => false,
+        }
+    }
+
+    let parses_formula = |markdown: &str| {
+        contains_formula(&serde_json::to_value(Parser::new().markdown(markdown)).unwrap())
+    };
+    assert!(parses_formula("Inline $x^2$"));
+    assert!(parses_formula("$$\nx^2\n$$"));
+    assert!(!parses_formula("Literal `$x$`"));
+
+    let content: HelpContent =
+        serde_json::from_str(include_str!("../../assets/help-content.json")).unwrap();
+    let manifest: Value = serde_json::from_str(include_str!("../../nsh.json")).unwrap();
+    let math_enabled = manifest["features"]
+        .as_array()
+        .is_some_and(|features| features.iter().any(|value| value.as_str() == Some("math")));
+    let root = tempfile::tempdir().unwrap();
+    let path = |name: &str| root.path().join(name).display().to_string();
+    let runtime = MobileRuntime::open(MobileDirectories {
+        data: path("profile"),
+        cache: path("cache"),
+        downloads: path("downloads"),
+    }).unwrap();
+    assert!(!content.topics.is_empty());
+    for language in ["zh-Hans", "en-US", "ru-RU", "fr-FR"] {
+        assert!(content.subscriptions.contains_key(language), "missing {language} help");
+    }
+    for (language, subscriptions) in &content.subscriptions {
+        for topic in &content.topics {
+            let markdown = if topic == "subscriptions" {
+                subscriptions.as_str()
+            } else {
+                runtime.localized_help(language, topic)
+            };
+            assert!(!markdown.trim().is_empty(), "missing help for {language}/{topic}");
+            assert!(
+                !parses_formula(markdown) || math_enabled,
+                "Help {language}/{topic} contains a formula. Enable the native math feature in nsh.json."
+            );
+        }
+    }
+}
