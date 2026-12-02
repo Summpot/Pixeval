@@ -214,11 +214,14 @@ def measure(device, cold, rounds, restart=True, repeat_ugoira=False):
         button = next(bounds for label, bounds in confirm.items() if label.casefold() in buttons)
         device.tap(button)
         reveal(device, "已清理图片缓存")
-        destinations = ("本地作品流",) if historical else ("id:settings-center", "id:more-page", "id:home-guest")
+        # The old home retains the scroll position of its cache shortcut.
+        # Its feed can be offscreen until the measured navigation below.
+        destinations = ("选择小说文件",) if historical else ("id:settings-center", "id:more-page", "id:home-guest")
         for destination in destinations:
             device.shell("input", "keyevent", "4")
             device.wait(destination)
-        device.wait(*home)
+        if not historical:
+            device.wait(*home)
     def memory_usage():
         output = device.shell("dumpsys", "meminfo", PACKAGE)
         match = re.search(r"TOTAL PSS:\s+(\d+)", output) or re.search(r"^\s*TOTAL\s+(\d+)", output, re.MULTILINE)
