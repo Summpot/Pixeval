@@ -90,6 +90,8 @@ fn history_and_watch_later_preserve_types_order_and_profile_across_restarts() {
     app.press("id:detail-more").unwrap();
     app.wait_for("复制 ID").unwrap();
     app.back().unwrap();
+    app.wait_for_gone("id:detail-copy-id", std::time::Duration::from_secs(5))
+        .unwrap();
     app.wait_for("ID · 42").unwrap();
     app.back().unwrap();
     app.wait_for("Novel 42").unwrap();
