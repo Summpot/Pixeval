@@ -432,6 +432,16 @@ R3 两台设备各有七项性能比较未通过。候选 R3 对比 R2 在 API 3
 
 试验源 `7acafa8c51d34b7861e7927cb589431a50570227` 从 R3 分出，仅调整选中标签在深层阅读页面下的生命周期，以及不传图标、标签或加载动画时的按钮构造。源清单位于 `phase6-r4-ui-trial/source.json`，本地私有引用为 `refs/pixeval-ui-validation/phase6-r4-ui-trial`，当前分支的 R3 产品与这两项试验分别留档。
 
+#### API 26 阅读器驻留内存
+
+同一台 API 26 模拟器依次启动原版 A 和 R3，使用相同的访客、本地书和交互。每版在八个节点采集应用进程的 `smaps` 和前后两次 `dumpsys meminfo`。首次进入阅读器、目录尚未打开时，R3 映射 PSS 多 6,045 KiB，同步后的系统统计多 6,043 KiB。映射中 `[anon:libc_malloc]` 多 3,955 KiB，APK 内 `lib/x86_64/libnsh.so` 的执行页多 1,768 KiB、只读页多 252 KiB。后二者全部为私有干净页。第 20 轮总差仍为 5,621 KiB。16 次采样中，后置系统统计与映射的差额在 −64 至 +2 KiB 之间。
+
+映射表只能定位到分配器和整段文件映射，无法判断某个对象或函数承担多少驻留。该组诊断独立于前述正式性能门禁。两个 APK、UID、应用目录及恢复配置的核对结果与原始映射见 `phase6-r3-memory-attribution` 下的 `comparison-1088a454a0.json` 和 `mapping-allocator-elf-3cebf2d873ad.json`。
+
+#### R4 局部试验
+
+试验源已打包为两份 x86_64 APK。普通包（正常服务实现、访客隔离）SHA-256 为 `1cb20d184614aa267f99badaf4cc26c420b15b8788cec09d402c3b5224dfd462`，固定包（文件响应、合成账号）为 `821de594dbf068dd13a068cfbef0f204e85e069fff903390d16a4f10210b01a1`。归档清单为 `phase6-r4-ui-artifacts.json` 和 `phase6-r4-ui-SHA256SUMS.txt`。构建、静态检查、选中标签生命周期和按钮可选子节点的 Headless 专项已通过。正式分支仍使用上节 R3。
+
 ## 主机复跑
 
 以下命令在本地工作树根目录的 PowerShell 中运行。`nsh.exe` 与 `runtime` 路径对应本机已安装的固定版本。
