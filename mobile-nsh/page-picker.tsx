@@ -14,19 +14,29 @@ export function PagePicker(props: {
 }) {
   const open = signal(false);
   const selected = signal(0);
-  const pages = Array.from({ length: props.total }, (_, page) => page);
+  let pages: number[] | undefined;
   let initial = props.page;
   let strip!: ListRef;
 
+  function pageNumbers() {
+    const count = props.total;
+    if (!pages || pages.length !== count) pages = Array.from({ length: count }, (_, page) => page);
+    return pages;
+  }
+  function currentSelection() {
+    return Math.min(selected(), Math.max(0, props.total - 1));
+  }
   function show() {
-    initial = props.page;
+    if (props.total < 1) return;
+    initial = Math.min(Math.max(0, props.page), props.total - 1);
     selected.set(initial);
     open.set(true);
   }
   function confirm() {
     open.set(false);
     // Staying on this page preserves the current position inside a long image.
-    if (selected() !== props.page) props.choose(selected());
+    const next = currentSelection();
+    if (props.total > 0 && next !== props.page) props.choose(next);
   }
 
   return <>
@@ -41,16 +51,16 @@ export function PagePicker(props: {
       footer={<View class="flex-row gap-2">
         <AppButton testID="reader-pages-cancel" variant="outline" label={t("files.Cancel")} onPress={() => open.set(false)} />
         <AppButton testID="reader-pages-apply" class="flex-1" variant="primary"
-          label={t("gallery.Go", {page: selected() + 1})} onPress={confirm} />
+          disabled={props.total < 1} label={t("gallery.Go", {page: currentSelection() + 1})} onPress={confirm} />
       </View>}>
       <If when={open()}>
-        <List ref={strip} horizontal each={pages} initialScrollIndex={initial} estimatedItemSize={80}
+        <List ref={strip} horizontal each={pageNumbers()} initialScrollIndex={Math.min(initial, Math.max(0, props.total - 1))} estimatedItemSize={80}
           scrollbar={false} style={{height: 116}}>
           {page => <View testID={`pick-page-${page()}`} role="button" focusable
             accessibilityLabel={t("gallery.Preview", {page: page() + 1})}
-            accessibilityState={{selected: selected() === page()}} onPress={() => selected.set(page())}
+            accessibilityState={{selected: currentSelection() === page()}} onPress={() => selected.set(page())}
             class="p-1" style={{width: 80, height: 116}}>
-            <View class={selected() === page()
+            <View class={currentSelection() === page()
               ? "flex-1 overflow-hidden rounded-xl border-2 border-primary bg-accent"
               : "flex-1 overflow-hidden rounded-xl border border-border bg-muted"}>
               <View class="flex-1">{props.thumbnail ? props.thumbnail(page()) : <ComicPage page={page()} thumbnail />}</View>
@@ -60,7 +70,7 @@ export function PagePicker(props: {
         </List>
         <If when={props.total > 1}>
           <ReaderSlider testID="reader-page-slider" accessibilityLabel={t("gallery.Number")}
-            value={selected() + 1} min={1} max={props.total} step={1}
+            value={currentSelection() + 1} min={1} max={props.total} step={1}
             onChange={({value}) => selected.set(Number(value) - 1)}
             onChangeEnd={({value}) => strip.scrollToIndex({index: Number(value) - 1, viewPosition: .5, animated: false})} />
         </If>

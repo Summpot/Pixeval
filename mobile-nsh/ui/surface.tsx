@@ -22,6 +22,10 @@ export function Card(props: ViewProps) {
 export function SectionHeader(props: {
   title: string; subtitle?: string; actionLabel?: string; onAction?: () => void;
 }) {
+  // A supplied prop can be a getter whose value changes after mount.
+  if (!("subtitle" in props) && !("actionLabel" in props) && !("onAction" in props)) {
+    return <Text role="header" class="w-full text-lg font-semibold text-card-foreground">{props.title}</Text>;
+  }
   return <View class="flex-row flex-wrap items-center gap-2">
     <View class="flex-1 gap-1">
       <Text role="header" class="text-lg font-semibold text-card-foreground">{props.title}</Text>
@@ -59,12 +63,15 @@ export interface ListRowProps {
 }
 
 function RowContents(props: ListRowProps) {
+  const title = "subtitle" in props
+    ? <View class="flex-1 gap-1">
+        <Text class="text-base font-medium text-card-foreground">{props.title}</Text>
+        <If when={props.subtitle}><Text class="text-sm text-muted-foreground">{props.subtitle}</Text></If>
+      </View>
+    : <Text class="flex-1 text-base font-medium text-card-foreground">{props.title}</Text>;
   return <>
     <If when={props.icon}><Icon name={props.icon!} size={21} color={token("primary")}/></If>
-    <View class="flex-1 gap-1">
-      <Text class="text-base font-medium text-card-foreground">{props.title}</Text>
-      <If when={props.subtitle}><Text class="text-sm text-muted-foreground">{props.subtitle}</Text></If>
-    </View>
+    {title}
     <If when={props.value}><Text class="shrink text-sm text-muted-foreground">{props.value}</Text></If>
     {props.badge}
     <If when={props.onPress}><Icon name="chevron-right" size={18} color={token("muted-foreground")}/></If>
