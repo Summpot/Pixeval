@@ -532,11 +532,22 @@ function NovelReader(props: NovelRoute) {
   </NavPage>;
 }
 
-function Pages(props: { title: string; pages: number; online?: boolean; work?: string; flow?: ReaderFlow }) {
+function immersiveReaderOnTop() {
+  const name = nav.routes().at(-1)!.name;
+  return ["artwork", "online-reader", "reader", "animation"].includes(name);
+}
+
+function coveredGalleryInset(route: Route) {
+  // A pushed gallery keeps its ordinary viewport when a reader expands the shared stack.
+  return platform.os === "android" && nav.routes().indexOf(route) > 0 && immersiveReaderOnTop()
+    ? safeArea().bottom : 0;
+}
+
+function Pages(props: { title: string; pages: number; online?: boolean; work?: string; flow?: ReaderFlow; bottomInset: number }) {
   const current = signal<PagedWork>({id:props.work ?? "", title:props.title, pages:props.pages});
   cleanup(() => Manga.close());
   return (
-    <NavPage title={current().title}>
+    <NavPage title={current().title} style={{ paddingBottom: props.bottomInset }}>
       <Each of={[current()]} key={item => item.id}>{item => <ComicGallery pages={item().pages} open={page => {
         if (props.flow) nav.push({name:"online-reader", book:item(), start:page, flow:props.flow, changed:book => current.set(book)});
         else nav.push({ name:"reader", title:item().title, pages:item().pages, start:page, online:props.online });
@@ -587,7 +598,7 @@ function renderPage(route: Route, visible = () => nav.routes().at(-1) === route)
         showProfile={uid => nav.push({ name: "own-profile", uid })} />;
     case "own-profile": return <OwnProfile uid={route.uid} collection={collection => nav.push({ name: "discover", collection })} />;
     case "artworks":
-      return <ArtworkGallery mixed={route.mixed} readBook={readBook}
+      return <ArtworkGallery mixed={route.mixed} readBook={readBook} bottomInset={coveredGalleryInset(route)}
         play={animation => nav.push({ name: "animation", ...animation })}
         read={selection => nav.push({ name: "artwork", selection })} />;
     case "artwork": return <ArtworkReader {...route.selection} close={() => nav.pop()} imageSearch={file => nav.push({ name: "image-search", file })} />;
@@ -595,7 +606,7 @@ function renderPage(route: Route, visible = () => nav.routes().at(-1) === route)
     case "help": return <Help />;
     case "about": return <About />;
     case "downloads": return <DownloadedBooks read={readBook} />;
-    case "pages": return <Pages {...route} />;
+    case "pages": return <Pages {...route} bottomInset={coveredGalleryInset(route)} />;
     case "online-reader": return <OnlinePageReader {...route} close={() => nav.pop()} open={(uid, id) => OnlineArt.openPages(uid, id)} />;
     case "novel": return <NovelReader {...route} />;
     case "animation": return <AnimationReader title={route.title} frames={route.frames} durationMs={route.durationMs} close={() => nav.pop()} />;
@@ -659,7 +670,7 @@ mount(() => {
   return (
   <Window id="main">
     <View class="flex-1" style={{paddingBottom: platform.os === "android" && nav.routes().length > 1
-      && !["artwork", "online-reader", "reader", "animation"].includes(nav.routes().at(-1)!.name) ? safeArea().bottom : 0}}>
+      && !immersiveReaderOnTop() ? safeArea().bottom : 0}}>
     <NavStack state={nav} style={{ flex: 1 }}>
       {route => renderPage(route)}
     </NavStack>

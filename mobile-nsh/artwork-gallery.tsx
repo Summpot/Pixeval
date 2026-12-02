@@ -21,6 +21,7 @@ export interface ArtworkSelection {
 
 export function ArtworkGallery(props: {
   mixed: boolean;
+  bottomInset: number;
   read: (selection: ArtworkSelection) => void;
   readBook: (book: NonNullable<Awaited<ReturnType<typeof Bookshelf.open>>>, novel: boolean) => void;
   play: (animation: NonNullable<Awaited<ReturnType<typeof DownloadedArt.openAnimation>>>) => void;
@@ -82,7 +83,7 @@ export function ArtworkGallery(props: {
   }
   void refresh();
   return (
-    <NavPage title={props.mixed ? t("shell.LocalFeed") : t("shell.Illustrations")}>
+    <NavPage title={props.mixed ? t("shell.LocalFeed") : t("shell.Illustrations")} style={{ paddingBottom: props.bottomInset }}>
       <View class="min-h-12 flex-row items-center justify-between bg-background px-3">
         <Text>{loading() ? t("gallery.LoadingWorks") : t("gallery.Count", { count: galleries()[0]?.items.length ?? 0 })}</Text>
         <AppButton size="sm" icon="refresh" label={t("discovery.Refresh")} disabled={loading() || opening()} onPress={refresh}/>
