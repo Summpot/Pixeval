@@ -1,9 +1,13 @@
 mod common;
+#[path = "common/presented_modal.rs"]
+mod presented_modal;
 use common::start;
 use nsh_core::{ImageData, geometry::Size, picker::PickedFile, prelude::px};
 use pixeval_native::app::mobile::{MobileDirectories, MobileRuntime};
+use presented_modal::PresentedModal;
 use sha2::{Digest, Sha256};
 use std::io::{Cursor, Write};
+use std::time::Duration;
 use zip::write::SimpleFileOptions;
 
 fn comic() -> Vec<u8> {
@@ -106,7 +110,9 @@ fn open_comic_read_pages_and_return_to_the_grid() {
     app.wait_for("id:pick-page-2").unwrap();
     app.press("id:pick-page-2").unwrap();
     app.wait_for("转到第 3 页").unwrap();
+    let picker = PresentedModal::capture(&app, "转到第 3 页");
     app.back().unwrap();
+    picker.wait_for_dismissal(&mut app, Duration::from_secs(5));
     app.wait_for("id:page-1").unwrap();
     app.press("2 / 20").unwrap();
     app.wait_for("转到第 2 页").unwrap();
@@ -172,8 +178,11 @@ fn open_comic_read_pages_and_return_to_the_grid() {
     app.press("下一页").unwrap();
     app.wait_for("20 / 20").unwrap();
     app.press("id:reader-mode").unwrap();
+    app.wait_for("逐页阅读").unwrap();
+    let mode_sheet = PresentedModal::capture(&app, "逐页阅读");
     app.press("逐页阅读").unwrap();
     app.wait_for("id:long-page-19").unwrap();
+    mode_sheet.wait_for_dismissal(&mut app, Duration::from_secs(5));
     app.back().unwrap();
     app.set_viewport(Size::new(px(390.0), px(844.0))).unwrap();
     app.wait_for("第 11 页").unwrap();
@@ -183,12 +192,11 @@ fn open_comic_read_pages_and_return_to_the_grid() {
     app.press("下一页").unwrap();
     app.wait_for("id:long-page-11").unwrap();
     app.press("id:reader-mode").unwrap();
+    app.wait_for("整页").unwrap();
+    let mode_sheet = PresentedModal::capture(&app, "整页");
     app.press("整页").unwrap();
     app.wait_for("id:page-11").unwrap();
-    // The page can render behind the dismissing mode sheet. A system Back
-    // meant for the reader must be sent after the sheet has left the screen.
-    app.wait_for_gone("id:reader-mode-sheet", std::time::Duration::from_secs(5))
-        .unwrap();
+    mode_sheet.wait_for_dismissal(&mut app, Duration::from_secs(5));
     app.back().unwrap();
     app.wait_for("第 11 页").unwrap();
     app.back().unwrap();
