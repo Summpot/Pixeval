@@ -376,7 +376,7 @@ pub fn ComicPage(props: ComicPageProps) -> impl IntoElement {
     display_page(
         result,
         props.reading_width,
-        props.thumbnail,
+        false.into(),
         move || {
             if !props.original.get() {
                 return None;
@@ -422,7 +422,7 @@ fn load_page_image(
 fn display_page(
     result: Resource<PageImage, String>,
     reading_width: Prop<u32>,
-    thumbnail: Prop<bool>,
+    fade_on_android: Prop<bool>,
     preview: impl Fn() -> Option<PageImage> + 'static,
     test_id: impl Fn() -> String + 'static,
 ) -> impl IntoElement {
@@ -444,8 +444,8 @@ fn display_page(
                     .object_fit(ResizeMode::Contain)
                     .w_full()
                     .h_full();
-                if cfg!(target_os = "android") && !thumbnail.get() {
-                    // The decoded page can appear at its final opacity immediately.
+                if cfg!(target_os = "android") && !fade_on_android.get() {
+                    // Decoded comic thumbnails and page images can appear at full opacity.
                     page.fade_duration(0.0).into_element()
                 } else {
                     page.into_element()
