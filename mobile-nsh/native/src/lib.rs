@@ -455,10 +455,15 @@ fn display_page(
                 .w_full()
                 .test_id(&format!("long-{}", test_id()))
                 .children(strips.into_iter().map(|(src, height)| {
-                    image(src)
+                    let strip = image(src)
                         .object_fit(ResizeMode::Stretch)
                         .w_full()
-                        .h(px(height))
+                        .h(px(height));
+                    if cfg!(target_os = "android") {
+                        strip.fade_duration(0.0)
+                    } else {
+                        strip
+                    }
                 }))
                 .into_element(),
             None => view().into_element(),
