@@ -10,7 +10,7 @@
 | 3 浏览 | 通过 | 定版产品 `6ee9b9c6`。两端固定应用的真实浏览、封面像素、分页与重试，普通应用链接和手机/平板详情全部通过。独立网格四语两端通过，API 26 输入聚焦后的筛选和 API 37 作者详情经账号页返回均有修复前后证据。 |
 | 4 阅读与评论 | 通过 | 出口提交 `30dc27f9`。32 个目标的 110 项 Rust/Headless 和 26 项 Node 检查均通过。API 26/37 各八组 Android 任务通过，包括像素零位移、实际 44dp 滑块、2.0× 小说控件与真实 TalkBack 服务。切章性能复测归入阶段 6，详见下文。 |
 | 5 下载、工具与设置 | 通过 | 计划列名的九组 Rust/Headless 均通过。API 26 与 37 各 16/16，使用 R3 验证键盘关闭后的首次队列筛选点击，三项图片任务使用 R2。两端共有 32 项最终取证。 |
-| 6 综合门禁 | 待运行 | 静态检查、Rust 与 Headless 全量及双端视觉、几何与性能矩阵。 |
+| 6 综合门禁 | 验收中 | 双端矩阵与六项任务流已纳入本地提交 `3aec2586`。R1 普通/固定 APK 已冻结，首次 Node 26/26。正式矩阵、锁定 Rust/Headless 全量与性能护栏正在运行。 |
 
 ## 环境
 
@@ -237,6 +237,34 @@ foreach ($serial in 'emulator-5594', 'emulator-5572') {
         python -B -X utf8 mobile-nsh/tests/settings_acceptance.py $serial --group $group --normal-apk $normal --fixed-apk $fixed --output $out
         if ($LASTEXITCODE) { throw "Inspect the failed $serial $group attempt in $out" }
     }
+}
+```
+
+## Phase 6 综合门禁
+
+首版 R1 的产品输入冻结于 `ae787096`。工作树里 `ui_quality_audit.py SERIAL` 是矩阵和任务流的统一入口。菜单与带边框输入框按 Android 实际接收操作的子节点量取热区；收藏/关注按服务确认状态读取真实按钮的 selected 属性。双端各 18 个系统配置，每个配置分别进入普通访客应用和固定服务应用。前者量取表面、字体与图标的原始像素，后者进入作品流、高清详情和热门标签，并保存实际文件服务请求。Android 8 的物理截图可能带缩放和留黑，验收按系统公布的视口映射坐标。
+
+| R1 候选 | 测试包名 | APK SHA-256 |
+| --- | --- | --- |
+| 正常服务客户端，验收时使用无账号本地访客 | `io.github.pixeval.tests.uicandidate` | `da79b10d6ba1d42d960a46e247f788197b6b48fb17110ab21007d3e7bc2887c7` |
+| 固定服务客户端，合成账号与文件响应 | `io.github.pixeval.tests.uioffline` | `466843d8102081d1e953b572bbd3bad92e7cc09699984a2fbeef6d77f7742925` |
+
+两种候选的签名、x86_64 ELF、构建日志分别见 `phase6-r1-candidate`、`phase6-r1-offline`。49 项规范化后的打包输入相符。R1 的 Native Shell 检查和 Node 26 项均通过。控制组 R3 在 Android 8 小屏和 Android 17 平板复现了菜单真实热区不足 44dp 与关系按钮状态错误，原始记录位于 `phase6-pilot-matrix`。正式 R1 的每个配置独立留在 `phase6-r1-matrix`。两个 API 的切章初次对照均在 Android 文件选择器找书阶段退出，尚未取得用于比较的帧时。
+
+从工作树根目录运行下列命令。每台 AVD 使用隔离的测试包，安装后入口会核对实装 SHA。默认运行包含冷/暖共 180 次混合阅读。可使用 `--layer matrix`、`--layer regressions --regression chapters mixed-flow` 分时执行，将性能组留在主机空闲时。`--resume` 会核对脚本和 APK 摘要后继续已有通过项。
+
+```powershell
+$proof = Join-Path $env:LOCALAPPDATA 'PixevalNshValidation/evidence/ui-33d1f6ce'
+$normal = Join-Path $proof 'phase6-r1-candidate/Pixeval.apk'
+$fixed = Join-Path $proof 'phase6-r1-offline/Pixeval UI Offline Fixture.apk'
+$out = Join-Path $proof ('phase6-repeat-' + (Get-Date -Format yyyyMMdd-HHmmss))
+foreach ($serial in 'emulator-5594', 'emulator-5572') {
+    adb -s $serial root
+    adb -s $serial wait-for-device
+    adb -s $serial install -r $normal
+    adb -s $serial install -r $fixed
+    python -B -X utf8 mobile-nsh/tests/ui_quality_audit.py $serial --normal-apk $normal --fixed-apk $fixed --output $out --resume
+    if ($LASTEXITCODE) { throw "Inspect $serial results in $out" }
 }
 ```
 

@@ -6,7 +6,7 @@ import math
 from pathlib import Path
 import re
 
-from PIL import Image
+from PIL import Image, ImageStat
 from home_rail import screenshot_viewport
 from navigation_shell import bounds
 from ui_preview import contrast
@@ -156,6 +156,13 @@ def measure_guest(image, nodes, palette, mode, logical_size, viewport):
                        "required_contrast": minimum_contrast}
         if node.get("text"):
             marks[name]["text"] = node.get("text")
+        else:
+            # Reuse the content-image nonblank threshold for these glyph ROIs.
+            variance = ImageStat.Stat(image.crop((left, top, right, bottom))).var
+            marks[name]["channel_variances"] = [round(value, 3) for value in variance]
+            marks[name]["minimum_max_channel_variance"] = 400
+            if max(variance) < 400:
+                failures.append(f"{name} maximum RGB channel variance {max(variance):.2f} < 400")
         if (samples < required or contrast_pixels < required_contrast_pixels or len(anchors) < required_anchors
                 or ratio < minimum_contrast):
             failures.append(f"{name} has {samples}/{required} ink pixels and {contrast_pixels}/{required_contrast_pixels} "
