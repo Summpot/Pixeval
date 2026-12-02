@@ -503,6 +503,14 @@ API 37 运行完整 R3、空图标源、原版、关闭图标淡入和第二次�
 
 API 26 两本本地 EPUB 的对照中，保留目录的方案在关闭后仍有 234 个 Android View，同一路径 R3 只有 125 个。该方案已排除。另用同一份 ELF 单独改变重定位编码，保留全部 3404 个导出和 APK 内其他有效负载。压缩后，访客首页的该库 PSS 从 41,356 降到 37,936 KiB，书内从 42,316 降到 39,216 KiB。首页和书内进程总 PSS 分别降 476 / 1,819 KiB。两书共 20 个真实动作完成并恢复至 R3，见 `phase6-api26-short-controls/mapped-product-emulator-5594/mapping-comparison-20261202T131040.641144Z.json`。正式性能判定仍以同候选双端完整回归为准。
 
+#### Android 运行时依赖和六类媒体对照
+
+首个组合实现了可回收的原生目录、以同一组 SVG 生成的 Android 矢量图标、局部扁平化的访客界面和画廊可见项复用。API 37 图标对照覆盖 8 对显示导航栏的实机场景，共 40 个图标区域；点击目标、坐标、选中态、标签、背景和主墨色一致。抗锯齿边缘有 13,728 个变化像素，最大单通道差为 40/255。原始截图与独立计算见 `phase6-api37-icon-controls/runs/attempt-20261202T132719-e462ab1f/vector-independent-nav-replay.json`。同端六类本地媒体独立对照中，总 PSS 各降 1,024–1,691 KiB，打开 CBZ 和 JPEG 的短测 P95 上升。
+
+源 `7a598b0c` 的正常服务 APK 与 APS2 短测 APK 分别见 `phase6-cause-builds/phase6-cause-reader-android/status.json` 和 `phase6-cause-android-relocs/attempt-20261202T132221Z/status.json`。API 26 原版→组合→原版共 36 次访问，三臂均为零错图、最大锚差 0 px；冷六类 P95 依次为 62.50 / 138.96 / 125.60 ms，温六类为 31.92 / 78.82 / 83.24 ms。该组合没有通过冷帧短筛。
+
+固定版本 NSH 虽然请求 `js,highlight,svg`，实际 Android Cargo 图还经 OAuth 依赖启用了编辑器、终端、图表等组件。锁定 OAuth 上游生产源、许可证和登录实现保持原字节，仅把其 Android 平台依赖改为让应用选择功能。源 `92b2dfbd` 的实际平台图为 `highlight,js,svg`；正常服务 ELF 从 102,240,536 B 减至 79,611,208 B，APS2 短测包的 ELF 为 77,227,320 B。四语帮助的 32 组正文、链接、文字样式、可选择状态和布局经新旧渲染器对照通过；将公式加入法语材料后，新测试按预期失败。宿主与来源证据分别在 `phase6-cause-help-math`、`phase6-cause-oauth-platform-features`。本地源码 `3c715a94f` 接入该组合与 Android APS2 构建配置，双端完整验收待同一候选配对。
+
 ## 主机复跑
 
 以下命令在本地工作树根目录的 PowerShell 中运行。`nsh.exe` 与 `runtime` 路径对应本机已安装的固定版本。
