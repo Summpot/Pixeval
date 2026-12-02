@@ -1,4 +1,6 @@
 mod common;
+#[path = "common/presented_modal.rs"]
+mod presented_modal;
 
 use image::{ImageFormat, Rgb, RgbImage};
 use nsh_core::{geometry::Size, prelude::px};
@@ -212,16 +214,28 @@ fn read_private_art_and_return_to_the_same_card_after_scrolling() {
     app.wait_for("作品文件已移除或移动，请刷新作品流").unwrap();
     app.press("id:reader-share").unwrap();
     app.wait_for("分享原图").unwrap();
-    app.on_dialog(|dialog| {
-        assert_eq!(dialog.title.as_deref(), Some("无法分享文件"));
-        assert_eq!(dialog.message.as_deref(), Some("作品文件已移除或移动"));
-        nsh_testing::DialogAnswer::Press("关闭".into())
-    });
+    let timeout = std::time::Duration::from_secs(8);
+    let share_modal = presented_modal::PresentedModal::capture(&app, "分享原图");
+    let previous_dialogs = app.screen().dialogs().len();
+    app.answer_dialogs_myself();
     app.press("分享原图").unwrap();
+    app.wait_until("missing-file share error", timeout, |screen| {
+        screen.dialogs().len() > previous_dialogs
+    })
+    .unwrap();
+    let dialog = app
+        .pending_dialog()
+        .expect("the share error is awaiting dismissal");
+    assert_eq!(dialog.title.as_deref(), Some("无法分享文件"));
+    assert_eq!(dialog.message.as_deref(), Some("作品文件已移除或移动"));
+    app.answer_dialog(nsh_testing::DialogAnswer::Press("关闭".into()))
+        .unwrap();
     let shares = app.call_fake("nsh-extra/share", "shares", &[]).unwrap();
     assert_eq!(shares.as_array().unwrap().len(), 2);
     app.back().unwrap();
+    share_modal.wait_for_dismissal(&mut app, timeout);
     app.back().unwrap();
+    app.wait_for("id:artwork-flow").unwrap();
     app.press("刷新").unwrap();
     app.wait_for("共 70 件作品").unwrap();
     assert!(!app.screen().matches(&label).unwrap());
