@@ -3812,7 +3812,6 @@ dependencies = [
 [[package]]
 name = "nsh-oauth2"
 version = "0.1.0"
-source = "git+https://github.com/longbridge/nsh-oauth2?rev=bbfa1fc8333c65de190bacea82ddf5742285b9ad#bbfa1fc8333c65de190bacea82ddf5742285b9ad"
 dependencies = [
  "block2",
  "log",
@@ -3847,7 +3846,6 @@ version = "0.7.2"
 source = "git+https://github.com/longbridge/nsh?rev=c02c43209181896d7925e28ff43a4e43aba0d8eb#c02c43209181896d7925e28ff43a4e43aba0d8eb"
 dependencies = [
  "jni 0.21.1",
- "jni 0.22.4",
  "libc",
  "log",
  "ndk-context",
@@ -3855,7 +3853,6 @@ dependencies = [
  "nsh-core",
  "nsh-engine",
  "rustc-hash 2.1.3",
- "rustls-platform-verifier",
  "serde_json",
  "skrifa",
  "tokio",

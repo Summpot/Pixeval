@@ -47,7 +47,7 @@ cap-std = "4"
 rustix = { version = "1", features = ["fs"] }
 core-foundation-sys = "0.8"
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSFileManager", "NSString", "NSURL"] }
-nsh-oauth2 = { git = "https://github.com/longbridge/nsh-oauth2", rev = "bbfa1fc8333c65de190bacea82ddf5742285b9ad" }
+nsh-oauth2 = { path = "../vendor/nsh-oauth2" }
 security-framework = "3"
 security-framework-sys = "2"
 
