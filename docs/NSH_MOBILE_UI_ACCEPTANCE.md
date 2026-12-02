@@ -543,6 +543,8 @@ R6 正常服务包 `phase6-r6-candidate/Pixeval.apk` 为 77,893,767 B，SHA-256 
 - API 26 在 2.0× 系统字号先后打开两本同名、同目录且正文不同的 EPUB，第一本从第 1 章选到第 61 章，第二本从第 1 章选到第 4 章。重开目录、系统返回后的选中状态与正文像素均正确。四屏 36 个完整按钮高度均为 48 dp，32 个未选按钮的选中背景像素数均为 0。逐动作 PNG、XML 和恢复回执在 `phase6-r6-native-twins-api26/attempt-20261202T150915-fd698293`。
 - API 37 打开四象限 CBZ，点击画布隐藏工具栏后再恢复。三次的原生画布边界均为 `[0,0,1344,2992]`。物理中心 448×448 和 96×96 区域的逐像素差异均为零，四种固定颜色均有覆盖。见 `phase6-r6-api37-canvas/runs/attempt-20261202T150938-2b69277a/sessions/01-TRIAL/canvas`。
 
+固定包 `phase6-r6-offline/Pixeval UI Offline Fixture.apk` 为 77,996,167 B，SHA-256 为 `e4f9820cce9bc4e286a222bea835f0b29956f9d520cb7c58212117086ed40938`。其文件响应与合成账号只进入独立测试包。两个 APK 都从真实 `App.tsx` 构建，证书一致，包标识不同；归一化入口摘要均为 `cffb370964286b291554b421ccc2fd176e7f9b7d924ed8c1583093dbacec5ef6`。26 项 Node 测试全部通过，独立 TypeScript 与 NSH 检查退出码为 0。完整包、命令、冻结源码对照和校验单在 `phase6-r6-artifacts.json`、`phase6-r6-SHA256SUMS.txt` 和 `phase6-r6-build-preflight/paired-release.json`。此处记录的是制品及静态检查，正式设备结论依后续同版本收据判定。
+
 ## 主机复跑
 
 以下命令在本地工作树根目录的 PowerShell 中运行。`nsh.exe` 与 `runtime` 路径对应本机已安装的固定版本。
