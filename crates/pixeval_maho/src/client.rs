@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 use std::pin::Pin;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::task::{Context, Poll};
 use std::time::Duration;
 
@@ -183,10 +183,27 @@ impl MahoResponse {
     }
 }
 
+struct NetworkClient {
+    config: Arc<MahoConfig>,
+    proxy_url: Option<String>,
+    pool: OnceLock<Client<MahoConnector, Full<Bytes>>>,
+}
+
+impl NetworkClient {
+    fn pool(&self) -> &Client<MahoConnector, Full<Bytes>> {
+        self.pool.get_or_init(|| {
+            let connector = MahoConnector::new(self.config.clone(), self.proxy_url.clone());
+            Client::builder(TokioExecutor::new())
+                .pool_idle_timeout(Duration::from_secs(90))
+                .pool_max_idle_per_host(16)
+                .build(connector)
+        })
+    }
+}
+
 #[derive(Clone)]
 pub struct MahoHttpClient {
-    inner: Client<MahoConnector, Full<Bytes>>,
-    config: Arc<MahoConfig>,
+    network: Arc<NetworkClient>,
     default_user_agent: String,
     pub image_mirror: Option<crate::ImageMirror>,
     transport: Arc<RwLock<Option<Arc<dyn MahoTransport>>>>,
@@ -194,15 +211,8 @@ pub struct MahoHttpClient {
 
 impl MahoHttpClient {
     pub fn new(config: Arc<MahoConfig>, proxy_url: Option<String>) -> Self {
-        let connector = MahoConnector::new(config.clone(), proxy_url);
-        let inner = Client::builder(TokioExecutor::new())
-            .pool_idle_timeout(Duration::from_secs(90))
-            .pool_max_idle_per_host(16)
-            .build(connector);
-
         Self {
-            inner,
-            config,
+            network: Arc::new(NetworkClient { config, proxy_url, pool: OnceLock::new() }),
             image_mirror: None,
             transport: Arc::new(RwLock::new(None)),
             default_user_agent: "PixivAndroidApp/6.199.0 (Android 15.0; Pixel 8)".to_string(),
@@ -218,7 +228,7 @@ impl MahoHttpClient {
     }
 
     pub fn config(&self) -> &Arc<MahoConfig> {
-        &self.config
+        &self.network.config
     }
 
     pub fn get(&self, url: &str) -> MahoRequestBuilder {
@@ -279,7 +289,7 @@ impl MahoHttpClient {
         })?;
 
         async_compat::Compat::new(async move {
-            let resp = tokio::time::timeout(Duration::from_secs(30), self.inner.request(request))
+            let resp = tokio::time::timeout(Duration::from_secs(30), self.network.pool().request(request))
                 .await
                 .map_err(|_| MahoError::Network {
                     message: format!("HTTP request timed out: {}", builder.url),
@@ -596,8 +606,32 @@ mod transport_tests {
             assert_eq!(chunks.len(), 1);
             assert_eq!(chunks[0].as_ref().unwrap().as_ref(), b"response");
         }
+        assert!(http.network.pool.get().is_none(), "A custom transport handles the whole request");
         assert_ne!(requests.recv().await.unwrap(), requests.recv().await.unwrap());
         assert!(cancellations.try_recv().is_err(), "Completed requests must not be cancelled");
+    }
+
+    #[tokio::test]
+    async fn network_pool_is_lazy_shared_by_clones_and_private_to_its_configuration() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let client = MahoClient::build_client(None);
+        let other = MahoClient::build_client(None);
+        let clone = client.clone();
+        assert!(client.network.pool.get().is_none());
+        let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            let mut input = [0; 1024];
+            let size = stream.read(&mut input).await.unwrap();
+            assert!(input[..size].starts_with(b"GET /page HTTP/1.1"));
+            stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok").await.unwrap();
+        });
+        let response = clone.get(&format!("http://{addr}/page")).send().await.unwrap();
+        assert_eq!(response.text().await.unwrap(), "ok");
+        server.await.unwrap();
+        assert!(std::ptr::eq(client.network.pool(), clone.network.pool()));
+        assert!(other.network.pool.get().is_none());
     }
 
     #[tokio::test]
