@@ -239,7 +239,7 @@ pub fn ArtworkImage(props: ArtworkImageProps) -> impl IntoElement {
             .map_err(|e| e.to_string())?
         },
     );
-    display_page(result, props.reading_width, || None, move || {
+    display_page(result, props.reading_width, props.thumbnail, || None, move || {
         let kind = if props.thumbnail.get() {
             "preview"
         } else {
