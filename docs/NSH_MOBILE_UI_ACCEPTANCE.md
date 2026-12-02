@@ -491,6 +491,14 @@ $py = Join-Path $env:LOCALAPPDATA 'PixevalNshValidation/evidence/m6-a0637ee5/too
 
 保持原生库相同，切换至新版界面使首页原生堆增加 2,368 / 2,695 KiB。另用含相同两套源代码、仅启动路径不同的 R3 完整/简化界面对照。简化访客首页和下载中心并省去导航图标后，首页 View 数从 96 降至 35，原生堆从 11,602 降至 8,976 KiB；选书入口 View 数从 100 降至 43，原生堆从 13,001 降至 9,624 KiB。这些是区分开销来源的单遍观测。交叉包及摘要见 `phase6-cause-cross/index.json`，原始帧、内存、树和恢复凭据在 `phase6-api26-short-controls/emulator-5594`。保留原有功能的候选须另做双端正式验收。
 
+在同一 APK、相同代码和显示条件下，API 26 又跑了九个独立冷进程。四种干预各有前后相邻的完整界面对照。首页只简化访客内容时少 51 个 View、原生堆减 2,287.5 KiB；只简化导航时少 10 个 View、减 659.5 KiB；只简化下载时首页 View 数不变、减 270.5 KiB。三组一起简化时首页减 2,805 KiB，下载入口减 3,526.5 KiB。下载入口只简化本页则少 47 个 View、减 180.5 KiB。选择器、安装摘要、18 次完整采样、相邻差和末次恢复核验分别见 `phase6-cause-shell/single-apk-shell-domains.json` 与 `phase6-api26-short-controls/domain-emulator-5594/attempt-20261202T121555-d384064f`。最后清理临时 EPUB 的返回码异常，复查文件已不存在、两包仍为原散列；原事务状态保留失败。
+
+API 37 运行完整 R3、空图标源、原版、关闭图标淡入和第二次完整 R3。空图标源保留全部几何，首页五个导航图标的实测墨迹全部消失。R3 两次首页原生堆为 17,830 / 17,862 KiB，空源为 17,178 KiB；目录两侧 View 数同为 304，空源比 R3 少约 946 KiB 原生堆。关闭淡入的两枚阅读器图标与第二次 R3 逐 RGB 像素相等，26 个无障碍节点及坐标也相等。这次短帧观测未核实正式门槛。见 `phase6-api37-icon-controls/runs/attempt-20261202T115037-7f0726f3/icon-summary.json` 和 `phase6-cause-icons/ICON-EXPERIMENTS.md`。
+
+20 次目录打开的主机对照中，单行改为原生可点文字能减少渲染节点，API 26 首开时确实少 32 个 View，短测没有显示帧耗改善。另一种做法在首次打开后保留目录列表、关闭时摘除原生 Overlay，20 次累计 Create 从 2,220 降至 112，10 次纯关闭累计 Delete 从 1,110 降至 0。记录在 `phase6-cause-retained-contents/trace-1/summary.json`。应用内二次打开、系统返回、读屏和不同书籍的双端效果需用同一候选验证。未访问页面裁剪和空图标源属于诊断包。
+
+1000 项六类本地下载的主机对照将小说临时资源改为按需持有，单条 WorkItem 从 1,200 B 降至 552 B。同容量哈希表实测少分配 1,327,104 B，UniFFI 队列快照逐字节相同（487,177 B，SHA-256 `a40a2599dde3ceeed1fee5c114b88a89212ae6c680fd279f70d9b5c9ad233b61`）。另对 HTTP 客户端作延迟初始化：访客本地文件和固定传输无需创建 TLS 配置及连接池，首次正常请求仍使用独立配置的原传输。14 项主机测试通过，含环回 HTTP 与固定传输；设备性能另记。实验输入、复跑脚本和原始输出在 `phase6-cause-download-heap` 和 `phase6-cause-network`。
+
 ## 主机复跑
 
 以下命令在本地工作树根目录的 PowerShell 中运行。`nsh.exe` 与 `runtime` 路径对应本机已安装的固定版本。
