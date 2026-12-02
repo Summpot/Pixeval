@@ -1,10 +1,25 @@
 mod common;
+#[path = "common/presented_modal.rs"]
+mod presented_modal;
+
+use nsh_testing::Headless;
+use presented_modal::PresentedModal;
+use std::time::Duration;
+
+fn dismiss_filters(app: &mut Headless, close: impl FnOnce(&mut Headless) -> Result<(), String>) {
+    let filters = PresentedModal::capture(app, "id:search-filter-apply");
+    close(app).unwrap();
+    filters.wait_for_dismissal(app, Duration::from_secs(5));
+}
 
 #[test]
 fn search_remembers_queries_and_default_type_and_opens_large_numeric_ids() {
     let profile = tempfile::tempdir().unwrap();
     let open = || {
         let mut app = common::start_entry_on(profile.path(), "../App.tsx", Some(nsh_core::platform::Os::Android));
+        // The guest profile and its navigation entries load separately.
+        app.wait_for("id:home-guest").unwrap();
+        app.wait_for("id:nav-tab-Search").unwrap();
         app.set_environment("open popup menus", |env| {
             env.os = nsh_core::platform::Os::Windows
         })
@@ -18,17 +33,17 @@ fn search_remembers_queries_and_default_type_and_opens_large_numeric_ids() {
     app.type_text("id:search-words", "book").unwrap();
     app.press("搜索条件").unwrap();
     app.press("id:search-option-sort-popular_desc").unwrap();
-    app.back().unwrap();
+    dismiss_filters(&mut app, |app| app.back());
     app.wait_for("搜索条件").unwrap();
     app.press("id:search-filter-trigger").unwrap();
     app.press("id:search-option-sort-popular_desc").unwrap();
-    app.press("id:search-filter-apply").unwrap();
+    dismiss_filters(&mut app, |app| app.press("id:search-filter-apply"));
     app.wait_for("搜索条件 · 1").unwrap();
     app.press("搜索关键词").unwrap();
     app.wait_for("按人气排序需要 Pixiv Premium").unwrap();
     app.press("id:search-filter-trigger").unwrap();
     app.press("id:search-filter-reset").unwrap();
-    app.press("id:search-filter-apply").unwrap();
+    dismiss_filters(&mut app, |app| app.press("id:search-filter-apply"));
     app.press("搜索关键词").unwrap();
     app.wait_for("book").unwrap();
     app.wait_for("登录以浏览作品").unwrap();
