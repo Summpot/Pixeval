@@ -14,6 +14,8 @@
 
 R7 已从本地产品修订 `56575a9561b0eb2983cb538eee4e8351580789cb` 构建并独立复核两个 x86_64 APK。普通服务包 `phase6-r7-candidate/Pixeval.apk` 的 SHA-256 为 `f8b38ac5dd77a403b89462e02e5100be413c10923f0a16fdc8a4e94af3a7edbf`，固定数据包 `phase6-r7-offline/Pixeval UI Offline Fixture.apk` 为 `14e36884e0a7878da74e155960075d1b0049aadac2e487deb9ad48b5c5e46f38`。普通包使用正常服务实现，固定包使用文件响应与合成账号。复跑清单为 `phase6-after-r6-template/phase6-r7-bound.json`，双包来源、签名、载荷核对及摘要位于 `phase6-r7-build-preflight/paired-release.json`、`phase6-r7-artifacts.json` 与 `phase6-r7-SHA256SUMS.txt`。本次构建退出 0，状态为 `verified-stock-only`。R7 的完整双端裁定仍待验收。
 
+最新产品源码为 `e6a193987`。相对已打包的 R7，已补上重复构建时的 Java 类隔离，以及瀑布流旋转返回的位置恢复。后者在 API 26 的同起点对照为 −389 / 0 / −389 px，并已有千页漫画应用入口的红绿回归。R7 在 API 37 原版 / R7 / 原版独立冷组的帧耗时 P95 为 50.07 / 53.29 / 47.02 ms。最终组合 APK、双端完整对照和阶段 6 通过结论仍待完成。
+
 最新一次完整双端验收为 R6。其后的本地产品修复已单独提交，组合版本仍待正式验收，当前进度记于证据根目录的 `latest-progress.json`。R6 两包位于同一证据根目录。正常服务候选 `phase6-r6-candidate/Pixeval.apk` 已验证隔离访客和本地媒体路径；固定数据候选 `phase6-r6-offline/Pixeval UI Offline Fixture.apk` 使用文件响应与合成账号。双包摘要见 `phase6-r6-SHA256SUMS.txt`。当前阶段见 `phase6-r6-supervisor/latest.json` 和 `latest-progress.json`。真实在线账号、生产签名和商店发布未验收。
 
 此前 R3 在 API 26、37 均有七项性能比较未通过，R4 局部试验在 API 26 也有七项未通过。两版原始测试、制品、失败和对照记录均保留，详见下方各版小节。
@@ -868,6 +870,18 @@ API 26 的正常服务包从首页进入本地作品流。以 R7、修复包、R
 同一提交在已有的千页漫画 Headless 用例中增加了旋转回原尺寸的卡片位置断言。两次均从实际 App 入口选择 CBZ 并滚动 12000 dp。旧实现的第 86 页从 −27 移到 −282.72266 dp，退出 101；修复后同一断言及原有网格切换断言均通过，退出 0。记录位于 `phase6-gallery-restore-anchor/headless-old-20261203T022118.165303Z`、`headless-fixed-20261203T022351.762897Z`。正式性能门槛及最终双端组合验收仍待完成。
 
 API 37 原版/R7/原版既有冷组在查找卡片时共记录 1695、1665、1704 帧。其中 RenderThread 排队段的 P95 为 12.62、17.20、12.44 ms，提交绘制指令段为 5.82、8.39、5.47 ms。两段超过两侧原版较高 P95 的帧数分别为 84/161/83、84/157/77。布局段的 P95 为 0.91、0.97、0.93 ms，交换缓冲之后的 P95 为 26.08、25.97、26.53 ms。这些时间戳用于定位差异，无法据此测出某个方法的 CPU 或 GPU 时间。复跑 `phase6-r7-gallery-locate37/archived-stage-comparison.py`，输出 SHA-256 为 `bd591a25b741a7df262d477acc240026e02bd5c83d8e6a0368ad45ea6aba7499`。
+
+#### API 37 的媒体类型图标对照
+
+从正常应用内的图片阅读器返回作品流，使三臂从相同卡片、相同坐标开始。R7、仅隐藏媒体类型图标的诊断包 D、R7 的三个原生起点均为 2727、5352、8379 px。三臂对应的可见卡片边界及每次 34 点、898 px 的触摸轨迹相同，原生树中的装饰图标数为 6、0、6。三件作品各自的帧耗时 P95 如下。
+
+| 作品 | R7 首次 | D | R7 末次 |
+| --- | ---: | ---: | ---: |
+| 986 CBZ | 35.276 ms | 37.298 ms | 41.878 ms |
+| 981 长 PNG | 22.443 ms | 38.179 ms | 38.121 ms |
+| 976 JPEG | 49.908 ms | 121.181 ms | 65.819 ms |
+
+各臂最终滚动位置相差最多 42 px，976 的 D 臂部分触摸事件比计划晚 86 ms。本组没有观察到去掉图标的稳定收益，未采纳 D。九次打开均验证了正确的阅读内容，返回偏移均为 0 px。两个早先退出的尝试和三臂完成后的八份恢复记录均已保留。结果与复跑入口见 `phase6-r7-gallery-locate37/fixed-drag/RESULT.md`；`attempt-20261203T023420.912558Z-6d5980/fixed-drag-result.json` 的 SHA-256 为 `0adbe4fcb1b06a4a1d87c0556b88889162d4ac28381a3af18cbc1242f6c2f09a`。
 
 ## 主机复跑
 
