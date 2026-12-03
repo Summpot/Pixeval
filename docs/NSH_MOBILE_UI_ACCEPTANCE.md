@@ -12,6 +12,8 @@
 | 5 下载、工具与设置 | 通过 | 计划列名的九组 Rust/Headless 均通过。API 26 与 37 各 16/16，使用 R3 验证键盘关闭后的首次队列筛选点击，三项图片任务使用 R2。两端共有 32 项最终取证。 |
 | 6 综合门禁 | R6 未通过。API 26、37 性能各 6/8 | 产品源 `2df75983e`。主机、双端 72 个视觉场景、八项设备回归均通过。两端分别有五项内存指标和暖组帧耗时通过，章节与混合冷组帧耗时超出原门槛。 |
 
+R7 已从本地产品修订 `56575a9561b0eb2983cb538eee4e8351580789cb` 构建并独立复核两个 x86_64 APK。普通服务包 `phase6-r7-candidate/Pixeval.apk` 的 SHA-256 为 `f8b38ac5dd77a403b89462e02e5100be413c10923f0a16fdc8a4e94af3a7edbf`，固定数据包 `phase6-r7-offline/Pixeval UI Offline Fixture.apk` 为 `14e36884e0a7878da74e155960075d1b0049aadac2e487deb9ad48b5c5e46f38`。普通包使用正常服务实现，固定包使用文件响应与合成账号。复跑清单为 `phase6-after-r6-template/phase6-r7-bound.json`，双包来源、签名、载荷核对及摘要位于 `phase6-r7-build-preflight/paired-release.json`、`phase6-r7-artifacts.json` 与 `phase6-r7-SHA256SUMS.txt`。本次构建退出 0，状态为 `verified-stock-only`。R7 的完整双端裁定仍待验收。
+
 最新一次完整双端验收为 R6。其后的本地产品修复已单独提交，组合版本仍待正式验收，当前进度记于证据根目录的 `latest-progress.json`。R6 两包位于同一证据根目录。正常服务候选 `phase6-r6-candidate/Pixeval.apk` 已验证隔离访客和本地媒体路径；固定数据候选 `phase6-r6-offline/Pixeval UI Offline Fixture.apk` 使用文件响应与合成账号。双包摘要见 `phase6-r6-SHA256SUMS.txt`。当前阶段见 `phase6-r6-supervisor/latest.json` 和 `latest-progress.json`。真实在线账号、生产签名和商店发布未验收。
 
 此前 R3 在 API 26、37 均有七项性能比较未通过，R4 局部试验在 API 26 也有七项未通过。两版原始测试、制品、失败和对照记录均保留，详见下方各版小节。
