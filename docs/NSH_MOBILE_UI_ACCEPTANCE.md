@@ -778,7 +778,7 @@ L 和 F 的逐帧重算分别见 `phase6-chapter-original-screen/api26-replay-20
 
 #### API 37 大字号选章与 API 26 本地成品入口
 
-已提交的八个产品文件与 K 普通包的冻结源码逐字节相同，见 `phase6-after-r6-template/accepted-source-adf4b3abf.json`。在 API 37 的 2.0 倍字号下，通过实际入口打开两本同名的 75 章 EPUB，分别选第 61、4 章，重开目录核对选中行，系统返回后正文正确。滚动条定向检查的六个断言全部通过，含早期和稳定后的拇指、真实滑动后的位移，以及返回前后正文像素相同。
+修订 `adf4b3abf` 的八个产品文件与 K 普通包的冻结源码逐字节相同，见 `phase6-after-r6-template/accepted-source-adf4b3abf.json`。在 API 37 的 2.0 倍字号下，通过实际入口打开两本同名的 75 章 EPUB，分别选第 61、4 章，重开目录核对选中行，系统返回后正文正确。滚动条定向检查的六个断言全部通过，含早期和稳定后的拇指、真实滑动后的位移，以及返回前后正文像素相同。
 
 同次 TalkBack 试验绑定了系统服务，使用 shell 注入一次触摸时直接打开了第二章，未取得预期的两个独立焦点及双击证据。该项标为未验证。双包、两套私有资料、网络、辅助功能设置、权限与原任务树均已恢复。总收据 `phase6-final-reader-api37/attempt-20261202T233816.990319Z/run.json` 的 SHA-256 为 `a58a8df75e8bd9a749523f8d6d849535b6e119de86f6614a24a7516f2a90e424`。本次没有采集门槛帧耗时。
 
@@ -807,6 +807,12 @@ O 首次对照因带空格的动图时间文件路径被多加引号而中止。
 动图 931 没有可用于位移配准的中间画面。O 对 EPUB 的该窗 P95 为 551.642 ms，两侧 M 分别为 473.272 和 495.683 ms。P 的动图窗口 P95 为 207.358 ms，两侧 M 为 247.283 和 223.747 ms；P 的 EPUB 窗口为 509.462 ms，超过两侧 M。录屏与控件观测开销单列，这些定向窗口没有证明整组冷 P95 获益。分支以 `56575a956` 保留 O 对作品网格的几何修复，P 仍为私有对照。
 
 逐窗报告位于 `phase6-reader-entry-steps/gallery-cbz/attempt-20261203T000742.896953Z-0d1419/five-summary.json`，SHA-256 为 `5ef491aebc016e5296ddb72749e5f2b36b46a8b80a62daef974dd590a558ce6d`。同目录的像素配准 `five-opening-shifts.json` SHA-256 为 `796a73fb4c079065e532e20c8ab8a7e976ed18fc8c1a6d406ea83fbd05a9fd6d`。复跑命令及逐事务路径见 `phase6-cold-opening-status/RESULT.md`。
+
+#### API 37 原版对照与冻结读屏脚本
+
+在 5572 的 x86_64 API 37 模拟器上以普通服务包依次实开原版 A、K、K、原版 A，每臂 20 轮。四臂章节 P95 分别为 54.32、57.65、54.88、53.74 ms。K 中位 56.265 ms，比同轮原版上沿高 1.945 ms，两组配对均慢，章节帧耗门槛未通过。四臂峰值 PSS 分别为 128006、113651、114006、128469 KiB，K 中位少 14409 KiB。原始 164 份 gfxinfo、80 份 meminfo、84 张正文 PNG 和 10 份归还收据均已复核。K 的 14 个超过 54.32 ms 的帧中，12 个落在选章窗口。复算报告 `phase6-chapter-original-screen/k37/api37-attempt-20261203T001247.429427Z/report.json` 的 SHA-256 为 `fbddc6ccb860bed0b96f3e55181d4c5c514bab46588d83f4823adbe89ace6b46`。
+
+同一 K 普通包另行通过计划原有的 `talkback.py emulator-5572 --reader`。390×844、160 dpi、2 倍字号下绑定系统 TalkBack，在实际阅读器聚焦并激活前后翻页、目录与第 2 章，返回第 1 章后再打开目录并执行系统返回。Instrumentation 返回码为 -1，双包、私有文件、辅助功能、通知授权、显示与前台均恢复。原收据 `phase6-final-reader-api37/attempt-20261203T003044.794268Z/run.json` SHA-256 为 `4debde5f59722b1326ba2f2cead8234dcc3ec53c3abe8fca709966756aef4a4b`。前述 shell 点击未取得的物理探索与双击证据仍单列；本次没有采集语音输出。
 
 ## 主机复跑
 
