@@ -101,6 +101,43 @@ fn reader_exports_the_selected_book_in_each_format() {
 }
 
 #[test]
+fn android_directory_replaces_only_the_previous_chapters_view() {
+    use pixeval_novel::{build_epub_from_text, NovelEpubMetadataDto};
+
+    let _runtime = common::exclusive_runtime();
+    let profile = tempfile::tempdir().unwrap();
+    let mut app = common::start_entry_on(profile.path(), "../App.tsx", Some(nsh_core::platform::Os::Android));
+    let epub = build_epub_from_text(
+        NovelEpubMetadataDto::default(),
+        "[chapter:朝]朝の本文[newpage][chapter:夜]夜の本文".into(),
+        Default::default(),
+    ).unwrap();
+    select_novel(&mut app, ImageData::new(epub));
+    app.wait_for("第 1 页正文").unwrap();
+    let first = app.screen().id("id:novel-page").unwrap();
+    app.press("打开小说目录").unwrap();
+    app.press("第 1 页 · 朝").unwrap();
+    app.wait_for_gone("第 2 页 · 夜", std::time::Duration::from_secs(3)).unwrap();
+    assert_eq!(app.screen().id("id:novel-page").unwrap(), first);
+
+    app.press("打开小说目录").unwrap();
+    app.press("第 2 页 · 夜").unwrap();
+    app.wait_for_gone("第 1 页 · 朝", std::time::Duration::from_secs(3)).unwrap();
+    app.wait_for("第 2 页正文").unwrap();
+    let second = app.screen().id("id:novel-page").unwrap();
+    assert_ne!(second, first);
+    // A late navigation message from the retired WebView cannot move the current reader.
+    app.engine().control().dispatch_event(first, EventKind::Message, EventPayload::Map(vec![(
+        "data", PayloadValue::Str(r#"{"document":1,"jump":0}"#.into()),
+    )]));
+    app.idle(std::time::Duration::from_millis(30)).unwrap();
+    assert!(app.screen().matches("第 2 页正文").unwrap());
+    app.press("上一页").unwrap();
+    app.wait_for("第 1 页正文").unwrap();
+    assert_eq!(app.screen().id("id:novel-page").unwrap(), second);
+}
+
+#[test]
 fn open_exported_novel_follow_spine_and_cache_local_illustration() {
     let _runtime = common::exclusive_runtime();
     use pixeval_novel::{NovelEpubMetadataDto, build_epub_from_text};

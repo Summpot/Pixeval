@@ -474,24 +474,35 @@ function NovelReader(props: NovelRoute) {
   }
   return <NavPage title={current().title}>
     <Each of={[current()]} key={book => book.identity}>{book => {
-      const page = signal(book().start);
+      const position = signal({ page: book().start, mount: 0 });
+      const page = () => position().page;
+      let finishSelection: (() => void) | undefined;
       const series = book().series;
       const neighbours = adjacentWorks(props.flow, work);
       const markerError=signal("");
       let touched=false, live=true;
       const writer=markerWriter(p=>OnlineNovel.setMarker(book().identity,p),error=>markerError.set(error));
       cleanup(()=>{live=false;writer.close();});
-      function go(next:number) {
+      function go(next:number, freshReader = false) {
         if(next===page() || next<0 || next>=book().pages)return;
         touched=true;
         markerError.set("");
-        page.set(next);
+        position.set({ page: next, mount: position().mount + (freshReader ? 1 : 0) });
         if(book().syncMarker)writer.change(next);
+      }
+      function chooseChapter(next: number, mounted?: () => void) {
+        if (next === page() || next < 0 || next >= book().pages) { mounted?.(); return; }
+        if (mounted) {
+          // The old WebView may still display its last composed frame after its HTML changes.
+          // A directory jump gets a new reader which can only load the selected chapter.
+          finishSelection = mounted;
+        }
+        go(next, !!mounted);
       }
       async function restoreMarker(){
         try {
           const saved=await OnlineNovel.lookupMarker(book().identity);
-          if(live && !touched && saved!=null){page.set(saved);markerError.set("");}
+          if(live && !touched && saved!=null){position.set({ ...position(), page: saved });markerError.set("");}
         }catch(e){if(live && !touched)markerError.set(String(e));}
       }
       if(book().lookupMarker)void restoreMarker();
@@ -507,17 +518,29 @@ function NovelReader(props: NovelRoute) {
         return choices;
       });
       return <View class="flex-1">
-        <NovelPage identity={book().identity} page={page()} onJump={({value}) => go(value)}
-          onLink={async ({value}) => {
-            try {
-              const result = await openUrl(value);
-              if (live) message.set(result.opened ? "" : t("reader.NoBrowser"));
-            } catch (error) { if (live) message.set(String(error)); }
-          }} />
+        <Each of={[position().mount]} key={mount => mount}>{mount => {
+          const generation = mount();
+          const isCurrent = () => live && generation === position().mount;
+          return <View class="flex-1" onLayout={({bounds}) => {
+            if (!isCurrent() || !bounds.size.width || !bounds.size.height) return;
+            const finish = finishSelection;
+            finishSelection = undefined;
+            finish?.();
+          }}>
+            <NovelPage identity={book().identity} page={page()} onJump={({value}) => { if (isCurrent()) go(value); }}
+              onLink={async ({value}) => {
+                if (!isCurrent()) return;
+                try {
+                  const result = await openUrl(value);
+                  if (isCurrent()) message.set(result.opened ? "" : t("reader.NoBrowser"));
+                } catch (error) { if (isCurrent()) message.set(String(error)); }
+              }} />
+          </View>;
+        }}</Each>
         <View testID="novel-toolbar" class="flex-row flex-wrap items-center justify-between gap-1 border-t border-border bg-card px-2 py-1"
           style={{paddingBottom: platform.os === "android" ? 4 : Math.max(4, safeArea().bottom)}}>
           <IconButton icon="back" testID="novel-previous" accessibilityLabel={t("reader.PrevPage")} disabled={page() === 0} onPress={() => go(page() - 1)}/>
-          <NovelContents page={page()} titles={book().chapterTitles} choose={go}
+          <NovelContents page={page()} titles={book().chapterTitles} choose={chooseChapter}
             identity={book().identity} title={book().title} />
           <If when={entries.length > 0}><NovelNeighbours entries={entries} busy={busy()}
             choose={item => void change(item.uid, item.work, item.offline)} /></If>
