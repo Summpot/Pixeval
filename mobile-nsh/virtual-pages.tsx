@@ -1,4 +1,4 @@
-import { computed, effect, Scroll, type ScrollRef, signal, untracked, View } from "nsh";
+import { computed, effect, pixelRatio, Scroll, type ScrollRef, signal, untracked, View } from "nsh";
 import type { JSX } from "nsh";
 import { anchorAt, type GalleryAnchor, type GalleryCard, visibleWindow, type WaterfallLayout } from "./gallery-layout";
 
@@ -43,10 +43,16 @@ export function VirtualPages(props: {
         {(position) => {
           const { layout, start } = position();
           const top = signal(start);
+          // Width changes project the remembered card into a different set of columns.
+          // Re-reading that initial offset may select a different overlapping card.
+          let restoring = true;
           let scroll!: ScrollRef;
           props.onJumpReady?.((page) => {
             const card = layout.cards[page];
-            if (card) scroll.scrollTo({ y: card.y, animated: false });
+            if (card) {
+              restoring = false;
+              scroll.scrollTo({ y: card.y, animated: false });
+            }
           });
           const visible = visibleWindow(layout);
           const cards = computed(() => visible(top() - height() / 2, top() + height() * 1.5));
@@ -64,13 +70,20 @@ export function VirtualPages(props: {
             }
           });
           function remember(y: number) {
+            if (untracked(() => positioned()[0]?.layout) !== layout) return;
             top.set(y);
+            if (restoring) {
+              const scale = pixelRatio();
+              if (Math.round(y * scale) === Math.round(start * scale)) return;
+              restoring = false;
+            }
             anchor = anchorAt(layout, y);
             props.remember(anchor);
           }
           return (
             <Scroll ref={scroll} testID={props.testID} class="flex-1" contentOffset={{ y: start }}
               onRefresh={props.onRefresh} refreshing={props.refreshing}
+              onScrollDragStart={() => { restoring = false; }}
               onScroll={({ offset }) => remember(offset.y)}>
               <View style={{ height: contentHeight(layout, height()) }}>
                 <Each of={cards()} key={(card) => card.page}>

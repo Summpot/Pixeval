@@ -72,6 +72,8 @@ fn playback_advances_one_page_and_stays_stopped_after_background() {
 fn mixed_gallery_recycles_cards_and_preserves_the_visible_page() {
     let profile = tempfile::tempdir().unwrap();
     let mut app = common::start(profile.path());
+    let portrait = Size::new(px(390.0), px(844.0));
+    app.set_viewport(portrait).unwrap();
     let data = ImageData::new(mixed_comic());
     app.on_pick(move |_| vec![PickedFile::new("千页.cbz", "application/zip", data.clone())]);
     common::open_downloads(&mut app);
@@ -123,6 +125,14 @@ fn mixed_gallery_recycles_cards_and_preserves_the_visible_page() {
     let restored = bounds(&app, &format!("阅读第 {anchor} 页"));
     let restored_y = restored.origin.y.0 + restored.size.height.0 * fraction;
     assert!((restored_y - bounds(&app, "id:waterfall").origin.y.0).abs() < 2.0);
+    // Projecting a different column across the screen top must not replace the saved card.
+    app.set_viewport(portrait).unwrap();
+    let returned = bounds(&app, &format!("阅读第 {anchor} 页"));
+    assert!(
+        (returned.origin.y.0 - y).abs() < 2.0,
+        "page {anchor} moved from {y} to {} after rotating back", returned.origin.y.0
+    );
+    app.set_viewport(Size::new(px(844.0), px(390.0))).unwrap();
     app.press("切换到网格").unwrap();
     app.wait_for("切换到瀑布流").unwrap();
     let grid = mounted_pages(&app);
