@@ -99,8 +99,10 @@ fn main() {
         .max()
         .expect("install an Android SDK platform for API 26 or later")
         .1;
-    let class_dir = PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("share-java");
-    fs::create_dir_all(&class_dir).unwrap();
+    // javac leaves removed classes behind when a Cargo output directory is reused.
+    let scratch = tempfile::tempdir_in(env::var_os("OUT_DIR").expect("Cargo OUT_DIR"))
+        .expect("create temporary Android Java output");
+    let class_dir = scratch.path();
     run(jdk("javac")
         .args([
             "-encoding",
@@ -112,7 +114,7 @@ fn main() {
         ])
         .arg(platform)
         .arg("-d")
-        .arg(&class_dir)
+        .arg(class_dir)
         .args([source, image, album, folder, publication, mp4, timing, proxy, appearance, download_service, subscription_job, vector_icon, chapter_list]));
     let classes = class_dir.join("classes.jar");
     run(jdk("jar")
@@ -124,12 +126,12 @@ fn main() {
         ])
         .arg(&classes)
         .arg("-C")
-        .arg(&class_dir)
+        .arg(class_dir)
         .arg("io/github/pixeval/mobile"));
     let output = Path::new("../.nsh/android/pixeval-mobile.aar");
     fs::create_dir_all(output.parent().unwrap()).unwrap();
     let pending = output.with_extension(format!("{}.jar", std::process::id()));
-    let resources = android_vectors::generate(Path::new("../assets/icons"), &class_dir);
+    let resources = android_vectors::generate(Path::new("../assets/icons"), class_dir);
     // R.txt records the library's drawable names. AAPT2 assigns final IDs when linking the app.
     let mut symbols = String::new();
     for resource in &resources {
@@ -144,13 +146,13 @@ fn main() {
         .arg("../android")
         .arg("AndroidManifest.xml")
         .arg("-C")
-        .arg(&class_dir)
+        .arg(class_dir)
         .arg("classes.jar")
         .arg("-C")
-        .arg(&class_dir)
+        .arg(class_dir)
         .arg("R.txt");
     for resource in resources {
-        aar.arg("-C").arg(&class_dir).arg(resource);
+        aar.arg("-C").arg(class_dir).arg(resource);
     }
     run(&mut aar);
     if fs::read(output).ok().as_deref() == Some(fs::read(&pending).unwrap().as_slice()) {

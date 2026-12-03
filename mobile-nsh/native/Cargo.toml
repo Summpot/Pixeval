@@ -63,6 +63,7 @@ nsh-testing = { git = "https://github.com/longbridge/nsh", rev = "c02c4320918189
 [build-dependencies]
 cc = "1"
 roxmltree = "0.21"
+tempfile = "3"
 
 [patch.crates-io]
 nsh-core = { git = "https://github.com/longbridge/nsh", rev = "c02c43209181896d7925e28ff43a4e43aba0d8eb" }
