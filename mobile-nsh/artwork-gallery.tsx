@@ -85,11 +85,10 @@ export function ArtworkGallery(props: {
   return (
     <NavPage title={props.mixed ? t("shell.LocalFeed") : t("shell.Illustrations")} style={{ paddingBottom: props.bottomInset }}>
       <View class="min-h-12 flex-row items-center justify-between bg-background px-3">
-        <Text>{loading() ? t("gallery.LoadingWorks") : t("gallery.Count", { count: galleries()[0]?.items.length ?? 0 })}</Text>
+        <Text class="min-w-0 flex-1">{opening() ? t("links.OpeningWork") : loading() ? t("gallery.LoadingWorks") : t("gallery.Count", { count: galleries()[0]?.items.length ?? 0 })}</Text>
         <AppButton size="sm" icon="refresh" label={t("discovery.Refresh")} disabled={loading() || opening()} onPress={refresh}/>
       </View>
       <If when={error()}><Text class="px-3">{error()}</Text></If>
-      <If when={opening()}><Text class="px-3">{t("links.OpeningWork")}</Text></If>
       <If when={!loading() && !error() && !galleries().length}><Text class="p-3">{props.mixed ? t("gallery.NoWorks") : t("gallery.NoPictures")}</Text></If>
       <Each of={galleries()}>
         {(gallery) => {
