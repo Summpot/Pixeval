@@ -843,6 +843,14 @@ O 普通服务包在 360×800、160 dpi 的 API 26 模拟器上，从访客入�
 
 诊断包证实能消除采样到的旧章，却未改善用户等到目标正文的时延，产品分支未采用该实现。该包额外的字体、返回、错误恢复、TalkBack 与正式双端性能未执行。复跑入口见 `phase6-chapter-visual-commit/stage2/RESULT.md`。三臂报告 `device/k-stage2-k-20261203T011101.844929Z/comparison.json` 的 SHA-256 为 `f42963546e15ed91e3b990e5547f7f5d719d42b3637325702476a282288c7200`，逐次 WebView 回调归因 `route-attribution.json` 为 `d60c5f6eeb5aed0f8ddf37a206d6dae724663108bba6c6d8a7994a40d8ac1453`。K 是前一轮正常服务对照；计划的发布门槛始终沿用改版前的 A。
 
+#### 本地作品流与章首校正的定向检查
+
+API 26 上，固定本地作品流外层导航高度的试验 H 与 R7 均通过 CBZ 首页双返回、键盘显示和关闭；两臂实际控件的十组边界与状态相同。打开 EPUB、转横屏再转回竖屏后，R7 的 936 号作品卡顶部回到 1059 px，H 从 1026 px 变为 637 px。两臂进入时已有 33 px 的位置差，本组未证实外层高度单独导致位移。实际 389 px 回退未通过，H 未采用。完整两臂及归还记录位于 `phase6-cold-media-trace/attempt-20261203T012854.634826Z-88f291`。
+
+普通服务对照 G 仅将已异步解码的本地图片卡缩略图立即显示，页面选择器维持原有行为。初次打包混入了前一诊断的六个 javac 文件，D8 生成八个多余类。该包单独保存在 `phase6-r7-gallery-thumbnail/first-attempt-javac`。同一源码重新生成了与 R7 完全相同的 Android AAR，并确认相对 R7 只有 JS 字节码和 x86_64 原生库两项预期载荷差异。干净包 SHA-256 为 `dd4d9fc2fc2cbb8e9f9572a4d95ef048f4e4fb76119c9f33b255e5eff1a61d75`。实际 NSH 声明、TypeScript 和签名见 `phase6-r7-gallery-thumbnail/real-registry.json`。
+
+另一个普通服务对照只在增量换章已经到达页首时省去一次重复滚动校正。真实 Chromium 158 的九组前后截图逐像素相同，滚轮、保存位置与窗口旋转后的恢复均通过。页首换章的动画帧请求由 2 次降到 1 次，反向回到页首由 5 次降到 3 次。Android 诊断 APK 的 SHA-256 为 `e149a1f200248a0176bae7505e9a40000d0cc02f40c71bdcb3b57fc9971daa0e`，相对 R7 只有原生库改变。复跑与浏览器证据在 `phase6-chapter-settled-top/RESULT.md`。两种诊断改动均待模拟器定向比较，尚未计入正式门槛。
+
 ## 主机复跑
 
 以下命令在本地工作树根目录的 PowerShell 中运行。`nsh.exe` 与 `runtime` 路径对应本机已安装的固定版本。
