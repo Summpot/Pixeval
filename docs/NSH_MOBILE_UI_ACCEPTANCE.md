@@ -791,6 +791,23 @@ L 和 F 的逐帧重算分别见 `phase6-chapter-original-screen/api26-replay-20
 
 O 首次对照因带空格的动图时间文件路径被多加引号而中止。第二次核实了真实文件、EPUB 936 的正文与 0 px 返回误差，以及动图 931 正确帧；持续变化的内容未满足 UIAutomator 的空闲等待，播放控件尚未验证。两次均在第一臂退出并归还设备。原数据分别保存在 `phase6-reader-entry-steps/gallery-cbz/attempt-20261202T232823.382053Z-fae1a1` 和 `attempt-20261202T233145.788862Z-122b58`。P 与 M 的 98 个非签名成员、同证书和 16 KiB 对齐检查见 `phase6-cold-source-audit/m-selected-stock-verification.json`。五臂媒体对照的入口为 `phase6-cold-opening-status/five-screen.py`。两个试验包尚无正式双端裁定。
 
+#### API 26 开目录跟踪与五个完成的实测臂
+
+普通包 K 经工具栏下一章、目录重选当前章、目录选择下一章各两次。候选主线程的 layout 调用分别为 0/0、1/1、1/1，WebView 的 OnDrawHardware 调用分别为 2/2、0/0、2/2。两次目录异章均顺序获得菜单、旧正文和正确目标章的像素。gfx、view、webview、input、sched 跟踪恢复成功，两个虚拟 CPU 的 overrun 均为零。跟踪调用和屏幕采集各有自己的时间区间，不能给一次具体调用指定最终上屏的像素。六窗汇总见 `phase6-chapter-turn-input-route/attempt-trace-20261202T234500.046755Z/system-trace/route-summary.json`，SHA-256 为 `02163027d9494f373194df26a001a8abe2f18c68ee984d218621a93fc0d54061`。该次时长只用于定位。
+
+通过普通 App 的本地作品流，在 M/O/M/P/M 五个臂中分别实开 986、956、936、931。20 次媒体像素正确，20 次返回锚点均为 0 px。三个相邻的 M/O/M 臂在同一设备事务内完成。选中成品查找的 M/P/M 三臂跨越设备归还，间隔 106.763 和 104.222 秒。原因分别为 P 的隔离夹具建目录、最后 M 的观察器临时路径只读检查返回 ADB 255，两次均发生在相应臂的作品操作前。保留了三份顶层收据及全部独立归还记录。
+
+| 入口实测 | 第一臂 M | 仅改打开提示 O | 中间臂 M | 仅改查找 P | 最后臂 M |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| CBZ 986 打开时列表位移 | 33 px | 0 px | 33 px | 33 px | 33 px |
+| EPUB 936 打开时列表位移 | 33 px | 0 px | 33 px | 33 px | 未采到中间态 |
+| EPUB 936 超过 58.34 ms 的帧 | 32 | 18 | 22 | 23 | 19 |
+| 动图 931 超过 58.34 ms 的帧 | 4 | 6 | 4 | 3 | 3 |
+
+动图 931 没有可用于位移配准的中间画面。O 对 EPUB 的该窗 P95 为 551.642 ms，两侧 M 分别为 473.272 和 495.683 ms。P 的动图窗口 P95 为 207.358 ms，两侧 M 为 247.283 和 223.747 ms；P 的 EPUB 窗口为 509.462 ms，超过两侧 M。录屏与控件观测开销单列，这些定向窗口没有证明整组冷 P95 获益。分支以 `56575a956` 保留 O 对作品网格的几何修复，P 仍为私有对照。
+
+逐窗报告位于 `phase6-reader-entry-steps/gallery-cbz/attempt-20261203T000742.896953Z-0d1419/five-summary.json`，SHA-256 为 `5ef491aebc016e5296ddb72749e5f2b36b46a8b80a62daef974dd590a558ce6d`。同目录的像素配准 `five-opening-shifts.json` SHA-256 为 `796a73fb4c079065e532e20c8ab8a7e976ed18fc8c1a6d406ea83fbd05a9fd6d`。复跑命令及逐事务路径见 `phase6-cold-opening-status/RESULT.md`。
+
 ## 主机复跑
 
 以下命令在本地工作树根目录的 PowerShell 中运行。`nsh.exe` 与 `runtime` 路径对应本机已安装的固定版本。
